@@ -97,6 +97,11 @@ async function fetchOrder(date: string, refresh = false) {
 }
 function status(date: string) { const state = sharedPagerState(date); return { ...state, saved: !!validOrder(date), loading: fetches.has(date), error: loadErrors.has(date) }; }
 g.sharedPagerStatus = status;
+g.refreshSharedPagerForSummary = async (date: string) => {
+  if (!sharedPagerState(date).ready) return true;
+  await fetchOrder(date, true);
+  return !loadErrors.has(date);
+};
 g.sharedPagerDraftDates = () => Array.from(drafts.keys());
 g.openSharedPagerEditor = openEditor;
 g.sharedPagerPersonal = (date: string) => { const state = sharedPagerState(date), row = validOrder(date), name = typeof g.myName === 'function' ? g.myName() : '', mine = row && segments(date, row.nurse_order).find(item => sameNurse(item.name, name)); return { eligible: state.eligible, title: mine ? `Your Pager · turn ${mine.index + 1}` : 'Shared Pager', label: mine ? mine.label : state.ready ? 'Agreed order not saved' : 'Theatre arrangement needed' }; };

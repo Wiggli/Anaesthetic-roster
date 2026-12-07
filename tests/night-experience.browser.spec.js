@@ -30,7 +30,11 @@ for(const width of [320,440])for(const theme of ['light','dark'])test(`four-nurs
  expect(await hero.locator('.sharedPagerSegments b').evaluateAll(nodes=>nodes.every(n=>getComputedStyle(n).whiteSpace!=='nowrap'&&parseFloat(getComputedStyle(n).fontSize)>=14))).toBe(true);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await hero.scrollIntoViewIfNeeded();await page.screenshot({path:`/tmp/night-plan-${width}-${theme}.png`,fullPage:true});
- await page.evaluate(()=>performQuickAction('night-plan'));await expect(page.locator('#nightPlanSummaryDialog')).toContainText('PROVISIONAL · 4 present');await expect(page.locator('#nightPlanSummaryDialog')).toContainText('03:00–05:00');
+ await page.evaluate(()=>{
+  currentUser={id:'review',email:'review@example.test'};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  performQuickAction('night-plan');
+ });await expect(page.locator('#nightPlanSummaryDialog')).toContainText('PROVISIONAL · 4 present');await expect(page.locator('#nightPlanSummaryDialog')).toContainText('03:00–05:00');
  await page.locator('#nightPlanSummaryDialog [data-close]').click();
  await hero.getByRole('button',{name:'Assignments',exact:true}).click();await expect(page.locator('[data-night-role="first1"]')).toBeVisible();
  await page.evaluate(()=>show('breaks'));await expect(page.locator('#sharedPagerBreaks')).toContainText('André Bartolo');
@@ -446,4 +450,47 @@ test('an assignment save locks edits and Cancel until its verified result @iphon
  await page.evaluate(()=>updateOfflineControls());await expect(page.locator('#saveNightRolesBtn')).toBeDisabled();
  await page.getByRole('button',{name:'Close assignments',exact:true}).click();await page.locator('#continueToAllocationBtn').click();await expect(page.getByRole('button',{name:'Cancel editing',exact:true})).toBeDisabled();
  await page.evaluate(()=>window.releaseAssignmentSave());await expect(page.locator('.nightRoleEditor')).not.toHaveAttribute('open','');expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
+});
+
+for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`live night plan copies only the reviewed text ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentUser={id:'review',email:'review@example.test'};
+  const date=cur().date;
+  let refreshSucceeded=false;
+  window.allowPreviewRefresh=()=>{refreshSucceeded=true};
+  loadSharedData=async()=>{
+   if(!refreshSucceeded)return false;
+   nightChanges[date]=[{id:'absence',absent_name:cur().first1,reason:'Private reason'}];
+   nightOvertime[date]=[{id:'cover',nurse_name:'Fixture Cover',allocation_key:'first1'}];
+   setSharedSyncState('live','');
+   return true;
+  };
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedPreview=text}}});
+  performQuickAction('night-plan');
+ },theme);
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre');
+ const copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ await expect(dialog.getByRole('status')).toContainText('Could not refresh');
+ await expect(copy).toBeDisabled();await expect(preview).toBeHidden();
+ await page.evaluate(()=>window.allowPreviewRefresh());
+ await dialog.getByRole('button',{name:'Refresh roster'}).click();
+ await expect(copy).toBeEnabled();
+ await expect(preview).toContainText('Overtime: Fixture Cover');
+ await expect(preview).toContainText(/Absent: (?!None)/);
+ await expect(preview).not.toContainText('Private reason');
+ await expect(preview).not.toContainText('First break:');
+ await dialog.getByRole('checkbox').check();
+ await expect(preview).toContainText('First break:');
+ expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().width<=innerWidth)).toBe(true);
+ await page.screenshot({path:info.outputPath('share-night-plan.png')});
+ await page.evaluate(()=>{nightOvertime[cur().date][0].nurse_name='Updated Cover'});
+ await copy.click();
+ await expect(dialog.getByRole('status')).toContainText('Roster changed');
+ expect(await page.evaluate(()=>window.copiedPreview)).toBeUndefined();
+ await copy.click();
+ expect(await page.evaluate(()=>window.copiedPreview)).toBe(await preview.textContent());
+ await expect(dialog.getByRole('button',{name:'Share roster'})).toHaveCount(0);
+ await page.evaluate(()=>clearPrivateDeviceData());
+ await expect(dialog).toHaveCount(0);
 });

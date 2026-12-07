@@ -45,7 +45,8 @@ test('iPhone standalone overlays stay below the status bar and Dynamic Island', 
     const done = el.querySelector('#closeAccountSheet').getBoundingClientRect();
     return { top: rect.top, bottom: rect.bottom, doneTop: done.top };
   });
-  expect(accountGeometry.top).toBeGreaterThanOrEqual(59);
+  // Settings is edge-attached. Its header keeps interactive controls below the safe area.
+  expect(accountGeometry.top).toBeCloseTo(0);
   expect(accountGeometry.doneTop).toBeGreaterThanOrEqual(59);
   expect(accountGeometry.bottom).toBeLessThanOrEqual(844);
   await page.evaluate(() => document.getElementById('accountSheet').close());
