@@ -1,7 +1,7 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
-  ["76.0","7 December 2026","Share the live night roster",["Share night plan includes effective staffing, absences, overtime, theatre parts and saved Pager order.","Refresh the live roster before sharing; use the phone share sheet or copy the message into Messenger.","Break arrangements are optional and unresolved plans are clearly marked."],"normal"],
+  ["76.0","7 December 2026","Share the live night roster",["Share night plan includes effective staffing, absences, overtime, theatre parts and saved Pager order.","Refresh the live roster before sharing; review the preview and copy the message into Messenger.","Break arrangements are optional and unresolved plans are clearly marked."],"normal"],
   ["75.0","25 November 2026","One place for assignments",["One Assignments sheet replaces the scattered cover and role controls.","Required cover appears first; optional edits are available after saving.","Overtime rows show their status without repeating allocation buttons.","Saving the team stays in the sheet. Draw Pager times is a separate next step."],"normal"],
   ["74.0","25 November 2026","Clear overtime assignments",["Each overtime nurse has a visible Review assignment action.","The seven-nurse review shows four theatre assignments and all three Pager nurses before saving.","Saving opens the Pager time review. The draw only starts when you choose Draw Pager times.","Pager results show the effective saved team and its times."],"normal"],
   ["73.0","23 November 2026","A quieter interface with smoother controls",["Available parts and roster details use clear rows and separators instead of nested cards.","Settings, Chat and Actions use quieter icons, consistent type and simpler surfaces.","Buttons and segmented controls use browser-driven motion, with fewer list animations and full Reduced Motion support.","Fixed navigation feedback repeatedly updating itself when Full roster is open."],"normal"],
@@ -1247,8 +1247,8 @@ function showNightPlanSummary(){
   if(!currentUser||!currentUserProfile||accessLossInFlight||document.body.classList.contains('authPending')||byId('nightPlanSummaryDialog'))return;
   var date=cur().date,session=currentUser,preview='',ready=false;
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
-  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),share=dialog.querySelector('[data-share]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
-  function enable(v){ready=v;share.disabled=!v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
+  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
+  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
   function clearPreview(){enable(false);preview='';pre.textContent='';pre.hidden=true}
   function renderPreview(){preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
@@ -1280,9 +1280,7 @@ function showNightPlanSummary(){
   breaks.onchange=function(){if(ready&&authorised())renderPreview()};
   refresh.onclick=reload;
   copy.onclick=async function(){if(!canSend())return;try{await navigator.clipboard.writeText(preview);status.textContent='Copied. Open Messenger and paste into your conversation.'}catch(error){status.textContent='Copy unavailable. Select and copy the message above.'}};
-  share.onclick=async function(){if(!canSend())return;try{await navigator.share({text:preview});status.textContent='Share sheet closed.'}catch(error){if(error&&error.name==='AbortError')return;status.textContent='Sharing unavailable. Use Copy for Messenger.'}};
   email.onclick=function(){if(!canSend())return;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
-  if(typeof navigator.share!=='function')share.hidden=true;
   document.body.appendChild(dialog);dialog.showModal();reload();
 }
 

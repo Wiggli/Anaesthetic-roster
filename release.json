@@ -5,7 +5,7 @@
   "summary": "Refresh and preview the selected night before sharing with an authorised recipient.",
   "changes": [
     "Share night plan includes effective staffing, absences, overtime, theatre parts and saved Pager order.",
-    "Refresh the live roster before sharing; use the phone share sheet or copy the message into Messenger.",
+    "Refresh the live roster before sharing; review the preview and copy the message into Messenger.",
     "Break arrangements are optional and unresolved plans are clearly marked."
   ],
   "update_policy": "normal"

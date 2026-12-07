@@ -238,8 +238,8 @@ function showNightPlanSummary(){
   if(!currentUser||!currentUserProfile||accessLossInFlight||document.body.classList.contains('authPending')||byId('nightPlanSummaryDialog'))return;
   var date=cur().date,session=currentUser,preview='',ready=false;
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
-  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),share=dialog.querySelector('[data-share]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
-  function enable(v){ready=v;share.disabled=!v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
+  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
+  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
   function clearPreview(){enable(false);preview='';pre.textContent='';pre.hidden=true}
   function renderPreview(){preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
@@ -271,9 +271,7 @@ function showNightPlanSummary(){
   breaks.onchange=function(){if(ready&&authorised())renderPreview()};
   refresh.onclick=reload;
   copy.onclick=async function(){if(!canSend())return;try{await navigator.clipboard.writeText(preview);status.textContent='Copied. Open Messenger and paste into your conversation.'}catch(error){status.textContent='Copy unavailable. Select and copy the message above.'}};
-  share.onclick=async function(){if(!canSend())return;try{await navigator.share({text:preview});status.textContent='Share sheet closed.'}catch(error){if(error&&error.name==='AbortError')return;status.textContent='Sharing unavailable. Use Copy for Messenger.'}};
   email.onclick=function(){if(!canSend())return;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
-  if(typeof navigator.share!=='function')share.hidden=true;
   document.body.appendChild(dialog);dialog.showModal();reload();
 }
 

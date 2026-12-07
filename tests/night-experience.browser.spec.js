@@ -452,7 +452,7 @@ test('an assignment save locks edits and Cancel until its verified result @iphon
  await page.evaluate(()=>window.releaseAssignmentSave());await expect(page.locator('.nightRoleEditor')).not.toHaveAttribute('open','');expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`live night plan shares only the reviewed text ${width} ${theme} @iphone`,async({page},info)=>{
+for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`live night plan copies only the reviewed text ${width} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:844});await openReview(page);
  await page.evaluate(theme=>{
   setThemePreference(theme);currentUser={id:'review',email:'review@example.test'};
@@ -466,7 +466,6 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
    setSharedSyncState('live','');
    return true;
   };
-  Object.defineProperty(navigator,'share',{configurable:true,value:async payload=>{window.sharedPreview=payload}});
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedPreview=text}}});
   performQuickAction('night-plan');
  },theme);
@@ -491,8 +490,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
  expect(await page.evaluate(()=>window.copiedPreview)).toBeUndefined();
  await copy.click();
  expect(await page.evaluate(()=>window.copiedPreview)).toBe(await preview.textContent());
- await dialog.getByRole('button',{name:'Share roster'}).click();
- expect(await page.evaluate(()=>window.sharedPreview.text)).toBe(await preview.textContent());
+ await expect(dialog.getByRole('button',{name:'Share roster'})).toHaveCount(0);
  await page.evaluate(()=>clearPrivateDeviceData());
  await expect(dialog).toHaveCount(0);
 });
