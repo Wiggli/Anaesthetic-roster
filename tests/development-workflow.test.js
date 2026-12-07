@@ -71,6 +71,8 @@ assert.match(compatibility, /schedule:[\s\S]*cron: '17 3 \* \* \*'/,
   'browser compatibility must run on the established predictable schedule');
 assert.match(compatibility, /npm run verify:ci[\s\S]*playwright install --with-deps chromium webkit[\s\S]*npm run verify:browser[\s\S]*npm run verify:resilience/,
   'scheduled compatibility must validate the release tree and retain Chromium and WebKit coverage');
+assert.match(compatibility, /runs-on: ubuntu-24\.04/,
+  "the pinned Playwright runner requires a supported Ubuntu image");
 assert.match(compatibility, /actions\/cache@v4[\s\S]*~\/\.cache\/ms-playwright/,
   'browser binaries should be cached between compatibility runs');
 

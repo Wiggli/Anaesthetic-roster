@@ -1445,5 +1445,23 @@
     <script src="push.js?v=76.0" vite-ignore></script>
     <script src="chat.js?v=76.0" vite-ignore></script>
     <script type="module" src="/src/launch.tsx"></script>
+    <template id="nightPlanSummaryTemplate">
+      <dialog id="nightPlanSummaryDialog" class="appDialog nightPlanSummaryDialog" aria-labelledby="nightPlanSummaryTitle">
+        <div class="dialogHeader">
+          <h2 id="nightPlanSummaryTitle">Share night plan</h2>
+          <button type="button" data-close aria-label="Close night plan">Close</button>
+        </div>
+        <p>Review the latest saved roster. Share only with an authorised recipient.</p>
+        <label><input type="checkbox" data-breaks> Include break arrangements</label>
+        <p role="status" data-status></p>
+        <pre hidden></pre>
+        <div class="nightPlanSummaryActions">
+          <button type="button" class="primary" data-share disabled>Share roster</button>
+          <button type="button" class="soft" data-copy disabled>Copy for Messenger</button>
+          <button type="button" class="soft" data-email disabled>Email plan</button>
+          <button type="button" class="soft" data-refresh>Refresh roster</button>
+        </div>
+      </dialog>
+    </template>
   </body>
 </html>

@@ -68,7 +68,11 @@ assert.deepEqual(clone(breaks.first),[shared.second1,shared.second2]);
 assert.deepEqual(clone(breaks.second),[shared.first1,shared.first2]);
 assert.match(breaks.notes[1],/Pager turn 2: Pager Extra • 02:00–04:30/);
 assert.match(breaks.notes[2],/Pager turn 3: Pager Third • 04:30–07:00/);
+assert.match(c.selectedNightSummary(shared.date),/Pager times awaiting draw/);
+assert.doesNotMatch(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30/);
+c.nightRoleOverrides[shared.date]={reason:c.PAGER_TOMBOLA_REASON,assignments:Object.fromEntries([['mode','7'],...c.SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,night.effective[key]])])};
 assert.match(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30\nPager Third · 04:30–07:00/);
+delete c.nightRoleOverrides[shared.date];
 assert.equal(c.personalAllocation(shared,night.effective,pagerThird.nurse_name).period,'04:30–07:00');
 
 c.nightChanges[shared.date]=[{absent_name:shared.first1}];
@@ -108,7 +112,7 @@ assert.equal(c.buildNightPlan(shared).labourPending,true,'a local selection is n
 c.labourOrders[shared.date]={first_part_name:'Pager Extra',second_part_name:shared.pager};
 c.labourOrderDrafts[shared.date]={first:shared.pager,second:'Old Cover',automatic:true};
 c.ensureAutomaticLabourOrder(shared,night.effective);
-assert.match(c.selectedNightSummary(shared.date),/Pager turn 1: Pager Extra · 00:00–03:30/);
+assert.match(c.selectedNightSummary(shared.date),/First Part \(00:00–03:30\): Pager Extra/);
 night=c.buildNightPlan(shared);
 assert.equal(c.personalAllocation(shared,night.effective,'Pager Extra').breakLabel,'Second break');
 assert.equal(c.personalAllocation(shared,night.effective,shared.pager).breakLabel,'First break');
@@ -117,7 +121,9 @@ assert.equal(c.buildNightPlan(shared).labourPending,true,'a changed Pager pair n
 delete c.labourOrders[shared.date];
 delete c.labourOrderDrafts[shared.date];
 reset();
-assert.match(c.selectedNightSummary(shared.date),/Full-night Pager: .* · 00:00–07:00/);
+assert.match(c.selectedNightSummary(shared.date),/Labour Ward \/ Pager\n• .+ \(00:00–07:00\)/);
+assert.doesNotMatch(c.selectedNightSummary(shared.date),/First break:/);
+assert.match(c.selectedNightSummary(shared.date,true),/First break:/);
 console.log('Available parts: vacancies, saved cover, seventh alternatives, extra staff, Reliever priority and DST passed.');
 
 // A saved draw may outlive one of its nurses. Current six-person cover still wins.
