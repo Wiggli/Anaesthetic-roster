@@ -200,32 +200,44 @@ async function drawPagerTurns(date){
 }
 window.drawPagerTurns=drawPagerTurns;
 
-function selectedNightSummary(date){
-  var model=buildNightPlan(baseForDate(date)),r=model.effective,t=model.timing,lines=['Anaesthetic Night Roster · '+fmt(date),(model.provisional||model.labourPending?'PROVISIONAL':workflowNeedsConfirmation(model.base,model.tasks.length)?'Changes awaiting review':'Saved roster')+' · '+model.staffing.count+' present'];
-  ['first','second'].forEach(function(part){lines.push((part==='first'?'First Part':'Second Part')+': '+professionalName(r[part+'1'])+' + '+professionalName(r[part+'2'])+' · '+(part==='first'?t.firstPeriodDisplay:t.secondPeriod))});
+function selectedNightSummary(date,includeBreaks){
+  var model=buildNightPlan(baseForDate(date)),r=model.effective,t=model.timing,pending=model.provisional||model.labourPending,review=workflowNeedsConfirmation(model.base,model.tasks.length);
+  function name(n){return n?professionalName(n):'Unassigned'}
+  var lines=['Anaesthetic Night Roster',fmt(date),'','Staff on duty: '+model.staffing.count,'Absent: '+(changesFor(date).map(function(c){return name(c.absent_name)}).join(', ')||'None'),'Overtime: '+(overtimeFor(date).map(function(o){return name(o.nurse_name)}).join(', ')||'None')];
+  ['first','second'].forEach(function(part){lines.push('',(part==='first'?'First Part':'Second Part')+' ('+(part==='first'?t.firstPeriodDisplay:t.secondPeriod)+')','• '+name(r[part+'1']),'• '+name(r[part+'2']))});
+  lines.push('','Labour Ward / Pager');
   if(model.staffing.count===4)lines.push(window.sharedPagerSummary?window.sharedPagerSummary(date):'Shared Pager order not loaded.');
-  else if(r.mode==='5')lines.push('Full-night Pager: '+professionalName(r.fullLW)+' · 00:00–07:00');
-  else if(r.sharedPagerThree){lines.push('Shared Labour Ward / Pager:');lines=lines.concat(threeWayPagerLines(r));}
-  else if(model.labourOrder){
-    lines.push('Pager turn 1: '+professionalName(model.labourOrder.first_part_name)+' · '+t.firstPeriodDisplay);
-    lines.push('Pager turn 2: '+professionalName(model.labourOrder.second_part_name)+' · '+t.secondPeriod);
-  }
-  else if(usesAgreedPagerOrder(date,model.staffing.count))lines.push('Shared Pager: '+professionalNames(r.pager+' + '+r.reliever)+' · Parts to agree');
-  else{lines.push('Pager: '+professionalName(r.pager));lines.push('Reliever: '+professionalName(r.reliever))}
-  var b=breakData(r,model);if(!model.provisional){lines.push('First break: '+b.first.map(professionalName).join(', '));lines.push('Second break: '+b.second.map(professionalName).join(', '))}
-  changesFor(date).forEach(function(c){lines.push('Absent: '+professionalName(c.absent_name))});
-  if(model.provisional)lines.push('Below normal staffing or unresolved allocations. Breaks and handovers require clinical coordination.');
+  else if(r.mode==='5')lines.push('• '+name(r.fullLW)+' (00:00–07:00)');
+  else if(r.sharedPagerThree)lines=lines.concat(threeWayPagerLines(r));
+  else if(model.labourOrder){lines.push('• First Part ('+t.firstPeriodDisplay+'): '+name(model.labourOrder.first_part_name),'• Second Part ('+t.secondPeriod+'): '+name(model.labourOrder.second_part_name))}
+  else if(usesAgreedPagerOrder(date,model.staffing.count))lines.push('• '+name(r.pager)+' / '+name(r.reliever),'Parts to agree');
+  else lines.push('Pager: '+name(r.pager),'Reliever: '+name(r.reliever));
+  if(!r.sharedPagerThree&&r.mode==='7'&&r.seventh)lines.push('','Seventh nurse: '+name(r.seventh));
+  var extras=additionalNurses(model.staffing);if(extras.length)lines.push('','Additional staff: '+extras.map(function(o){return name(o.nurse_name)}).join(', '));
+  if(includeBreaks!==false&&!pending){var b=breakData(r,model);lines.push('','First break: '+b.first.map(professionalName).join(', '),'Second break: '+b.second.map(professionalName).join(', '))}
+  lines.push('',pending?'PROVISIONAL · Staffing or allocation decisions outstanding':review?'Changes awaiting review':'All required allocations complete');
+  if(pending)lines.push('Breaks and handovers require clinical coordination.');
   return lines.join('\n');
 }
 function showNightPlanSummary(){
-  var date=cur().date,dialog=byId('nightPlanSummaryDialog');
+  var date=cur().date,dialog=byId('nightPlanSummaryDialog'),session=currentUser,preview='',ready=false;
   if(!dialog){dialog=document.createElement('dialog');dialog.id='nightPlanSummaryDialog';dialog.className='appDialog nightPlanSummaryDialog';dialog.setAttribute('aria-labelledby','nightPlanSummaryTitle');document.body.appendChild(dialog)}
-  dialog.innerHTML='<div class="dialogHeader"><h2 id="nightPlanSummaryTitle">This night’s plan</h2><button type="button" data-close aria-label="Close night plan">Close</button></div><p>Review the selected night before copying or opening your email app.</p><pre></pre><div class="nightPlanSummaryActions"><button type="button" class="primary" data-copy>Copy plan</button><button type="button" class="soft" data-email>Email plan</button></div><p role="status" data-status></p>';
-  dialog.querySelector('pre').textContent=selectedNightSummary(date);
-  dialog.querySelector('[data-close]').onclick=function(){dialog.close()};
-  dialog.querySelector('[data-copy]').onclick=async function(){try{await navigator.clipboard.writeText(selectedNightSummary(date));dialog.querySelector('[data-status]').textContent='Plan copied.'}catch(error){dialog.querySelector('[data-status]').textContent='Copy is unavailable. Select the plan text above.'}};
-  dialog.querySelector('[data-email]').onclick=function(){location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(selectedNightSummary(date));dialog.querySelector('[data-status]').textContent='Opening your email app. Review recipients before sending.'};
-  dialog.showModal();
+  dialog.innerHTML='<div class="dialogHeader"><h2 id="nightPlanSummaryTitle">Share night plan</h2><button type="button" data-close aria-label="Close night plan">Close</button></div><p>Review the latest saved roster. Share only with an authorised recipient.</p><label><input type="checkbox" data-breaks> Include break arrangements</label><pre></pre><div class="nightPlanSummaryActions"><button type="button" class="primary" data-share disabled>Share roster</button><button type="button" class="soft" data-copy disabled>Copy for Messenger</button><button type="button" class="soft" data-email disabled>Email plan</button><button type="button" class="soft" data-refresh>Refresh roster</button></div><p role="status" data-status></p>';
+  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),share=dialog.querySelector('[data-share]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
+  function enable(v){ready=v;share.disabled=!v;copy.disabled=!v;email.disabled=!v}
+  function renderPreview(){preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview}
+  function authorised(){return session&&currentUser===session&&currentUserProfile&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
+  function canSend(){if(!ready||!authorised()){enable(false);pre.textContent='';preview='';status.textContent='Refresh the live roster before sharing.';return false}if(selectedNightSummary(date,breaks.checked)!==preview){renderPreview();status.textContent='Roster changed. Review the updated message before sharing.';return false}return true}
+  async function reload(){enable(false);refresh.disabled=true;pre.textContent='';preview='';status.textContent='Refreshing live roster…';try{var ok=navigator.onLine&&await loadSharedData({background:true});if(!dialog.open||!dialog.contains(pre))return;if(!ok||!authorised())throw new Error('Roster unavailable');renderPreview();enable(true);status.textContent='Live roster refreshed. Review before sharing.'}catch(error){if(dialog.open&&dialog.contains(pre))status.textContent='Could not refresh the live roster. Reconnect and try again.'}finally{refresh.disabled=false}}
+  dialog.querySelector('[data-close]').onclick=function(){enable(false);pre.textContent='';preview='';dialog.close()};
+  dialog.onclose=function(){enable(false);pre.textContent='';preview=''};
+  breaks.onchange=function(){if(ready&&authorised())renderPreview()};
+  refresh.onclick=reload;
+  copy.onclick=async function(){if(!canSend())return;try{await navigator.clipboard.writeText(preview);status.textContent='Copied. Open Messenger and paste into your conversation.'}catch(error){status.textContent='Copy unavailable. Select and copy the message above.'}};
+  share.onclick=async function(){if(!canSend())return;try{await navigator.share({text:preview});status.textContent='Share sheet closed.'}catch(error){if(error&&error.name==='AbortError')return;status.textContent='Sharing unavailable. Use Copy for Messenger.'}};
+  email.onclick=function(){if(!canSend())return;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
+  if(typeof navigator.share!=='function')share.hidden=true;
+  dialog.showModal();reload();
 }
 
 function updateSmartNightButtons(){

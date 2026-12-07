@@ -1,13 +1,12 @@
 {
-  "version": "75.0",
-  "date": "25 November 2026",
-  "title": "One place for assignments",
-  "summary": "Open Assignments in Changes to choose cover, review the team and edit this night.",
+  "version": "76.0",
+  "date": "7 December 2026",
+  "title": "Share the live night roster",
+  "summary": "Refresh and preview the selected night before sharing with an authorised recipient.",
   "changes": [
-    "One Assignments sheet replaces the scattered cover and role controls.",
-    "Required cover appears first; optional edits are available after saving.",
-    "Overtime rows show their status without repeating allocation buttons.",
-    "Saving the team stays in the sheet. Draw Pager times is a separate next step."
+    "Share night plan includes effective staffing, absences, overtime, theatre parts and saved Pager order.",
+    "Refresh the live roster before sharing; use the phone share sheet or copy the message into Messenger.",
+    "Break arrangements are optional and unresolved plans are clearly marked."
   ],
   "update_policy": "normal"
 }
