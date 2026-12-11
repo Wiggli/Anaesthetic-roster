@@ -384,7 +384,7 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  await page.getByRole('button',{name:'Save assignments'}).click();
  const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
- await expect(sheet).toContainText('Theatre assignments stay unchanged');
+ await expect(sheet.getByRole('button',{name:'Assign manually'})).toBeEnabled();
  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Unassigned','Unassigned','Unassigned']);
  await sheet.getByRole('button',{name:'Random draw',exact:true}).click();await expect(sheet.getByRole('status')).toHaveText('Saved',{timeout:10000});
  expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
