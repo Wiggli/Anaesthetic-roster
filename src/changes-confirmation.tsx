@@ -22,7 +22,7 @@ function Confirmation({ model }: { model: ConfirmationModel }) {
 
   return <section className="confirmationExperience" aria-label="Selected-night confirmation preview">
     <div className={model.blocked ? 'confirmationWarning' : 'confirmationReady'} role={model.blocked ? 'alert' : 'status'}>
-      {model.blocked ? `${model.instruction} before continuing.` : 'Review only what changed before sharing.'}
+      {model.blocked ? `${model.instruction} before continuing.` : 'Check the assignments, then confirm the night plan.'}
     </div>
     <div className="confirmationChanges" aria-label="Changed assignments">
       {model.changed.map((item, index) => <div className="confirmationChangeRow" key={`${item.label}-${index}`}>

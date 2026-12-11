@@ -96,7 +96,7 @@ assert.equal(control('nightRoleOverrideStep').hidden,false,'optional editing bec
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,false);
 manual=true;needsShare=false;workflowContext.nightPlanStatuses[base.date]={published_at:'2026-11-14T21:00Z'};update();
-assert.equal(control('confirmationStatus').textContent,'Plan shared');
+assert.equal(control('confirmationStatus').textContent,'Plan confirmed');
 plan.count=4;update();
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,true);

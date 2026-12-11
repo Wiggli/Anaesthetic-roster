@@ -1,10 +1,11 @@
 {
-  "version": "77.1",
+  "version": "77.2",
   "date": "11 December 2026",
-  "title": "A simpler Pager sheet",
-  "summary": "Pager times and actions are easier to scan.",
+  "title": "Clearer night plan confirmation",
+  "summary": "Go straight to the remaining step after saving Pager times.",
   "changes": [
-    "Pager times use a simple list and a quieter draw animation."
+    "Night distinguishes Pager setup from final plan confirmation.",
+    "Review and confirm opens the confirmation action directly."
   ],
   "update_policy": "normal"
 }

@@ -9,7 +9,7 @@ function prepareChangesView(){
   byId('smartNightBtn').onclick=goToAutomaticNight;
   byId('changesSmartNightBtn').onclick=goToAutomaticNight;
   byId('closeNamePickerBtn').onclick=function(){byId('personalNamePicker').classList.add('hidden')};
-  byId('continueToAllocationBtn').onclick=function(){setChangesStep('allocation',true)};
+  byId('continueToAllocationBtn').onclick=function(){setChangesStep(byId('changesConfirmPane').classList.contains('readyToConfirm')?'confirm':'allocation',true)};
   byId('saveCoverAllocationsBtn').onclick=saveFinalAllocationsV2510;
   byId('closeAssignmentSheet').onclick=function(){byId('assignmentSheet').close()};
   byId('assignmentSheet').onclose=function(){if(document.body.getAttribute('data-view')==='changes')byId('continueToAllocationBtn').focus({preventScroll:true})};
@@ -315,6 +315,11 @@ function setChangesStep(step,scroll){
   }
   if(step==='staffing'&&sheet&&sheet.open)sheet.close();
   if(!scroll)return;
+  if(step==='confirm'){
+    var editor=document.querySelector('#nightRoleOverrideStep .nightRoleEditor');
+    if(!byId('changesConfirmPane').classList.contains('readyToConfirm')||nightRoleOverrideDrafts[cur().date])step='allocation';
+    else if(editor)editor.open=false;
+  }
   var target=byId(step==='allocation'?'changesAllocationPane':step==='confirm'?'changesConfirmPane':'changesStaffingPane');
   if(!target)return;
   if(target.scrollIntoView)target.scrollIntoView({block:'start'});
@@ -457,14 +462,16 @@ function updateChangesWorkflow(base,plan){
   var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
   var needsShare=pagerRequired||workflowNeedsConfirmation(base,tasks),coverPending=plan.unresolved.length>0,canShare=needsShare&&!tasks&&!coverPending&&!pagerRequired;
-  var sevenReview=sevenNurseAssignmentReview(base,plan),sevenNext=!!(sevenReview&&!sevenReview.drawSaved);
+  var sevenReview=sevenNurseAssignmentReview(base,plan),sevenNext=!!(sevenReview&&!sevenReview.drawSaved),draft=!!nightRoleOverrideDrafts[base.date];
+  canShare=canShare&&!sevenNext&&!draft;
+  byId('changesConfirmPane').classList.toggle('readyToConfirm',canShare);
   var published=nightPlanStatuses[base.date];
   var shared=!four&&!needsShare&&!!(published&&published.published_at&&workflowHasManualPlan(base));
   byId('changes').classList.toggle('fourNurseWorkflow',four);
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;
   byId('changesWorkflowExperience').hidden=false;
-  byId('changesWorkflowState').textContent=nightRoleOverrideDrafts[base.date]?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Ready to save':'Current team · edit for this night';
+  byId('changesWorkflowState').textContent=nightRoleOverrideDrafts[base.date]?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':'Current team · edit for this night';
   byId('continueToAllocationBtn').hidden=false;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
   var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||sevenNext?1:0);
@@ -479,11 +486,11 @@ function updateChangesWorkflow(base,plan){
   reason.classList.toggle('hidden',plan.count>=5);
   reason.textContent=four?'This four-person arrangement stays provisional.':plan.count<4?'Add overtime in Changes before assigning the theatre positions. This night remains provisional.':'';
   var card=document.querySelector('#changesConfirmPane .confirmationCard'),status=byId('confirmationStatus');
-  if(card)card.hidden=!canShare||sevenNext;
+  if(card)card.hidden=!canShare;
   if(status){
     status.classList.toggle('hidden',!shared);
     status.classList.toggle('isShared',shared);
-    status.textContent=shared?'Plan shared':'';
+    status.textContent=shared?'Plan confirmed':'';
   }
   if(!canShare&&!allocationSaveInFlight&&!usesAgreedPagerOrder(base.date,plan.count))formMessage('allocationFormMessage','');
   renderConfirmationPreview(base,plan,0,canShare,'');
@@ -535,7 +542,7 @@ function renderConfirmationPreview(base,plan,tasks,confirmNeeded,taskInstruction
   var host=byId('confirmationPreview');if(!host)return;var r=allocationPreview(base);
   var visible=!!(tasks||confirmNeeded),order=labourOrderFor(r)||(!tasks&&!usesAgreedPagerOrder(base.date,plan.count)?{first:r.pager,second:r.reliever}:null),changed=visible?confirmationChangedRows(base,r,order):[],full=visible?confirmationPlanRows(r,order):[],reason=visible?confirmationReason(base):'';
   var model={visible:visible,blocked:!!tasks,instruction:taskInstruction||'Complete the remaining allocation',changed:changed,full:full,reason:reason};
-  if(host.dataset.reactReady!=='true')host.innerHTML=visible?(tasks?'<div class="confirmationWarning">'+esc(model.instruction)+' before continuing.</div>':'<div class="confirmationReady">Review only what changed before sharing.</div>')+'<div class="confirmationChanges">'+changed.map(function(item){return confirmationChangeRow(item.label,item.before,item.after,item.detail)}).join('')+'</div>'+(reason?'<div class="confirmationReason"><span>Reason</span><b>'+esc(reason)+'</b></div>':'')+'<details class="confirmationFullPlan"><summary>View full plan</summary><div>'+full.map(function(item){return confirmationRow(item.label,item.value,item.detail)}).join('')+'</div></details>':'';
+  if(host.dataset.reactReady!=='true')host.innerHTML=visible?(tasks?'<div class="confirmationWarning">'+esc(model.instruction)+' before continuing.</div>':'<div class="confirmationReady">Check the assignments, then confirm the night plan.</div>')+'<div class="confirmationChanges">'+changed.map(function(item){return confirmationChangeRow(item.label,item.before,item.after,item.detail)}).join('')+'</div>'+(reason?'<div class="confirmationReason"><span>Reason</span><b>'+esc(reason)+'</b></div>':'')+'<details class="confirmationFullPlan"><summary>View full plan</summary><div>'+full.map(function(item){return confirmationRow(item.label,item.value,item.detail)}).join('')+'</div></details>':'';
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:changes-confirmation',{detail:model}));
 }
 
@@ -1045,9 +1052,9 @@ function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocke
   var button=byId('saveAllocationsBtn');
   if(button){
     button.classList.toggle('hidden',!confirmNeeded);
-    button.dataset.workflowBlocked=tasks?'true':'false';
-    button.disabled=!!tasks||!navigator.onLine;
-    if(!allocationSaveInFlight)button.textContent='Save assignments';
+    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight?'true':'false';
+    button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
+    if(!allocationSaveInFlight)button.textContent='Confirm plan';
   }
   var coverButton=byId('saveCoverAllocationsBtn');
   if(coverButton){
@@ -1061,7 +1068,7 @@ function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocke
 function updateAllocationSaveControl(base,plan){
   plan=plan||staffingPlan(base);var tasks=workflowTaskCount(base,plan),confirmNeeded=workflowNeedsConfirmation(base,tasks);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
-  updateConfirmationControls(confirmNeeded&&!plan.unresolved.length&&!pagerRequired,tasks,plan.unresolved.length>0&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first));
+  updateConfirmationControls(confirmNeeded&&byId('changesConfirmPane').classList.contains('readyToConfirm'),tasks,plan.unresolved.length>0&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first));
 }
 
 function seventhDecisionCard(plan){
@@ -1433,7 +1440,11 @@ async function saveFinalAllocationsV2510(event){
       if(!check.matches){formMessage('allocationFormMessage','The database did not retain every selected allocation. Reload the latest plan and try again.','error');toast('Allocations need to be reviewed again');await loadSharedData();return false}
     }
     if(!pagerOrder){delete allocationDrafts[base.date];delete labourOrderDrafts[base.date];delete seventhDecisionDrafts[base.date];}
-    await loadSharedData();
+    var refreshed=await loadSharedData();
+    if(confirmationOnly&&(!refreshed||Number((nightPlanStatuses[base.date]||{}).revision||0)<=expectedRevision)){
+      formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster and try again.','error');
+      return false;
+    }
     if(pagerOrder){
       var storedOrder=labourOrders[base.date];
       if(!storedOrder||!sameNurse(storedOrder.first_part_name,pagerOrder.first)||!sameNurse(storedOrder.second_part_name,pagerOrder.second)){

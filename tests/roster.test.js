@@ -460,7 +460,7 @@ assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*<small>Break<\/smal
 assert.match(clinicalExperience, /personalClockException[\s\S]*Clock-change night · equal duty[\s\S]*model\.clockChange\.partHoursLabel/, 'clock-change nights must keep their equal-duty exception prominent in the personal hero');
 assert.match(css, /#today \.personalFacts\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Your night facts must retain a readable responsive grid');
 assert.match(css, /#today \.personalContextAction\{[\s\S]*min-height:48px/, 'Your night contextual action must retain a large touch target');
-assert.match(ui, /status\.textContent=shared\?'Plan shared':''/, 'the confirmation pane must show the selected night’s sharing status');
+assert.match(ui, /status\.textContent=shared\?'Plan confirmed':''/, 'the confirmation pane must show the selected night’s sharing status');
 assert.doesNotMatch(html, /id="labourOrderStep"/, 'obsolete Labour Ward editor markup must stay removed');
 assert.doesNotMatch(ui, /function (?:labourRoleIsReady|setLabourOrderDraft|renderLabourOrder)\(/, 'obsolete Labour Ward editor helpers must stay removed');
 
@@ -718,7 +718,7 @@ assert.doesNotMatch(retrySource, /hideLaunchRecovery\(/, 'retry must not hide al
 assert.doesNotMatch(ui, /online'[\s\S]{0,160}forcedOfflineSession\)forcedOfflineSession=false/, 'browser online status alone must not re-enable shared writes');
 assert.match(ui, /nurseCount:count,absenceCount:absenceCount,overtimeCount:overtimeCount/, 'Night must pass its derived clinical summary into the typed interface');
 assert.match(clinicalExperience, /function NightStatus[\s\S]*model\.nurseCount[\s\S]*model\.absenceCount[\s\S]*model\.overtimeCount[\s\S]*model\.taskCount[\s\S]*function PersonalNightCard/, 'the typed Night interface must preserve staffing, exceptions, tasks and the personal allocation surface');
-assert.match(clinicalExperience, /className="nightSignalTask"[\s\S]*Assignments →/, 'Night tasks open the shared Assignments destination');
+assert.match(clinicalExperience, /className="nightSignalTask"[\s\S]*confirmPending \? 'Review and confirm' : 'Assignments'/, 'Night tasks open the shared Assignments destination');
 assert.match(ui, /Saved for this night only\. The permanent rotation is unchanged\./, 'night-only role save must state its scope');
 const onboardingSequence = ui.slice(ui.indexOf('  return[', ui.indexOf('function onboardingPages')), ui.indexOf('\n  ]', ui.indexOf('function onboardingPages')));
 assert.match(ui, /function educationVersions\(\)[\s\S]*main:18[\s\S]*night:19[\s\S]*changes:16[\s\S]*breaks:8[\s\S]*chat:4/, 'guide content generations track the current tutorial without forcing completed tours to replay');
@@ -743,7 +743,7 @@ assert.match(clinicalExperience, /02:00¹[\s\S]*02:00²/, 'autumn clock-change r
 assert.match(clinicalExperience, /function liveClockLabel[\s\S]*First[\s\S]*Second[\s\S]*winter time/, 'live Night clock must explain which repeated 02:xx the nurse is seeing');
 assert.match(clinicalExperience, /function nightVisualPhase[\s\S]*'upcoming'[\s\S]*'handover'[\s\S]*'first'[\s\S]*'second'[\s\S]*'complete'[\s\S]*host\.dataset\.shiftPhase = nightVisualPhase/, 'personal Night must still track the live stage of the shift without restoring a countdown or a duplicate handover block');
 assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*onClick=\{openBreak\}[\s\S]*onClick=\{openColleague\}[\s\S]*<NightTimeline/, 'break and colleague are direct actions, alongside the live timeline');
-assert.match(clinicalExperience, /nightTeamStatusLine[\s\S]*provisional \? model.decisionTasks \|\| model.labourPending \? decisionLabel : 'Review changes' : 'Plan ready'/, 'compact Night staffing must preserve the real plan readiness state');
+assert.match(clinicalExperience, /pagerPending \? 'Set Pager times'\s*: confirmPending \? 'Confirm plan'\s*: 'Plan ready'[\s\S]*nightTeamStatusLine[\s\S]*<b>\{statusLabel\}<\/b>/, 'compact Night staffing must preserve the real plan readiness state');
 assert.match(accountExperience, /SHARE_QR_TARGET = 'https:\/\/wiggli\.github\.io\/Anaesthetic-roster\/\?welcome=1'/, 'the QR matrix target must match the public shared-entry URL');
 assert.match(accountExperience, /Share the app[\s\S]*QR code, WhatsApp, Messages and more/, 'Account must make peer-to-peer sharing obvious');
 assert.match(accountExperience, /function shareAct\(action:[\s\S]*roster:share-action/, 'share buttons must dispatch through the dedicated share event channel');
