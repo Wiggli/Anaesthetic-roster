@@ -425,7 +425,7 @@ test('theatre and Pager nurses can be swapped after saving and before the draw @
  await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  await expect(sheet.locator('.pagerDrawToken')).toContainText([first,'Andre Seychell']);
  expect(await page.evaluate(()=>nightRoleOverrides[cur().date].reason)).toBe('Agreed theatre cover');
- await expect(sheet.getByRole('status')).toHaveText('Choose how to assign Pager times.');
+ await expect(sheet.getByRole('button',{name:'Random draw'})).toBeEnabled();
 });
 test('duplicate theatre choices cannot be saved in the seven-nurse review @iphone',async({page})=>{
  await sevenAssignmentFixture(page,{absence:true});await page.locator('#continueToAllocationBtn').click();
