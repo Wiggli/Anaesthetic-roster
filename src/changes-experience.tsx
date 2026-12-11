@@ -390,7 +390,7 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
       {model.dirty && <>
         <div className="alert gold compactNotice">Unsaved night-only change</div>
         <label>
-          Reason for the change
+          Reason for the change (required)
           <input
             id="nightRoleReason"
             disabled={model.saving}

@@ -490,7 +490,8 @@ function NightStatus({ model }: { model: NightSummary }) {
     window.addEventListener('roster:phase-transition',onPhase);
     return () => window.removeEventListener('roster:phase-transition',onPhase);
   },[model.date]);
-  const provisional = model.nurseCount < 5 || Boolean(model.taskCount || model.labourPending);
+  const pagerPending = Boolean(model.pagerTombola && !model.pagerTombola.saved);
+  const provisional = model.nurseCount < 5 || Boolean(model.taskCount || model.labourPending || pagerPending);
   const previousReady = useRef({ready: !provisional, date: model.date});
   const completed = !provisional && !previousReady.current.ready && previousReady.current.date === model.date;
   useEffect(() => { previousReady.current = {ready: !provisional, date: model.date}; }, [provisional,model.date]);
@@ -500,27 +501,34 @@ function NightStatus({ model }: { model: NightSummary }) {
     model.overtimeCount ? `${model.overtimeCount} overtime` : ''
   ].filter(Boolean).join(' · ');
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
+  const confirmPending = model.confirmNeeded && !model.decisionTasks && !hasSpecificDecision && !model.pagerCoverPending && !pagerPending;
   const openParts = model.pagerDrawFlow ? model.decisionTasks : model.availableParts?.parts.length || 0;
   const decisionLabel = openParts && !model.availableParts?.conditional
     ? `${openParts} ${openParts === 1 ? 'role' : 'roles'} to assign`
     : 'Decision needed';
+  const statusLabel = model.nurseCount < 5 ? 'Provisional cover'
+    : model.decisionTasks || model.labourPending ? decisionLabel
+    : model.pagerCoverPending ? 'Save assignments'
+    : pagerPending ? 'Set Pager times'
+    : confirmPending ? 'Confirm plan'
+    : 'Plan ready';
 
   return <section className={'nightSignal ' + (provisional ? 'needsReview' : '')} aria-label="Tonight at a glance">
     <div className="nightTeamStatusLine">
       <span role="status" aria-live="polite" className={feedback ? 'productUpdateText' : 'nightTeamStaffing'}>{feedback || model.staffingCalculation || staffingLabel}</span>
       <span className="nightSignalState">
         <span className="nightSignalGlyph" aria-hidden="true">{provisional ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
-        <b>{model.nurseCount < 5 ? 'Provisional cover' : provisional ? model.decisionTasks || model.labourPending ? decisionLabel : 'Review changes' : 'Plan ready'}</b>
+        <b>{statusLabel}</b>
       </span>
     </div>
-    {model.taskCount > 0 && !hasSpecificDecision && <Pressable type="button" className="nightSignalTask" onClick={model.decisionTasks ? () => goToChanges('allocation') : goToConfirmation}>
-      Assignments →
+    {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={confirmPending ? goToConfirmation : () => goToChanges('allocation')}>
+      {confirmPending ? 'Review and confirm' : 'Assignments'} →
     </Pressable>}
   </section>;
 }
 
 function NightAlerts({ model }: { model: NightSummary }) {
-  const needsReview = model.nurseCount < 5 || Boolean(model.taskCount || model.labourPending);
+  const needsReview = model.nurseCount < 5 || Boolean(model.decisionTasks || model.pagerCoverPending || model.labourPending);
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
   const allocationExplained = Boolean(model.availableParts && (model.availableParts.parts.length || model.availableParts.conditional || model.availableParts.coverageChoices.length));
   return <>

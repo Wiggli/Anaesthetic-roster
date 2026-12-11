@@ -367,6 +367,76 @@ async function sevenAssignmentFixture(page,{absence=false,fail=false}={}){
   render();show('changes');
  },{periods,absence,fail});
 }
+test('a saved seven-nurse Pager order leads to a reachable, verified plan confirmation @iphone', async ({page},info) => {
+ await page.setViewportSize({width:390,height:700});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ await page.evaluate(()=>{
+   const date=cur().date;
+   nightOvertime[date][0].allocation_key='reliever';
+   nightOvertime[date][1].allocation_key='seventh';
+   nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};
+   const save=supa.rpc;
+   supa.rpc=async(name,args)=>{
+     if(name==='apply_night_role_override_v57'){
+       const result=await save(name,args);
+       nightRoleOverrides[date].updated_at='2026-11-25T22:01:00Z';
+       return result;
+     }
+     if(name==='finalise_night_plan_v49'){
+       window.finalConfirm=args;
+       if(window.verifyConfirmation)nightPlanStatuses[date]={published_at:'2026-11-25T22:02:00Z',revision:args.p_expected_revision+1};
+       return{data:args.p_expected_revision+1,error:null};
+     }
+     return save(name,args);
+   };
+   render();
+   show('today');
+ });
+ const night=page.getByRole('region',{name:'Tonight at a glance'});
+ await expect(night).toContainText('Set Pager times');
+ await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
+ const pager=page.getByRole('dialog',{name:'Pager times'});
+ await pager.getByRole('button',{name:'Assign manually'}).click();
+ const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of names.slice().reverse().entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ await pager.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pager.getByRole('status')).toHaveText('Saved');
+ await pager.getByRole('button',{name:'Done',exact:true}).click();
+ await expect(night).toContainText('Confirm plan');
+
+ await page.evaluate(()=>{
+   show('changes');
+   document.querySelector('.nightRoleEditor').open=true;
+   show('today');
+ });
+ await night.getByRole('button',{name:/Review and confirm/}).click();
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
+ await expect(confirm).toBeEnabled();
+ await expect(sheet.locator('.nightRoleEditor')).not.toHaveAttribute('open','');
+ await page.evaluate(theme=>setThemePreference(theme),info.project.name==='desktop-chromium'?'light':'dark');
+ await confirm.scrollIntoViewIfNeeded();
+ await sheet.screenshot({path:info.outputPath('confirm-night-plan.png')});
+ await confirm.click();
+ await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
+ await expect(confirm).toBeEnabled();
+
+ await sheet.getByRole('button',{name:'Close assignments'}).click();
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Review and confirm plan');
+ await page.getByRole('button',{name:'Assignments',exact:true}).click();
+ await expect(confirm).toBeEnabled();
+ await page.evaluate(()=>{window.verifyConfirmation=true});
+ await confirm.click();
+ await expect(sheet.getByText('Plan confirmed',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.finalConfirm.p_assignments)).toEqual({});
+ expect(await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())))).toEqual(names.slice().reverse());
+ await sheet.getByRole('button',{name:'Close assignments'}).click();
+ await page.evaluate(()=>show('today'));
+ await expect(night).toContainText('Plan ready');
+ await expect(night.getByRole('button',{name:/Review and confirm/})).toHaveCount(0);
+});
+
 for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seven-person overtime review explains and saves assignments ${theme} ${width}px @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:956});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);await page.evaluate(theme=>setThemePreference(theme),theme);
  await expect(page.locator('#changesWorkflowState')).toHaveText('Review the 7 assignments');

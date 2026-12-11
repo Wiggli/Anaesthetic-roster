@@ -308,3 +308,9 @@ The full deterministic gate and 24 focused Chromium cases pass. Light/dark dock 
 
 - Replaced the decorative Pager draw panel and separate turn cards with a compact team list, divided time rows and a restrained name reveal. Random draw and manual assignment share a row where space permits. The sheet uses the app's existing light and dark surfaces.
 - Node 22 release checks and 14 focused Chromium checks passed. Coverage includes 320px and 430px widths, larger text, long names, reduced motion, manual saves, and redraws. Layout was inspected in screenshots. The renderer omitted text glyphs, so text assertions used the browser DOM. Physical iPhone and VoiceOver remain unverified.
+
+## Release 77.2, 11 December 2026
+
+- Reproduced a seven-nurse night showing Plan ready before the Pager order was set. Night distinguishes cover, Pager setup and final confirmation. Review and confirm and the pending Assignments entry lead to the confirmation action. An optional role editor cannot hide a ready confirmation, and an unsaved role draft remains available for review.
+- The save path verifies that the shared plan revision advanced before reporting confirmation. The existing guarded RPC, staffing and Pager rules are retained. The source budget grew by 2 KiB for the workflow checks and release notes. The built delivery budgets remain in force.
+- The Node 22 release checks and the targeted light and dark Chromium end-to-end cases passed with mocked writes. The regression covers a saved manual Pager order, an unverified response, a retry, and Plan ready after confirmation. The screenshot renderer omitted glyphs, so text was checked through browser assertions. No signed-in production writes were performed.
