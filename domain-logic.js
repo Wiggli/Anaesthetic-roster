@@ -99,6 +99,21 @@
       nightRoleOverrides:v>=36
     }
   }
+  function shufflePagerTeam(names, excludeCurrentOrder = false){
+    const sample = new Uint32Array(1);
+    let order = [];
+    do {
+      order = names.slice();
+      for (let index = order.length - 1; index > 0; index--) {
+        const bound = index + 1;
+        const limit = 2 ** 32 - 2 ** 32 % bound;
+        do { global.crypto.getRandomValues(sample); } while (sample[0] >= limit);
+        const other = sample[0] % bound;
+        [order[index], order[other]] = [order[other], order[index]];
+      }
+    } while (excludeCurrentOrder && names.length > 1 && order.every((name, index) => name === names[index]));
+    return order;
+  }
   function commandId(){
     if(global.crypto&&typeof global.crypto.randomUUID==='function')return global.crypto.randomUUID();
     return 'cmd-'+deviceNowMs().toString(36)+'-'+Math.random().toString(36).slice(2,14)
@@ -138,6 +153,7 @@
     freshness:freshness,
     capabilities:capabilities,
     commandId:commandId,
+    shufflePagerTeam:shufflePagerTeam,
     recordDiagnostic:recordDiagnostic,
     readDiagnostics:readDiagnostics,
     clearDiagnostics:clearDiagnostics,

@@ -1,12 +1,11 @@
 {
-  "version": "76.0",
-  "date": "7 December 2026",
-  "title": "Share the live night roster",
-  "summary": "Refresh and preview the selected night before sharing with an authorised recipient.",
+  "version": "77.0",
+  "date": "11 December 2026",
+  "title": "Choose or redraw Pager times",
+  "summary": "The three Pager nurses can agree their turns or use the random draw.",
   "changes": [
-    "Share night plan includes effective staffing, absences, overtime, theatre parts and saved Pager order.",
-    "Refresh the live roster before sharing; review the preview and copy the message into Messenger.",
-    "Break arrangements are optional and unresolved plans are clearly marked."
+    "Choose one of the three Pager nurses for each turn and save the agreed order.",
+    "Reopen saved Pager times to redraw, with confirmation before the shared order is replaced."
   ],
   "update_policy": "normal"
 }

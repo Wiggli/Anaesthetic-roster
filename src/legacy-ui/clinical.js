@@ -133,6 +133,7 @@ function threeWayPagerLines(r){
 }
 
 var PAGER_TOMBOLA_REASON='Pager tombola draw';
+var PAGER_MANUAL_REASON='Agreed Pager turns';
 
 function pagerTombolaModel(base,plan,r){
   if(!nightRoleOverrideAvailable||plan.count!==7||!r.sharedPagerThree||!plan.complete)return null;
@@ -145,60 +146,59 @@ function pagerTombolaModel(base,plan,r){
     names:threeWayPagerNames(r),
     labels:threeWayPagerNames(r).map(professionalName),
     periods:threeWayPagerPeriods(base.date),
-    saved:!!(stored&&stored.reason===PAGER_TOMBOLA_REASON&&stored.assignments&&stored.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(stored.assignments[key],assignments[key])})),
+    saved:!!(stored&&(stored.reason===PAGER_TOMBOLA_REASON||stored.reason===PAGER_MANUAL_REASON)&&stored.assignments&&stored.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(stored.assignments[key],assignments[key])})),
     canDraw:!!(navigator.onLine&&!forcedOfflineSession&&!sharedWritesBlocked())
   };
 }
 
-function shufflePagerTeam(names){
-  var order=names.slice(),sample=new Uint32Array(1);
-  for(var i=order.length-1;i>0;i--){
-    var bound=i+1,limit=4294967296-4294967296%bound;
-    do{window.crypto.getRandomValues(sample)}while(sample[0]>=limit);
-    var j=sample[0]%bound,previous=order[i];order[i]=order[j];order[j]=previous;
-  }
-  return order;
-}
-
 var pagerDrawInFlight={};
-async function drawPagerTurns(date){
+async function savePagerTurns(date,expected,manualOrder){
   var base=cur();
   if(!base||base.date!==date||!requireOnline())return{error:'Open the current roster and try again.'};
-  if(pagerDrawInFlight[date])return{error:'A Pager draw is already in progress.'};
+  if(pagerDrawInFlight[date])return{error:'Pager times are already being saved.'};
   var plan=staffingPlan(base),effectivePlan=applyChanges(base),model=pagerTombolaModel(base,plan,effectivePlan);
-  if(!model)return{error:'Save the seven-nurse allocations before drawing the Pager turns.'};
-  if(model.saved)return{order:model.names};
+  if(!model||!model.canDraw)return{error:'Save the seven-nurse team and connect to set Pager times.'};
+  var changed='Pager assignments changed. Close this sheet and review the roster.';
+  if(model.saved!==expected.saved||model.names.some(function(name,index){return name!==expected.names[index]}))return{error:changed};
+  if(manualOrder&&!sameNightNameSet(model.names,manualOrder))return{error:'Choose each of the three Pager nurses once.'};
+
+  var reason=manualOrder?PAGER_MANUAL_REASON:PAGER_TOMBOLA_REASON;
+  var order=manualOrder?manualOrder.map(function(name){
+    return model.names.find(function(eligible){return sameNurse(name,eligible)});
+  }):window.AnaestheticDomain.shufflePagerTeam(model.names,model.saved);
   var assignments={mode:'7'};
-  var shuffled=shufflePagerTeam(model.names);
   SEVEN_NIGHT_ROLE_KEYS.forEach(function(key){assignments[key]=effectivePlan[key]});
-  THREE_WAY_PAGER_KEYS.forEach(function(key,index){assignments[key]=shuffled[index]});
+  THREE_WAY_PAGER_KEYS.forEach(function(key,index){assignments[key]=order[index]});
   pagerDrawInFlight[date]=true;
-  function storedDraw(){
+  function storedOrder(){
     var entry=nightRoleOverrides[date];
-    return !!(entry&&entry.reason===PAGER_TOMBOLA_REASON&&entry.assignments&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(entry.assignments[key],assignments[key])}));
+    return !!(entry&&entry.reason===reason&&entry.assignments&&entry.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(entry.assignments[key],assignments[key])}));
   }
   try{
-    var result=await runRosterMutation('roles:pager-draw:'+date,function(operationId,revision){
+    // An uncertain retry may only reuse the operation ID for the same payload.
+    var mutationKey='roles:pager-draw:'+date+':'+JSON.stringify([reason,assignments]);
+    var result=await runRosterMutation(mutationKey,function(operationId,revision){
       return supa.rpc('apply_night_role_override_v57',{
         p_operation_id:operationId,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,
-        p_action:'save',p_assignments:assignments,p_override_reason:PAGER_TOMBOLA_REASON,p_history_reason:PAGER_TOMBOLA_REASON
+        p_action:'save',p_assignments:assignments,p_override_reason:reason,p_history_reason:reason
       });
-    },storedDraw,true);
-    var conflict=result&&result.error&&(result.error.code==='ROSTER_REVISION_CONFLICT'||String(result.error.message||'').indexOf('ROSTER_REVISION_CONFLICT')>=0);
-    if(result&&result.error&&!conflict)return{error:'The roster could not confirm the Pager draw. Try again.'};
-    if(!await loadSharedData({background:true})||forcedOfflineSession)return{error:'Refresh the roster to check whether the draw was saved.'};
+    },storedOrder,true);
+    if(result&&result.error){
+      if(rosterErrorCode(result.error)==='ROSTER_REVISION_CONFLICT')return{error:conflictNotice(result)};
+      return{error:'The roster could not confirm the Pager times. Try again.'};
+    }
+    if(!await loadSharedData({background:true})||forcedOfflineSession)return{error:'Refresh the roster to check whether the Pager times were saved.'};
     var refreshedBase=baseForDate(date),refreshed=pagerTombolaModel(refreshedBase,staffingPlan(refreshedBase),applyChanges(refreshedBase));
-    if(!refreshed||!refreshed.saved||!sameNightNameSet(refreshed.names,model.names))
-      return{error:'The staffing plan changed. Review the latest roster before drawing again.'};
-    if(!conflict){delete nightRoleOverrideDrafts[date];render();notifyRosterUpdate('roles',date);}
+    if(!refreshed||!refreshed.saved||!storedOrder())return{error:changed};
+    delete nightRoleOverrideDrafts[date];render();notifyRosterUpdate('roles',date);
     return{order:refreshed.names};
   }catch(error){
-    return{error:'Refresh the roster to check whether the draw was saved.'};
+    return{error:'Refresh the roster to check whether the Pager times were saved.'};
   }finally{
     delete pagerDrawInFlight[date];
   }
 }
-window.drawPagerTurns=drawPagerTurns;
+window.savePagerTurns=savePagerTurns;
 
 function selectedNightSummary(date,includeBreaks){
   var model=buildNightPlan(baseForDate(date),true),r=model.effective,t=model.timing;
@@ -213,7 +213,7 @@ function selectedNightSummary(date,includeBreaks){
   if(model.staffing.count===4)lines.push((window.sharedPagerSummary&&window.sharedPagerSummary(date))||'Shared Pager order unavailable.');
   else if(r.mode==='5')lines.push('• '+role('fullLW')+' (00:00–07:00)');
   else if(drawPending){
-    lines.push('• '+threeWayPagerNames(r).map(name).join(' / '),'Pager times awaiting draw');
+    lines.push('• '+threeWayPagerNames(r).map(name).join(' / '),'Pager times awaiting assignment');
   }
   else if(r.sharedPagerThree)lines=lines.concat(threeWayPagerLines(r));
   else if(model.labourOrder){lines.push('• First Part ('+t.firstPeriodDisplay+'): '+name(model.labourOrder.first_part_name),'• Second Part ('+t.secondPeriod+'): '+name(model.labourOrder.second_part_name))}
@@ -418,7 +418,7 @@ function openPagerDrawForNight(date){
     if(cur().date!==date||currentUser!==owner||document.body.classList.contains('authPending')||document.body.getAttribute('data-view')!=='today')return;
     var launcher=document.querySelector('.pagerDrawLauncher[data-pager-draw-date="'+date+'"]');
     if(launcher){launcher.click();return}
-    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Assignments saved. Open Draw Pager times on Night to continue.');
+    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Assignments saved. Open Pager times on Night to continue.');
   }
   openWhenMounted();
 }
@@ -464,7 +464,7 @@ function updateChangesWorkflow(base,plan){
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;
   byId('changesWorkflowExperience').hidden=false;
-  byId('changesWorkflowState').textContent=nightRoleOverrideDrafts[base.date]?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to draw':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Ready to save':'Current team · edit for this night';
+  byId('changesWorkflowState').textContent=nightRoleOverrideDrafts[base.date]?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Ready to save':'Current team · edit for this night';
   byId('continueToAllocationBtn').hidden=false;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
   var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||sevenNext?1:0);
@@ -951,7 +951,7 @@ function render(){
   var firstTask=workflowTaskDetails(base,plan)[0]||'';
   if(r.mode==='7'&&!r.sharedPagerThree)roles.push(['b7','Seventh nurse',r.seventh,'Additional nurse · Break coordinated as required']);
   var extras=additionalNurses(plan);
-  var roleModel=roles.map(function(c){var tone=roleIconType(c[0]);return{people:c[0]==='bPager'&&r.sharedPagerThree?threeWayPagerNames(r).map(function(name,index){return{name:professionalName(name),period:threeWayPagerPeriods(r.date)[index]}}):c[0]==='bPager'?pagerPeople:undefined,key:c[0],label:c[1],names:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Unassigned':c[0]==='b7'&&plan.requiresSeventhDecision?'Awaiting choice':professionalNames(c[2]),detail:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Choose a nurse in Changes':c[3],pagerOrder:c[0]==='bPager'&&agreedPager,tone:tone==='first'||tone==='second'||tone==='pager'||tone==='reliever'||tone==='seventh'?tone:'full',mine:isMine(c[2])}}),fivePerson=r.mode==='5'&&count>=5&&r.fullLW?{name:professionalName(r.fullLW),reason:'One nurse covers Labour Ward and Pager for the full night. Their break is coordinated when clinical cover allows.',mine:isMine(r.fullLW)}:null,nightDetail={nextShiftClockChange:nextShiftClockChangeNotice(base.date),staffingCalculation:staffingCalculation(base,plan),pagerCoverPending:plan.unresolved.length>0,pagerDrawFlow:!!(plan.sharedPagerThree&&count===7),pagerTombolaNotice:base.date>=SHARED_PAGER_START_DATE&&count===6&&(plan.changes.length||plan.overtime.length)?'Pager draw opens when seven nurses are working.':'',pagerTombola:pagerTombolaModel(base,plan,r),availableParts:availablePartsModel(base,plan),date:base.date,nurseCount:count,absenceCount:absenceCount,overtimeCount:overtimeCount,overtimeNames:overtimeEntries.map(function(o){return professionalName(o.nurse_name)}),taskCount:taskCount,decisionTasks:decisionTasks,confirmNeeded:confirmNeeded,alert:count!==6&&r.mode!=='5'?e.alert:'',firstTask:decisionTasks?firstTask:'',labourPending:labourPending&&!(personal&&personal.pending),breakLabel:personal&&personal.breakLabel||'',chatUnread:Number(byId('chatUnreadBadge')&&byId('chatUnreadBadge').textContent||0)||0,liveState:personalLiveStatus(base,personal),roles:roleModel,extras:extras.map(function(o){return o.nurse_name}),fivePerson:fivePerson,clockChange:clockChangeDetailFor(base.date),contextLabel:planIsProvisional(base)?'Provisional':nightDutyTiming(base.date).isClockChange?'Clock change':r.mode==='5'?'5-nurse arrangement':r.mode==='7'?'7-nurse arrangement':absenceCount||overtimeCount||workflowHasManualPlan(base)?'Updated night':'Standard night',currentPart:(function(){var context=resolveNightContext(null,base.date);if(!context.isCurrent||!context.selectedIsAutomatic||context.nowMs<context.timing.startUtc||context.nowMs>=context.timing.endUtc)return'';return context.nowMs<context.timing.handoverUtc?'first':'second'})(),dataFreshness:window.AnaestheticDomain&&window.AnaestheticDomain.freshness?window.AnaestheticDomain.freshness(lastSuccessfulSyncAt,navigator.onLine&&!forcedOfflineSession,appNowMs()).label:''};
+  var roleModel=roles.map(function(c){var tone=roleIconType(c[0]);return{people:c[0]==='bPager'&&r.sharedPagerThree?threeWayPagerNames(r).map(function(name,index){return{name:professionalName(name),period:threeWayPagerPeriods(r.date)[index]}}):c[0]==='bPager'?pagerPeople:undefined,key:c[0],label:c[1],names:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Unassigned':c[0]==='b7'&&plan.requiresSeventhDecision?'Awaiting choice':professionalNames(c[2]),detail:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Choose a nurse in Changes':c[3],pagerOrder:c[0]==='bPager'&&agreedPager,tone:tone==='first'||tone==='second'||tone==='pager'||tone==='reliever'||tone==='seventh'?tone:'full',mine:isMine(c[2])}}),fivePerson=r.mode==='5'&&count>=5&&r.fullLW?{name:professionalName(r.fullLW),reason:'One nurse covers Labour Ward and Pager for the full night. Their break is coordinated when clinical cover allows.',mine:isMine(r.fullLW)}:null,nightDetail={nextShiftClockChange:nextShiftClockChangeNotice(base.date),staffingCalculation:staffingCalculation(base,plan),pagerCoverPending:plan.unresolved.length>0,pagerDrawFlow:!!(plan.sharedPagerThree&&count===7),pagerTombolaNotice:base.date>=SHARED_PAGER_START_DATE&&count===6&&(plan.changes.length||plan.overtime.length)?'Three-way Pager times open when seven nurses are working.':'',pagerTombola:pagerTombolaModel(base,plan,r),availableParts:availablePartsModel(base,plan),date:base.date,nurseCount:count,absenceCount:absenceCount,overtimeCount:overtimeCount,overtimeNames:overtimeEntries.map(function(o){return professionalName(o.nurse_name)}),taskCount:taskCount,decisionTasks:decisionTasks,confirmNeeded:confirmNeeded,alert:count!==6&&r.mode!=='5'?e.alert:'',firstTask:decisionTasks?firstTask:'',labourPending:labourPending&&!(personal&&personal.pending),breakLabel:personal&&personal.breakLabel||'',chatUnread:Number(byId('chatUnreadBadge')&&byId('chatUnreadBadge').textContent||0)||0,liveState:personalLiveStatus(base,personal),roles:roleModel,extras:extras.map(function(o){return o.nurse_name}),fivePerson:fivePerson,clockChange:clockChangeDetailFor(base.date),contextLabel:planIsProvisional(base)?'Provisional':nightDutyTiming(base.date).isClockChange?'Clock change':r.mode==='5'?'5-nurse arrangement':r.mode==='7'?'7-nurse arrangement':absenceCount||overtimeCount||workflowHasManualPlan(base)?'Updated night':'Standard night',currentPart:(function(){var context=resolveNightContext(null,base.date);if(!context.isCurrent||!context.selectedIsAutomatic||context.nowMs<context.timing.startUtc||context.nowMs>=context.timing.endUtc)return'';return context.nowMs<context.timing.handoverUtc?'first':'second'})(),dataFreshness:window.AnaestheticDomain&&window.AnaestheticDomain.freshness?window.AnaestheticDomain.freshness(lastSuccessfulSyncAt,navigator.onLine&&!forcedOfflineSession,appNowMs()).label:''};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:night',{detail:nightDetail}));
   appStorage.setItem('anaes_selected_date',base.date);
   renderChanges(base,canonical);renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);

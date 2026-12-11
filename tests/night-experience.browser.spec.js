@@ -109,7 +109,7 @@ for(const theme of ['light','dark'])test(`seven nurses share Pager cover in ${th
   ];
   setThemePreference(theme);render();show('changes');setChangesStep('allocation',false);
  },{periods,theme});
- await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toContainText('The draw only decides which of the three Pager nurses takes each turn.');
+ await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toContainText('Draw the order at random or choose a nurse for each turn.');
  await expect(page.locator('[data-final-allocation="seventh"]')).toHaveCount(0);
  await expect(page.locator('[data-seventh-decision]')).toHaveCount(0);
  await page.evaluate(()=>{
@@ -148,8 +148,7 @@ for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} n
  await expect(page.locator('#roles')).toContainText('00:00–03:30');
 });
 
-for (const reducedMotion of ['no-preference','reduce']) test(`Pager tombola saves one draw with motion ${reducedMotion}`, async ({page},info) => {
- await page.emulateMedia({reducedMotion});
+async function openSevenNursePagerReview(page){
  await openReview(page);
  await page.evaluate(periods=>{
    rotationVersions=periods; schemaVersion=EXPECTED_SCHEMA_VERSION; rebuildCalculatedRoster();
@@ -165,6 +164,7 @@ for (const reducedMotion of ['no-preference','reduce']) test(`Pager tombola save
    supa.rpc=async (name, args)=>{
      if(name!=='apply_night_role_override_v57')return{data:[],error:null};
      window.pagerWriteCount++;
+     if(window.failPagerSave)return{error:{message:'Save failed'}};
      const {p_assignments:assignments,p_override_reason:reason}=args;
      nightRoleOverrides[date]={assignments,reason};
      return{data:null,error:null};
@@ -173,17 +173,22 @@ for (const reducedMotion of ['no-preference','reduce']) test(`Pager tombola save
    notifyRosterUpdate=()=>{};
    render();show('today');
  },periods);
- const opener=page.locator('#nightPagerAction').getByRole('button',{name:/Pager draw/});
+}
+
+for (const reducedMotion of ['no-preference','reduce']) test(`Pager tombola saves one draw with motion ${reducedMotion}`, async ({page},info) => {
+ await page.emulateMedia({reducedMotion});
+ await openSevenNursePagerReview(page);
+ const opener=page.locator('#nightPagerAction').getByRole('button',{name:/Pager times/});
  await opener.click();
- const sheet=page.getByRole('dialog',{name:'Pager draw'});
- const closeButton=sheet.getByRole('button',{name:'Close Pager draw'});
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const closeButton=sheet.getByRole('button',{name:'Close Pager times'});
  const closeBounds=await closeButton.boundingBox();
  expect(closeBounds.width).toBeCloseTo(44,0);
  expect(closeBounds.height).toBeCloseTo(44,0);
  await expect(sheet.locator('.pagerDrawTurnTime strong')).toHaveText(['23:30–02:00','02:00–04:30','04:30–07:00']);
- await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Awaiting draw','Awaiting draw','Awaiting draw']);
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Unassigned','Unassigned','Unassigned']);
  await sheet.getByRole('button',{name:'Sound on'}).click();
- await sheet.getByRole('button',{name:'Draw Pager times',exact:true}).click();
+ await sheet.getByRole('button',{name:'Random draw',exact:true}).click();
  if(reducedMotion==='no-preference'){
    await expect(sheet.locator('.isSpinning')).toBeVisible();
    await sheet.screenshot({path:`/tmp/pager-draw-${info.project.name}.png`});
@@ -194,9 +199,69 @@ for (const reducedMotion of ['no-preference','reduce']) test(`Pager tombola save
  expect(await page.evaluate(()=>['first1','first2','second1','second2'].every(key=>window.beforeDraw[key]===nightRoleOverrides[cur().date].assignments[key]))).toBeTruthy();
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(1);
  await sheet.getByRole('button',{name:'Done',exact:true}).click();
- await page.getByRole('button',{name:/View draw result/}).click();
+ await page.getByRole('button',{name:/View Pager times/}).click();
  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(expected);
- await expect(sheet.getByRole('button',{name:'Draw Pager times',exact:true})).toHaveCount(0);
+ await expect(sheet.getByRole('button',{name:'Random draw',exact:true})).toHaveCount(0);
+});
+
+test('agreed Pager turns and confirmed redraw share the same saved roster', async ({page},info) => {
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openSevenNursePagerReview(page);
+ await page.evaluate(theme=>setThemePreference(theme),info.project.name==='desktop-chromium'?'light':'dark');
+ await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).click();
+ const choices=sheet.getByRole('combobox');
+ const save=sheet.getByRole('button',{name:'Save Pager times'});
+ const [first,second,third]=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw));
+ await expect(save).toBeDisabled();
+ await choices.nth(0).selectOption(third);
+ await expect(choices.nth(1).locator('option').filter({hasText:'Cover Nurse Two'})).toBeDisabled();
+ await choices.nth(1).selectOption(first);
+ await expect(save).toBeDisabled();
+ await choices.nth(2).selectOption(second);
+ await expect(save).toBeEnabled();
+ await sheet.screenshot({path:`/tmp/pager-manual-${info.project.name}.png`});
+
+ await page.evaluate(()=>{window.failPagerSave=true});
+ await save.click();
+ await expect(sheet.getByRole('alert')).toContainText('could not confirm');
+ await expect(choices.nth(0)).toHaveValue(third);
+ await page.evaluate(()=>{window.failPagerSave=false});
+ await save.click();
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ const manual=await page.evaluate(()=>nightRoleOverrides[cur().date]);
+ expect(manual.reason).toBe('Agreed Pager turns');
+ expect([manual.assignments.pager,manual.assignments.reliever,manual.assignments.seventh]).toEqual([third,first,second]);
+ expect(await page.evaluate(()=>selectedNightSummary(cur().date))).toContain('Cover Nurse Two · 23:30–02:00');
+
+ await sheet.getByRole('button',{name:'Done',exact:true}).click();
+ await page.locator('#nightPagerAction').getByRole('button',{name:/^View Pager times/}).click();
+ await expect(sheet.locator('.pagerDrawTurnName').first()).toHaveText('Cover Nurse Two');
+ await sheet.getByRole('button',{name:'Redraw',exact:true}).click();
+ await sheet.getByRole('button',{name:'Cancel',exact:true}).click();
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(2);
+
+ await sheet.getByRole('button',{name:'Redraw',exact:true}).click();
+ await sheet.getByRole('button',{name:'Confirm redraw',exact:true}).click();
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ const redrawn=await page.evaluate(()=>nightRoleOverrides[cur().date]);
+ expect(redrawn.reason).toBe('Pager tombola draw');
+ const order=[redrawn.assignments.pager,redrawn.assignments.reliever,redrawn.assignments.seventh];
+ expect(order).not.toEqual([third,first,second]);
+ expect(order.slice().sort()).toEqual([first,second,third].sort());
+ for(const key of ['first1','first2','second1','second2'])expect(redrawn.assignments[key]).toBe(manual.assignments[key]);
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(3);
+
+ await sheet.getByRole('button',{name:'Assign manually'}).click();
+ await page.evaluate(()=>{
+   const {assignments}=nightRoleOverrides[cur().date];
+   [assignments.pager,assignments.reliever]=[assignments.reliever,assignments.pager];
+   render();
+ });
+ await expect(sheet.getByRole('status')).toContainText('Close and reopen');
+ await expect(save).toBeDisabled();
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(3);
 });
 
 test('one absence and two overtime save the agreed six-nurse Pager order with cover',async({page},info)=>{
@@ -230,7 +295,7 @@ test('one absence and two overtime save the agreed six-nurse Pager order with co
  },periods);
  await expect(page.locator('#nightStatusRow')).toContainText('5 rostered − 1 absent + 2 overtime = 6 working');
  await expect(page.locator('#nightRoleOverrideStep')).not.toContainText('Night-only roles are active');
- await expect(page.locator('#roles')).toContainText('Pager draw opens when seven nurses are working');
+ await expect(page.locator('#roles')).toContainText('Three-way Pager times open when seven nurses are working');
  await page.evaluate(()=>show('changes'));await page.locator('#continueToAllocationBtn').click();
  const save=page.getByRole('button',{name:'Save assignments'});
  await expect(save).toBeDisabled();
@@ -274,7 +339,7 @@ test('one absence and two overtime save the agreed six-nurse Pager order with co
  await page.locator('[data-final-allocation="first1"]').selectOption('cover-c');
  await proceed.click();
  expect(await page.evaluate(()=>nightOvertime[cur().date].find(entry=>entry.id==='cover-c').allocation_key)).toBe('first1');
- await expect(page.getByRole('dialog',{name:'Pager draw'})).toBeHidden();await page.locator('#assignmentSheet').getByRole('button',{name:'Continue to Pager draw',exact:true}).click();await expect(page.getByRole('dialog',{name:'Pager draw'})).toBeVisible();
+ await expect(page.getByRole('dialog',{name:'Pager times'})).toBeHidden();await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(page.getByRole('dialog',{name:'Pager times'})).toBeVisible();
 });
 
 async function sevenAssignmentFixture(page,{absence=false,fail=false}={}){
@@ -317,11 +382,11 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  expect(await page.locator('#changesAllocationPane').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await review.screenshot({path:info.outputPath('seven-assignment-review.png')});
  await page.getByRole('button',{name:'Save assignments'}).click();
- const sheet=page.getByRole('dialog',{name:'Pager draw'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await page.locator('#assignmentSheet').getByRole('button',{name:'Continue to Pager draw',exact:true}).click();await expect(sheet).toBeVisible();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
  await expect(sheet).toContainText('Theatre assignments stay unchanged');
- await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Awaiting draw','Awaiting draw','Awaiting draw']);
- await sheet.getByRole('button',{name:'Draw Pager times',exact:true}).click();await expect(sheet.getByRole('status')).toHaveText('Saved',{timeout:10000});
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Unassigned','Unassigned','Unassigned']);
+ await sheet.getByRole('button',{name:'Random draw',exact:true}).click();await expect(sheet.getByRole('status')).toHaveText('Saved',{timeout:10000});
  expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
  expect(await page.evaluate(()=>Object.entries(window.assignmentBefore).every(([key,name])=>nightRoleOverrides[cur().date].assignments[key]===name))).toBe(true);
  await sheet.getByRole('button',{name:'Done',exact:true}).click();await page.evaluate(()=>show('changes'));await page.locator('#continueToAllocationBtn').click();
@@ -341,14 +406,14 @@ test('failed assignment save retains the review and does not open or run a draw 
  await sevenAssignmentFixture(page,{fail:true});await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments'}).click();
  await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toContainText('not saved yet');
- await expect(page.getByRole('dialog',{name:'Pager draw'})).toBeHidden();expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
+ await expect(page.getByRole('dialog',{name:'Pager times'})).toBeHidden();expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
  await expect(page.getByRole('button',{name:'Save assignments'})).toBeEnabled();
 });
 
 test('theatre and Pager nurses can be swapped after saving and before the draw @iphone',async({page})=>{
  await sevenAssignmentFixture(page);await page.locator('#continueToAllocationBtn').click();const first=await page.evaluate(()=>professionalName(cur().first1));
  await page.getByRole('button',{name:'Save assignments'}).click();
- const sheet=page.getByRole('dialog',{name:'Pager draw'});await expect(sheet).toBeHidden();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();
  await page.locator('.nightRoleEditor summary').click();
  const editor=page.locator('.nightRoleEditor');await expect(editor).toHaveAttribute('open','');
  await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
@@ -357,10 +422,10 @@ test('theatre and Pager nurses can be swapped after saving and before the draw @
  await expect(review.locator('dl>div').first()).toContainText('Daniel Santucci');
  await expect(review.locator('dl>div').last()).toContainText(first);await expect(review.locator('dl>div').last()).not.toContainText('Daniel Santucci');
  expect((await page.locator('#continueToAllocationBtn').boundingBox()).width).toBeGreaterThanOrEqual(44);
- await page.locator('#assignmentSheet').getByRole('button',{name:'Continue to Pager draw',exact:true}).click();await expect(sheet).toBeVisible();
+ await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  await expect(sheet.locator('.pagerDrawToken')).toContainText([first,'Andre Seychell']);
  expect(await page.evaluate(()=>nightRoleOverrides[cur().date].reason)).toBe('Agreed theatre cover');
- await expect(sheet.getByRole('status')).toHaveText('Ready to draw');
+ await expect(sheet.getByRole('status')).toHaveText('Choose how to assign Pager times.');
 });
 test('duplicate theatre choices cannot be saved in the seven-nurse review @iphone',async({page})=>{
  await sevenAssignmentFixture(page,{absence:true});await page.locator('#continueToAllocationBtn').click();
@@ -390,14 +455,14 @@ test('one optional editor replaces the saved review and Cancel discards only its
  await sevenAssignmentFixture(page);await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
  await page.locator('.nightRoleEditor summary').click();
- const sheet=page.locator('#assignmentSheet');await expect(sheet.getByRole('button',{name:'Continue to Pager draw',exact:true})).toBeHidden();
+ const sheet=page.locator('#assignmentSheet');await expect(sheet.getByRole('button',{name:'Set Pager times',exact:true})).toBeHidden();
  await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await page.locator('#nightRoleReason').fill('Draft only');
  await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toHaveCount(1);
  await page.keyboard.press('Escape');await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');await page.locator('#continueToAllocationBtn').click();
  await expect(page.locator('#nightRoleReason')).toHaveValue('Draft only');
  await sheet.getByRole('button',{name:'Cancel editing',exact:true}).click();
- await expect(sheet.getByRole('button',{name:'Continue to Pager draw',exact:true})).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Set Pager times',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
  expect(await page.evaluate(()=>!!nightRoleOverrideDrafts[cur().date])).toBe(false);
 });
