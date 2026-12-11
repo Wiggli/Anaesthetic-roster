@@ -303,3 +303,8 @@ The full deterministic gate and 24 focused Chromium cases pass. Light/dark dock 
 
 - The seven-nurse Pager sheet supports a random draw, a manual selection from the three eligible nurses, and a confirmed redraw that produces a different order. Both methods save through the guarded night-role override and retain the established theatre assignments and elapsed-time Pager periods. A refreshed manual result is recognised by Night, Changes, Breaks and the share preview.
 - Node 22 release checks and focused mobile and desktop Chromium checks passed. Fixtures covered duplicate prevention, failed-save retry, cancelling or confirming a redraw, and a newer Pager order arriving before a draft was saved. Screenshots verified control geometry. The renderer omitted text glyphs, so text was checked through browser assertions. Browser writes used isolated fixtures. Physical iPhone, VoiceOver and signed-in production writes remain unverified.
+
+## Release 77.1, 11 December 2026
+
+- Replaced the decorative Pager draw panel and separate turn cards with a compact team list, divided time rows and a restrained name reveal. Random draw and manual assignment share a row where space permits. The sheet uses the app's existing light and dark surfaces.
+- Node 22 release checks and 14 focused Chromium checks passed. Coverage includes 320px and 430px widths, larger text, long names, reduced motion, manual saves, and redraws. Layout was inspected in screenshots. The renderer omitted text glyphs, so text assertions used the browser DOM. Physical iPhone and VoiceOver remain unverified.

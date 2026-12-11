@@ -83,7 +83,7 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
     const destination = target.getBoundingClientRect();
     if (!origin.width || !destination.width) return;
     const copy = source.cloneNode(true) as HTMLSpanElement;
-    copy.classList.add('pagerDrawFlyingToken', 'pagerDrawColour' + pool.names.indexOf(name));
+    copy.classList.add('pagerDrawFlyingToken');
     copy.style.left = origin.left + 'px';
     copy.style.top = origin.top + 'px';
     copy.style.width = origin.width + 'px';
@@ -93,7 +93,7 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
     const dy = destination.top - origin.top + (destination.height - origin.height) / 2;
     const flight = copy.animate([
       { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-      { transform: `translate(${dx * .65 + 30}px, ${dy * .35 - 42}px) scale(1.06)`, opacity: 1, offset: .46 },
+      { transform: `translate(${dx * .65}px, ${dy * .55 - 8}px)`, opacity: 1, offset: .46 },
       { transform: `translate(${dx}px, ${dy}px) scale(.86)`, opacity: 0 }
     ], { duration: 520, easing: 'cubic-bezier(.36,.02,.22,1)', fill: 'forwards' });
     await flight.finished.catch(() => {});
@@ -171,30 +171,26 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
       onClose={() => launcher.current?.focus()}
     >
       <div className="pagerDrawHeader">
-        <div><h2 id="pagerDrawTitle">Pager times</h2><p>Three nurses, three turns</p></div>
+        <h2 id="pagerDrawTitle">Pager times</h2>
         <Pressable type="button" className="pagerDrawClose" aria-label="Close Pager times" disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
-      {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''} ${reduced ? 'isReduced' : ''}`} aria-hidden="true">
-        <div className="pagerDrawChamber">
-          <div className="pagerDrawSweep" />
-          <div className="pagerDrawOrbit">
-            {pool.names.map((name, index) => <div className={`pagerDrawPosition pagerDrawColour${index}`} key={name}>
-              {!revealed.includes(name) && <span className="pagerDrawToken" ref={node => { if (node) tokens.current.set(name, node); else tokens.current.delete(name); }}>
-                <i>{label(name).trim()[0]}</i><span>{label(name)}</span>
-              </span>}
-            </div>)}
-          </div>
-        </div>
+      {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
+        <span className="pagerDrawTeamLabel">Pager team</span>
+        <ul className="pagerDrawTeam" aria-label="Pager team">
+          {pool.names.map(name => <li key={name}>
+            {!revealed.includes(name) && <span className="pagerDrawToken" ref={node => { if (node) tokens.current.set(name, node); else tokens.current.delete(name); }}>
+              {label(name)}
+            </span>}
+          </li>)}
+        </ul>
       </div>}
       <p className="pagerDrawStatus" role="status">
-        {error ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : rosterChanged ? 'The Pager order changed. Close and reopen to review it.' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : 'Choose how to assign Pager times.'}
+        {error ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : rosterChanged ? 'The Pager order changed. Close and reopen to review it.' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
       </p>
       <ol className="pagerDrawTurns" aria-label="Pager turns">
         {model.periods.map((period, index) => {
           const name = revealed[index];
-          const colour = name ? pool.names.indexOf(name) : index;
-          return <li key={period} className={`pagerDrawTurn pagerDrawColour${colour} ${name ? 'isRevealed' : ''}`}>
-            <span className="pagerDrawTurnNumber" aria-hidden="true">{index + 1}</span>
+          return <li key={period} className={`pagerDrawTurn ${name && !manualOrder ? 'isRevealed' : ''}`}>
             <span className="pagerDrawTurnTime"><small>Pager turn {index + 1}</small><strong>{period}</strong></span>
             {manualOrder ? <select
               className="pagerDrawTurnName pagerDrawNurse"
@@ -218,23 +214,21 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
       <div className="pagerDrawActions">
         {manualOrder ? <>
           <Pressable type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
-          <Pressable type="button" className="wide" disabled={busy} onClick={() => { setManualOrder(null); setError(''); }}>Cancel</Pressable>
+          <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { setManualOrder(null); setError(''); }}>Cancel</Pressable>
         </> : confirmRedraw ? <>
           <p>Redrawing will replace the saved Pager order for everyone.</p>
           <Pressable type="button" className="primary wide" disabled={!canEdit} onClick={() => void save()}>Confirm redraw</Pressable>
-          <Pressable type="button" className="wide" onClick={() => setConfirmRedraw(false)}>Cancel</Pressable>
+          <Pressable type="button" className="pagerDrawQuiet" onClick={() => setConfirmRedraw(false)}>Cancel</Pressable>
         </> : <>
-          {phase === 'complete'
-            ? <Pressable type="button" className="primary wide" onClick={() => dialog.current?.close()}>Done</Pressable>
-            : <Pressable type="button" className="primary wide" disabled={busy || !canEdit} onClick={() => void save()}>
-              {busy ? 'Drawing and saving…' : 'Random draw'}
-            </Pressable>}
-          {!busy && <div className="pagerDrawChoices">
-            <Pressable type="button" disabled={!canEdit} onClick={() => { setManualOrder(model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>
-            {pool.saved && <Pressable type="button" disabled={!canEdit} onClick={() => { setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
-          </div>}
+          <div className="pagerDrawChoices">
+            {phase === 'complete'
+              ? <Pressable type="button" className="primary" onClick={() => dialog.current?.close()}>Done</Pressable>
+              : <Pressable type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
+            {!busy && <Pressable type="button" disabled={!canEdit} onClick={() => { setManualOrder(model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
+            {!busy && pool.saved && <Pressable type="button" className="pagerDrawQuiet" disabled={!canEdit} onClick={() => { setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
+          </div>
           {!model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
-          {phase !== 'complete' && <Pressable type="button" className="pagerDrawSound" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}
+          {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}
         </>}
       </div>
     </dialog>

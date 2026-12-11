@@ -1,11 +1,10 @@
 {
-  "version": "77.0",
+  "version": "77.1",
   "date": "11 December 2026",
-  "title": "Choose or redraw Pager times",
-  "summary": "The three Pager nurses can agree their turns or use the random draw.",
+  "title": "A simpler Pager sheet",
+  "summary": "Pager times and actions are easier to scan.",
   "changes": [
-    "Choose one of the three Pager nurses for each turn and save the agreed order.",
-    "Reopen saved Pager times to redraw, with confirmation before the shared order is replaced."
+    "Pager times use a simple list and a quieter draw animation."
   ],
   "update_policy": "normal"
 }
