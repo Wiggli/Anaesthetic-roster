@@ -140,20 +140,6 @@
   50% { transform: translate(-50%, -50%) rotate(-180deg) scale(1.09); }
   100% { transform: translate(-50%, -50%) rotate(-360deg) scale(.94); }
 }
-.pagerDrawCheck {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border: 1px solid #79e0d3;
-  border-radius: 50%;
-  background: rgb(121 224 211 / .11);
-  color: #a0f3e7;
-  font-size: 25px;
-}
 .pagerDrawStatus {
   margin: 8px 0 11px;
   text-align: center;
@@ -201,3 +187,13 @@
 .pagerDrawActions p, .pagerDrawError { font-size: var(--unified-type-caption); line-height: 1.45; margin: 5px 0 0; }
 .pagerDrawError { color: var(--text-primary); }
 .pagerDrawSound { min-height: 44px; padding-inline: 12px; background: transparent; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
+
+.pagerDrawChoices { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; }
+.pagerDrawChoices button { flex: 1 1 auto; min-height: 44px; }
+.pagerDrawSheet .pagerDrawNurse {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: max(16px, var(--unified-type-body));
+}

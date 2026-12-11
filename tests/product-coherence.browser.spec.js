@@ -147,7 +147,7 @@ for (const width of [320, 430, 1280]) for (const theme of ['light', 'dark']) {
     await expect(page.locator('#roles .rosterRow-first .nightNurseLine')).toHaveCount(2);
     await expect(page.locator('#roles .rosterRow-second .nightNurseLine')).toHaveCount(2);
     await expect(page.locator('#roles .rosterRow-pager .nightNurseLine small')).toHaveText(['23:30–02:00', '02:00–04:30', '04:30–07:00']);
-    await expect(page.locator('#nightPagerAction').getByRole('button', {name: /Draw Pager times/})).toBeVisible();
+    await expect(page.locator('#nightPagerAction').getByRole('button', {name: /^Pager times/})).toBeVisible();
     for (const view of ['today', 'changes', 'breaks', 'chat']) {
       await page.evaluate(view => show(view), view);
       await assertNoOverflow(page, '#' + view);
@@ -196,8 +196,8 @@ for (const width of [320, 430]) for (const enlarged of [false, true]) {
       show('today');
     }, {periods: require('./fixtures/establishment-periods.json'), enlarged});
     await page.locator('#nightPagerAction .pagerDrawLauncher').click();
-    const sheet = page.getByRole('dialog', {name: 'Pager draw'});
-    const close = sheet.getByRole('button', {name: 'Close Pager draw'});
+    const sheet = page.getByRole('dialog', {name: 'Pager times'});
+    const close = sheet.getByRole('button', {name: 'Close Pager times'});
     const bounds = await close.boundingBox();
     expect(bounds.width).toBeCloseTo(44, 0);
     expect(bounds.height).toBeCloseTo(44, 0);
@@ -209,7 +209,7 @@ for (const width of [320, 430]) for (const enlarged of [false, true]) {
       expect(tokenBounds.x + tokenBounds.width).toBeLessThanOrEqual(arenaBounds.x + arenaBounds.width);
     }
     await sheet.getByRole('button', {name: 'Sound on', exact: true}).click();
-    await sheet.getByRole('button', {name: 'Draw Pager times', exact: true}).click();
+    await sheet.getByRole('button', {name: 'Random draw', exact: true}).click();
     await expect(sheet.getByRole('status')).toHaveText('Saved');
     for (const row of await sheet.locator('.pagerDrawTurn').all()) {
       const name = row.locator('.pagerDrawTurnName');

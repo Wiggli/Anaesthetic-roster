@@ -450,7 +450,6 @@
 .sevenAssignmentDraw ol { margin: 10px 0; padding-left: 22px; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw li { padding: 4px 0; }
 .overtimeRecordStatus { display: grid; justify-items: start; gap: 4px; }
-.pagerDrawExplanation { color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.5; }
 #changes .changesStepPane:focus { outline: none; }
 
 /* One assignment destination, with the same hierarchy as an iOS grouped form. */

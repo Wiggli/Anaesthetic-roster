@@ -121,7 +121,7 @@ function RecordList({ records, empty: _empty, review }: { records: StaffingRecor
           title={record.name}
           subtitle={<><span className="overtimeRecordStatus">
             {record.needsAllocation ? <span>{review?.pager.includes(record.name) ? 'Proposed Pager team · not saved' : review?.theatre.some(row => row.name === record.name) ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</span>
-              : <Badge tone="success">{review?.theatre.find(row => row.name === record.name)?.label || (review?.pager.includes(record.name) ? review.drawSaved ? `Pager · ${review.periods[review.pager.indexOf(record.name)]}` : 'Pager team · times to draw' : record.status)}</Badge>}
+              : <Badge tone="success">{review?.theatre.find(row => row.name === record.name)?.label || (review?.pager.includes(record.name) ? review.drawSaved ? `Pager · ${review.periods[review.pager.indexOf(record.name)]}` : 'Pager team · times to set' : record.status)}</Badge>}
           </span></>}
           trailing={<span>
             <Pressable
@@ -209,10 +209,10 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
     </dl>
     {!review.saved && <p className="sevenAssignmentHint">Save the team first, then review the Pager times. Use Edit assignments after saving to move someone between theatre and Pager.</p>}
     <div className="sevenAssignmentDraw">
-      <h4>{review.drawSaved ? 'Pager times are saved' : 'Next: draw the Pager times'}</h4>
-      <p>The draw only decides which of the three Pager nurses takes each turn. It does not change the theatre team.</p>
+      <h4>{review.drawSaved ? 'Pager times are saved' : 'Next: set the Pager times'}</h4>
+      <p>Draw the order at random or choose a nurse for each turn.</p>
       <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
-      {review.saved && <Pressable type="button" className="primary wide" onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Continue to Pager draw'}</Pressable>}
+      {review.saved && <Pressable type="button" className="primary wide" onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
     </div>
   </section>;
 }
