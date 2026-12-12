@@ -448,3 +448,10 @@ Next: check Night and Breaks around the date rollover and retain context when re
 - Browser fixtures covered matching and empty search, filters, selected month round-trip, refresh and return to Night. No staffing, shared records or settings changed. Native iPhone and VoiceOver remain unverified.
 
 Next: investigate occasional dock interception when opening Assignments after a share preview, and continue the Night first-screen UI and clarity pass.
+
+## Release 79.1, 13 December 2026
+
+- In the four-nurse Night fixture, the 30-second Pager refresh rebuilt the Assignments button and lost keyboard focus in Chromium and WebKit. The button now stays mounted while the descriptive content updates. Kept a distinct 44px-minimum target with a focus outline and space below it near the dock. [WCAG focus visibility guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum) informed the check.
+- The regression exercises focus through the timer and still opens the existing editor on Enter. Pager timing, roles and saves are unchanged. This establishes the refresh/focus defect but does not prove that it caused all prior WebKit dock interceptions. Native iPhone and VoiceOver remain unverified.
+
+Next: continue the Night first-screen UI pass and check safe-area reachability around the dock in landscape and at large text.
