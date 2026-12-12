@@ -67,13 +67,23 @@ function selectedNightCopy(date,value){
   return{label:'Selected night',assignment:'Selected night’s assignment',changed:'Changed for this night'};
 }
 
+function savedNightReviewLabel(base,plan,r){
+  if(plan.count<5||plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.unresolved.length)return 'Staffing decisions pending';
+  if(plan.count===7&&r.sharedPagerThree){var pager=pagerTombolaModel(base,plan,r);if(!pager||!pager.saved)return 'Pager times to assign'}
+  if(usesAgreedPagerOrder(base.date,plan.count)&&!labourOrderFor(r,true))return 'Pager parts to agree';
+  if(workflowNeedsConfirmation(base,0))return 'Plan to confirm';
+  return '';
+}
+
 function quickActionsModel(){
   var base=cur(),plan=staffingPlan(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline,planLabel='';
+  var review=count>=5?savedNightReviewLabel(base,plan,applyChanges(base)):'';
   if(count<5)planLabel='Cover required before the plan can be finalised';
   else if(tasks.length)planLabel=tasks.length+' decision'+(tasks.length===1?'':'s')+' still to resolve';
+  else if(review)planLabel=review;
   else if(count===baseEstablishmentSize(base))planLabel='Standard plan ready';
   else planLabel='Plan ready';
-  return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,attentionCount:tasks.length,canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
+  return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,attentionCount:tasks.length||Number(!!review),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
 }
 function renderQuickActionsFallback(model){
   var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel;
@@ -1186,8 +1196,9 @@ function breakData(r,nightPlan){
   var first=[r.second1,r.second2],second=[r.first1,r.first2],notes=[];
   if(r.mode==='5')notes.push(professionalName(r.fullLW)+' covers Labour Ward / Pager for the full night. Their break is coordinated during the shift when clinical cover allows.');
   else if(r.sharedPagerThree){
-    var periods=threeWayPagerPeriods(r.date);
-    threeWayPagerNames(r).forEach(function(name,index){notes.push('Pager turn '+(index+1)+': '+professionalName(name)+' • '+periods[index]+'.')});
+    var draw=plan.count===7?pagerTombolaModel(base,plan,r):null;
+    if(plan.count===7&&(!draw||!draw.saved))notes.push('Pager times have not been assigned yet.');
+    else{var periods=threeWayPagerPeriods(r.date);threeWayPagerNames(r).forEach(function(name,index){notes.push('Pager turn '+(index+1)+': '+professionalName(name)+' • '+periods[index]+'.')})}
     notes.push(THREE_WAY_PAGER_GUIDANCE+'.');
   }
   else{
@@ -1222,14 +1233,14 @@ function renderRoster(){
   R.forEach(function(original,i){
     var base=Object.assign({},original);base.mode=String(baseEstablishmentSize(base));
     var r=applyChanges(base),changes=changesFor(base.date),overtime=overtimeFor(base.date),plan=staffingPlan(base),count=plan.count,extras=additionalNurses(plan),liveCount=changes.length+overtime.length,labourPending=!r.sharedPagerThree&&r.mode!=='5'&&plan.complete&&usesAgreedPagerOrder(r.date,count)&&!labourOrderFor(r),dutyTiming=nightDutyTiming(base.date);
-    var status=planIsProvisional(base)?'Provisional • staffing decision required':labourPending?'Pager parts to agree':nightRoleOverrides[base.date]?'Agreed night-only role change':liveCount?liveCount+' live staffing update'+(liveCount>1?'s':''):dutyTiming.isClockChange?'Clock change night • equal handover '+dutyTiming.handoverDisplay:'Standard calculated rotation';
+    var review=savedNightReviewLabel(base,plan,r),status=review|| (nightRoleOverrides[base.date]?'Agreed night-only role change':liveCount?liveCount+' live staffing update'+(liveCount>1?'s':''):dutyTiming.isClockChange?'Clock change night • equal handover '+dutyTiming.handoverDisplay:'Standard calculated rotation');
     var displayMode=String(Math.max(5,Math.min(7,count)));
-    var members=nightWorkingNames(base).map(professionalName),pending=planIsProvisional(base)||labourPending,matchesFilter=f==='all'||f==='short'&&count<5||f==='review'&&pending||f==='absence'&&changes.length>0||displayMode===f;
+    var members=nightWorkingNames(base).map(professionalName),pending=!!review,matchesFilter=f==='all'||f==='short'&&count<5||f==='review'&&pending||f==='absence'&&changes.length>0||displayMode===f;
     if(!matchesFilter||searchText(JSON.stringify(base)+' '+JSON.stringify(r)+' '+JSON.stringify(changes)+' '+JSON.stringify(overtime)+' '+members.join(' ')+' '+changes.map(function(change){return professionalName(change.absent_name)}).join(' ')+' '+fmt(base.date)).indexOf(q)<0)return;
     var details=[{label:'First part',values:[professionalName(r.first1),professionalName(r.first2),dutyTiming.firstPeriodDisplay+(dutyTiming.isClockChange?' · '+formatDutyHours(dutyTiming.partHours)+' actual':'')],tone:'first'},{label:'Second part',values:[professionalName(r.second1),professionalName(r.second2),dutyTiming.secondPeriod+(dutyTiming.isClockChange?' · '+formatDutyHours(dutyTiming.partHours)+' actual':'')],tone:'second'}];
     if(count<5)details.push({label:'Status',values:['Additional overtime cover required'],tone:'warning'});
     else if(r.mode==='5')details.push({label:'Full-night Labour Ward / Pager',values:[professionalName(r.fullLW),'00:00–07:00'],tone:'reliever'});
-    else if(r.sharedPagerThree)details.push({label:'Shared Labour Ward / Pager',values:threeWayPagerLines(r),tone:'pager'});
+    else if(r.sharedPagerThree)details.push({label:'Shared Labour Ward / Pager',values:plan.count===7&&(review==='Staffing decisions pending'||review==='Pager times to assign')?threeWayPagerNames(r).map(professionalName):threeWayPagerLines(r),tone:'pager'});
     else{var order=labourOrderFor(r)||(!pending?{first_part_name:r.pager,second_part_name:r.reliever}:null);if(order){details.push({label:'Pager turn 1',values:[professionalName(order.first_part_name),dutyTiming.firstPeriodDisplay],tone:'pager'});details.push({label:'Pager turn 2',values:[professionalName(order.second_part_name),dutyTiming.secondPeriod],tone:'reliever'})}}
     if(labourPending)details.push({label:'Shared Pager',values:[professionalName(r.pager),professionalName(r.reliever),'Parts to agree'],tone:'pager'});
     if(r.mode==='7'&&!r.sharedPagerThree)details.push({label:'Seventh nurse',values:[professionalName(r.seventh)]});

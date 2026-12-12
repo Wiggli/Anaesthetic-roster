@@ -1,11 +1,12 @@
 {
-  "version": "77.2",
-  "date": "11 December 2026",
-  "title": "Clearer night plan confirmation",
-  "summary": "Go straight to the remaining step after saving Pager times.",
+  "version": "77.3",
+  "date": "12 December 2026",
+  "title": "Consistent night status across the app",
+  "summary": "See the same remaining steps in Night, Actions, Breaks and Full roster.",
   "changes": [
-    "Night distinguishes Pager setup from final plan confirmation.",
-    "Review and confirm opens the confirmation action directly."
+    "Actions and Full roster distinguish outstanding Pager times from a plan ready to confirm.",
+    "Breaks and Full roster avoid displaying unsaved seven-person Pager times as agreed.",
+    "Opening a night from Full roster follows its date even if the published list changes."
   ],
   "update_policy": "normal"
 }

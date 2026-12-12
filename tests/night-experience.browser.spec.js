@@ -395,6 +395,22 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  });
  const night=page.getByRole('region',{name:'Tonight at a glance'});
  await expect(night).toContainText('Set Pager times');
+ await page.evaluate(()=>showQuickActions());
+ await expect(page.locator('#quickActionsSheet')).toContainText('Pager times to assign');
+ await page.evaluate(()=>{document.getElementById('quickActionsSheet').close();show('breaks')});
+ await expect(page.locator('#breakList')).toContainText('Pager times have not been assigned yet.');
+ await page.evaluate(()=>show('roster'));
+ const rosterDate=await page.evaluate(()=>cur().date);
+ await page.locator('input[aria-label="Roster month"]').fill(rosterDate.slice(0,7));
+ const rosterCard=page.locator(`[data-roster-date="${rosterDate}"]`);
+ await rosterCard.locator('summary').click();
+ await expect(rosterCard).toContainText('Pager times to assign');
+ await expect(rosterCard).not.toContainText('23:30–02:00');
+ await page.evaluate(()=>{R=R.slice().reverse()}); // Simulate the published list changing before a card rerenders.
+ await rosterCard.getByRole('button',{name:/Open roster for/}).click();
+ await expect(night).toBeVisible();
+ expect(await page.evaluate(()=>cur().date)).toBe(rosterDate);
+ await page.evaluate(date=>{R=R.slice().reverse();idx=R.findIndex(night=>night.date===date);render()},rosterDate);
  await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
  const pager=page.getByRole('dialog',{name:'Pager times'});
  await pager.getByRole('button',{name:'Assign manually'}).click();

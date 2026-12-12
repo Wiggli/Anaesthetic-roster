@@ -1465,7 +1465,7 @@ test('typed full-roster cards render searchable clinical summaries and open a ni
   await openShell(page);
   await page.evaluate(() => {
     window.__openedNights = [];
-    window.addEventListener('roster:open-night', event => window.__openedNights.push(event.detail.index));
+    window.addEventListener('roster:open-night', event => window.__openedNights.push(event.detail.isoDate));
     window.dispatchEvent(new CustomEvent('roster:full-roster', { detail: { cards: [{
       index: 4,
       date: 'Saturday, 26 September 2026',
@@ -1481,16 +1481,17 @@ test('typed full-roster cards render searchable clinical summaries and open a ni
     window.show('roster');
   });
 
-  const card = page.locator('#cards button[aria-label^="Open roster for"]');
-  await expect(card).toContainText('Saturday, 26 September 2026');
+  const card = page.locator('[data-roster-date="2026-09-26"]');
+  await expect(card.locator('summary')).toContainText('Saturday, 26 September 2026');
+  await card.locator('summary').click();
   await expect(card).toContainText('André Bartolo · Leave');
   if (test.info().project.name === 'desktop-chromium') {
     const width = await card.evaluate(el => el.getBoundingClientRect().width);
     expect(width).toBeGreaterThan(300);
   }
   await captureReview(page, 'full-roster');
-  await card.click();
-  expect(await page.evaluate(() => window.__openedNights)).toContain(4);
+  await card.getByRole('button',{name:/Open roster for/}).click();
+  expect(await page.evaluate(() => window.__openedNights)).toContain('2026-09-26');
 });
 
 test('typed account controls preserve appearance and app actions', async ({ page }) => {

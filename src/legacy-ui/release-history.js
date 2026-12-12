@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["77.3","12 December 2026","Consistent night status across the app",["Actions and Full roster distinguish outstanding Pager times from a plan ready to confirm.","Breaks and Full roster avoid displaying unsaved seven-person Pager times as agreed.","Opening a night from Full roster follows its date even if the published list changes."],"normal"],
   ["77.2","11 December 2026","Clearer night plan confirmation",["Night distinguishes Pager setup from final plan confirmation.","Review and confirm opens the confirmation action directly."],"normal"],
   ["77.1","11 December 2026","A simpler Pager sheet",["Pager times use a simple list and a quieter draw animation."],"normal"],
   ["77.0","11 December 2026","Choose or redraw Pager times",["Choose one of the three Pager nurses for each turn and save the agreed order.","Reopen saved Pager times to redraw, with confirmation before the shared order is replaced."],"normal"],
