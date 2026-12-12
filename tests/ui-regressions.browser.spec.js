@@ -419,3 +419,35 @@ test('Actions asks for a fresh tap when the selected night changes @iphone', asy
  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveAttribute('data-roster-night',date);
 });
+
+test('Full roster keeps period totals while switching staffing filters @iphone', async ({page}) => {
+ await page.setViewportSize({width:320,height:820});
+ await ready(page);
+ await page.evaluate(()=>{
+  nightChanges['2026-10-08']=[{id:'one',absent_name:'Andre',reason:'Leave'},{id:'two',absent_name:'Michael D',reason:'Leave'}];
+  nightOvertime['2026-10-12']=[{id:'cover',nurse_name:'Example Extra Nurse'}];
+  show('roster');
+ });
+ const counts=page.locator('.rosterOverviewSummary');
+ const short=counts.getByRole('button',{name:/short staffed/});
+ const review=counts.getByRole('button',{name:/need review/});
+ await expect(short).toContainText('1');
+ const available=await review.locator('b').textContent();
+ expect(Number(available)).toBeGreaterThan(1);
+ await short.click();
+ await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+ await expect(short).toHaveAttribute('aria-pressed','true');
+ await expect(review.locator('b')).toHaveText(available);
+ await review.click();
+ await expect(page.locator('.rosterExperienceCard')).toHaveCount(Number(available));
+ await expect(review).toHaveAttribute('aria-pressed','true');
+ await review.click();
+ await expect(page.locator('#filter')).toHaveValue('all');
+ await expect(counts.getByRole('button',{name:/need review/})).toHaveAttribute('aria-pressed','false');
+ await page.locator('#filter').selectOption('5');
+ await expect(page.locator('[data-roster-date="2026-10-08"]')).toHaveCount(0);
+ await page.locator('#search').fill('2026-10-08');
+ await expect(short).toContainText('1');
+ await short.click();
+ await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
+});

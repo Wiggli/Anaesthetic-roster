@@ -4,6 +4,9 @@ import { useState } from 'react';
 type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second' | 'pager' | 'reliever' | 'warning' };
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
 
+type PeriodCounts = { nights: number; short: number; review: number };
+type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; periodTotals?: Record<string, PeriodCounts> };
+
 let root: Root | undefined;
 function currentMonth() {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Malta', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
@@ -28,13 +31,14 @@ function DetailRow({ detail }: { detail: RosterDetail }) {
   </div>;
 }
 
-function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: string }) {
+function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOverview) {
   const [month, setMonth] = useState(selectedMonth || currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
   function filterBy(value: string) { const control = document.getElementById('filter') as HTMLSelectElement; if (control) { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); } }
-  function clearFilters() { const search = document.getElementById('search') as HTMLInputElement; if (search) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); } filterBy('all'); }
+  function clearFilters() { const search = document.getElementById('search') as HTMLInputElement; if (search) search.value = ''; filterBy('all'); }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
+  const period = periodTotals ? periodTotals[allMonths ? 'all' : month] ?? { nights: 0, short: 0, review: 0 } : { nights: shown.length, short: shown.filter(card => card.short).length, review: shown.filter(card => card.needsReview).length };
   const totals = new Map<string, { nights: number; weekends: number }>();
   shown.forEach(card => {
     const day = new Date(card.isoDate + 'T12:00:00Z').getUTCDay();
@@ -58,12 +62,14 @@ function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: 
       <button type="button" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
     </div>
     <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
-    <div className="rosterOverviewSummary" role="status" aria-live="polite">
-      <span><b>{shown.length}</b> nights shown</span><button type="button" onClick={() => filterBy('short')}><b>{shown.filter(card => card.short).length}</b> short staffed</button><button type="button" onClick={() => filterBy('review')}><b>{shown.filter(card => card.needsReview).length}</b> need review</button>
+    <div className="rosterOverviewSummary" role="group" aria-label="Staffing filters and results">
+      <span role="status"><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> nights shown</span>
+      <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
+      <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
     </div>
     <button type="button" className="rosterClearFilters" onClick={clearFilters}>Clear filters</button>
     {!!shown.length && <details className="rosterWorkload"><summary>Staff workload on shown nights</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></details>}
-    {!shown.length && <div className="rosterEmpty" role="status"><strong>No nights match this view</strong><p>Try another month, clear the search and staffing filter, or show all published months.</p><button type="button" onClick={() => { const search = document.getElementById('search') as HTMLInputElement; const filter = document.getElementById('filter') as HTMLSelectElement; if (search) { search.value = ''; search.dispatchEvent(new Event('input', { bubbles: true })); } if (filter) { filter.value = 'all'; filter.dispatchEvent(new Event('change', { bubbles: true })); } setAllMonths(true); }}>Clear filters and show all nights</button></div>}
+    {!shown.length && <div className="rosterEmpty" role="status"><strong>No nights match this view</strong><p>Try another month, clear the search and staffing filter, or show all published months.</p><button type="button" onClick={() => { clearFilters(); setAllMonths(true); }}>Clear filters and show all nights</button></div>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
     {shown.map(card => <details
@@ -85,9 +91,9 @@ function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: 
   </div>;
 }
 
-export function renderRosterExperience(cards: RosterCard[], selectedMonth?: string) {
+export function renderRosterExperience(model: RosterOverview) {
   const host = document.getElementById('cards');
   if (!host) return;
   if (!root) root = createRoot(host);
-  root.render(<Cards cards={cards} selectedMonth={selectedMonth} />);
+  root.render(<Cards {...model} />);
 }
