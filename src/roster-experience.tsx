@@ -97,3 +97,8 @@ export function renderRosterExperience(model: RosterOverview) {
   if (!root) root = createRoot(host);
   root.render(<Cards {...model} />);
 }
+
+export function clearRosterExperience() {
+  root?.unmount();
+  root = undefined;
+}

@@ -1,3 +1,4 @@
+var rosterReturnDate='';
 function prepareChangesView(){
   if(changesViewPrepared)return;
   var required=['today','changes','breaks','roster','changesStaffingPane','changesAllocationPane','changesConfirmPane','assignmentSheet','closeAssignmentSheet','personalNightCard','nightStatusRow'];
@@ -6,6 +7,17 @@ function prepareChangesView(){
   ['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
   byId('viewRosterBtn').onclick=function(){show('roster')};
   byId('closeRosterBtn').onclick=function(){show('today')};
+  var returnButton=byId('returnToRosterBtn');
+  if(returnButton)returnButton.onclick=function(){
+    var date=rosterReturnDate;show('roster');
+    requestAnimationFrame(function(){
+      if(document.body.getAttribute('data-view')!=='roster')return;
+      var summary=document.querySelector('[data-roster-date="'+date+'"] > summary');
+      if(summary){summary.focus({preventScroll:true});summary.scrollIntoView({block:'nearest'})}
+      else byId('closeRosterBtn').focus();
+    });
+  };
+  window.addEventListener('roster:clear-overview',function(){rosterReturnDate='';if(returnButton)returnButton.classList.add('hidden')});
   byId('smartNightBtn').onclick=goToAutomaticNight;
   byId('changesSmartNightBtn').onclick=goToAutomaticNight;
   byId('closeNamePickerBtn').onclick=function(){byId('personalNamePicker').classList.add('hidden')};
@@ -986,6 +998,8 @@ function render(){
       roles.push(['bReliever','Reliever',r.reliever,labourRoleDetail(r.reliever,r)]);
     }
   }
+  if(rosterReturnDate!==base.date)rosterReturnDate='';
+  var returnButton=byId('returnToRosterBtn');if(returnButton)returnButton.classList.toggle('hidden',!rosterReturnDate);
   syncDateInputs(base.date);renderNightTeamIdentityContext(base.date);renderMyName();var personal=renderPersonalNight(base,r);renderRecentActivity(base.date);updateSmartNightButtons();
   byId('modeStatus').textContent=count+' nurse'+(count===1?'':'s');
   if(byId('changesModeStatus'))byId('changesModeStatus').textContent=count+' nurse'+(count===1?'':'s');
@@ -997,7 +1011,7 @@ function render(){
   var roleModel=roles.map(function(c){var tone=roleIconType(c[0]);return{people:c[0]==='bPager'&&r.sharedPagerThree?threeWayPagerNames(r).map(function(name,index){return{name:professionalName(name),period:threeWayPagerPeriods(r.date)[index]}}):c[0]==='bPager'?pagerPeople:undefined,key:c[0],label:c[1],names:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Unassigned':c[0]==='b7'&&plan.requiresSeventhDecision?'Awaiting choice':professionalNames(c[2]),detail:c[0]==='bReliever'&&plan.unresolved.indexOf('reliever')>=0?'Choose a nurse in Changes':c[3],pagerOrder:c[0]==='bPager'&&agreedPager,tone:tone==='first'||tone==='second'||tone==='pager'||tone==='reliever'||tone==='seventh'?tone:'full',mine:isMine(c[2])}}),fivePerson=r.mode==='5'&&count>=5&&r.fullLW?{name:professionalName(r.fullLW),reason:'One nurse covers Labour Ward and Pager for the full night. Their break is coordinated when clinical cover allows.',mine:isMine(r.fullLW)}:null,nightDetail={nextShiftClockChange:nextShiftClockChangeNotice(base.date),staffingCalculation:staffingCalculation(base,plan),pagerCoverPending:plan.unresolved.length>0,pagerDrawFlow:!!(plan.sharedPagerThree&&count===7),pagerTombolaNotice:base.date>=SHARED_PAGER_START_DATE&&count===6&&(plan.changes.length||plan.overtime.length)?'Three-way Pager times open when seven nurses are working.':'',pagerTombola:pagerTombolaModel(base,plan,r),availableParts:availablePartsModel(base,plan),date:base.date,nurseCount:count,absenceCount:absenceCount,overtimeCount:overtimeCount,overtimeNames:overtimeEntries.map(function(o){return professionalName(o.nurse_name)}),taskCount:taskCount,decisionTasks:decisionTasks,confirmNeeded:confirmNeeded,alert:count!==6&&r.mode!=='5'?e.alert:'',firstTask:decisionTasks?firstTask:'',labourPending:labourPending&&!(personal&&personal.pending),breakLabel:personal&&personal.breakLabel||'',chatUnread:Number(byId('chatUnreadBadge')&&byId('chatUnreadBadge').textContent||0)||0,liveState:personalLiveStatus(base,personal),roles:roleModel,extras:extras.map(function(o){return o.nurse_name}),fivePerson:fivePerson,clockChange:clockChangeDetailFor(base.date),contextLabel:planIsProvisional(base)?'Provisional':nightDutyTiming(base.date).isClockChange?'Clock change':r.mode==='5'?'5-nurse arrangement':r.mode==='7'?'7-nurse arrangement':absenceCount||overtimeCount||workflowHasManualPlan(base)?'Updated night':'Standard night',currentPart:(function(){var context=resolveNightContext(null,base.date);if(!context.isCurrent||!context.selectedIsAutomatic||context.nowMs<context.timing.startUtc||context.nowMs>=context.timing.endUtc)return'';return context.nowMs<context.timing.handoverUtc?'first':'second'})(),dataFreshness:window.AnaestheticDomain&&window.AnaestheticDomain.freshness?window.AnaestheticDomain.freshness(lastSuccessfulSyncAt,navigator.onLine&&!forcedOfflineSession,appNowMs()).label:''};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:night',{detail:nightDetail}));
   appStorage.setItem('anaes_selected_date',base.date);
-  renderChanges(base,canonical);renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);
+  renderChanges(base,canonical);if(document.body.dataset.view==='roster')renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);
   if(currentUserProfile.user_role==='admin')renderAdmin();
   ensureNightHistory(base.date);updateNetworkStatus();save();
 }

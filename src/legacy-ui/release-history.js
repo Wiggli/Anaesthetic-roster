@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["77.6","12 December 2026","Quicker navigation between Night and Full roster",["Open a night from Full roster and go back to the same list and date card.","Build the Full roster list only while it is on screen, and clear the list when returning to sign-in."],"normal"],
   ["77.5","12 December 2026","Clearer Full roster filters",["Short staffing and review counts stay visible while you switch filters.","Tap an active count again to clear that filter. Five nurses now means exactly five.","Previously calculated Pager parts stay visible while the overall night plan awaits confirmation."],"normal"],
   ["77.4","12 December 2026","Fewer taps in Actions",["Open assignments, set Pager times or review and confirm directly from Actions.","Find Share night plan beside the other shift actions, separate from sharing the app link.","Open staffing forms reliably even when Changes takes longer to load."],"normal"],
   ["77.3","12 December 2026","Consistent night status across the app",["Actions and Full roster distinguish outstanding Pager times from a plan ready to confirm.","Breaks and Full roster avoid displaying unsaved seven-person Pager times as agreed.","Opening a night from Full roster follows its date even if the published list changes."],"normal"],

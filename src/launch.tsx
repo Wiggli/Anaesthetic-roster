@@ -121,9 +121,29 @@ window.addEventListener('roster:changes-feedback', (event: Event) => {
   }).catch(() => { /* The plain live message remains available. */ });
 });
 
+let rosterRenderRequest = 0;
+let rosterModule: typeof import('./roster-experience') | undefined;
+window.addEventListener('roster:clear-overview', () => {
+  rosterRenderRequest++;
+  if (rosterModule) rosterModule.clearRosterExperience();
+  else document.getElementById('cards')?.replaceChildren();
+  const search = document.querySelector<HTMLInputElement>('#search');
+  const filter = document.querySelector<HTMLSelectElement>('#filter');
+  if (search) search.value = '';
+  if (filter) filter.value = 'all';
+  document.getElementById('range')?.replaceChildren();
+});
 window.addEventListener('roster:full-roster', (event: Event) => {
+  if (document.body.classList.contains('authPending')) return;
   const model = (event as CustomEvent).detail;
-  import('./roster-experience').then(({ renderRosterExperience }) => renderRosterExperience(model)).catch(() => {
+  const request = ++rosterRenderRequest;
+  const active = () => request === rosterRenderRequest && !document.body.classList.contains('authPending');
+  import('./roster-experience').then(module => {
+    if (!active()) return;
+    rosterModule = module;
+    module.renderRosterExperience(model);
+  }).catch(() => {
+    if (!active()) return;
     const host = document.getElementById('cards');
     if (!host) return;
     const notice = document.createElement('p');
