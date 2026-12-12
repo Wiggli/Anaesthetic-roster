@@ -433,3 +433,10 @@ Next: check long-roster filtering while a live refresh is in flight, then revisi
 - Exercised Full roster search during a delayed stale and then fresh snapshot, checking that the current text and focus survive and the fresh results use the new absence. Also checked that a sideways gesture does not refresh. Authentication, staffing rules and production data were not changed; installed mode is simulated, not a physical iPhone test.
 
 Next: check Night and Breaks around the date rollover and Actions sharing after a source change, using isolated fixtures.
+
+## Release 78.9, 13 December 2026
+
+- In the 320px Share night plan fixture, a delayed clipboard write replaced the progress message for a newer refresh with “Copied.” Copy now shows its own pending state and can only report a result for the same open preview. The selected date stays visible while waiting or when a refresh fails. Existing stale-preview and authorisation checks still apply; no roster was shared externally in testing.
+- Applies [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) by keeping feedback attached to the action it describes.
+
+Next: check Night and Breaks around the date rollover and retain context when returning from Actions.

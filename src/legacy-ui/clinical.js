@@ -295,14 +295,15 @@ function dismissNightPlanSummary(){
 
 function showNightPlanSummary(){
   if(!currentUser||!currentUserProfile||accessLossInFlight||document.body.classList.contains('authPending')||byId('nightPlanSummaryDialog'))return;
-  var date=cur().date,session=currentUser,preview='',ready=false;
+  var date=cur().date,session=currentUser,attempt=startupAttempt,preview='',ready=false,previewRevision=0;
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
   var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
-  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
-  function clearPreview(){enable(false);preview='';pre.textContent='';pre.hidden=true}
-  function renderPreview(){preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
+  var nightDate=dialog.querySelector('[data-night-date]');nightDate.dateTime=date;nightDate.textContent=fmt(date);
+  function enable(v){ready=v;copy.disabled=!v;copy.removeAttribute('aria-disabled');email.disabled=!v;breaks.disabled=!v}
+  function clearPreview(){previewRevision++;enable(false);preview='';pre.textContent='';pre.hidden=true}
+  function renderPreview(){previewRevision++;copy.removeAttribute('aria-disabled');preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
-  function authorised(){return currentUser===session&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
+  function authorised(){return currentUser===session&&startupAttempt===attempt&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
   function nightExists(){return R.some(function(night){return night.date===date})}
   function canSend(){
     if(!active()||!ready||!authorised()||!nightExists()){clearPreview();status.textContent='Refresh the live roster before sharing.';return false}
@@ -327,10 +328,18 @@ function showNightPlanSummary(){
   }
   dialog.querySelector('[data-close]').onclick=dismissNightPlanSummary;
   dialog.onclose=function(){clearPreview();dialog.remove()};
-  breaks.onchange=function(){if(ready&&authorised())renderPreview()};
+  breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
   refresh.onclick=reload;
-  copy.onclick=async function(){if(!canSend())return;try{await navigator.clipboard.writeText(preview);status.textContent='Copied. Open Messenger and paste into your conversation.'}catch(error){status.textContent='Copy unavailable. Select and copy the message above.'}};
-  email.onclick=function(){if(!canSend())return;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
+  copy.onclick=async function(){
+    if(copy.getAttribute('aria-disabled')==='true'||!canSend())return;
+    var revision=previewRevision,message;
+    copy.setAttribute('aria-disabled','true');status.textContent='Copying the preview…';
+    try{await navigator.clipboard.writeText(preview);message='Copied. Open Messenger and paste into your conversation.'}
+    catch(error){message='Copy unavailable. Select and copy the message above.'}
+    if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
+    copy.removeAttribute('aria-disabled');status.textContent=message;
+  };
+  email.onclick=function(){if(!canSend())return;previewRevision++;copy.removeAttribute('aria-disabled');location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
   document.body.appendChild(dialog);dialog.showModal();reload();
 }
 
