@@ -391,3 +391,10 @@ Next: walk through a same-night change to allocations during an existing draft, 
 - Used [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) to make the latest shared state reviewable. All tests are isolated; no roster records, rules, RPCs or backend settings changed. Physical iPhone and VoiceOver remain unverified.
 
 Next: check cover selection and final confirmation on the same night after a remote update; then audit roster filtering with a realistic long fixture.
+
+## Release 78.3, 12 December 2026
+
+- Cover and plan confirmation now check the shared details for the selected night again just before the existing write. A pending attempt stops if those details changed during the connection check. A failed or uncertain attempt offers Review instead of submitting from a toast; it takes the nurse to the original night and retains the draft.
+- Applied [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html). Tests used synthetic staffing and mocked writes. No clinical rules, permissions, production records or RPC contracts changed. Physical iPhone and VoiceOver remain unverified.
+
+Next: test long-roster filtering and its responsiveness while Full roster is visible. Continue reviewing conflicts before the first cover save if the shared roster changes during drafting.
