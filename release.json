@@ -1,12 +1,11 @@
 {
-  "version": "77.9",
+  "version": "78.0",
   "date": "12 December 2026",
-  "title": "Easier Settings and Chat on small screens",
-  "summary": "Back keeps your place in Settings, and Chat saves vertical space.",
+  "title": "Keep Assignments on the right night",
+  "summary": "The Assignments sheet keeps its original date, even if the roster moves on.",
   "changes": [
-    "Return to the same Settings row and scroll position after opening a subpage.",
-    "Keep focus inside Settings when coming from Chat notifications.",
-    "Keep Send beside the message field if the basic Chat composer loads."
+    "Return to the original night and continue your assignment selections.",
+    "Close the sheet to work on the newly selected night without moving your previous draft."
   ],
   "update_policy": "normal"
 }

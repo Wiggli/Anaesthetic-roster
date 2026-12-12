@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["78.0","12 December 2026","Keep Assignments on the right night",["Return to the original night and continue your assignment selections.","Close the sheet to work on the newly selected night without moving your previous draft."],"normal"],
   ["77.9","12 December 2026","Easier Settings and Chat on small screens",["Return to the same Settings row and scroll position after opening a subpage.","Keep focus inside Settings when coming from Chat notifications.","Keep Send beside the message field if the basic Chat composer loads."],"normal"],
   ["77.8","12 December 2026","Keep private chats and drafts separate",["Unsent private messages stay with the conversation where you wrote them.","Returning to the inbox brings you back to the same conversation row.","A slow send or older message load no longer changes another open conversation."],"normal"],
   ["77.7","12 December 2026","Keep staffing drafts on the right night",["Return to the draft night with your original absence or overtime details, or discard the draft.","Review the latest absence before saving when someone else changed it while you were editing."],"normal"],

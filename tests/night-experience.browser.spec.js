@@ -647,3 +647,47 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
  await page.evaluate(()=>clearPrivateDeviceData());
  await expect(dialog).toHaveCount(0);
 });
+
+test('Assignments stays tied to the draft night when the selected night changes @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ await sevenAssignmentFixture(page,{absence:true});
+ const entry=page.locator('#continueToAllocationBtn'),sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const original=await page.evaluate(()=>cur().date);
+ await entry.click();
+ const choice=sheet.locator('[data-final-allocation="first1"]');
+ await choice.selectOption('one');
+ await expect(sheet.locator("#assignmentSheetDate")).toHaveText(/\d/);
+ const dateLabel=await sheet.locator('#assignmentSheetDate').textContent();
+ await page.evaluate(()=>{idx++;render()});
+ await expect(sheet.locator('#assignmentSheetDate')).toHaveText(dateLabel);
+ await expect(sheet.locator('#assignmentNightNotice')).toBeVisible();
+ await expect(sheet.locator('#assignmentNightMessage')).toContainText('The selected night changed');
+ await expect(sheet.locator('#assignmentSheetContent')).toBeHidden();
+ const back=sheet.getByRole('button',{name:'Return to assignment night'});
+ await expect(back).toBeFocused();
+ expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.evaluate(()=>saveFinalAllocationsV2510());
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+ await back.click();
+ await expect(page.locator('#datePick')).toHaveValue(original);
+ await expect(choice).toHaveValue('one');
+ await expect(sheet.locator('#changesAllocationPane')).toBeFocused();
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+ await sheet.getByRole('button',{name:'Save assignments',exact:true}).click();
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);
+});
+
+test('night-only role draft reason follows the selected date, not the last rendered field @iphone',async({page})=>{
+ await sevenAssignmentFixture(page);await page.locator('#continueToAllocationBtn').click();
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await page.locator('.nightRoleEditor summary').click();
+ await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await page.locator('#nightRoleReason').fill('Agreed plan for this night only');
+ await page.evaluate(()=>{idx++;render()});
+ const back=page.getByRole('button',{name:'Return to assignment night'});
+ await expect(back).toBeVisible();
+ await back.click();
+ await expect(page.locator('#nightRoleReason')).toHaveValue('Agreed plan for this night only');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');
+});

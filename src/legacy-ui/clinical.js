@@ -24,6 +24,10 @@ function prepareChangesView(){
   byId('continueToAllocationBtn').onclick=function(){setChangesStep(byId('changesConfirmPane').classList.contains('readyToConfirm')?'confirm':'allocation',true)};
   byId('saveCoverAllocationsBtn').onclick=saveFinalAllocationsV2510;
   byId('closeAssignmentSheet').onclick=function(){byId('assignmentSheet').close()};
+  byId('assignmentReturnNight').onclick=function(){
+    if(selectPublishedDraftNight(byId('assignmentSheet').dataset.rosterNight))setChangesStep('allocation',true);
+  };
+  window.addEventListener('roster:clear-staffing',function(){var sheet=byId('assignmentSheet');if(sheet&&sheet.open)sheet.close()});
   byId('assignmentSheet').onclose=function(){if(document.body.getAttribute('data-view')==='changes')byId('continueToAllocationBtn').focus({preventScroll:true})};
   window.addEventListener('roster:viewchange',function(event){var sheet=byId('assignmentSheet');if(sheet&&sheet.open&&event.detail.view!=='changes')sheet.close()});
   byId('changesInfoBtn').onclick=function(){openScreenInfo('changes')};
@@ -356,12 +360,41 @@ function shadowNightPlanCheck(plan){
   return window.AnaestheticRuntime.shadowCompare('night-plan',left,right)
 }
 
+function selectPublishedDraftNight(date){
+  var next=R.findIndex(function(night){return night.date===date});
+  if(!currentUserProfile||next<0)return false;
+  nightSelectionMode='manual';idx=next;render();return true;
+}
+
+function assignmentSheetAllows(date){
+  var sheet=byId('assignmentSheet');
+  return !sheet||!sheet.open||!sheet.dataset||!sheet.dataset.rosterNight||sheet.dataset.rosterNight===date;
+}
+
+function syncAssignmentSheetNight(date){
+  var sheet=byId('assignmentSheet'),label=byId('assignmentSheetDate');
+  var original=sheet&&sheet.open&&sheet.dataset.rosterNight||date,changed=original!==date;
+  if(label)label.textContent=new Date(original+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+  var notice=byId('assignmentNightNotice'),content=byId('assignmentSheetContent'),message=byId('assignmentNightMessage'),back=byId('assignmentReturnNight');
+  if(!notice||!content||!message||!back)return;
+  var wasHidden=notice.classList.contains('hidden');
+  notice.classList.toggle('hidden',!changed);content.classList.toggle('hidden',changed);
+  if(!changed)return;
+  var available=R.some(function(night){return night.date===original});
+  message.textContent='The selected night changed to '+fmt(date)+'. '+(available?'Return to the original night or close Assignments.':'The original night is no longer published.');
+  back.classList.toggle('hidden',!available);
+  if(wasHidden)(available?back:byId('closeAssignmentSheet')).focus({preventScroll:true});
+}
+
 function setChangesStep(step,scroll){
   var sheet=byId('assignmentSheet');
   if(step!=='staffing'&&sheet&&!sheet.open){
+    if(sheet.dataset)sheet.dataset.rosterNight=cur().date;
     sheet.showModal();
+    syncAssignmentSheetNight(cur().date);
   }
   if(step==='staffing'&&sheet&&sheet.open)sheet.close();
+  if(step!=='staffing'&&!assignmentSheetAllows(cur().date))return;
   if(!scroll)return;
   if(step==='confirm'){
     var editor=document.querySelector('#nightRoleOverrideStep .nightRoleEditor');
@@ -1081,7 +1114,7 @@ function nightRoleOverrideModel(base){
 }
 
 async function saveNightRoleOverride(base){
-  if(nightRoleSaveInFlight)return;
+  if(nightRoleSaveInFlight||!assignmentSheetAllows(base.date))return;
   if(!requireOnline()){formMessage('nightRoleFeedback','Reconnect before saving these assignments.','error');return}var draft=nightRoleOverrideDrafts[base.date],reason=normaliseNurseName(draft&&draft.reason||'');
   if(!draft||!validRoleAssignmentsForNight(base,draft.assignments)||!roleAssignmentsDiffer(draft.assignments,currentRoleAssignments(base))){formMessage('nightRoleFeedback','Review the current team and change an assignment before saving.','error');toast('Change a role before saving');return}if(!reason){formMessage('nightRoleFeedback','Add a short reason for this night-only change.','error');toast('Add a short reason for the night-only change');var field=byId('nightRoleReason');if(field)field.focus();return}
   nightRoleSaveInFlight=true;renderChanges(base);
@@ -1091,7 +1124,7 @@ async function saveNightRoleOverride(base){
 }
 
 async function resetNightRoleOverride(base){
-  if(!requireOnline()||!confirm('Restore the rostered roles for this night?'))return;setSync('saving','Restoring rostered roles');var stored=nightRoleOverrides[base.date]?JSON.parse(JSON.stringify(nightRoleOverrides[base.date])):null,result=await runRosterMutation('roles:reset:'+base.date,function(commandId,expectedSyncRevision){return supa.rpc('apply_night_role_override_v57',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_action:'reset',p_assignments:null,p_override_reason:null,p_history_reason:'Restored rostered roles'})},function(){return !nightRoleOverrides[base.date]});if(missingRpc(result)){setSync('error','Database update required');toast('This action requires database schema 36. Nothing was changed.');return}if(rpcError(result,'nightRoleFeedback'))return;delete nightRoleOverrideDrafts[base.date];await loadSharedData();notifyRosterUpdate('roles',base.date);toast('Rostered roles restored',{label:'Undo',run:function(){return undoNightRoleChange(base.date,stored)}});
+  if(!assignmentSheetAllows(base.date)||!requireOnline()||!confirm('Restore the rostered roles for this night?'))return;setSync('saving','Restoring rostered roles');var stored=nightRoleOverrides[base.date]?JSON.parse(JSON.stringify(nightRoleOverrides[base.date])):null,result=await runRosterMutation('roles:reset:'+base.date,function(commandId,expectedSyncRevision){return supa.rpc('apply_night_role_override_v57',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_action:'reset',p_assignments:null,p_override_reason:null,p_history_reason:'Restored rostered roles'})},function(){return !nightRoleOverrides[base.date]});if(missingRpc(result)){setSync('error','Database update required');toast('This action requires database schema 36. Nothing was changed.');return}if(rpcError(result,'nightRoleFeedback'))return;delete nightRoleOverrideDrafts[base.date];await loadSharedData();notifyRosterUpdate('roles',base.date);toast('Rostered roles restored',{label:'Undo',run:function(){return undoNightRoleChange(base.date,stored)}});
 }
 
 async function undoNightRoleChange(date,previous){
@@ -1139,7 +1172,7 @@ function chooseSeventhDecision(base,decision){
 }
 
 function renderChanges(base,nightPlan){
-  var sheetDate=byId('assignmentSheetDate');if(sheetDate)sheetDate.textContent=new Date(base.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+  syncAssignmentSheetNight(base.date);
   var canonical=nightPlan&&nightPlan.date===base.date?nightPlan:buildNightPlan(base);
   var changes=changesFor(base.date),absentLower=changes.map(function(c){return c.absent_name.toLowerCase()}),names=activeNames(base).filter(function(n){return absentLower.indexOf(n.toLowerCase())<0});
   var overtime=overtimeFor(base.date),plan=canonical.staffing,history=staffingHistoryFor(base.date),expanded=!!historyExpandedDates[base.date];
@@ -1436,7 +1469,7 @@ async function removeOvertime(id,button){
 }
 
 async function saveFiveCover(){
-  if(!requireOnline())return;
+  if(!assignmentSheetAllows(cur().date)||!requireOnline())return;
   var base=cur(),plan=staffingPlan(base),pick=byId('fiveCoverPick'),key=pick&&pick.value;
   if(!key||plan.coverageChoices.indexOf(key)<0){formMessage('coverAllocationFeedback','Choose the allocation the reliever will cover.','error');toast('Choose the allocation the reliever will cover');return}
   setSync('saving','Saving reliever allocation');
@@ -1457,7 +1490,7 @@ async function readStoredAllocations(date,chosen){
 
 async function saveFinalAllocationsV2510(event){
   if(event&&event.preventDefault)event.preventDefault();
-  if(allocationSaveInFlight)return false;
+  if(allocationSaveInFlight||!assignmentSheetAllows(cur().date))return false;
   var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false;
   var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
   formMessage('allocationFormMessage','Preparing your allocations…','');
