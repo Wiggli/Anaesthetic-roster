@@ -1458,10 +1458,13 @@
     <template id="nightPlanSummaryTemplate">
       <dialog id="nightPlanSummaryDialog" class="appDialog nightPlanSummaryDialog" aria-labelledby="nightPlanSummaryTitle">
         <div class="dialogHeader">
-          <h2 id="nightPlanSummaryTitle">Share night plan</h2>
+          <div>
+            <h2 id="nightPlanSummaryTitle">Share night plan</h2>
+            <time data-night-date></time>
+          </div>
           <button type="button" data-close aria-label="Close night plan">Close</button>
         </div>
-        <p><time data-night-date></time> · Share only with an authorised recipient.</p>
+        <p>Share only with an authorised recipient.</p>
         <label><input type="checkbox" data-breaks> Include break arrangements</label>
         <p role="status" data-status></p>
         <pre hidden></pre>
