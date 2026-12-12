@@ -70,12 +70,16 @@ for(const key of theatre)assert.equal(night.effective[key],shared[key],'overtime
 const breaks=c.breakData(night.effective,night);
 assert.deepEqual(clone(breaks.first),[shared.second1,shared.second2]);
 assert.deepEqual(clone(breaks.second),[shared.first1,shared.first2]);
-assert.match(breaks.notes[1],/Pager turn 2: Pager Extra • 02:00–04:30/);
-assert.match(breaks.notes[2],/Pager turn 3: Pager Third • 04:30–07:00/);
+assert.match(breaks.notes[0],/Pager times have not been assigned yet/);
+assert.doesNotMatch(breaks.notes.join(' '),/Pager turn [123]:/);
+assert.equal(c.savedNightReviewLabel(shared,night.staffing,night.effective),'Pager times to assign');
 assert.match(c.selectedNightSummary(shared.date),/Pager times awaiting assignment/);
 assert.doesNotMatch(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30/);
 c.nightRoleOverrides[shared.date]={reason:c.PAGER_TOMBOLA_REASON,assignments:Object.fromEntries([['mode','7'],...c.SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,night.effective[key]])])};
 assert.match(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30\nPager Third · 04:30–07:00/);
+const agreed=c.buildNightPlan(shared);
+assert.match(c.breakData(agreed.effective,agreed).notes[1],/Pager turn 2: Pager Extra • 02:00–04:30/);
+assert.equal(c.savedNightReviewLabel(shared,agreed.staffing,agreed.effective),'Plan to confirm');
 c.nightRoleOverrides[shared.date].reason=c.PAGER_MANUAL_REASON;
 assert.equal(c.pagerTombolaModel(shared,night.staffing,night.effective).saved,true);
 assert.match(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30\nPager Third · 04:30–07:00/);

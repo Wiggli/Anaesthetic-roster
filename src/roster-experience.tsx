@@ -10,8 +10,8 @@ function currentMonth() {
   return parts.find(p => p.type === 'year')!.value + '-' + parts.find(p => p.type === 'month')!.value;
 }
 
-function openNight(index: number) {
-  window.dispatchEvent(new CustomEvent('roster:open-night', { detail: { index } }));
+function openNight(index: number, isoDate: string) {
+  window.dispatchEvent(new CustomEvent('roster:open-night', { detail: { index, isoDate } }));
 }
 
 function DetailRow({ detail }: { detail: RosterDetail }) {
@@ -59,7 +59,7 @@ function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: 
     </div>
     <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
     <div className="rosterOverviewSummary" role="status" aria-live="polite">
-      <span><b>{shown.length}</b> nights shown</span><button type="button" onClick={() => filterBy('short')}><b>{shown.filter(card => card.short).length}</b> short staffed</button><button type="button" onClick={() => filterBy('review')}><b>{shown.filter(card => card.needsReview).length}</b> need allocation</button>
+      <span><b>{shown.length}</b> nights shown</span><button type="button" onClick={() => filterBy('short')}><b>{shown.filter(card => card.short).length}</b> short staffed</button><button type="button" onClick={() => filterBy('review')}><b>{shown.filter(card => card.needsReview).length}</b> need review</button>
     </div>
     <button type="button" className="rosterClearFilters" onClick={clearFilters}>Clear filters</button>
     {!!shown.length && <details className="rosterWorkload"><summary>Staff workload on shown nights</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></details>}
@@ -67,7 +67,7 @@ function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: 
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
     {shown.map(card => <details
-      key={`${card.date}-${card.index}`}
+      key={card.isoDate}
       data-roster-date={card.isoDate}
       className="rosterExperienceCard"
     >
@@ -78,7 +78,7 @@ function Cards({ cards, selectedMonth }: { cards: RosterCard[]; selectedMonth?: 
       <div className="rosterNightDetails">
         {card.status !== 'Standard calculated rotation' && <p className="rosterNightStatus">{card.status}</p>}
         {card.details.map((detail, row) => <DetailRow key={`${detail.label}-${row}`} detail={detail} />)}
-        <button type="button" className="rosterOpenNight" onClick={() => openNight(card.index)} aria-label={`Open roster for ${card.date}`}>Open night <span aria-hidden="true">›</span></button>
+        <button type="button" className="rosterOpenNight" onClick={() => openNight(card.index, card.isoDate)} aria-label={`Open roster for ${card.date}`}>Open night <span aria-hidden="true">›</span></button>
       </div>
     </details>)}
     </div>

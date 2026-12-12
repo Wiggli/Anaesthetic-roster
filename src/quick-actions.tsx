@@ -95,6 +95,7 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
       <span className="quickReviewCopy">
 
         <strong>{model.attentionCount ? 'Review changes' : 'Open Changes'}</strong>
+        {model.attentionCount > 0 && <small>{model.planLabel}</small>}
       </span>
       <span className="quickActionChevron" aria-hidden="true">›</span>
     </Pressable>
