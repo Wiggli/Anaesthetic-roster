@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 
 type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second' | 'pager' | 'reliever' | 'warning' };
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
@@ -33,6 +33,9 @@ function DetailRow({ detail }: { detail: RosterDetail }) {
 
 function RosterNightCard({ card }: { card: RosterCard }) {
   const [expanded, setExpanded] = useState(false);
+  useLayoutEffect(() => {
+    if (expanded) window.dispatchEvent(new CustomEvent('roster:card-details', { detail: { date: card.isoDate } }));
+  }, [expanded, card.isoDate]);
   return <details onToggle={event => setExpanded(event.currentTarget.open)}
       data-roster-date={card.isoDate}
       className="rosterExperienceCard"
@@ -44,6 +47,7 @@ function RosterNightCard({ card }: { card: RosterCard }) {
       {expanded && <div className="rosterNightDetails">
         {card.status !== 'Standard calculated rotation' && <p className="rosterNightStatus">{card.status}</p>}
         {card.details.map((detail, row) => <DetailRow key={`${detail.label}-${row}`} detail={detail} />)}
+        <div className="sharedPagerRosterHost" />
         <button type="button" className="rosterOpenNight" onClick={() => openNight(card.index, card.isoDate)} aria-label={`Open roster for ${card.date}`}>Open night <span aria-hidden="true">›</span></button>
       </div>}
     </details>;

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["78.5","12 December 2026","Load provisional Pager details on demand",["Keep provisional Pager details inside the expanded roster night.","If the order can’t load, reopen the night to retry."],"normal"],
   ["78.4","12 December 2026","Lighter Full roster lists",["Build each night's details only when you open it.","Calculate staff workload when you open the workload panel."],"normal"],
   ["78.3","12 December 2026","Safer recovery for cover and confirmation",["The recovery action reopens the original night without saving.","If the shared plan changes during a save check, the app stops and asks for review."],"normal"],
   ["78.2","12 December 2026","Review shared assignment changes before saving",["Show when shared assignments changed while a draft was open.","Discard an older draft to review the latest assignments before editing again."],"normal"],

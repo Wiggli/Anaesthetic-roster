@@ -158,7 +158,26 @@ function renderHero(date?: string) {
 }
 function hideLegacyWarnings(root: Element) { root.querySelectorAll<HTMLElement>('p,div,span,li').forEach(node => { const text = (node.textContent || '').trim(); if ((text.includes('Additional overtime cover is required before allocations and breaks can be finalised') || text.includes('Breaks cannot be finalised while only 4 nurses are recorded')) && node.children.length < 3) node.classList.add('sharedPagerLegacyWarningHidden'); }); }
 function renderBreaks(date?: string) { const state = sharedPagerState(date), root = document.getElementById('breaks'), existing = document.getElementById('sharedPagerBreaks'); if (!root || !state.eligible) { existing?.remove(); return; }  const host = ensureHost(root, 'sharedPagerBreaks'), stored = validOrder(state.date), timing = timingFor(state.date); host.innerHTML = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager and breaks</h3></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0))} actual Pager</span></div><p>${escapeHtml(theatreSummary(state))}. Theatre-part break assignments remain linked to those parts. Pager handovers and breaks are coordinated clinically.</p>${stored ? `<div class="sharedPagerMiniOrder">${segments(state.date, stored.nurse_order).map(item => `<span><b>${item.index + 1}. ${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></span>`).join('')}</div>` : '<p class="sharedPagerPending">Pager order has not been saved yet.</p>'}`; }
-function enhanceRosterCards() { document.querySelectorAll<HTMLElement>('[data-roster-date]').forEach(card => { const date = card.dataset.rosterDate || '', state = sharedPagerState(date); card.querySelector('.sharedPagerRosterRow')?.remove(); if (!state.eligible) return; const row = document.createElement('div'); row.className = 'sharedPagerRosterRow'; const stored = validOrder(date); row.innerHTML = `<span><b>4-nurse shared Pager</b><small>${escapeHtml(theatreSummary(state))}${stored ? ` · ${stored.nurse_order.map(professional).join(' → ')}` : ' · order to agree'}</small></span><em>${stored ? 'Recorded · provisional' : 'Order pending'}</em>`; (card.querySelector('.rosterNightDetails') || card).appendChild(row); if (!orderCache.has(date)) void fetchOrder(date).then(enhanceRosterCards); }); }
+function enhanceRosterCards(targetDate?: string) {
+  if (document.body.dataset.view !== 'roster' || document.body.classList.contains('authPending')) return;
+  document.querySelectorAll<HTMLDetailsElement>('.rosterExperienceCard[open]').forEach(card => {
+    const date = card.dataset.rosterDate;
+    const host = card.querySelector('.sharedPagerRosterHost');
+    if (!date || !host || (targetDate && date !== targetDate)) return;
+    const state = sharedPagerState(date), stored = state.eligible ? validOrder(date) : null;
+    host.replaceChildren();
+    if (!state.eligible) return;
+    const row = document.createElement('div');
+    row.className = 'sharedPagerRosterRow';
+    const failed = loadErrors.has(date);
+    const summary = failed ? 'Close and reopen this night to try again.' : theatreSummary(state) + (stored ? ' · ' + stored.nurse_order.map(professional).join(' → ') : ' · order to agree');
+    row.innerHTML = `<span><b>4-nurse shared Pager</b><small>${escapeHtml(summary)}</small></span><em>${failed ? 'Order unavailable' : stored ? 'Recorded · provisional' : 'Order pending'}</em>`;
+    host.appendChild(row);
+    if (!orderCache.has(date) && !failed && !fetches.has(date) && g.supa?.from) {
+      void fetchOrder(date).then(() => { if (orderCache.has(date) || loadErrors.has(date)) enhanceRosterCards(date); });
+    }
+  });
+}
 function renderAll(date?: string) { const target = String(baseForDate()?.date || ''); if (date && date !== target) { window.setTimeout(enhanceRosterCards, 40); return; } renderEditor(target); renderHero(target); renderBreaks(target); window.setTimeout(enhanceRosterCards, 40); }
 async function prepare(date?: string) {
   const state = sharedPagerState(date); if (state.eligible) await fetchOrder(state.date); renderAll(state.date || date);
@@ -189,6 +208,11 @@ window.addEventListener('roster:breaks', () => void prepare(String(baseForDate()
 window.addEventListener('roster:changes', () => void prepare(String(baseForDate()?.date || '')));
 window.addEventListener('roster:changes-workflow', () => void prepare(String(baseForDate()?.date || '')));
 window.addEventListener('roster:full-roster', () => window.setTimeout(enhanceRosterCards, 80));
+window.addEventListener('roster:card-details', event => {
+  const { date } = (event as CustomEvent<{ date: string }>).detail;
+  loadErrors.delete(date);
+  enhanceRosterCards(date);
+});
 window.addEventListener('beforeunload', event => { if (drafts.size) { event.preventDefault(); event.returnValue = ''; } });
 window.addEventListener('roster:pager-saved', () => { if (typeof g.updateChangesWorkflow === 'function') g.updateChangesWorkflow(g.cur(), g.staffingPlan(g.cur())); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !document.body.classList.contains('authPending')) { const date = String(baseForDate()?.date || ''); if (sharedPagerState(date).eligible) void fetchOrder(date, true).then(() => renderAll(date)); } });
