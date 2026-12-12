@@ -32,7 +32,7 @@ type AllocationRow = {
 
 type ChangesForms = {
   names: { value: string; label: string }[];
-  editing: { id: string; absent_name: string; reason?: string } | null;
+  editing: { id: string; absent_name: string; reason?: string; updated_at?: string } | null;
   overtimeSuggestions: string[];
 };
 
@@ -228,20 +228,56 @@ window.addEventListener('roster:allocation-review', event => {
 
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
-  const [openFor, setOpenFor] = useState<{ date: string; label: string } | null>(null);
+  const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
   const open = Boolean(openFor);
   const sheet = useRef<HTMLDialogElement>(null);
-  const editing = mode === 'absence' ? model.forms.editing : null;
+  const returnButton = useRef<HTMLButtonElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const wasAway = useRef(false);
+  const editing = openFor?.editing;
+  const latestEdit = mode === 'absence' ? model.forms.editing : null;
+  const dateChanged = Boolean(openFor && openFor.date !== model.date);
+  const editChanged = Boolean(!dateChanged && editing && (latestEdit?.id !== editing.id || latestEdit.updated_at !== editing.updated_at || latestEdit.reason !== editing.reason));
+  const [name, setName] = useState('');
+  const [reason, setReason] = useState('Leave');
+  const [returnUnavailable, setReturnUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
+  const unavailableName = mode === 'absence' && !editing && Boolean(name) && !model.forms.names.some(option => option.value === name);
   const reduced = useProductReducedMotion();
 
   useLayoutEffect(() => {
     if (open) { if (sheet.current && !sheet.current.open) sheet.current.showModal(); dispatchAction({ action: 'staffing-mounted' }); }
   }, [model, mode, open]);
 
+  useLayoutEffect(() => {
+    if (dateChanged && !wasAway.current) returnButton.current?.focus();
+    if (open && !dateChanged && wasAway.current) titleRef.current?.focus();
+    wasAway.current = dateChanged;
+  }, [dateChanged, open]);
+
+  function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
+    setOpenFor({ date, label, editing: record ? { ...record } : null });
+    setName(record?.absent_name ?? '');
+    setReason(record?.reason || 'Leave');
+    setReturnUnavailable(false);
+  }
+
   useEffect(() => {
-    if (editing?.id) setOpenFor({ date: model.date, label: model.dateLabel });
-  }, [editing?.id, model.date, model.dateLabel]);
+    if (latestEdit?.id && !sheet.current?.open) openForm(model.date, model.dateLabel, latestEdit);
+  }, [latestEdit?.id, model.date, model.dateLabel]);
+
+  useEffect(() => {
+    const clear = () => {
+      sheet.current?.close();
+      setOpenFor(null);
+      setName('');
+      setReason('Leave');
+      setSaving(false);
+      setReturnUnavailable(false);
+    };
+    window.addEventListener('roster:clear-staffing', clear);
+    return () => window.removeEventListener('roster:clear-staffing', clear);
+  }, []);
 
   useEffect(() => {
     const saveState = (event: Event) => {
@@ -264,6 +300,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const summary = records.length ? `${records.length} recorded` : '';
   const close = () => {
     if (saving) return;
+    sheet.current?.close();
     setOpenFor(null);
     if (editing) dispatchAction({ action: 'absence-cancel' });
   };
@@ -271,18 +308,19 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const form = mode === 'absence' ? <>
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
       <FieldShell label="Nurse">
-        <select id="absentName" disabled={saving || Boolean(editing)} defaultValue={editing?.absent_name ?? ''} onChange={() => dispatchAction({ action: 'staffing-input' })} className={inputClass}>
+        <select id="absentName" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           <option value="">{model.forms.names.length ? 'Choose a nurse' : 'Every rostered nurse is already absent'}</option>
           {editing && <option value={editing.absent_name}>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</option>}
           {!editing && model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
         </select>
       </FieldShell>
       <FieldShell label="Reason">
-        <select id="changeReason" disabled={saving} defaultValue={editing?.reason || 'Leave'} onChange={() => dispatchAction({ action: 'staffing-input' })} className={inputClass}>
+        <select id="changeReason" disabled={saving} value={reason} onChange={event => { setReason(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           {Array.from(new Set(['Leave', 'Sick leave', 'Other absence', 'Reassigned elsewhere', editing?.reason || 'Leave'])).map(reason => <option key={reason}>{reason}</option>)}
         </select>
       </FieldShell>
     </div>
+    {unavailableName && <p role="status">That nurse is no longer available to mark absent. Choose another nurse.</p>}
     <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" onClick={() => dispatchAction({ action: 'absence-save' })}>
       {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
     </Pressable>
@@ -297,7 +335,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         autoCapitalize="words"
         placeholder="Type the nurse's name"
         list="overtimeSuggestions"
-        onInput={() => dispatchAction({ action: 'staffing-input' })}
+        value={name}
+        onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }}
         onKeyDown={event => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) dispatchAction({ action: 'overtime-save' });
         }}
@@ -320,7 +359,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         type="button"
         className="staffingAddButton"
         data-staffing-open={mode}
-        onClick={() => setOpenFor({ date: model.date, label: model.dateLabel })}
+        onClick={() => openForm(model.date, model.dateLabel)}
         aria-haspopup="dialog"
         aria-expanded={open}
       >{mode === 'absence' ? 'Add absence' : 'Add overtime'}</Pressable>
@@ -333,6 +372,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         onClick={event => { const box = event.currentTarget.getBoundingClientRect(); if (event.target === event.currentTarget && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) close(); }}
         className="staffingSheet"
         data-roster-night={openFor?.date}
+        data-absence-edit-id={editing?.id}
+        data-absence-edit-updated={editing?.updated_at ?? ''}
+        data-absence-edit-reason={editing?.reason ?? ''}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -342,7 +384,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       >
         <div className="staffingSheetHandle" aria-hidden="true" />
         <div className="staffingSheetHeader">
-          <div><h3>{title}</h3><p className="staffingSheetDate">{openFor?.label}</p></div>
+          <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p className="staffingSheetDate">{openFor?.label}</p></div>
           <button
             type="button"
             className="staffingSheetClose"
@@ -352,7 +394,22 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
           >×</button>
         </div>
         <div className="staffingSheetBody">
-          {openFor?.date === model.date ? form : <p role="status">The selected night has changed. Reopen this form for the night you want to edit.</p>}
+          {dateChanged ? <>
+            <p role="status">The roster moved to {model.dateLabel}. Nothing was saved to the new night.</p>
+            {returnUnavailable ? <p role="status">The draft night is no longer on the published roster.</p> :
+              <button type="button" className="primary wide" ref={returnButton} disabled={saving} onClick={() => {
+                const event = new CustomEvent('roster:return-to-staffing-draft', { detail: { date: openFor?.date }, cancelable: true });
+                if (!window.dispatchEvent(event)) {
+                  setReturnUnavailable(true);
+                  titleRef.current?.focus();
+                }
+              }}>Return to draft night</button>}
+            <button type="button" className="quietAction wide tw:min-h-11" disabled={saving} onClick={close}>Discard draft</button>
+          </> : editChanged ? <>
+            <p role="status">{latestEdit ? 'This absence was updated while you were editing. Load the latest absence before making changes.' : 'This absence was removed while you were editing. Your draft was not saved.'}</p>
+            {latestEdit && <button type="button" className="primary wide" disabled={saving} onClick={() => { titleRef.current?.focus(); openForm(model.date, model.dateLabel, latestEdit); }}>Load latest absence</button>}
+            <button type="button" className="quietAction wide tw:min-h-11" disabled={saving} onClick={close}>Discard draft</button>
+          </> : form}
         </div>
       </motion.dialog>
     </>}

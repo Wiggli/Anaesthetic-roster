@@ -1358,6 +1358,13 @@ async function saveNightChange(){
   if(staffingSaveInFlight||!nurse||!reasonField||!requireOnline())return;
   var base=cur(),absent=nurse.value,reason=reasonField.value,editing=!!editingAbsenceId;
   if(!staffingFormMatchesNight(nurse,base.date))return;
+  var sheet=nurse.closest&&nurse.closest('[data-absence-edit-id]');
+  if(sheet){
+    var current=changesFor(base.date).find(function(item){return String(item.id)===sheet.dataset.absenceEditId});
+    if(!current||String(current.updated_at||'')!==sheet.dataset.absenceEditUpdated||String(current.reason||'')!==sheet.dataset.absenceEditReason){
+      renderChanges(base);return;
+    }
+  }
   if(!absent){markInvalid('absentName',true);formMessage('absenceFormMessage','Select the absent nurse before saving.','error');nurse.focus();return}
   markInvalid('absentName',false);
   return saveStaffingRecord('absence',base,'absence:add:'+base.date+':'+canonicalNurseName(absent)+':'+reason,function(commandId,expectedSyncRevision){

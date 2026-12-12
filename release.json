@@ -1,11 +1,11 @@
 {
-  "version": "77.6",
+  "version": "77.7",
   "date": "12 December 2026",
-  "title": "Quicker navigation between Night and Full roster",
-  "summary": "Return to the same roster list without repeating your search or filters.",
+  "title": "Keep staffing drafts on the right night",
+  "summary": "Return to an unfinished absence or overtime entry when the roster moves to another night.",
   "changes": [
-    "Open a night from Full roster and go back to the same list and date card.",
-    "Build the Full roster list only while it is on screen, and clear the list when returning to sign-in."
+    "Return to the draft night with your original absence or overtime details, or discard the draft.",
+    "Review the latest absence before saving when someone else changed it while you were editing."
   ],
   "update_policy": "normal"
 }
