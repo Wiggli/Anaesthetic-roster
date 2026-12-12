@@ -67,7 +67,15 @@ function bind(){
   updateScrollChrome();
   window.addEventListener('roster:activity-acknowledge',function(){acknowledgeNightActivity(cur().date);renderRecentActivity(cur().date)});
   window.addEventListener('roster:product-notice',function(event){var message=event&&event.detail&&event.detail.message;if(typeof message==='string')toast(message)});
-  window.addEventListener('roster:product-refresh',async function(){var ok=false;try{if(currentUserProfile&&navigator.onLine&&!Object.keys(rosterCommandInFlight).length)ok=!!(await loadSharedData({background:true}))}catch(error){}window.dispatchEvent(new CustomEvent('roster:product-refreshed',{detail:{ok:ok}}))});
+  window.addEventListener('roster:product-refresh',async function(event){
+    var id=event.detail&&event.detail.id,user=currentUser,attempt=startupAttempt,ok=false;
+    try{
+      if(currentUserProfile&&navigator.onLine&&!Object.keys(rosterCommandInFlight).length)
+        ok=!!(await loadSharedData({background:true}))&&!forcedOfflineSession; // A saved fallback can also return true.
+    }catch(error){}
+    if(currentUser!==user||startupAttempt!==attempt)return;
+    window.dispatchEvent(new CustomEvent('roster:product-refreshed',{detail:{id:id,ok:ok}}));
+  });
   window.addEventListener('roster:activity-open',function(event){var index=Number(event&&event.detail&&event.detail.index);if(Number.isInteger(index)&&recentActivityItems[index])openActivityDetail(recentActivityItems[index],recentActivityDate)});
   window.addEventListener('roster:clock-change-guide',function(event){
     var advance=event.detail&&event.detail.date;

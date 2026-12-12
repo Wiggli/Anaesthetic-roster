@@ -1,11 +1,11 @@
 {
-  "version": "78.7",
+  "version": "78.8",
   "date": "12 December 2026",
-  "title": "Review shared cover changes before saving",
-  "summary": "An old cover draft pauses when staffing changes on the same night.",
+  "title": "Show when roster refresh could not finish",
+  "summary": "Pull-to-refresh distinguishes a fresh roster from a saved copy.",
   "changes": [
-    "Keep the old cover draft visible without letting it overwrite newer staffing.",
-    "Discard the old draft to review the latest assignments and choose cover again."
+    "Keep the roster and search in place if a refresh fails, without reporting the saved copy as up to date.",
+    "Keep the status of each refresh separate so a late reply cannot replace a newer attempt's status."
   ],
   "update_policy": "normal"
 }

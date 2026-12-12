@@ -426,3 +426,10 @@ Next: finish cover-draft conflicts before the first save, and continue Safari/We
 - A 390px journey recovers from a cover timeout without resubmitting, saves a manual three-person Pager order, then explicitly confirms the plan. It checks recovery and confirmation focus and uses synthetic data. Exercised in desktop and mobile Chromium and iPhone-emulated Linux WebKit. Physical iPhone and VoiceOver remain unverified.
 
 Next: check long-roster filtering while a live refresh is in flight, then revisit the phone Home Screen experience when a real device is available.
+
+## Release 78.8, 12 December 2026
+
+- In the 320px installed-mode fixture, pull-to-refresh said “Up to date” even when the server response was rejected and the app kept the previous roster. Success now means a live snapshot was actually applied. The existing [status message](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) says when the prior roster was retained, then clears. A late reply cannot complete an unrelated gesture.
+- Exercised Full roster search during a delayed stale and then fresh snapshot, checking that the current text and focus survive and the fresh results use the new absence. Also checked that a sideways gesture does not refresh. Authentication, staffing rules and production data were not changed; installed mode is simulated, not a physical iPhone test.
+
+Next: check Night and Breaks around the date rollover and Actions sharing after a source change, using isolated fixtures.

@@ -701,6 +701,7 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 .personalisationPreviewMini { display: grid; grid-column: 1 / -1; grid-template-columns: 1fr auto; gap: 4px 12px; padding-top: 12px; border-top: 1px solid var(--border-subtle); font-size: var(--unified-type-body); color: var(--text-primary); }
 .personalisationPreviewMini > small { grid-column: 1 / -1; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 .productRefreshIndicator { position: fixed; z-index: 80; top: calc(var(--app-header-top) + 8px); left: 50%; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); padding: 8px 16px; border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--surface-secondary); color: var(--text-primary); box-shadow: var(--shadow-floating); transform: translate(-50%,0); font-size: var(--unified-type-caption); pointer-events: none; }
+.productRefreshIndicator[hidden] { display: none; }
 .productRefreshIndicator > span { color: var(--accent-primary); font-size: var(--unified-type-section); }
 .productRefreshIndicator[data-state="refreshing"] > span { animation: refresh-turn 1.2s linear infinite; }
 @keyframes refresh-turn { to { transform: rotate(360deg); } }

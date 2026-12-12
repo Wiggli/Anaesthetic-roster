@@ -67,11 +67,61 @@ test('Return updates acknowledge once and later updates still appear @iphone',as
  await expect(page.locator('.recentActivityDigest')).toContainText('1 change');
 });
 
-test('Installed pull to refresh keeps content, resolves and cancels horizontal gestures @iphone',async({page})=>{
- await openReview(page);await page.evaluate(()=>{const media=window.matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:media(q);window.__refreshCount=0;window.addEventListener('roster:product-refresh',()=>{window.__refreshCount++;window.dispatchEvent(new CustomEvent('roster:product-refreshed',{detail:{ok:true}}))});scrollTo(0,0)});
- async function drag(x,y){await page.locator('#nightSectionTitle').dispatchEvent('touchstart',{touches:[{identifier:1,clientX:180,clientY:160}]});await page.locator('#nightSectionTitle').dispatchEvent('touchmove',{touches:[{identifier:1,clientX:x,clientY:y}]});await page.locator('#nightSectionTitle').dispatchEvent('touchend',{touches:[],changedTouches:[{identifier:1,clientX:x,clientY:y}]});}
- await drag(182,260);await expect(page.locator('.productRefreshIndicator')).toContainText('Up to date');await expect(page.locator('#personalNightCard')).toBeVisible();expect(await page.evaluate(()=>window.__refreshCount)).toBe(1);
- await drag(285,165);expect(await page.evaluate(()=>window.__refreshCount)).toBe(1);
+async function dragRefresh(target,x=182,y=260){
+ await target.dispatchEvent('touchstart',{touches:[{identifier:1,clientX:180,clientY:160}]});
+ await target.dispatchEvent('touchmove',{touches:[{identifier:1,clientX:x,clientY:y}]});
+ await target.dispatchEvent('touchend',{touches:[],changedTouches:[{identifier:1,clientX:x,clientY:y}]});
+}
+
+test('Installed refresh retains Full roster search on failure and applies the latest results on retry @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:844});await openReview(page);
+ await page.evaluate(()=>{
+  const media=window.matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:media(q);
+  currentUser={id:'review-session',email:'review@example.test'};currentUserProfile={...currentUserProfile,active:true};
+  lastObservedSyncRevision=20;lastObservedAccessEpoch=1;schemaVersion=58;
+  const snapshot={profile:currentUserProfile,schema_version:58,sync_revision:21,access_epoch:1,
+   roster_settings:rosterSettings,rotation_versions:rotationVersions,compatibility:{write_allowed:true,write_status:'allowed'},
+   night_changes:[{id:'fresh',roster_date:'2026-10-08',absent_name:'Andre',reason:'Fixture absence'}],
+   night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[]};
+  preferCompatibilityStartup=()=>false;syncServerClock=async()=>{};refreshShiftAvatar=async()=>{};
+  window.__refreshCount=0;requestStartupWithSessionRecovery=()=>new Promise(resolve=>{
+   window.__refreshCount++;window.__finishSnapshot=()=>resolve({...snapshot,sync_revision:window.__refreshCount===1?19:21});
+  });
+  show('roster');scrollTo(0,0);
+ });
+ const title=page.locator('#roster h2').first(),search=page.locator('#search'),status=page.locator('.productRefreshIndicator');
+ await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
+ await dragRefresh(title,285,165);expect(await page.evaluate(()=>window.__refreshCount)).toBe(0);
+ await dragRefresh(title);await expect(status).toHaveText(/Updating/);
+ await search.fill('2026-10-08');await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+ await page.evaluate(()=>window.__finishSnapshot());
+ await expect(status).toContainText('Could not refresh');
+ await expect(search).toHaveValue('2026-10-08');await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+ await expect(status).toBeHidden({timeout:4000});
+ await search.blur();await page.evaluate(()=>scrollTo(0,0));
+ await dragRefresh(title);await expect(status).toHaveText(/Updating/);
+ await search.fill('Fixture absence');await expect(page.locator('.rosterEmpty')).toBeVisible();
+ await page.evaluate(()=>window.__finishSnapshot());
+ await expect(status).toContainText('Up to date');await expect(status).toHaveAttribute('role','status');
+ await expect(search).toHaveValue('Fixture absence');await expect(search).toBeFocused();
+ await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+ await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
+});
+
+test('A timed-out installed refresh does not finish a later gesture @iphone',async({page})=>{
+ await page.clock.install();await openReview(page);
+ await page.evaluate(()=>{
+  const media=window.matchMedia.bind(window);window.matchMedia=q=>q==='(display-mode: standalone)'?{matches:true}:media(q);
+  window.__gestureIDs=[];window.addEventListener('roster:product-refresh',event=>window.__gestureIDs.push(event.detail?.id));
+  loadSharedData=()=>new Promise(()=>{});scrollTo(0,0);
+ });
+ const title=page.locator('#nightSectionTitle'),status=page.locator('.productRefreshIndicator');
+ await dragRefresh(title);await expect(status).toHaveText(/Updating/);
+ await page.clock.fastForward(20100);await expect(status).toContainText('Could not refresh');
+ await dragRefresh(title);await expect(status).toHaveText(/Updating/);
+ const reply=i=>page.evaluate(i=>window.dispatchEvent(new CustomEvent('roster:product-refreshed',{detail:{id:window.__gestureIDs[i],ok:true}})),i);
+ await reply(0);await expect(status).toHaveText(/Updating/);
+ await reply(1);await expect(status).toContainText('Up to date');
 });
 
 test('Saved reduced motion removes JavaScript press feedback and CSS transitions @iphone',async({page})=>{
