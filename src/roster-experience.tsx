@@ -31,16 +31,35 @@ function DetailRow({ detail }: { detail: RosterDetail }) {
   </div>;
 }
 
+function RosterNightCard({ card }: { card: RosterCard }) {
+  const [expanded, setExpanded] = useState(false);
+  return <details onToggle={event => setExpanded(event.currentTarget.open)}
+      data-roster-date={card.isoDate}
+      className="rosterExperienceCard"
+    >
+      <summary className="rosterNightSummary">
+        <strong>{card.date}</strong>
+        <span className={`rosterStaffingBadge ${card.short ? 'isShort' : card.needsReview ? 'needsReview' : ''}`}>{card.count} nurses{card.short ? ' · Short' : card.needsReview ? ' · Pending' : ' · Covered'}</span>
+      </summary>
+      {expanded && <div className="rosterNightDetails">
+        {card.status !== 'Standard calculated rotation' && <p className="rosterNightStatus">{card.status}</p>}
+        {card.details.map((detail, row) => <DetailRow key={`${detail.label}-${row}`} detail={detail} />)}
+        <button type="button" className="rosterOpenNight" onClick={() => openNight(card.index, card.isoDate)} aria-label={`Open roster for ${card.date}`}>Open night <span aria-hidden="true">›</span></button>
+      </div>}
+    </details>;
+}
+
 function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOverview) {
   const [month, setMonth] = useState(selectedMonth || currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
+  const [workloadOpen, setWorkloadOpen] = useState(false);
   function filterBy(value: string) { const control = document.getElementById('filter') as HTMLSelectElement; if (control) { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); } }
   function clearFilters() { const search = document.getElementById('search') as HTMLInputElement; if (search) search.value = ''; filterBy('all'); }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
   const period = periodTotals ? periodTotals[allMonths ? 'all' : month] ?? { nights: 0, short: 0, review: 0 } : { nights: shown.length, short: shown.filter(card => card.short).length, review: shown.filter(card => card.needsReview).length };
   const totals = new Map<string, { nights: number; weekends: number }>();
-  shown.forEach(card => {
+  if (workloadOpen) shown.forEach(card => {
     const day = new Date(card.isoDate + 'T12:00:00Z').getUTCDay();
     (card.rosteredMembers || []).forEach(name => { if (!totals.has(name)) totals.set(name, { nights: 0, weekends: 0 }); });
     [...new Set(card.members || [])].forEach(name => {
@@ -68,25 +87,11 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
       <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
     </div>
     <button type="button" className="rosterClearFilters" onClick={clearFilters}>Clear filters</button>
-    {!!shown.length && <details className="rosterWorkload"><summary>Staff workload on shown nights</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></details>}
+    {!!shown.length && <details className="rosterWorkload" open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}><summary>Staff workload on shown nights</summary>{workloadOpen && <><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></>}</details>}
     {!shown.length && <div className="rosterEmpty" role="status"><strong>No nights match this view</strong><p>Try another month, clear the search and staffing filter, or show all published months.</p><button type="button" onClick={() => { clearFilters(); setAllMonths(true); }}>Clear filters and show all nights</button></div>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
-    {shown.map(card => <details
-      key={card.isoDate}
-      data-roster-date={card.isoDate}
-      className="rosterExperienceCard"
-    >
-      <summary className="rosterNightSummary">
-        <strong>{card.date}</strong>
-        <span className={`rosterStaffingBadge ${card.short ? 'isShort' : card.needsReview ? 'needsReview' : ''}`}>{card.count} nurses{card.short ? ' · Short' : card.needsReview ? ' · Pending' : ' · Covered'}</span>
-      </summary>
-      <div className="rosterNightDetails">
-        {card.status !== 'Standard calculated rotation' && <p className="rosterNightStatus">{card.status}</p>}
-        {card.details.map((detail, row) => <DetailRow key={`${detail.label}-${row}`} detail={detail} />)}
-        <button type="button" className="rosterOpenNight" onClick={() => openNight(card.index, card.isoDate)} aria-label={`Open roster for ${card.date}`}>Open night <span aria-hidden="true">›</span></button>
-      </div>
-    </details>)}
+    {shown.map(card => <RosterNightCard key={card.isoDate} card={card} />)}
     </div>
   </div>;
 }

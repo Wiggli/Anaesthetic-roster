@@ -675,3 +675,33 @@ for(const fails of [false,true])test(`a late private send does not affect the op
     expect(await page.evaluate(()=>window.sendCalls.map(call=>[call.p_conversation_id,call.p_client_message_id]))).toEqual(await page.evaluate(()=>Array(2).fill(['one',window.sendCalls[0].p_client_message_id])));
   }
 });
+
+test('Full roster keeps closed night details and workload out of a long list @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:820});
+ await ready(page);
+ await page.locator('#viewRosterBtn').click();
+ await page.getByLabel('All published months').check();
+ const cards=page.locator('.rosterExperienceCard');
+ await expect.poll(()=>cards.count()).toBeGreaterThan(100);
+ const workload=page.locator('.rosterWorkload');
+ const details=page.locator('.rosterNightDetails');
+ const initial=await page.locator('#cards').evaluate(el=>({nodes:el.querySelectorAll('*').length,detailNodes:el.querySelectorAll('.rosterNightDetails').length,cards:el.querySelectorAll('.rosterExperienceCard').length}));
+ console.log('Long-roster DOM:',initial);
+ expect(initial.nodes).toBeLessThan(initial.cards*5);
+ await expect(details).toHaveCount(0);
+ await expect(workload.locator('li')).toHaveCount(0);
+ await workload.locator('summary').press('Enter');
+ await expect.poll(()=>workload.locator('li').count()).toBeGreaterThan(0);
+ await workload.locator('summary').press('Enter');
+ await expect(workload.locator('li')).toHaveCount(0);
+ const first=cards.first(),summary=first.locator('summary');
+ const date=await first.getAttribute('data-roster-date');
+ await summary.press('Enter');
+ await expect(details).toHaveCount(1);
+ await expect(first.getByRole('button',{name:/Open roster for/})).toBeVisible();
+ await page.locator('#search').fill(date);
+ await expect(cards).toHaveCount(1);
+ await expect(details).toHaveCount(1);
+ await summary.press('Enter');
+ await expect(details).toHaveCount(0);
+});

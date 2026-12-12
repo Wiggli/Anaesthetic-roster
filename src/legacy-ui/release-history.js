@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["78.4","12 December 2026","Lighter Full roster lists",["Build each night's details only when you open it.","Calculate staff workload when you open the workload panel."],"normal"],
   ["78.3","12 December 2026","Safer recovery for cover and confirmation",["The recovery action reopens the original night without saving.","If the shared plan changes during a save check, the app stops and asks for review."],"normal"],
   ["78.2","12 December 2026","Review shared assignment changes before saving",["Show when shared assignments changed while a draft was open.","Discard an older draft to review the latest assignments before editing again."],"normal"],
   ["78.1","12 December 2026","Keep newer Settings edits while saving",["Keep Save available for edits made while an earlier save was pending.","Show when a save is pending, when newer edits remain, and when to retry."],"normal"],
