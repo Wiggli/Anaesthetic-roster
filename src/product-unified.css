@@ -919,6 +919,7 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 .workloadSort select{min-height:44px;max-width:100%;font-size:16px}
 .nightPlanSummaryDialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 32px);overflow:auto;padding:20px;background:var(--surface-secondary);color:var(--text-primary)}
 .nightPlanSummaryDialog .dialogHeader{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.nightPlanSummaryDialog .dialogHeader > div{flex:1;min-width:0}
 .nightPlanSummaryDialog [data-night-date]{display:block;min-height:1.35em;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.35}
 .nightPlanSummaryDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--unified-type-caption);line-height:1.65;background:var(--surface-elevated);padding:14px;border-radius:12px;user-select:text}
 .nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}
