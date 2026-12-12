@@ -244,7 +244,6 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, [editing?.id, model.date, model.dateLabel]);
 
   useEffect(() => {
-    const openStaffing = (event: Event) => { if ((event as CustomEvent).detail?.mode === mode) setOpenFor({ date: model.date, label: model.dateLabel }); };
     const saveState = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (detail.mode !== mode) return;
@@ -254,10 +253,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         setOpenFor(null);
       }
     };
-    window.addEventListener('roster:open-staffing', openStaffing);
     window.addEventListener('roster:staffing-save', saveState);
     return () => {
-      window.removeEventListener('roster:open-staffing', openStaffing);
       window.removeEventListener('roster:staffing-save', saveState);
     };
   }, [mode, model.date, model.dateLabel]);
@@ -322,6 +319,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <Pressable
         type="button"
         className="staffingAddButton"
+        data-staffing-open={mode}
         onClick={() => setOpenFor({ date: model.date, label: model.dateLabel })}
         aria-haspopup="dialog"
         aria-expanded={open}

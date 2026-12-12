@@ -411,7 +411,8 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  await expect(night).toBeVisible();
  expect(await page.evaluate(()=>cur().date)).toBe(rosterDate);
  await page.evaluate(date=>{R=R.slice().reverse();idx=R.findIndex(night=>night.date===date);render()},rosterDate);
- await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
+ await page.evaluate(()=>showQuickActions());
+ await page.locator('#quickActionsSheet').getByRole('button',{name:/Set Pager times/}).click();
  const pager=page.getByRole('dialog',{name:'Pager times'});
  await pager.getByRole('button',{name:'Assign manually'}).click();
  const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
@@ -426,7 +427,8 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
    document.querySelector('.nightRoleEditor').open=true;
    show('today');
  });
- await night.getByRole('button',{name:/Review and confirm/}).click();
+ await page.evaluate(()=>showQuickActions());
+ await page.locator('#quickActionsSheet').getByRole('button',{name:/Review and confirm plan/}).click();
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
  await expect(confirm).toBeEnabled();
@@ -534,7 +536,7 @@ test('Assignments is the only Changes entry and closing preserves cover choices 
  await entry.click();await expect(page.locator('[data-final-allocation="first1"]')).toHaveValue('one');
  await page.getByRole('button',{name:'Close assignments',exact:true}).click();await expect(entry).toBeFocused();
  await page.evaluate(()=>showQuickActions());await expect(page.getByRole('button',{name:'Swap assignments'})).toHaveCount(0);
- await page.getByRole('button',{name:'Open Changes',exact:true}).click();await expect(sheet).toBeHidden();await expect(entry).toBeVisible();
+ await page.locator('#quickActionsSheet').getByRole('button',{name:/Review assignments/}).click();await expect(sheet).toBeVisible();await expect(page.locator('[data-final-allocation="first1"]')).toHaveValue('one');
 });
 
 test('one optional editor replaces the saved review and Cancel discards only its draft @iphone',async({page})=>{

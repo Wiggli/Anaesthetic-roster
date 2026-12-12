@@ -75,33 +75,59 @@ function savedNightReviewLabel(base,plan,r){
   return '';
 }
 
+function quickReviewRoute(base,plan,r,review){
+  if(nightRoleOverrideDrafts[base.date])return {target:'allocation',title:'Review unsaved assignments'};
+  if(plan.count<4)return {target:'staffing',title:'Review staffing'};
+  if(review==='Pager times to assign'&&pagerTombolaModel(base,plan,r))return {target:'pager',title:'Set Pager times'};
+  if(review==='Plan to confirm')return {target:'confirm',title:'Review and confirm plan'};
+  if(review==='Pager parts to agree')return {target:'allocation',title:'Agree Pager parts'};
+  if(review||plan.count===4)return {target:'allocation',title:'Review assignments'};
+  return {target:'allocation',title:'View assignments'};
+}
 function quickActionsModel(){
-  var base=cur(),plan=staffingPlan(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline,planLabel='';
-  var review=count>=5?savedNightReviewLabel(base,plan,applyChanges(base)):'';
-  if(count<5)planLabel='Cover required before the plan can be finalised';
-  else if(tasks.length)planLabel=tasks.length+' decision'+(tasks.length===1?'':'s')+' still to resolve';
-  else if(review)planLabel=review;
-  else if(count===baseEstablishmentSize(base))planLabel='Standard plan ready';
-  else planLabel='Plan ready';
-  return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,attentionCount:tasks.length||Number(!!review),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
+  var base=cur(),plan=staffingPlan(base),r=applyChanges(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline;
+  var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count<5?'Cover required before the plan can be finalised':review||(count===baseEstablishmentSize(base)?'Standard plan ready':'Plan ready');
+  return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
 }
 function renderQuickActionsFallback(model){
   var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel;
   ['quickAbsenceFallback','quickOvertimeFallback'].forEach(function(id){var button=byId(id);if(button){button.disabled=!model.canEdit;button.setAttribute('aria-disabled',model.canEdit?'false':'true')}});
+  var review=byId('quickReviewFallback');if(review)review.textContent=model.reviewTitle;
   var attention=byId('quickActionAttention');if(attention)attention.classList.toggle('hidden',!model.attentionCount);
 }
+var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(){
-  var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;var model=quickActionsModel();renderQuickActionsFallback(model);
+  var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
+function openQuickStaffing(action,date){
+  var owner=currentUser,observer,timeout;
+  function stop(){if(observer)observer.disconnect();clearTimeout(timeout);window.removeEventListener('roster:viewchange',stop);cancelQuickStaffing=null}
+  function open(){
+    if(cur().date!==date||currentUser!==owner||document.body.getAttribute('data-view')!=='changes'||document.body.classList.contains('authPending')){stop();return}
+    var button=document.querySelector('[data-staffing-open="'+action+'"]');
+    if(button){stop();if(!button.disabled)button.click()}
+  }
+  cancelQuickStaffing=stop;
+  observer=new MutationObserver(open);observer.observe(byId('changesStaffingPane'),{childList:true,subtree:true});
+  window.addEventListener('roster:viewchange',stop);
+  timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
+  open();
+}
 function performQuickAction(action){
-  var dialog=byId('quickActionsSheet');if(dialog&&dialog.open)dialog.close();
+  var dialog=byId('quickActionsSheet'),base=cur();
+  if(cancelQuickStaffing)cancelQuickStaffing();
+  if(dialog&&dialog.open){if(quickActionDate!==base.date){showQuickActions();toast('The selected night changed. Check the date and choose again.');return}dialog.close()}
   if(action==='breaks'){show('breaks');return}
-  if(action==='absence'||action==='overtime'||action==='review'){
-    show('changes');
-    if(action==='absence'||action==='overtime')window.setTimeout(function(){window.dispatchEvent(new CustomEvent('roster:open-staffing',{detail:{mode:action}}))},120);
-    return;
+  if(action==='review'){
+    var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));
+    if(route.target==='pager'){openPagerDrawForNight(base.date);return}
+    show('changes');setChangesStep(route.target,true);return;
+  }
+  if(action==='absence'||action==='overtime'){
+    if(!requireOnline())return;
+    show('changes');openQuickStaffing(action,base.date);return;
   }
   if(action==='private-chat'){
     show('chat');if(typeof window.openChatView==='function')window.openChatView();

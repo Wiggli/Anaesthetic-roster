@@ -8,6 +8,7 @@ export type QuickActionsModel = {
   dateLabel: string;
   staffingLabel: string;
   planLabel: string;
+  reviewTitle: string;
   attentionCount: number;
   canEdit: boolean;
   editReason?: string;
@@ -69,43 +70,31 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
     transition={reduced ? { duration: 0 } : { duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
   >
     <div className="quickActionsContextBar" aria-label={contextAria}>
-      <span className="quickContextNight"><strong>{model.dateLabel}</strong></span>
+      <span className="quickContextNight"><small>{model.contextLabel}</small><strong>{model.dateLabel}</strong></span>
       <span className="quickContextPlan"><b>{model.staffingLabel}</b></span>
     </div>
 
-    {blocked && <p className="quickEditRestriction" role="status">{editReason}</p>}
-    <section className="quickPrimaryGrid" aria-label="Staffing actions">
-      <PrimaryAction
-        action="absence"
-        icon="absence"
-        title="Add absence"
-        disabled={blocked}
-      />
-      <PrimaryAction
-        action="overtime"
-        icon="overtime"
-        title="Add overtime"
-        disabled={blocked}
-      />
-      <PrimaryAction action="breaks" icon="review" title="View breaks" />
-    </section>
-
-    <Pressable type="button" className="quickReviewAction" onClick={() => act('review')}>
+    <Pressable type="button" className={`quickReviewAction${model.attentionCount ? ' quickReviewPending' : ''}`} onClick={() => act('review')}>
       <span className="quickReviewIcon"><Icon kind="review" /></span>
       <span className="quickReviewCopy">
-
-        <strong>{model.attentionCount ? 'Review changes' : 'Open Changes'}</strong>
+        <strong>{model.reviewTitle}</strong>
         {model.attentionCount > 0 && <small>{model.planLabel}</small>}
       </span>
       <span className="quickActionChevron" aria-hidden="true">›</span>
     </Pressable>
 
+    {blocked && <p className="quickEditRestriction" role="status">{editReason}</p>}
+    <section className="quickPrimaryGrid" aria-label="This night">
+      <PrimaryAction action="absence" icon="absence" title="Add absence" disabled={blocked} />
+      <PrimaryAction action="overtime" icon="overtime" title="Add overtime" disabled={blocked} />
+      <PrimaryAction action="breaks" icon="review" title="View breaks" />
+      <CompactAction action="night-plan" icon="share" title="Share night plan" />
+    </section>
+
     <div className="quickCommunicationGrid" aria-label="Communication">
       <CompactAction action="private-chat" icon="chat" title="New private message" />
       <CompactAction action="share" icon="share" title="Share the app" />
     </div>
-
-    <CompactAction action="night-plan" icon="share" title="Copy or email this night’s plan" />
 
   </motion.div>;
 }

@@ -1,12 +1,12 @@
 {
-  "version": "77.3",
+  "version": "77.4",
   "date": "12 December 2026",
-  "title": "Consistent night status across the app",
-  "summary": "See the same remaining steps in Night, Actions, Breaks and Full roster.",
+  "title": "Fewer taps in Actions",
+  "summary": "The first action takes you straight to the next step for the selected night.",
   "changes": [
-    "Actions and Full roster distinguish outstanding Pager times from a plan ready to confirm.",
-    "Breaks and Full roster avoid displaying unsaved seven-person Pager times as agreed.",
-    "Opening a night from Full roster follows its date even if the published list changes."
+    "Open assignments, set Pager times or review and confirm directly from Actions.",
+    "Find Share night plan beside the other shift actions, separate from sharing the app link.",
+    "Open staffing forms reliably even when Changes takes longer to load."
   ],
   "update_policy": "normal"
 }
