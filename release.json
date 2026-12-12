@@ -1,11 +1,11 @@
 {
-  "version": "78.8",
-  "date": "12 December 2026",
-  "title": "Show when roster refresh could not finish",
-  "summary": "Pull-to-refresh distinguishes a fresh roster from a saved copy.",
+  "version": "78.9",
+  "date": "13 December 2026",
+  "title": "Keep the sharing preview clear while it refreshes",
+  "summary": "Share night plan always shows the selected date and keeps refresh and copy feedback separate.",
   "changes": [
-    "Keep the roster and search in place if a refresh fails, without reporting the saved copy as up to date.",
-    "Keep the status of each refresh separate so a late reply cannot replace a newer attempt's status."
+    "Show the selected night while loading or retrying the preview.",
+    "Prevent a slow copy from replacing the status of a newer preview."
   ],
   "update_policy": "normal"
 }

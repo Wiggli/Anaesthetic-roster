@@ -668,6 +668,35 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
  await expect(dialog).toHaveCount(0);
 });
 
+test('slow clipboard completion must not replace a newer refresh status @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:710});await openReview(page);
+ await page.evaluate(()=>{
+  currentUser={id:'review',email:'review@example.test'};
+  let attempts=0;
+  loadSharedData=()=>{if(++attempts===1){setSharedSyncState('live','');return Promise.resolve(true)}
+   return new Promise(resolve=>window.finishShareRefresh=()=>resolve(false));
+  };
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:()=>new Promise(resolve=>window.finishCopy=resolve)}});
+
+ });
+ await page.locator('[data-quick-rudder]').click();
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'});
+ const copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ const selected=await page.evaluate(()=>cur().date);
+ const date=dialog.locator('time');await expect(date).toHaveAttribute('datetime',selected);
+ await copy.focus();await page.keyboard.press('Enter');await expect(copy).toBeDisabled();await expect(copy).toBeFocused();
+ await expect(dialog.getByRole('status')).toContainText('Copying the preview');
+ await dialog.getByRole('button',{name:'Refresh roster'}).click();
+ const status=dialog.getByRole('status');
+ await expect(status).toContainText('Refreshing live roster');
+ await page.evaluate(()=>window.finishCopy());
+ await expect(status).toContainText('Refreshing live roster');
+ await page.evaluate(()=>window.finishShareRefresh());
+ await expect(status).toContainText('Could not refresh');
+ await expect(copy).toBeDisabled();await expect(date).toBeVisible();
+});
+
 test('Assignments stays tied to the draft night when the selected night changes @iphone',async({page})=>{
  await page.setViewportSize({width:320,height:710});
  await sevenAssignmentFixture(page,{absence:true});
