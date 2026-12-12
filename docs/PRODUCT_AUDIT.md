@@ -345,3 +345,11 @@ The full deterministic gate and 24 focused Chromium cases pass. Light/dark dock 
 - Node 22.24.0 verify:ci and all 24 focused mobile and desktop Chromium checks passed. Eight additional repeat runs covered selected-night navigation and return focus. Covered 320px and 440px light and dark views, module failure, session clearing, offline preservation, filters, Pager confirmation, tap targets and keyboard focus. No production roster, staffing calculations, permissions, schema or save paths changed. Native iPhone and VoiceOver still need real-device testing.
 
 Backlog update: hidden Full roster rendering is addressed. Next, exercise Changes drafts during date changes or conflicts and verify the way back. Follow with keyboard-up and large-text checks of Chat and Settings. Measure long-roster filtering while Full roster is visible if those fixtures reveal lag.
+
+## Release 77.7, 12 December 2026
+
+- In the 320px Changes fixture, moving to another night while a staffing sheet was open replaced its fields with a dead-end message. Absence and overtime now keep the draft in memory and give the user a dated return path or a discard action. Only the original night can be submitted. Returning to sign-in closes and clears the sheet.
+- An open absence edit previously kept the old selection after the shared record changed. The editor now blocks that submission and shows how to load the latest absence, or tells the user that it was removed. This follows the [W3C guidance on reviewing and correcting important submissions](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html), without adding a separate confirmation to ordinary saves.
+- Node 22 release checks cover the unchanged guarded write paths. The generated source budget grows by 1 KiB; the built asset budgets are unchanged. Browser checks use fixtures, not production edits. Native iPhone and VoiceOver remain unverified.
+
+Next: check Chat return focus and delayed conversation changes, then continue with narrow-screen Settings.

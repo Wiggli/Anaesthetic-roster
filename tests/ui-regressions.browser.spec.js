@@ -507,3 +507,64 @@ test('Back to Full roster keeps the period and search and restores keyboard focu
  await page.locator('#nextNightBtn').click();
  await expect(back).toBeHidden();
 });
+
+for(const mode of ['overtime','absence'])test(`staffing draft can return to its original night without writing to the next night: ${mode} @iphone`, async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await ready(page);
+  const original=await page.evaluate(()=>{
+    schemaVersion=58;
+    show('changes');
+    setChangesStep('staffing',false);
+    window.testWrites=[];
+    rosterCapabilities=()=>({freshnessBarrier:false});
+    loadSharedData=async()=>false;
+    scheduleSharedReload=()=>{};
+    supa.rpc=async(name,params)=>{
+      if(/^(add_night_overtime|record_night_absence)_/.test(name))window.testWrites.push(params);
+      return {data:[],error:null};
+    };
+    return cur().date;
+  });
+  await page.getByRole('button',{name:mode==='overtime'?'Add overtime':'Add absence',exact:true}).click();
+  const field=page.locator(mode==='overtime'?'#overtimeName':'#absentName');
+  const dialog=page.locator('dialog.staffingSheet[open]');
+  await expect(dialog).toHaveAttribute('data-roster-night',original);
+  if(mode==='overtime') await field.fill('Return Draft Nurse');
+  else {await field.selectOption({index:1});await page.locator('#changeReason').selectOption('Sick leave');}
+  const typed=await field.inputValue();
+  const next=await page.evaluate(()=>{idx++;render();return cur().date;});
+  expect(next).not.toBe(original);
+  await expect(field).toBeHidden();
+  await expect(dialog.getByRole('status')).toContainText('Nothing was saved to the new night');
+  const back=dialog.getByRole('button',{name:'Return to draft night'});
+  await expect(back).toBeFocused();
+  expect((await back.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await back.click();
+  await expect(page.locator('#datePick')).toHaveValue(original);
+  await expect(field).toHaveValue(typed);
+  if(mode==='absence')await expect(page.locator('#changeReason')).toHaveValue('Sick leave');
+  expect(await page.evaluate(()=>window.testWrites)).toEqual([]);
+  await dialog.getByRole('button',{name:mode==='overtime'?'Add overtime':'Save absence',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>window.testWrites.map(write=>write.p_roster_date))).toEqual([original]);
+});
+
+test('a refreshed absence edit cannot silently replace a newer reason on the same night @iphone',async({page})=>{
+  await ready(page);
+  await page.evaluate(()=>{
+    schemaVersion=58;
+    nightChanges[cur().date]=[{id:'test-absence',absent_name:activeNames(cur())[0],reason:'Leave',updated_at:'2026-10-12T10:00:00Z'}];
+    show('changes');
+    editNightChange('test-absence');
+  });
+  const dialog=page.getByRole('dialog',{name:'Edit absence'});
+  await dialog.locator('#changeReason').selectOption('Sick leave');
+  await page.evaluate(()=>{
+    nightChanges[cur().date][0].reason='Other absence';
+    nightChanges[cur().date][0].updated_at='2026-10-12T10:01:00Z';
+    render();
+  });
+  await expect(dialog.getByRole('status')).toContainText('This absence was updated');
+  await expect(dialog.getByRole('button',{name:'Update absence'})).toHaveCount(0);
+  await dialog.getByRole('button',{name:'Load latest absence'}).click();
+  await expect(dialog.locator('#changeReason')).toHaveValue('Other absence');
+});
