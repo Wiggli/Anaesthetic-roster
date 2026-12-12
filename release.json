@@ -1,11 +1,11 @@
 {
-  "version": "78.3",
+  "version": "78.4",
   "date": "12 December 2026",
-  "title": "Safer recovery for cover and confirmation",
-  "summary": "Review the original night after a failed save, without submitting again.",
+  "title": "Lighter Full roster lists",
+  "summary": "All published months loads the list without building collapsed details.",
   "changes": [
-    "The recovery action reopens the original night without saving.",
-    "If the shared plan changes during a save check, the app stops and asks for review."
+    "Build each night's details only when you open it.",
+    "Calculate staff workload when you open the workload panel."
   ],
   "update_policy": "normal"
 }

@@ -398,3 +398,10 @@ Next: check cover selection and final confirmation on the same night after a rem
 - Applied [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html). Tests used synthetic staffing and mocked writes. No clinical rules, permissions, production records or RPC contracts changed. Physical iPhone and VoiceOver remain unverified.
 
 Next: test long-roster filtering and its responsiveness while Full roster is visible. Continue reviewing conflicts before the first cover save if the shared roster changes during drafting.
+
+## Release 78.4, 12 December 2026
+
+- In 320px Chromium using All published months (138 synthetic nights), the list built 3,741 page elements, including details for all closed cards. Now it starts with 571 elements (about 85% fewer), with no closed details mounted. Staff workload calculations and rows also wait until their section opens. Coverage and filter totals are unchanged; this measures rendered elements, not physical-device timings.
+- Preserved the native [HTML disclosure behavior](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-details-element): keyboard toggling, a single open card through search updates, and return focus from Night all work. Filter, workload, dark/light and 320–440px fixtures passed. Native iPhone and VoiceOver remain unverified.
+
+Next: measure work done by each search keystroke on a long roster if it still feels slow. Continue same-night cover-draft checks before a save begins.
