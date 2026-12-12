@@ -353,3 +353,11 @@ Backlog update: hidden Full roster rendering is addressed. Next, exercise Change
 - Node 22 release checks cover the unchanged guarded write paths. The generated source budget grows by 1 KiB; the built asset budgets are unchanged. Browser checks use fixtures, not production edits. Native iPhone and VoiceOver remain unverified.
 
 Next: check Chat return focus and delayed conversation changes, then continue with narrow-screen Settings.
+
+## Release 77.8, 12 December 2026
+
+- A narrow-phone walkthrough found that opening a private chat and pressing Back could lose the inbox's React-rendered conversation buttons. Both the fallback and React list wrote to the same DOM. The fallback now leaves the mounted inbox alone. Opening a chat focuses its heading; Back restores focus to its inbox row, applying [WCAG's focus order guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+- Private drafts, reply context and retry items remain attached to their original conversation, in memory only. Delayed private fetches, older-message pagination and send responses cannot populate a different transcript or clear a different draft. Failed sends can reuse the same retry identity in the original conversation. Signing out clears drafts. Database contracts, push routing and retention are unchanged.
+- Verified with mocked conversations and isolated browser writes, including the React inbox and legacy fallback. No production chat was read or sent. Physical iPhone and VoiceOver remain unverified.
+
+Next: check Settings navigation, notifications and reachability with larger text or the keyboard open. Revisit the remaining same-night Changes assignment conflict cases with synthetic staff.

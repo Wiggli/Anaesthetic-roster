@@ -48,6 +48,9 @@ var chatState={
   replyTargets:{},
   teamReplyMessage:null,
   privateReplyMessage:null,
+  privateDrafts:new Map(),
+  privateSends:new Set(),
+  privateFailures:new Map(),
   started:false
 };
 
@@ -227,12 +230,12 @@ function chatReplyPreviewNode(message){
   node.appendChild(name);node.appendChild(text);return node;
 }
 async function chatLoadReplyTargets(messages){
-  var client=chatClient();if(!client)return;
+  var client=chatClient(),targets=chatState.replyTargets;if(!client)return;
   (messages||[]).forEach(function(message){if(chatIsNumericId(message.id))chatState.replyTargets[String(message.id)]=message});
   var ids=[];(messages||[]).forEach(function(message){var id=message.reply_to_message_id;if(id&&!chatState.replyTargets[String(id)]&&ids.indexOf(Number(id))<0)ids.push(Number(id))});
   if(!ids.length)return;
   var result=await client.from('chat_messages').select('id,sender_id,sender_display_name,body,created_at,deleted_at,reply_to_message_id').in('id',ids);
-  if(result.error)return;
+  if(result.error||targets!==chatState.replyTargets)return;
   var found={};(result.data||[]).forEach(function(row){found[String(row.id)]=true;chatState.replyTargets[String(row.id)]=row});
   ids.forEach(function(id){if(!found[String(id)])chatState.replyTargets[String(id)]={id:id,expired:true}});
 }
@@ -352,7 +355,7 @@ function chatRenderTeamHeader(){
 }
 
 function chatRenderConversationList(){
-  var host=chatEl('chatConversationList');if(!host)return;host.textContent='';
+  var host=chatEl('chatConversationList');if(!host||host.dataset.reactReady==='true')return;host.textContent='';
   var list=chatDirectConversations().slice().sort(chatConversationSort);
   if(!list.length){
     var empty=chatCreate('div','chatListEmpty');empty.appendChild(chatCreate('b','','No private chats yet'));empty.appendChild(chatCreate('span','','Tap New private chat to message one colleague.'));host.appendChild(empty);return;
@@ -485,33 +488,56 @@ async function chatOpenView(options){
     else if(options.targetConversation)await chatOpenPrivateConversation(options.targetConversation,{force:!!options.force});
   }catch(error){chatShowFallback('Chat is temporarily unavailable. Night, Changes and Breaks are unaffected.');chatSetStatus('Could not connect to chat. Try again in a moment.',true)}
 }
+function chatKeepPrivateDraft(){
+  var id=chatState.activeConversationId,input=chatEl('chatMessageInput'),reply=chatState.privateReplyMessage;
+  if(!id||!input)return;
+  if(input.value||reply)chatState.privateDrafts.set(id,{text:input.value,reply:reply});
+  else chatState.privateDrafts.delete(id);
+}
+function chatRestorePrivateDraft(id){
+  var input=chatEl('chatMessageInput'),draft=chatState.privateDrafts.get(id),sending=chatState.privateSends.has(id),button=chatEl('chatSendBtn');
+  chatState.privateReplyMessage=draft&&draft.reply||null;chatRenderReplyComposer('private');
+  if(input){
+    input.value=draft&&draft.text||'';input.disabled=sending;
+    input.dispatchEvent(new Event('input',{bubbles:true}));chatAutoGrow(input);
+  }
+  if(button)button.disabled=sending||!input||!input.value.trim();
+}
+function chatFocusHeading(id){
+  var heading=chatEl(id);if(chatVisible()&&heading)heading.focus({preventScroll:true});
+}
 async function chatOpenTeamConversation(options){
   options=options||{};var team=chatTeamConversation();if(!team)return;
-  chatState.activeThreadKind='team';chatState.activeConversationId=null;
+  chatKeepPrivateDraft();chatState.threadToken++;chatState.activeThreadKind='team';chatState.activeConversationId=null;
   var root=chatEl('chat');if(root){root.classList.add('chat-thread-open');root.classList.add('chat-team-open')}document.body.classList.add('chatThreadMode')
   var privateThread=chatEl('chatThread');if(privateThread)privateThread.classList.add('hidden');
   var thread=chatEl('chatTeamThread');if(thread)thread.classList.remove('hidden');
-  chatRenderHome();chatSetTeamStatus('');
+  chatRenderHome();chatSetTeamStatus('');chatFocusHeading('chatTeamThreadTitle');
   await chatLoadTeamMessages(false,!!options.force);
 }
 async function chatOpenPrivateConversation(conversationId,options){
   options=options||{};var conversation=chatState.conversations.find(function(item){return item.id===conversationId&&item.kind==='direct'});if(!conversation)return;
-  chatState.activeThreadKind='private';chatState.activeConversationId=conversationId;chatState.messages=[];chatState.oldestMessageId=null;chatState.hasOlder=false;chatState.loadingThread=true;chatState.privateNewBelow=0;chatShowNewButton('private',0);var token=++chatState.threadToken;
+  chatKeepPrivateDraft();chatState.activeThreadKind='private';chatState.activeConversationId=conversationId;chatState.messages=[];chatState.oldestMessageId=null;chatState.hasOlder=false;chatState.loadingThread=true;chatState.privateNewBelow=0;chatShowNewButton('private',0);var token=++chatState.threadToken;
   chatState.privateUnreadAnchor=Number(chatState.readStateByConversation[conversationId]||0);chatState.privateHadUnread=Number(chatState.unreadByConversation[conversationId]||0)>0;
-  var root=chatEl('chat');if(root){root.classList.add('chat-thread-open');root.classList.remove('chat-team-open')}document.body.classList.add('chatThreadMode');var teamThread=chatEl('chatTeamThread');if(teamThread)teamThread.classList.add('hidden');var thread=chatEl('chatThread');if(thread)thread.classList.remove('hidden');chatSetThreadHeader(conversation);chatRenderHome();chatSetPrivateStatus('');
+  var root=chatEl('chat');if(root){root.classList.add('chat-thread-open');root.classList.remove('chat-team-open')}document.body.classList.add('chatThreadMode');var teamThread=chatEl('chatTeamThread');if(teamThread)teamThread.classList.add('hidden');var thread=chatEl('chatThread');if(thread)thread.classList.remove('hidden');chatSetThreadHeader(conversation);chatRestorePrivateDraft(conversationId);chatRenderHome();chatSetPrivateStatus('');chatFocusHeading('chatThreadTitle');
   var messages=chatEl('chatMessages');if(messages){messages.textContent='';var loading=chatCreate('div','chatThreadLoading');loading.setAttribute('role','status');loading.setAttribute('aria-label','Loading recent messages');for(var skeletonIndex=0;skeletonIndex<3;skeletonIndex++){var skeleton=chatCreate('div','productSkeleton');skeleton.setAttribute('aria-hidden','true');loading.appendChild(skeleton)}messages.appendChild(loading)}
   var result=await chatClient().from('chat_messages').select(CHAT_MESSAGE_FIELDS).eq('conversation_id',conversationId).order('id',{ascending:false}).limit(PRIVATE_PAGE_SIZE);
-  if(token!==chatState.threadToken)return;chatState.loadingThread=false;if(result.error){chatSetPrivateStatus('This conversation could not be opened.',true);return}
-  var rows=(result.data||[]).slice().reverse();await chatLoadReplyTargets(rows);chatState.messages=rows;chatState.oldestMessageId=rows.length?Number(rows[0].id):null;chatState.hasOlder=(result.data||[]).length===PRIVATE_PAGE_SIZE;var older=chatEl('chatLoadOlder');if(older)older.classList.toggle('hidden',!chatState.hasOlder);chatRenderPrivateMessages();
+  if(token!==chatState.threadToken)return;if(result.error){chatState.loadingThread=false;chatSetPrivateStatus('This conversation could not be opened.',true);return}
+  var rows=(result.data||[]).slice().reverse();await chatLoadReplyTargets(rows);if(token!==chatState.threadToken)return;chatState.loadingThread=false;
+  var failures=(chatState.privateFailures.get(conversationId)||[]).filter(function(failed){return !rows.some(function(row){return row.client_message_id&&row.client_message_id===failed.client_message_id})});
+  if(failures.length)chatState.privateFailures.set(conversationId,failures);else chatState.privateFailures.delete(conversationId);
+  chatState.messages=rows.concat(failures);chatState.oldestMessageId=rows.length?Number(rows[0].id):null;chatState.hasOlder=(result.data||[]).length===PRIVATE_PAGE_SIZE;var older=chatEl('chatLoadOlder');if(older){older.disabled=false;older.textContent='Load older messages';older.classList.toggle('hidden',!chatState.hasOlder)}chatRenderPrivateMessages();
   var host=chatEl('chatMessages');if(!(chatState.privateHadUnread&&chatScrollToUnread(host)))chatScrollToBottom(host);
   chatScheduleReadCheck();
 }
 async function chatLoadOlderPrivate(){
   if(!chatState.activeConversationId||!chatState.hasOlder||chatState.loadingThread||!chatState.oldestMessageId)return;
-  chatState.loadingThread=true;var button=chatEl('chatLoadOlder');if(button){button.disabled=true;button.textContent='Loading…'}var host=chatEl('chatMessages'),beforeHeight=host?host.scrollHeight:0;
+  var token=chatState.threadToken;chatState.loadingThread=true;var button=chatEl('chatLoadOlder');if(button){button.disabled=true;button.textContent='Loading…'}var host=chatEl('chatMessages'),beforeHeight=host?host.scrollHeight:0;
   var result=await chatClient().from('chat_messages').select(CHAT_MESSAGE_FIELDS).eq('conversation_id',chatState.activeConversationId).lt('id',chatState.oldestMessageId).order('id',{ascending:false}).limit(PRIVATE_PAGE_SIZE);
-  chatState.loadingThread=false;if(button){button.disabled=false;button.textContent='Load older messages'}if(result.error){chatSetPrivateStatus('Older messages could not be loaded.',true);return}
-  var rows=(result.data||[]).slice().reverse();await chatLoadReplyTargets(rows);chatState.hasOlder=(result.data||[]).length===PRIVATE_PAGE_SIZE;if(button)button.classList.toggle('hidden',!chatState.hasOlder);if(!rows.length)return;chatState.oldestMessageId=Number(rows[0].id);chatState.messages=rows.concat(chatState.messages);chatRenderPrivateMessages();if(host)host.scrollTop=host.scrollHeight-beforeHeight;
+  if(token!==chatState.threadToken)return;
+  if(button){button.disabled=false;button.textContent='Load older messages'}
+  if(result.error){chatState.loadingThread=false;chatSetPrivateStatus('Older messages could not be loaded.',true);return}
+  var rows=(result.data||[]).slice().reverse();await chatLoadReplyTargets(rows);if(token!==chatState.threadToken)return;chatState.loadingThread=false;chatState.hasOlder=(result.data||[]).length===PRIVATE_PAGE_SIZE;if(button)button.classList.toggle('hidden',!chatState.hasOlder);if(!rows.length)return;chatState.oldestMessageId=Number(rows[0].id);chatState.messages=rows.concat(chatState.messages);chatRenderPrivateMessages();if(host)host.scrollTop=host.scrollHeight-beforeHeight;
 }
 function chatFailedMessage(body,conversationId,replyId,clientMessageId){
   var stableId=clientMessageId||chatClientMessageId();
@@ -521,7 +547,10 @@ function chatRemoveFailed(message,kind){
   var list=kind==='team'?chatState.teamMessages:chatState.messages,index=list.findIndex(function(item){return String(item.id)===String(message.id)});if(index>=0)list.splice(index,1);
 }
 function chatAddFailed(body,conversationId,kind,replyId,clientMessageId){
-  var failed=chatFailedMessage(body,conversationId,replyId,clientMessageId);if(kind==='team'){chatState.teamMessages.push(failed);chatRenderTeamMessages();chatScrollToBottom(chatEl('chatTeamMessages'))}else{chatState.messages.push(failed);chatRenderPrivateMessages();chatScrollToBottom(chatEl('chatMessages'))}return failed
+  var failed=chatFailedMessage(body,conversationId,replyId,clientMessageId);if(kind==='team'){chatState.teamMessages.push(failed);chatRenderTeamMessages();chatScrollToBottom(chatEl('chatTeamMessages'))}else{
+    var list=chatState.privateFailures.get(conversationId)||[];chatState.privateFailures.set(conversationId,list.concat(failed));
+    if(chatState.activeConversationId===conversationId){chatState.messages.push(failed);chatRenderPrivateMessages();chatScrollToBottom(chatEl('chatMessages'))}
+  }return failed
 }
 async function chatSendToConversation(conversationId,body,replyId,clientMessageId){
   var stableId=clientMessageId||chatClientMessageId(),client=chatClient();
@@ -535,15 +564,25 @@ async function chatCompleteSend(result,kind){
   if(kind==='team'){
     if(!chatIsDuplicate(chatState.teamMessages,result.data.id))chatState.teamMessages.push(result.data);chatState.latestByConversation[result.data.conversation_id]=result.data;chatRenderTeamMessages();chatScrollToBottom(chatEl('chatTeamMessages'));
   }else{
-    if(!chatIsDuplicate(chatState.messages,result.data.id))chatState.messages.push(result.data);chatState.latestByConversation[result.data.conversation_id]=result.data;chatRenderPrivateMessages();chatScrollToBottom(chatEl('chatMessages'));chatRenderConversationList();
+    if(chatState.activeConversationId===result.data.conversation_id){
+      if(!chatIsDuplicate(chatState.messages,result.data.id))chatState.messages.push(result.data);
+      chatRenderPrivateMessages();chatScrollToBottom(chatEl('chatMessages'));
+    }
+    chatState.latestByConversation[result.data.conversation_id]=result.data;chatRenderConversationList();chatDispatchOverview();
   }
   try{await chatMarkRead(result.data.conversation_id,Number(result.data.id))}catch(error){}
   try{if(window.dispatchChatPush)await Promise.resolve(window.dispatchChatPush(result.data.id))}catch(error){}
 }
 async function chatRetryFailed(message,kind){
   if(!message||!message.failed||!chatOnline())return;
+  var failedByThread=chatState.privateFailures;
   var result=await chatSendToConversation(message.conversation_id,message.body,message.reply_to_message_id,message.client_message_id);
-  if(result.error){kind==='team'?chatSetTeamStatus('Still not sent. Please retry.',true):chatSetPrivateStatus('Still not sent. Please retry.',true);return}
+  if(failedByThread!==chatState.privateFailures)return;
+  if(result.error){if(kind==='team')chatSetTeamStatus('Still not sent. Please retry.',true);else if(chatState.activeConversationId===message.conversation_id)chatSetPrivateStatus('Still not sent. Please retry.',true);return}
+  if(kind==='private'){
+    var remaining=(failedByThread.get(message.conversation_id)||[]).filter(function(item){return item.id!==message.id});
+    if(remaining.length)failedByThread.set(message.conversation_id,remaining);else failedByThread.delete(message.conversation_id);
+  }
   chatRemoveFailed(message,kind);chatCompleteSend(result,kind).catch(function(){});
 }
 function chatClearComposerValue(textarea){textarea.value='';textarea.dispatchEvent(new Event('input',{bubbles:true}));chatAutoGrow(textarea)}
@@ -560,16 +599,25 @@ async function chatSendTeamMessage(event){
   }finally{textarea.disabled=false;textarea.dispatchEvent(new Event('input',{bubbles:true}));textarea.focus()}
 }
 async function chatSendPrivateMessage(event){
-  if(event)event.preventDefault();var textarea=chatEl('chatMessageInput'),button=chatEl('chatSendBtn'),conversationId=chatState.activeConversationId;if(!textarea||!conversationId)return;
+  if(event)event.preventDefault();var textarea=chatEl('chatMessageInput'),button=chatEl('chatSendBtn'),conversationId=chatState.activeConversationId,sends=chatState.privateSends;
+  if(!textarea||!button||!conversationId||sends.has(conversationId))return;
   var body=textarea.value.trim(),reply=chatState.privateReplyMessage,replyId=reply&&chatIsNumericId(reply.id)?Number(reply.id):null,clientMessageId=chatClientMessageId();if(!body)return;if(body.length>2000){chatSetPrivateStatus('Keep messages under 2,000 characters.',true);return}
   if(!chatOnline()){chatClearComposerValue(textarea);chatAddFailed(body,conversationId,'private',replyId,clientMessageId);chatClearReply('private');chatSetPrivateStatus('Not sent. Retry when the connection returns.',true);return}
-  button.disabled=true;textarea.disabled=true;chatSetPrivateStatus('');
+  sends.add(conversationId);button.disabled=true;textarea.disabled=true;chatSetPrivateStatus('');
   try{
-    var result=await chatSendToConversation(conversationId,body,replyId,clientMessageId);if(result.error)throw result.error;
-    chatClearComposerValue(textarea);chatClearReply('private');chatCompleteSend(result,'private').catch(function(){});
+    var result=await chatSendToConversation(conversationId,body,replyId,clientMessageId);if(sends!==chatState.privateSends)return;if(result.error)throw result.error;
+    chatState.privateDrafts.delete(conversationId);
+    if(chatState.activeConversationId===conversationId){chatClearComposerValue(textarea);chatClearReply('private')}
+    chatCompleteSend(result,'private').catch(function(){});
   }catch(error){
-    chatDiagnostic('send-private',error&&error.code||'error');chatClearComposerValue(textarea);chatAddFailed(body,conversationId,'private',replyId,clientMessageId);chatClearReply('private');chatSetPrivateStatus('Message not sent. Tap Retry on the message.',true);
-  }finally{textarea.disabled=false;textarea.dispatchEvent(new Event('input',{bubbles:true}));textarea.focus()}
+    if(sends!==chatState.privateSends)return;
+    chatDiagnostic('send-private',error&&error.code||'error');chatState.privateDrafts.delete(conversationId);
+    chatAddFailed(body,conversationId,'private',replyId,clientMessageId);
+    if(chatState.activeConversationId===conversationId){chatClearComposerValue(textarea);chatClearReply('private');chatSetPrivateStatus('Message not sent. Tap Retry on the message.',true)}
+  }finally{
+    sends.delete(conversationId);
+    if(sends===chatState.privateSends&&chatState.activeConversationId===conversationId){textarea.disabled=false;textarea.dispatchEvent(new Event('input',{bubbles:true}));if(chatVisible())textarea.focus()}
+  }
 }
 function chatAutoGrow(textarea){if(!textarea)return;textarea.style.height='auto';textarea.style.height=Math.min(textarea.scrollHeight,120)+'px'}
 async function chatStartPrivate(otherPersonKey){
@@ -599,9 +647,16 @@ function chatOpenNewConversation(){
   chatRenderNewConversationMembers();var dialog=chatEl('chatNewConversationSheet');if(dialog&&dialog.showModal&&!dialog.open)dialog.showModal();
 }
 function chatCloseThread(){
+  var conversation=chatState.activeConversationId;
+  chatKeepPrivateDraft();chatState.threadToken++;
   var root=chatEl('chat');if(root){root.classList.remove('chat-thread-open');root.classList.remove('chat-team-open')}document.body.classList.remove('chatThreadMode')
   var teamThread=chatEl('chatTeamThread'),privateThread=chatEl('chatThread');if(teamThread)teamThread.classList.add('hidden');if(privateThread)privateThread.classList.add('hidden');
   chatState.activeThreadKind=null;chatState.activeConversationId=null;chatRenderHome();
+  requestAnimationFrame(function(){
+    if(!chatVisible()||chatState.activeThreadKind)return;
+    var row=conversation&&Array.from(document.querySelectorAll('#chatConversationList [data-chat-conversation]')).find(function(button){return button.dataset.chatConversation===conversation});
+    var target=row||chatEl('chatTeamEntry');if(target)target.focus();
+  });
 }
 function chatOpenMessageActions(message,kind){
   if(!message||message.failed)return;chatState.actionMessage=message;chatState.actionKind=kind;var dialog=chatEl('chatMessageActionSheet'),preview=chatEl('chatMessageActionPreview'),deleteBtn=chatEl('chatMessageDeleteBtn'),replyBtn=chatEl('chatMessageReplyBtn');
@@ -664,6 +719,8 @@ function chatSubscribeRealtime(){
   });
 }
 function chatTeardownSession(){
+  chatState.threadToken++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
+  ['chatMessageInput','chatTeamInput'].forEach(function(id){var input=chatEl(id);if(input){input.disabled=false;chatClearComposerValue(input)}});
   var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
   chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();
 }
