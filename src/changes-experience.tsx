@@ -77,6 +77,7 @@ export type ChangesExperience = {
   historyExpanded: boolean;
   historyHasMore: boolean;
   allocations: AllocationRow[];
+  coverDraftStale?: boolean;
   allocationMessage: string;
   forms: ChangesForms;
   roleOverride?: RoleOverride;
@@ -184,6 +185,7 @@ function AllocationList({ model }: { model: ChangesExperience }) {
       <label className="allocationRowField"><span className="tw:sr-only">Choose nurse for {row.label}</span><select
         defaultValue={row.selectedId}
         data-final-allocation={row.key}
+        disabled={model.coverDraftStale}
         aria-label={`Choose nurse for ${row.label}`}
         onChange={event => dispatchAction({ action: 'allocation-select', key: row.key, value: event.target.value })}
         className="tw:min-h-12 tw:w-full tw:rounded-[14px] tw:border tw:border-black/[0.07] tw:bg-[var(--card)] tw:px-3.5 tw:text-sm tw:font-semibold tw:outline-none tw:focus:border-blue-500/45 tw:focus:ring-2 tw:focus:ring-blue-500/12 tw:dark:border-white/10"

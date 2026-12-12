@@ -493,3 +493,5 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #roster :is(.rosterNightSummary,.rosterOpenNight) { scroll-margin-block: calc(60px + var(--app-safe-top)) calc(64px + var(--app-safe-bottom)); }
 
 #assignmentNightNotice button { min-height: 44px; margin-block-start: 8px; }
+
+#reviewLatestCoverBtn { min-height: 44px; }

@@ -368,9 +368,28 @@ async function sevenAssignmentFixture(page,{absence=false,fail=false}={}){
  },{periods,absence,fail});
 }
 test('a saved seven-nurse Pager order leads to a reachable, verified plan confirmation @iphone', async ({page},info) => {
+ test.setTimeout(60_000);
  await page.setViewportSize({width:390,height:700});
  await page.emulateMedia({reducedMotion:'reduce'});
- await sevenAssignmentFixture(page);
+ await sevenAssignmentFixture(page,{absence:true});
+ const original=await page.evaluate(()=>cur().date);
+ await page.locator('#continueToAllocationBtn').click();
+ const cover=page.locator('[data-final-allocation="first1"]');
+ await cover.selectOption('three');
+ await page.evaluate(()=>{window.coverMutation=runRosterMutation;runRosterMutation=async()=>{throw new Error('timeout')}});
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ const reviewCover=page.locator('#toast').getByRole('button',{name:'Review'});
+ await expect(reviewCover).toBeVisible();
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{runRosterMutation=window.coverMutation;idx++;render()});
+ await reviewCover.click();
+ await expect(page.locator('#datePick')).toHaveValue(original);
+ await expect(page.locator('#changesAllocationPane')).toBeFocused();
+ await expect(cover).toHaveValue('three');
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.assignmentWrites)).toBe(1);
+ await page.keyboard.press('Escape');
  await page.evaluate(()=>{
    const date=cur().date;
    nightOvertime[date][0].allocation_key='reliever';
@@ -432,6 +451,7 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
  await expect(confirm).toBeEnabled();
+ await expect(sheet.locator('#changesConfirmPane')).toBeFocused();
  await expect(sheet.locator('.nightRoleEditor')).not.toHaveAttribute('open','');
  await page.evaluate(theme=>setThemePreference(theme),info.project.name==='desktop-chromium'?'light':'dark');
  await confirm.scrollIntoViewIfNeeded();
@@ -760,4 +780,32 @@ test('a failed cover save returns to the original night without resubmitting @ip
  await expect(page.getByRole('dialog',{name:'Assignments',exact:true})).toBeVisible();
  await expect(page.locator('[data-final-allocation="first1"]')).toHaveValue('one');
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+});
+
+test('a same-night staffing update pauses an open cover draft until it is reviewed @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ await sevenAssignmentFixture(page,{absence:true});
+ const entry=page.locator('#continueToAllocationBtn');
+ await entry.click();
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const select=sheet.locator('[data-final-allocation="first1"]');
+ await select.selectOption('one');
+ await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toBeEnabled();
+ await page.evaluate(()=>{nightChanges[R[idx+1].date]=[{id:'unrelated',reason:'Leave',absent_name:R[idx+1].first1}];render()});
+ await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toBeEnabled();
+ await page.evaluate(()=>{nightChanges[cur().date][0].reason='Updated absence';render()});
+ const notice=sheet.locator('#allocationDraftReview');
+ await expect(notice).toBeVisible();
+ await expect(notice).toContainText('Cover changed while you were editing');
+ await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toBeDisabled();
+ await expect(select).toHaveValue('one');
+ await page.evaluate(()=>saveFinalAllocationsV2510());
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+ await notice.getByRole('button',{name:'Discard draft and review'}).click();
+ await expect(notice).toBeHidden();
+ await expect(select).toHaveValue('');
+ await expect(sheet.locator('#changesAllocationPane')).toBeFocused();
+ await select.selectOption('one');
+ await sheet.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await expect.poll(()=>page.evaluate(()=>window.assignmentWrites)).toBe(1);
 });
