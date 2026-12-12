@@ -410,3 +410,10 @@ Next: measure work done by each search keystroke on a long roster if it still fe
 
 - In the 320px long-roster fixture, the provisional Pager section queried the order for an unopened night. The order is now requested only after the card opens. The saved row belongs inside that expanded card, reopening a cached result does not request it again, and a read failure is explicit and can be retried by reopening. Four-person provisional policy and all writes are unchanged.
 - After 78.4, five sample search inputs still each ran the staffing planner 312 times across a 138-night fixture (21–39ms synchronously in this Chromium environment). Next: reuse already-built roster data on a search/filter change, without allowing stale views after new staffing, a date change or sign-out. Continue draft-time cover conflicts separately.
+
+## Release 78.6, 12 December 2026
+
+- In the 138-night fixture, each search or filter change rebuilt hundreds of staffing plans. Full roster now indexes the latest rendered snapshot once and reuses it on search/filter input. Location changes, normal rendering with fresh staffing, reopening Full roster, empty rosters and sign-out still rebuild or clear as appropriate. The 320px regression measures staff-plan calls, checks effective staffing after an absence arrives while filtered, and verifies the sign-out reset. It does not claim physical-device latency.
+- Search matching, period totals and roster calculations are unchanged. No production data was used.
+
+Next: finish cover-draft conflicts before the first save, and continue Safari/WebKit fixture coverage of manual Pager order and distinct plan confirmation.

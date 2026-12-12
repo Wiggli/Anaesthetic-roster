@@ -1,11 +1,11 @@
 {
-  "version": "78.5",
+  "version": "78.6",
   "date": "12 December 2026",
-  "title": "Load provisional Pager details on demand",
-  "summary": "Read the Pager order only for roster nights you open.",
+  "title": "More responsive Full roster search",
+  "summary": "Search and filter the roster without recalculating staffing on every keystroke.",
   "changes": [
-    "Keep provisional Pager details inside the expanded roster night.",
-    "If the order can’t load, reopen the night to retry."
+    "Reuse loaded staffing results while typing or changing filters.",
+    "Refresh the search results when shared staffing changes."
   ],
   "update_policy": "normal"
 }

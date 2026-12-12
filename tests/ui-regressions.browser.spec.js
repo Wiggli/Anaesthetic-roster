@@ -741,3 +741,35 @@ for(const failFirst of [false,true])test(`Full roster loads provisional Pager de
  await expect(pager).toContainText('Recorded · provisional');
  expect(await page.evaluate(()=>window.pagerDetailReads)).toEqual(failFirst?[date,date]:[date]);
 });
+
+test('Full roster search reuses the loaded plan and still refreshes shared staffing @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:820});
+ await ready(page);
+ await page.locator('#viewRosterBtn').click();
+ await page.getByLabel('All published months').check();
+ const cards=page.locator('.rosterExperienceCard');
+ await expect.poll(()=>cards.count()).toBeGreaterThan(100);
+ await page.evaluate(()=>{
+  const original=staffingPlan,input=document.getElementById('search'),filter=document.getElementById('filter');
+  const searchHandler=input.oninput, filterHandler=filter.onchange;
+  window.filterWork=[];
+  let plans=0;
+  staffingPlan=(...args)=>{plans++;return original(...args)};
+  const track=handler=>event=>{plans=0;handler(event);window.filterWork.push(plans)};
+  input.oninput=track(searchHandler);filter.onchange=track(filterHandler);
+ });
+ const target=page.locator('[data-roster-date="2026-10-08"]');
+ await page.locator('#search').fill('2026-10-0');
+ await page.locator('#search').fill('2026-10-08');
+ await expect(cards).toHaveCount(1);
+ await expect(target).toContainText('6 nurses');
+ await page.locator('#filter').selectOption('5');
+ await expect(cards).toHaveCount(0);
+ expect(await page.evaluate(()=>window.filterWork)).toEqual([0,0,0]);
+ await page.evaluate(()=>{nightChanges['2026-10-08']=[{id:'one',absent_name:cur().first1,reason:'Fixture absence'}];render();});
+ await expect(target).toContainText('5 nurses');
+ await page.locator('#search').fill('Fixture absence');
+ await expect(target).toContainText('5 nurses');
+ await page.evaluate(()=>showAuth('Signed out for test'));
+ await expect(page.locator('#cards')).toBeEmpty();
+});
