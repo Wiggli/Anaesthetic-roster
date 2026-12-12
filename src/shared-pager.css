@@ -1,7 +1,8 @@
 @import './mobile-four-nurse-polish.css';
 .sharedPagerSurface{margin-top:14px;border:1px solid color-mix(in srgb,var(--accent) 18%,transparent);border-radius:20px;background:color-mix(in srgb,var(--card) 94%,var(--accent) 6%);padding:16px;box-shadow:0 10px 28px rgba(16,24,40,.06)}
-.sharedPagerHero{cursor:pointer;overflow:hidden}
-.sharedPagerHero:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 35%,transparent);outline-offset:3px}
+.sharedPagerHero{overflow:hidden}
+.sharedPagerHero [data-shared-pager-assignments]{min-height:44px;margin-top:12px;scroll-margin-block-end:calc(var(--app-dock-height,56px) + var(--app-safe-bottom,0px) + 12px)}
+.sharedPagerHero [data-shared-pager-assignments]:focus-visible{outline:2px solid var(--accent-primary);outline-offset:3px}
 .sharedPagerHeading,.sharedPagerHeroTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .sharedPagerHeading h3,.sharedPagerHeroTop strong{margin:2px 0 0;font-size:1.03rem;line-height:1.25}
 .sharedPagerEyebrow{display:block;font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong)}

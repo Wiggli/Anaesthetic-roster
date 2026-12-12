@@ -39,6 +39,26 @@ for(const width of [320,440])for(const theme of ['light','dark'])test(`four-nurs
  await hero.getByRole('button',{name:'Assignments',exact:true}).click();await expect(page.locator('[data-night-role="first1"]')).toBeVisible();
  await page.evaluate(()=>show('breaks'));await expect(page.locator('#sharedPagerBreaks')).toContainText('André Bartolo');
 });
+test('The Pager main action keeps focus through a background hero refresh @iphone',async({page})=>{
+ await page.clock.install({time:new Date('2026-10-24T19:40:00Z')});
+ await page.setViewportSize({width:440,height:956});
+ await fourNight(page);
+ await page.evaluate(()=>show('today'));
+ const button=page.locator('#sharedPagerHero').getByRole('button',{name:'Assignments'});
+ await expect(button).toBeVisible();
+ await button.focus();
+ await expect(button).toBeFocused();
+ expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await button.evaluate(node=>{window.pagerActionBeforeRefresh=node});
+ await page.clock.fastForward(31000);
+ await expect(button).toBeFocused();
+ expect(await button.evaluate(node=>node===window.pagerActionBeforeRefresh)).toBe(true);
+ await page.keyboard.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ await page.clock.fastForward(250);
+ await expect(page.locator('[data-night-role="first1"]')).toBeVisible();
+});
+
 test('Pager remains discoverable before theatre placement and when Pager nurse absent @iphone',async({page})=>{
  await fourNight(page,'James',false);await expect(page.locator('#sharedPagerEditor')).toContainText('Save the four theatre positions above');
  await expect(page.locator('#nightRoleOverrideStep select[data-night-role="first1"]')).toHaveValue('');
