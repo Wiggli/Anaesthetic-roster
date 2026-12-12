@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["78.8","12 December 2026","Show when roster refresh could not finish",["Keep the roster and search in place if a refresh fails, without reporting the saved copy as up to date.","Keep the status of each refresh separate so a late reply cannot replace a newer attempt's status."],"normal"],
   ["78.7","12 December 2026","Review shared cover changes before saving",["Keep the old cover draft visible without letting it overwrite newer staffing.","Discard the old draft to review the latest assignments and choose cover again."],"normal"],
   ["78.6","12 December 2026","More responsive Full roster search",["Reuse loaded staffing results while typing or changing filters.","Refresh the search results when shared staffing changes."],"normal"],
   ["78.5","12 December 2026","Load provisional Pager details on demand",["Keep provisional Pager details inside the expanded roster night.","If the order can’t load, reopen the night to retry."],"normal"],

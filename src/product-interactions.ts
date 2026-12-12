@@ -87,7 +87,8 @@ document.addEventListener('click', event => {
 
 function setupRefresh() {
   let drag: { x: number; y: number; distance: number; locked: boolean } | undefined;
-  let refreshing = false;
+  let activeRequest = 0;
+  let requestSequence = 0;
   let finishTimer = 0;
   let hideTimer = 0;
   let indicator: HTMLElement | undefined;
@@ -95,7 +96,8 @@ function setupRefresh() {
   const paint = (state: string, label: string, distance = 0) => {
     if (!indicator) {
       indicator = document.createElement('div'); indicator.className = 'productRefreshIndicator'; indicator.setAttribute('role', 'status');
-      indicator.append(document.createElement('span'), document.createElement('b')); document.body.append(indicator);
+      indicator.append(document.createElement('span'), document.createElement('b'));
+      indicator.firstElementChild!.setAttribute('aria-hidden', 'true'); document.body.append(indicator);
     }
     indicator.hidden = false; indicator.dataset.state = state;
     indicator.firstElementChild!.textContent = state === 'complete' ? '✓' : state === 'problem' ? '!' : '↻';
@@ -105,7 +107,7 @@ function setupRefresh() {
   const hide = () => { if (indicator) indicator.hidden = true; drag = undefined; };
   document.addEventListener('touchstart', event => {
     drag = undefined;
-    if (!standalone() || refreshing || event.touches.length !== 1 || scrollY > 0 || document.body.classList.contains('authPending') || document.querySelector('dialog[open]') || document.body.classList.contains('keyboardVisible')) return;
+    if (!standalone() || activeRequest || event.touches.length !== 1 || scrollY > 0 || document.body.classList.contains('authPending') || document.querySelector('dialog[open]') || document.body.classList.contains('keyboardVisible')) return;
     const target = event.target as Element;
     if (!target.closest('main > .view:not(.hidden)') || target.closest('button,input,textarea,select,summary,a,[role="button"],.chatMessages,.chatTeamMessages')) return;
     clearTimeout(hideTimer);
@@ -125,22 +127,26 @@ function setupRefresh() {
   }, { passive: false });
   document.addEventListener('touchend', () => {
     const ready = drag?.locked && drag.distance >= 80;
-    if (!ready) { hide(); return; }
-    drag = undefined; refreshing = true; paint('refreshing', 'Updating…'); productHaptic();
-    finishTimer = window.setTimeout(() => finish(false), 20000);
-    window.dispatchEvent(new CustomEvent('roster:product-refresh'));
+    if (!ready) { if (drag && !activeRequest) hide(); return; }
+    const id = ++requestSequence;
+    drag = undefined; activeRequest = id; paint('refreshing', 'Updating…'); productHaptic();
+    finishTimer = window.setTimeout(() => finish(id, false), 20000);
+    window.dispatchEvent(new CustomEvent('roster:product-refresh', { detail: { id } }));
   }, { passive: true });
-  document.addEventListener('touchcancel', hide, { passive: true });
-  function finish(ok: boolean) {
-    if (!refreshing) return;
-    clearTimeout(finishTimer); refreshing = false;
+  document.addEventListener('touchcancel', () => { if (drag && !activeRequest) hide(); }, { passive: true });
+  function finish(id: number, ok: boolean) {
+    if (!activeRequest || id !== activeRequest) return;
+    clearTimeout(finishTimer); activeRequest = 0;
     if (document.body.classList.contains('authPending')) { hide(); return; }
     paint(ok ? 'complete' : 'problem', ok ? 'Up to date' : 'Could not refresh, existing plan retained');
     if (ok) productHaptic('success');
     hideTimer = window.setTimeout(hide, ok ? 900 : 2400);
   }
-  window.addEventListener('roster:product-refreshed', event => finish(Boolean((event as CustomEvent).detail?.ok)));
-  document.addEventListener('visibilitychange', () => { cancelHold(); if (!refreshing) hide(); });
+  window.addEventListener('roster:product-refreshed', event => {
+    const detail = (event as CustomEvent).detail;
+    if (detail) finish(detail.id, Boolean(detail.ok));
+  });
+  document.addEventListener('visibilitychange', () => { cancelHold(); if (!activeRequest) hide(); });
 }
 
 setupActionsDismissal();
