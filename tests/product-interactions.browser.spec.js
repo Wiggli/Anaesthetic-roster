@@ -128,6 +128,10 @@ for (const theme of ['light','dark']) test(`Chat controls stay reachable with a 
  await page.evaluate(()=>{document.body.classList.add('keyboardVisible');document.documentElement.style.setProperty('--app-viewport-height','460px');document.documentElement.style.setProperty('--app-viewport-offset-top','80px')});
  await expect.poll(async()=> (await back.boundingBox()).y).toBeGreaterThanOrEqual(139);
  const keyboardPane=await page.locator('#chat .chatConversationPane').boundingBox();expect(keyboardPane.y+keyboardPane.height).toBeLessThanOrEqual(540);
+ const input=await page.locator('#chatTeamInput').boundingBox(),send=await page.locator('#chatTeamSendBtn').boundingBox();
+ expect(send.x).toBeGreaterThanOrEqual(input.x+input.width);
+ expect(Math.abs((send.y+send.height)-(input.y+input.height))).toBeLessThan(3);
+ expect(send.width).toBeGreaterThanOrEqual(44);
  await back.click({trial:true});await page.screenshot({path:testInfo.outputPath(`chat-${theme}-keyboard.png`)});
  await page.evaluate(()=>{
   document.body.classList.remove('keyboardVisible');document.documentElement.style.setProperty('--app-viewport-height','844px');document.documentElement.style.setProperty('--app-viewport-offset-top','0px');
@@ -135,6 +139,8 @@ for (const theme of ['light','dark']) test(`Chat controls stay reachable with a 
   document.getElementById('chatMessages').innerHTML=Array.from({length:100},(_,i)=>`<div>Example private message ${i}</div>`).join('');
  });
  await page.locator('#chatBackBtn').click({trial:true});expect((await page.locator('#chatBackBtn').boundingBox()).y).toBeGreaterThanOrEqual(59);
+ const privateInput=await page.locator('#chatMessageInput').boundingBox(),privateSend=await page.locator('#chatSendBtn').boundingBox();
+ expect(privateSend.x).toBeGreaterThanOrEqual(privateInput.x+privateInput.width);
  await page.screenshot({path:testInfo.outputPath(`chat-${theme}-private.png`)});
 });
 
@@ -313,4 +319,49 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`rest
  await page.evaluate(()=>document.body.classList.add('personalMotionReduced'));
  expect(await group.locator('.productSegmentSelection').evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
  await page.locator('#closeAccountSheet').click();
+});
+
+test('Settings Back restores the same visible row after opening a subpage @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:470});
+  await openReview(page);
+  await page.evaluate(()=>{
+    currentPrivateProfile.text_scale='xlarge';
+    document.body.classList.add('appStandalone');
+  });
+  const account=page.locator('#accountSheet'),scroll=account.locator('.accountSheetScroll');
+  await page.locator('#accountBtn').click();
+  await expect(account).toBeVisible();
+  const help=account.locator('[data-account-section="help"]');
+  await help.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const position=await scroll.evaluate(el=>el.scrollTop);
+  expect(position).toBeGreaterThan(0);
+  await help.click();
+  const heading=account.locator('#accountSheetTitle');
+  await expect(heading).toHaveText('Help & sharing');
+  await expect(heading).toBeFocused();
+  await account.locator('#accountBackBtn').click();
+  await expect(heading).toHaveText('Settings');
+  await expect(help).toBeFocused();
+  expect(Math.abs(await scroll.evaluate(el=>el.scrollTop)-position)).toBeLessThan(3);
+  const clip=await scroll.boundingBox(),row=await help.boundingBox();
+  expect(row.y).toBeGreaterThanOrEqual(clip.y);
+  expect(row.y+row.height).toBeLessThanOrEqual(clip.y+clip.height+1);
+});
+
+test('Notifications from Chat have a clear route back without moving focus behind the sheet @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:550});
+  await openReview(page);
+  await page.evaluate(()=>{currentPrivateProfile.text_scale='xlarge';show('chat');});
+  const shortcut=page.locator('.chatNotificationShortcut');
+  await shortcut.click();
+  const account=page.locator('#accountSheet'),heading=account.locator('#accountSheetTitle');
+  await expect(heading).toHaveText('Notifications');
+  await expect(heading).toBeFocused();
+  await expect(account.locator('#pushNotificationCard')).toBeVisible();
+  expect(await account.locator('.accountSheetScroll').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await account.getByRole('button',{name:'Back to Settings'}).click();
+  await expect(heading).toHaveText('Settings');
+  await expect(heading).toBeFocused();
+  await account.locator('#closeAccountSheet').click();
+  await expect(shortcut).toBeFocused();
 });

@@ -5783,11 +5783,12 @@ html[data-theme="dark"] #chat .chatHeaderCompose{
   display:none;
 }
 
-/* One composer, one border, one send action. */
+/* Use one row for both the React wrapper and the fallback controls. */
 #chat .chatComposer{
-  grid-template-columns:1fr;
-  gap:0;
-  display:block;
+  grid-template-columns:minmax(0,1fr) 44px;
+  align-items:end;
+  gap:8px;
+  display:grid;
   width:100%;
   margin:0;
   padding:0;
@@ -5795,6 +5796,8 @@ html[data-theme="dark"] #chat .chatHeaderCompose{
   background:transparent;
   box-shadow:none;
 }
+#chat .chatComposer > .chatComposerGlass{grid-column:1/-1}
+#chat .chatComposer > textarea{min-width:0}
 #chat .chatComposerGlass:focus-within{
   border-color:color-mix(in srgb,var(--scene-accent) 42%,var(--glass-regular-edge));
   box-shadow:
