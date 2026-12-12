@@ -440,3 +440,11 @@ Next: check Night and Breaks around the date rollover and Actions sharing after 
 - Applies [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) by keeping feedback attached to the action it describes.
 
 Next: check Night and Breaks around the date rollover and retain context when returning from Actions.
+
+## Release 79.0, 13 December 2026
+
+- Full roster separates “nothing in this month” from “no matches anywhere”. Where another month contains a match, Search all months expands the date scope in one tap while keeping text and staffing filters. The recovery action is above the count tiles, and keyboard focus moves to the result count after expanding. Clearing everything remains available when the search has no matches anywhere.
+- Grouped This month and All published months on a single wrapping scope row, above the results. Buttons keep at least 44 CSS px targets in the tested cases; the changed screen reflows at 320px with the app's enlarged text setting. This uses [Apple's search scope guidance](https://developer.apple.com/design/human-interface-guidelines/searching) and [WCAG reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow). Updated the Full roster lesson without reopening the tutorial.
+- Browser fixtures covered matching and empty search, filters, selected month round-trip, refresh and return to Night. No staffing, shared records or settings changed. Native iPhone and VoiceOver remain unverified.
+
+Next: investigate occasional dock interception when opening Assignments after a share preview, and continue the Night first-screen UI and clarity pass.

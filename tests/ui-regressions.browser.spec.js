@@ -773,3 +773,38 @@ test('Full roster search reuses the loaded plan and still refreshes shared staff
  await page.evaluate(()=>showAuth('Signed out for test'));
  await expect(page.locator('#cards')).toBeEmpty();
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expands the search without dropping staffing criteria ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ await page.evaluate(({width,theme})=>{
+  applyTheme(theme==='dark');
+  if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  nightChanges['2026-11-01']=[{id:'date-scope-fixture',absent_name:baseForDate('2026-11-01').first1,reason:'Fixture absence'}];
+ },{width,theme});
+ await page.locator('#viewRosterBtn').click();
+ const month=page.getByRole('textbox',{name:'Roster month'}).or(page.locator('input[aria-label="Roster month"]')).first();
+ const search=page.locator('#search'),staffing=page.locator('#filter');
+ const all=page.getByRole('checkbox',{name:'All published months'});
+ await expect(month).toHaveValue('2026-10');
+ await staffing.selectOption('absence');await search.fill('2026-11-01');
+ await expect(page.locator('.rosterEmpty')).toContainText('1 matching night is in another month.');
+ const expand=page.getByRole('button',{name:'Search all months'});
+ await expect(expand).toBeVisible();
+ expect((await expand.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ const scope=page.locator('.rosterPeriodScope');
+ expect(await scope.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ expect(await page.locator('#roster').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('month-no-matches.png')});
+ await expand.focus();await page.keyboard.press('Enter');
+ await expect(search).toHaveValue('2026-11-01');await expect(staffing).toHaveValue('absence');
+ await expect(all).toBeChecked();await expect(month).toHaveValue('2026-10');
+ const status=page.locator('.rosterOverviewSummary [role=status]');
+ await expect(status).toHaveText('1 night shown');await expect(status).toBeFocused();
+ await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+ await expect(page.locator('[data-roster-date="2026-11-01"]')).toBeVisible();
+ await page.screenshot({path:info.outputPath('all-months-one-match.png')});
+ await all.uncheck();await expect(expand).toBeVisible();
+ await search.fill('not a real search value');
+ await expect(expand).toHaveCount(0);
+ await expect(page.getByRole('button',{name:'Clear filters and show all nights'})).toBeVisible();
+});
