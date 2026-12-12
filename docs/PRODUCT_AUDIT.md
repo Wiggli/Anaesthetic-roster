@@ -361,3 +361,12 @@ Next: check Chat return focus and delayed conversation changes, then continue wi
 - Verified with mocked conversations and isolated browser writes, including the React inbox and legacy fallback. No production chat was read or sent. Physical iPhone and VoiceOver remain unverified.
 
 Next: check Settings navigation, notifications and reachability with larger text or the keyboard open. Revisit the remaining same-night Changes assignment conflict cases with synthetic staff.
+
+## Release 77.9, 12 December 2026
+
+- At 320px with the app's largest text, returning from Help & sharing reset the Settings scroll and lost keyboard focus. Back now restores both the previous Settings row and its scroll position. From the Chat notification shortcut, Back focuses the Settings heading instead of leaving focus outside the open dialog. Closing the sheet returns to Chat. No notification choices or preferences were changed.
+- Applied [WCAG focus visibility guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum) to the return path. The source budget grows by 1 KiB for the helper and release history; built asset budgets are unchanged. Physical iPhone and VoiceOver remain unverified.
+
+Next: check Settings save/retry feedback when the keyboard is open, and verify remaining assignment-draft conflicts using isolated fixtures.
+
+- The keyboard-up fallback Chat fixture showed Send on its own row below the text field. Team and private fallback composers now keep both controls on one row, leaving more room for the transcript. The React composer retains its existing full-width wrapper.

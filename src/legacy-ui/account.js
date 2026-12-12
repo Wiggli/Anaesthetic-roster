@@ -128,7 +128,7 @@ function profileDraftSignature(){return JSON.stringify([(byId('profileName')&&by
 
 function updateProfileSaveState(){var button=byId('saveProfileBtn');if(!button)return;var changed=!!pendingProfilePhoto||profileDraftSignature()!==profileSavedSignature;button.classList.toggle('hidden',!changed);if(changed&&byId('profileMessage').classList.contains('success')&&!pendingProfilePhoto)showProfileMessage('')}
 
-var accountPresentationPages={};
+var accountPresentationPages={},accountHomeReturn=null,accountHomeScroll=0;
 function accountElement(id){
   var node=document.getElementById(id);if(node)return node;
   var pages=Object.keys(accountPresentationPages);
@@ -146,10 +146,10 @@ function prepareAccountInformationArchitecture(){
   var home=byId('accountHomeHub');
   if(home){
     var signOut=byId('accountSignOutBtn'),version=byId('accountVersion');if(signOut)home.appendChild(signOut);if(version)home.appendChild(version);
-    Array.prototype.forEach.call(home.querySelectorAll('[data-account-section]'),function(button){button.onclick=function(){showAccountSection(button.getAttribute('data-account-section'))}});
+    Array.prototype.forEach.call(home.querySelectorAll('[data-account-section]'),function(button){button.onclick=function(){showAccountSection(button.getAttribute('data-account-section'),button)}});
     Array.prototype.forEach.call(home.querySelectorAll('[data-account-shortcut]'),function(button){button.onclick=function(){
       var action=button.getAttribute('data-account-shortcut');
-      if(action==='notifications'){showAccountSection('notifications');return}
+      if(action==='notifications'){showAccountSection('notifications',button);return}
       if(action==='admin'){
         var account=byId('accountSheet');if(account&&account.open)account.close();
         var admin=byId('adminSettingsBtn');if(admin)admin.click();
@@ -167,23 +167,32 @@ function prepareAccountInformationArchitecture(){
   var outlet=document.createElement('div');outlet.id='accountPageOutlet';outlet.className='accountPageOutlet';
   scroll.replaceChildren(outlet);outlet.appendChild(home);
   if(!byId('accountBackBtn')){
-    var back=document.createElement('button');back.type='button';back.id='accountBackBtn';back.className='accountBackBtn hidden';back.setAttribute('aria-label','Back to Account');back.textContent='‹';back.onclick=function(){showAccountSection('home')};header.insertBefore(back,header.firstChild)
+    var back=document.createElement('button');back.type='button';back.id='accountBackBtn';back.className='accountBackBtn hidden';back.setAttribute('aria-label','Back to Settings');back.textContent='‹';back.onclick=function(){showAccountSection('home',null,true)};header.insertBefore(back,header.firstChild)
   }
 }
-function showAccountSection(section){
+function showAccountSection(section,opener,restoreHome){
   prepareAccountInformationArchitecture();
   var labels={profile:'Your profile',shift:'Our shift',preferences:'Appearance',notifications:'Notifications',security:'Sign-in & security',help:'Help & sharing'},key=accountPresentationPages[section]?section:'home';
   var target=accountPresentationPages[key],outlet=byId('accountPageOutlet'),back=byId('accountBackBtn'),close=byId('closeAccountSheet'),title=byId('accountSheetTitle'),eyebrow=document.querySelector('#accountSheet .accountSheetHeader>div>span');
-  if(outlet&&target)outlet.replaceChildren(target);
-  var dialog=byId('accountSheet');if(dialog)dialog.dataset.accountPage=key;
+  var dialog=byId('accountSheet'),scroll=dialog&&dialog.querySelector('.accountSheetScroll');
+  if(key!=='home'&&dialog&&dialog.dataset.accountPage==='home'){
+    accountHomeReturn=opener||null;accountHomeScroll=scroll?scroll.scrollTop:0;
+  }
+  if(outlet&&target&&outlet.firstElementChild!==target)outlet.replaceChildren(target);
+  if(dialog)dialog.dataset.accountPage=key;
   if(back)back.classList.toggle('hidden',key==='home');
   if(close)close.classList.remove('hidden');
   if(title)title.textContent=key==='home'?'Settings':labels[key];
   if(eyebrow)eyebrow.textContent=key==='home'?'Night Roster':'Account';
-  var scroll=document.querySelector('#accountSheet .accountSheetScroll');if(scroll)scroll.scrollTop=0;
+  if(scroll)scroll.scrollTop=restoreHome?accountHomeScroll:0;
   window.dispatchEvent(new CustomEvent('roster:account-section',{detail:{section:key}}));
   if(key==='notifications'&&window.refreshPushSettings)window.refreshPushSettings();
-  if(key!=='home'&&title){title.setAttribute('tabindex','-1');title.focus({preventScroll:true})}
+  if(title&&(key!=='home'||restoreHome)){
+    var destination=restoreHome&&accountHomeReturn&&accountHomeReturn.isConnected?accountHomeReturn:title;
+    if(destination===title)title.tabIndex=-1;
+    destination.focus({preventScroll:true});
+  }
+  if(key==='home'){accountHomeReturn=null;accountHomeScroll=0}
 }
 
 function populateAccountSheet(){

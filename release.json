@@ -1,12 +1,12 @@
 {
-  "version": "77.8",
+  "version": "77.9",
   "date": "12 December 2026",
-  "title": "Keep private chats and drafts separate",
-  "summary": "Switch chats without mixing up drafts, replies or message history.",
+  "title": "Easier Settings and Chat on small screens",
+  "summary": "Back keeps your place in Settings, and Chat saves vertical space.",
   "changes": [
-    "Unsent drafts stay in their own conversation.",
-    "Back returns focus to the same inbox row.",
-    "Late messages cannot replace another open chat."
+    "Return to the same Settings row and scroll position after opening a subpage.",
+    "Keep focus inside Settings when coming from Chat notifications.",
+    "Keep Send beside the message field if the basic Chat composer loads."
   ],
   "update_policy": "normal"
 }
