@@ -482,3 +482,9 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #quickActionsSheet .quickReviewPending { background: var(--unified-soft); border: 1px solid var(--border-subtle); }
 #quickActionsSheet .quickPrimaryGrid > button { border-radius: 0; }
 #quickActionsSheet .quickReviewCopy small { text-wrap: pretty; }
+
+#roster .rosterOverviewSummary button[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: var(--unified-soft);
+  color: var(--accent-strong);
+}

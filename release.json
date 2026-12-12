@@ -1,12 +1,12 @@
 {
-  "version": "77.4",
+  "version": "77.5",
   "date": "12 December 2026",
-  "title": "Fewer taps in Actions",
-  "summary": "The first action takes you straight to the next step for the selected night.",
+  "title": "Clearer Full roster filters",
+  "summary": "See shortages and review counts without losing sight of other nights in the period.",
   "changes": [
-    "Open assignments, set Pager times or review and confirm directly from Actions.",
-    "Find Share night plan beside the other shift actions, separate from sharing the app link.",
-    "Open staffing forms reliably even when Changes takes longer to load."
+    "Short staffing and review counts stay visible while you switch filters.",
+    "Tap an active count again to clear that filter. Five nurses now means exactly five.",
+    "Previously calculated Pager parts stay visible while the overall night plan awaits confirmation."
   ],
   "update_policy": "normal"
 }
