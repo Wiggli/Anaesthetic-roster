@@ -57,8 +57,8 @@ for(const width of [320,440])for(const large of [false,true])test(`bottom naviga
   await page.evaluate(safe=>document.documentElement.style.setProperty('--app-safe-bottom',safe+'px'),safe);
   for(const view of ['today','changes','breaks','chat']){
    await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
-   const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)}});
-   expect(geometry.dock.height).toBe(64+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
+   const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),baseHeight:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-dock-height'))}});
+   expect(geometry.dock.height).toBe(geometry.baseHeight+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
    expect(geometry.buttons).toHaveLength(5);expect(Math.max(...geometry.buttons.map(b=>b.width))-Math.min(...geometry.buttons.map(b=>b.width))).toBeLessThan(1);
    for(const b of geometry.buttons){expect(b.height).toBeGreaterThanOrEqual(44);expect(b.y).toBeGreaterThanOrEqual(geometry.dock.y);expect(b.bottom).toBeLessThanOrEqual(geometry.dock.bottom)}
    expect(geometry.labels).toHaveLength(5);for(const [i,label] of geometry.labels.entries()){expect(label.bottom).toBeLessThanOrEqual(geometry.dock.bottom);expect(label.x).toBeGreaterThanOrEqual(geometry.buttons[i].x-1);expect(label.right).toBeLessThanOrEqual(geometry.buttons[i].right+1)}
@@ -90,7 +90,7 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  await page.locator('.bottom [data-v="today"]').focus();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').click();await expect(page.locator('#today')).toBeVisible();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
- await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,window.scrollY+80)});await expect(dock).toHaveClass(/dockScrollHidden/);
+ await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,Math.max(260,window.scrollY+80))});await expect(dock).toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-page-end.png')});
  await page.evaluate(()=>{show('chat');document.activeElement?.blur()});await expect(dock).not.toHaveClass(/dockScrollHidden/);
@@ -114,4 +114,23 @@ test('navigation fallback keeps all labels clear while its module is unavailable
   expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBe(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
  }
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-fallback.png')});
+});
+
+for(const [width,height] of [[320,830],[844,390]])test(`Night shortcuts stay above dock ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(width=>{
+  document.documentElement.style.setProperty('--app-safe-bottom',width===320?'34px':'21px');
+  document.documentElement.style.setProperty('--app-safe-left',width===320?'0px':'44px');
+  document.documentElement.style.setProperty('--app-safe-right',width===320?'0px':'44px');
+  document.documentElement.style.fontSize='20px';document.body.dataset.textScale='xlarge';applyTheme(width===320);
+  show('today');render();clearUpdateNotice();
+ },width);
+ const shortcut=page.locator('#viewRosterBtn'),dock=page.locator('.bottom');
+ await expect(shortcut).toBeVisible();
+ await shortcut.evaluate(el=>{el.scrollIntoView({block:'end',behavior:'instant'});el.focus({preventScroll:true})});
+ await expect(shortcut).toBeFocused();
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ await page.screenshot({path:info.outputPath('focused-night-shortcut.png')});
+ await expect.poll(()=>shortcut.evaluate(el=>document.querySelector('.bottom').getBoundingClientRect().top-el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
+ await page.keyboard.press('Enter');await expect(page.locator('#roster')).toBeVisible();
 });

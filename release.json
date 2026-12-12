@@ -1,11 +1,11 @@
 {
-  "version": "79.1",
+  "version": "79.2",
   "date": "13 December 2026",
-  "title": "Keep Pager assignments available while Night updates",
-  "summary": "The four-nurse Assignments button stays put during routine Pager refreshes.",
+  "title": "Keep Night shortcuts clear of the bottom bar",
+  "summary": "When the app scrolls a control into view, it leaves room for the bottom navigation.",
   "changes": [
-    "Keep keyboard focus on Assignments when the Pager card refreshes in the background.",
-    "Give the Assignments action a distinct, comfortably sized target."
+    "Keep scrolled-to Night actions above the fixed bar in portrait and landscape.",
+    "Respect the bottom safe area without changing the height or layout of the navigation."
   ],
   "update_policy": "normal"
 }

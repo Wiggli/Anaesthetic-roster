@@ -455,3 +455,10 @@ Next: investigate occasional dock interception when opening Assignments after a 
 - The regression exercises focus through the timer and still opens the existing editor on Enter. Pager timing, roles and saves are unchanged. This establishes the refresh/focus defect but does not prove that it caused all prior WebKit dock interceptions. Native iPhone and VoiceOver remain unverified.
 
 Next: continue the Night first-screen UI pass and check safe-area reachability around the dock in landscape and at large text.
+
+## Release 79.2, 13 December 2026
+
+- Night's Full roster shortcut could land behind the fixed navigation when scrolled to the bottom of the viewport. The page now reserves scroll clearance for the dock and system inset without resizing the dock. This follows the [WCAG technique for sticky footers and focused controls](https://www.w3.org/WAI/WCAG22/Techniques/css/C43). Browser fixtures go through Night to Full roster at 320px with enlarged text and in an 844×390 landscape viewport.
+- Updated the old dock geometry check to use the current dock size token and still verify the bottom inset, equal columns, labels and tap targets. This avoids treating the intentional 56px dock as if it still used the old 64px value. Existing assignments, roster data and settings are unaffected; physical iPhone and VoiceOver remain unverified.
+
+Next: make the wider-roster entry more discoverable on a busy Night without adding an extra navigation destination, and check other scroll/pointer paths if the dock still obstructs an action.

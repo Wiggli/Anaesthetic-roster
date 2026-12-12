@@ -1,4 +1,8 @@
 :root { --app-dock-height:56px; --app-dock-control-height:50px; }
+/* Keep scrolled-to content above the fixed dock on short and narrow screens. */
+html:has(body[data-view]:not(.authPending,.keyboardVisible)) {
+  scroll-padding-bottom: calc(var(--app-dock-height) + var(--app-safe-bottom, 0px) + 12px);
+}
 /* Edge-attached operational navigation. All five controls share exactly one geometry. */
 .bottom {
   position: fixed; left: 50%; right: auto; bottom: 0;
