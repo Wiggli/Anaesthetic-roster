@@ -405,3 +405,8 @@ Next: test long-roster filtering and its responsiveness while Full roster is vis
 - Preserved the native [HTML disclosure behavior](https://html.spec.whatwg.org/multipage/interactive-elements.html#the-details-element): keyboard toggling, a single open card through search updates, and return focus from Night all work. Filter, workload, dark/light and 320–440px fixtures passed. Native iPhone and VoiceOver remain unverified.
 
 Next: measure work done by each search keystroke on a long roster if it still feels slow. Continue same-night cover-draft checks before a save begins.
+
+## Release 78.5, 12 December 2026
+
+- In the 320px long-roster fixture, the provisional Pager section queried the order for an unopened night. The order is now requested only after the card opens. The saved row belongs inside that expanded card, reopening a cached result does not request it again, and a read failure is explicit and can be retried by reopening. Four-person provisional policy and all writes are unchanged.
+- After 78.4, five sample search inputs still each ran the staffing planner 312 times across a 138-night fixture (21–39ms synchronously in this Chromium environment). Next: reuse already-built roster data on a search/filter change, without allowing stale views after new staffing, a date change or sign-out. Continue draft-time cover conflicts separately.

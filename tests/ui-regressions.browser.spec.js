@@ -705,3 +705,39 @@ test('Full roster keeps closed night details and workload out of a long list @ip
  await summary.press('Enter');
  await expect(details).toHaveCount(0);
 });
+
+for(const failFirst of [false,true])test(`Full roster loads provisional Pager details only on opening (${failFirst?'retry':'success'}) @iphone`,async({page})=>{
+ await page.setViewportSize({width:320,height:820});
+ await ready(page);
+ const date=await page.evaluate(failFirst=>{
+  const date='2026-10-12',base=rawBaseForDate(date);
+  nightChanges[date]=[{id:'test-pager',absent_name:base.pager,reason:'Leave'}];
+  if(base.mode==='6')nightChanges[date].push({id:'test-reliever',absent_name:base.reliever,reason:'Leave'});
+  window.pagerDetailReads=[];
+  const from=supa.from;
+  supa.from=table=>{
+   if(table!=='night_shared_pager_order')return from(table);
+   let requested='';
+   return {select(){return this},eq(_key,value){requested=value;return this},maybeSingle:async()=>{
+     window.pagerDetailReads.push(requested);
+     if(failFirst&&window.pagerDetailReads.length===1)return {data:null,error:{message:'Offline fixture'}};
+     return {data:{roster_date:date,nurse_order:[base.first1,base.first2,base.second1,base.second2],updated_at:'2026-10-12T20:00:00Z'},error:null};
+   }};
+  };
+  return date;
+ },failFirst);
+ await page.locator('#viewRosterBtn').click();
+ const card=page.locator(`[data-roster-date="${date}"]`);
+ await expect(card).toContainText('4 nurses');
+ await page.waitForTimeout(200); // The prior full-roster lookup ran in an 80ms timer.
+ expect(await page.evaluate(()=>window.pagerDetailReads)).toEqual([]);
+ await card.locator('summary').press('Enter');
+ const pager=card.locator('.rosterNightDetails .sharedPagerRosterRow');
+ await expect(pager).toContainText(failFirst?'Order unavailable':'Recorded · provisional');
+ expect(await page.evaluate(()=>window.pagerDetailReads)).toEqual([date]);
+ await card.locator('summary').press('Enter');
+ await expect(pager).toHaveCount(0);
+ await card.locator('summary').press('Enter');
+ await expect(pager).toContainText('Recorded · provisional');
+ expect(await page.evaluate(()=>window.pagerDetailReads)).toEqual(failFirst?[date,date]:[date]);
+});

@@ -1,11 +1,11 @@
 {
-  "version": "78.4",
+  "version": "78.5",
   "date": "12 December 2026",
-  "title": "Lighter Full roster lists",
-  "summary": "All published months loads the list without building collapsed details.",
+  "title": "Load provisional Pager details on demand",
+  "summary": "Read the Pager order only for roster nights you open.",
   "changes": [
-    "Build each night's details only when you open it.",
-    "Calculate staff workload when you open the workload panel."
+    "Keep provisional Pager details inside the expanded roster night.",
+    "If the order can’t load, reopen the night to retry."
   ],
   "update_policy": "normal"
 }
