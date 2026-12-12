@@ -365,3 +365,44 @@ test('Notifications from Chat have a clear route back without moving focus behin
   await account.locator('#closeAccountSheet').click();
   await expect(shortcut).toBeFocused();
 });
+
+test('Saving Settings keeps edits made while the first save was pending @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await openReview(page);
+  await page.evaluate(()=>{
+    currentUser={id:'review'};
+    window.profileSaves=[];
+    supa.from=()=>({upsert(row){return{select(){return{single:()=>new Promise(resolve=>window.profileSaves.push({row,resolve}))}}}}});
+  });
+  await page.locator('#accountBtn').click();
+  await page.locator('[data-account-section="profile"]').click();
+  const field=page.locator('#profileName'),save=page.locator('#saveProfileBtn'),message=page.locator('#profileMessage');
+  await page.evaluate(()=>{
+    document.body.classList.add('keyboardVisible');
+    document.documentElement.style.setProperty('--app-viewport-height','460px');
+  });
+  await field.fill('First draft');
+  await save.click();
+  await expect(save).toBeDisabled();
+  await field.fill('Newer draft');
+  await page.evaluate(()=>showAccountSection('preferences'));
+  await expect(page.locator('#accountPreferencesSave #saveProfileBtn')).toBeDisabled();
+  await expect(message).toContainText('Saving your personalisation');
+  await page.evaluate(()=>showAccountSection('profile'));
+  await expect(field).toHaveValue('Newer draft');
+  await expect(save).toBeDisabled();
+  await page.evaluate(()=>window.profileSaves[0].resolve({data:window.profileSaves[0].row,error:null}));
+  await expect(message).toContainText('Newer edits are still unsaved');
+  await expect(save).toBeEnabled();
+  await expect(field).toHaveValue('Newer draft');
+  await save.click();
+  await page.evaluate(()=>window.profileSaves[1].resolve({data:null,error:{message:'Offline fixture'}}));
+  await expect(message).toContainText('could not be saved');
+  await expect(field).toHaveValue('Newer draft');
+  await expect(save).toBeEnabled();
+  await save.click();
+  await page.evaluate(()=>window.profileSaves[2].resolve({data:window.profileSaves[2].row,error:null}));
+  await expect(message).toContainText('has been saved');
+  await expect(save).toBeHidden();
+  expect(await page.evaluate(()=>window.profileSaves.map(item=>item.row.profile_name))).toEqual(['First draft','Newer draft','Newer draft']);
+});

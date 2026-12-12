@@ -126,7 +126,14 @@ function showProfileMessage(message,type){var el=byId('profileMessage');if(!el)r
 
 function profileDraftSignature(){return JSON.stringify([(byId('profileName')&&byId('profileName').value||'').trim(),(byId('profileJobTitle')&&byId('profileJobTitle').value||'').trim(),byId('profileRosterName')&&byId('profileRosterName').value||'',byId('profileAccentKey')&&byId('profileAccentKey').value||'teal',byId('profileTextScale')&&byId('profileTextScale').value||'standard',byId('profileMotionPref')&&byId('profileMotionPref').value||'system',byId('profileAvatarStyle')&&byId('profileAvatarStyle').value||'photo',byId('profileGreetingEnabled')&&byId('profileGreetingEnabled').value||'1'])}
 
-function updateProfileSaveState(){var button=byId('saveProfileBtn');if(!button)return;var changed=!!pendingProfilePhoto||profileDraftSignature()!==profileSavedSignature;button.classList.toggle('hidden',!changed);if(changed&&byId('profileMessage').classList.contains('success')&&!pendingProfilePhoto)showProfileMessage('')}
+function updateProfileSaveState(){
+  var button=byId('saveProfileBtn');if(!button)return;
+  var changed=!!pendingProfilePhoto||profileDraftSignature()!==profileSavedSignature;
+  var saving=profileSaveOperation&&currentUser&&profileSaveOperation.owner===currentUser.id&&profileSaveOperation.session===startupAttempt;
+  button.classList.toggle('hidden',!changed&&!saving);
+  if(saving){button.disabled=true;button.textContent='Saving…';showProfileMessage('Saving your personalisation…','')}
+  else if(changed&&byId('profileMessage').classList.contains('success')&&!pendingProfilePhoto)showProfileMessage('');
+}
 
 var accountPresentationPages={},accountHomeReturn=null,accountHomeScroll=0;
 function accountElement(id){
@@ -279,19 +286,36 @@ async function applyPhotoCrop(){
 }
 async function chooseProfilePhoto(file){openPhotoCropper(file,'profile')}
 
+var profileSaveOperation=null;
 async function saveProfile(){
-  if(!requireOnline())return;if(!profileFeatureAvailable){showProfileMessage('Personal profile storage is not available yet.','error');return}
+  var owner=currentUser&&currentUser.id,session=startupAttempt;
+  if(!owner||profileSaveOperation&&profileSaveOperation.owner===owner&&profileSaveOperation.session===session)return;
+  if(!requireOnline()){showProfileMessage('Reconnect to save your changes. Your edits are still here.','error');return}if(!profileFeatureAvailable){showProfileMessage('Personal profile storage is not available yet.','error');return}
   var button=byId('saveProfileBtn'),name=byId('profileName').value.trim(),title=byId('profileJobTitle').value.trim(),rosterName=byId('profileRosterName').value,path=currentPrivateProfile&&currentPrivateProfile.avatar_path||null,accent=normaliseAccentKey(byId('profileAccentKey')&&byId('profileAccentKey').value),textScale=byId('profileTextScale')&&byId('profileTextScale').value||'standard',motionPref=byId('profileMotionPref')&&byId('profileMotionPref').value||'system',avatarStyle=byId('profileAvatarStyle')&&byId('profileAvatarStyle').value||'photo',greetingEnabled=!(byId('profileGreetingEnabled')&&byId('profileGreetingEnabled').value==='0');
   if(['standard','large','xlarge'].indexOf(textScale)<0)textScale='standard';if(['system','reduced'].indexOf(motionPref)<0)motionPref='system';if(['photo','monogram','spark'].indexOf(avatarStyle)<0)avatarStyle='photo';
+  var operation={owner:owner,session:session},submitted=profileDraftSignature(),photo=pendingProfilePhoto;
+  profileSaveOperation=operation;
+  function current(){return profileSaveOperation===operation&&currentUser&&currentUser.id===owner&&startupAttempt===session&&!document.body.classList.contains('authPending')}
   button.disabled=true;button.textContent='Saving…';showProfileMessage('Saving your personalisation…','');
   try{
-    if(pendingProfilePhoto){path=currentUser.id+'/avatar.jpg';var uploaded=await supa.storage.from('profile-photos').upload(path,pendingProfilePhoto,{contentType:'image/jpeg',upsert:true,cacheControl:'3600'});if(uploaded.error)throw uploaded.error}
-    var result=await supa.from('user_profiles').upsert({user_id:currentUser.id,profile_name:name||null,job_title:title||null,avatar_path:path,accent_key:accent,text_scale:textScale,motion_pref:motionPref,avatar_style:avatarStyle,greeting_enabled:greetingEnabled,updated_at:new Date().toISOString()},{onConflict:'user_id'}).select().single();
-    if(result.error)throw result.error;currentPrivateProfile=result.data;pendingProfilePhoto=null;if(pendingProfilePhotoUrl)URL.revokeObjectURL(pendingProfilePhotoUrl);pendingProfilePhotoUrl='';
+    if(photo){path=owner+'/avatar.jpg';var uploaded=await supa.storage.from('profile-photos').upload(path,photo,{contentType:'image/jpeg',upsert:true,cacheControl:'3600'});if(!current())return;if(uploaded.error)throw uploaded.error}
+    var result=await supa.from('user_profiles').upsert({user_id:owner,profile_name:name||null,job_title:title||null,avatar_path:path,accent_key:accent,text_scale:textScale,motion_pref:motionPref,avatar_style:avatarStyle,greeting_enabled:greetingEnabled,updated_at:new Date().toISOString()},{onConflict:'user_id'}).select().single();
+    if(!current())return;
+    if(result.error||!result.data)throw result.error||new Error('Profile save not confirmed');
+    currentPrivateProfile=result.data;
+    if(pendingProfilePhoto===photo){pendingProfilePhoto=null;if(pendingProfilePhotoUrl)URL.revokeObjectURL(pendingProfilePhotoUrl);pendingProfilePhotoUrl='';}
     if(rosterName)appStorage.setItem('anaes_my_name',rosterName);else appStorage.removeItem('anaes_my_name');
-    profileSavedSignature=profileDraftSignature();await refreshProfileAvatar();applyPersonalProfilePreferences();render();updateProfileSaveState();showProfileMessage('Your personalisation has been saved.','success');toast('Personalisation saved')
-  }catch(error){showProfileMessage('Your personalisation could not be saved. Check your connection and try again.','error')}
-  finally{button.disabled=false;button.textContent='Save my personalisation';updateProfileSaveState()}
+    profileSavedSignature=submitted;await refreshProfileAvatar();if(!current())return;
+    applyPersonalProfilePreferences();render();updateProfileSaveState();
+    if(pendingProfilePhoto||profileDraftSignature()!==submitted)showProfileMessage('Earlier changes saved. Newer edits are still unsaved.','');
+    else{showProfileMessage('Your personalisation has been saved.','success');toast('Personalisation saved')}
+  }catch(error){if(current())showProfileMessage('Your personalisation could not be saved. Check your connection and try again.','error')}
+  finally{
+    if(profileSaveOperation===operation){
+      var sameSession=current();profileSaveOperation=null;
+      if(sameSession){var latestButton=byId('saveProfileBtn')||button;latestButton.disabled=!profileFeatureAvailable;latestButton.textContent='Save my personalisation';updateProfileSaveState()}
+    }
+  }
 }
 
 async function removeProfilePhoto(){

@@ -377,3 +377,10 @@ Next: check Settings save/retry feedback when the keyboard is open, and verify r
 - The guide explains the return path. Tests use synthetic roster records and mocked writes. No clinical rules, backend settings or live records were changed. Physical iPhone and VoiceOver remain unverified.
 
 Next: check Settings save/retry feedback with the keyboard open, then walk through assignment drafts during a same-night update.
+
+## Release 78.1, 12 December 2026
+
+- In a 320px Settings fixture, an earlier confirmed save marked newer edits saved even though they were not submitted. Save now remembers exactly what was sent. Newer edits show a clear unsaved status and can be saved separately. A failed retry keeps input. The pending button and status follow Profile and Appearance rather than allowing duplicate submits. Responses cannot update a profile after the session changes.
+- The existing inline live region follows [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Profile/Appearance contracts and preferences are unchanged. Tests simulate a shortened viewport and use mocked saves; no production profile was edited. Physical iPhone and VoiceOver remain unverified.
+
+Next: walk through a same-night change to allocations during an existing draft, then harden any remaining profile sign-out and retry paths if the fixtures show a problem.

@@ -1,11 +1,11 @@
 {
-  "version": "78.0",
+  "version": "78.1",
   "date": "12 December 2026",
-  "title": "Keep Assignments on the right night",
-  "summary": "The Assignments sheet keeps its original date, even if the roster moves on.",
+  "title": "Keep newer Settings edits while saving",
+  "summary": "New edits stay unsaved until you choose to save them, even on a slow connection.",
   "changes": [
-    "Return to the original night and continue your assignment selections.",
-    "Close the sheet to work on the newly selected night without moving your previous draft."
+    "Keep Save available for edits made while an earlier save was pending.",
+    "Show when a save is pending, when newer edits remain, and when to retry."
   ],
   "update_policy": "normal"
 }
