@@ -28,6 +28,7 @@ function conversationPreview(item: Conversation) {
 }
 
 function ConversationList({ items }: { items: Conversation[] }) {
+  useLayoutEffect(() => { document.getElementById('chatConversationList')?.setAttribute('data-react-ready', 'true'); }, []);
   if (!items.length) return <Surface>
     <EmptyState title="No private chats yet" detail="Tap New private chat to message one colleague." />
   </Surface>;
@@ -40,6 +41,7 @@ function ConversationList({ items }: { items: Conversation[] }) {
         <Pressable
           type="button"
           onClick={() => act('conversation', item.id)}
+          data-chat-conversation={item.id}
           aria-label={`Open conversation with ${item.title}${item.unread ? `, ${item.unread} unread` : ''}`}
           className={`chatInboxRow chatInboxRowModern ${item.unread ? 'hasUnread' : ''} ${item.active ? 'active' : ''}`}
         >

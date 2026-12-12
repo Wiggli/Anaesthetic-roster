@@ -568,3 +568,110 @@ test('a refreshed absence edit cannot silently replace a newer reason on the sam
   await dialog.getByRole('button',{name:'Load latest absence'}).click();
   await expect(dialog.locator('#changeReason')).toHaveValue('Other absence');
 });
+
+test('private drafts follow the person and never carry into the next conversation @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await chatThreadReview(page);
+  const first=page.getByRole('button',{name:'Open conversation with First Colleague'});
+  const second=page.getByRole('button',{name:'Open conversation with Second Colleague'});
+  const back=page.locator('#chatBackBtn');
+  const input=page.locator('#chatMessageInput');
+  await first.click();
+  await expect(page.locator('#chatThreadTitle')).toBeFocused();
+  await input.fill('My first unsent draft');
+  await back.click();
+  await expect(first).toBeFocused();
+  await second.click();
+  await expect(input).toHaveValue('');
+  await expect(page.locator('#chatSendBtn')).toBeDisabled();
+  await input.fill('My second unsent draft');
+  await back.click();
+  await first.click();
+  await expect(input).toHaveValue('My first unsent draft');
+  await back.click();
+  await second.click();
+  await expect(input).toHaveValue('My second unsent draft');
+});
+
+test('a late private reply lookup cannot replace the conversation on screen @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await chatThreadReview(page);
+  await page.evaluate(()=>{window.holdFirstReply=true;});
+  await page.getByRole('button',{name:'Open conversation with First Colleague'}).click();
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishFirstReply))).toBe(true);
+  await page.locator('#chatBackBtn').click();
+  await page.getByRole('button',{name:'Open conversation with Second Colleague'}).click();
+  const messages=page.locator('#chatMessages');
+  await expect(messages).toContainText('Second transcript');
+  await page.evaluate(async()=>{window.finishFirstReply({data:[],error:null});await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));});
+  await expect.poll(()=>page.evaluate(()=>window.chatReview.state.replyTargets['99']?.expired ?? true)).toBe(true);
+  await expect(messages).toContainText('Second transcript');
+  await expect(messages).not.toContainText('First transcript');
+});
+
+async function chatThreadReview(page){
+  const fs=require('node:fs'),path=require('node:path');
+  const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.chatReview={state:chatState,render:chatRenderHome,open:chatOpenPrivateConversation,setRoster:()=>{chatRosterKeys=()=>['First Colleague','Second Colleague']}};try{chatInit()}");
+  await page.route('**/chat.js*',route=>route.fulfill({contentType:'application/javascript',body:source}));
+  await ready(page);
+  await page.evaluate(()=>{
+    const r=window.chatReview,s=r.state;
+    r.setRoster();
+    const mine='fixture-self';currentUser={id:mine};
+    s.conversations=[{id:'one',kind:'direct',user_a:mine,user_b:'nurse-one'},{id:'two',kind:'direct',user_a:mine,user_b:'nurse-two'}];
+    s.membersById={'nurse-one':{user_id:'nurse-one',person_key:'First Colleague'},'nurse-two':{user_id:'nurse-two',person_key:'Second Colleague'}};
+    supa={from:()=>{
+      let conversation=null,reply=false;
+      return {select(){return this},eq(key,value){if(key==='conversation_id')conversation=value;return this},order(){return this},limit(){return this},in(){reply=true;return this},then(resolve){
+        if(reply&&window.holdFirstReply){window.confirmLookupStarted=true;return new Promise(done=>{window.finishFirstReply=done}).then(resolve)}
+        const data=reply?[]:[{id:conversation==='one'?10:20,conversation_id:conversation,sender_id:'other',sender_display_name:'Review Colleague',body:conversation==='one'?'First transcript':'Second transcript',created_at:'2026-10-07T20:00:00Z',reply_to_message_id:window.holdFirstReply&&conversation==='one'?99:null}];
+        return Promise.resolve({data,error:null}).then(resolve);
+      }};
+    }};
+    document.body.setAttribute('data-view','chat');
+    document.getElementById('today').classList.add('hidden');
+    document.getElementById('chat').classList.remove('hidden');
+    r.render();
+  });
+  await expect(page.locator('#chatMessageInput')).toHaveAttribute('data-chat-composer','react');
+}
+
+for(const fails of [false,true])test(`a late private send does not affect the open draft (${fails?'retry':'success'}) @iphone`,async({page})=>{
+  await page.setViewportSize({width:320,height:710});
+  await chatThreadReview(page);
+  await page.evaluate(()=>{
+    rosterCapabilities=()=>({chatIdempotency:true});
+    window.sendCalls=[];
+    supa.rpc=(name,args)=>{
+      if(name!=='chat_send_message_v47')return Promise.resolve({error:null});
+      window.sendCalls.push(args);
+      return {single:()=>new Promise(resolve=>{window.finishSend=resolve;})};
+    };
+  });
+  const first=page.getByRole('button',{name:/Open conversation with First Colleague/});
+  const second=page.getByRole('button',{name:/Open conversation with Second Colleague/});
+  const input=page.locator('#chatMessageInput'),back=page.locator('#chatBackBtn');
+  await first.click();
+  await input.fill('Send to First');
+  await page.locator('#chatSendBtn').click();
+  await expect.poll(()=>page.evaluate(()=>window.sendCalls.length)).toBe(1);
+  await back.click();
+  await second.click();
+  await input.fill('Draft for Second');
+  await page.evaluate(async fails=>{
+    const args=window.sendCalls[0];
+    window.finishSend(fails?{error:{code:'timeout'}}:{error:null,data:{id:30,conversation_id:args.p_conversation_id,body:args.p_body,sender_id:'fixture-self',created_at:'2026-10-07T21:00:00Z'}});
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+  },fails);
+  await expect(input).toHaveValue('Draft for Second');
+  await expect(page.locator('#chatMessages')).not.toContainText('Send to First');
+  await back.click();
+  await first.click();
+  await expect(input).toHaveValue('');
+  if(fails){
+    await expect(page.locator('#chatMessages')).toContainText('Send to First');
+    await page.getByRole('button',{name:'Retry',exact:true}).click();
+    await expect.poll(()=>page.evaluate(()=>window.sendCalls.length)).toBe(2);
+    expect(await page.evaluate(()=>window.sendCalls.map(call=>[call.p_conversation_id,call.p_client_message_id]))).toEqual(await page.evaluate(()=>Array(2).fill(['one',window.sendCalls[0].p_client_message_id])));
+  }
+});

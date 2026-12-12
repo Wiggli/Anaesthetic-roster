@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["77.8","12 December 2026","Keep private chats and drafts separate",["Unsent private messages stay with the conversation where you wrote them.","Returning to the inbox brings you back to the same conversation row.","A slow send or older message load no longer changes another open conversation."],"normal"],
   ["77.7","12 December 2026","Keep staffing drafts on the right night",["Return to the draft night with your original absence or overtime details, or discard the draft.","Review the latest absence before saving when someone else changed it while you were editing."],"normal"],
   ["77.6","12 December 2026","Quicker navigation between Night and Full roster",["Open a night from Full roster and go back to the same list and date card.","Build the Full roster list only while it is on screen, and clear the list when returning to sign-in."],"normal"],
   ["77.5","12 December 2026","Clearer Full roster filters",["Short staffing and review counts stay visible while you switch filters.","Tap an active count again to clear that filter. Five nurses now means exactly five.","Previously calculated Pager parts stay visible while the overall night plan awaits confirmation."],"normal"],
