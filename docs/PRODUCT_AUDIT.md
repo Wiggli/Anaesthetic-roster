@@ -370,3 +370,10 @@ Next: check Settings navigation, notifications and reachability with larger text
 Next: check Settings save/retry feedback when the keyboard is open, and verify remaining assignment-draft conflicts using isolated fixtures.
 
 - The keyboard-up fallback Chat fixture showed Send on its own row below the text field. Team and private fallback composers now keep both controls on one row, leaving more room for the transcript. The React composer retains its existing full-width wrapper.
+
+## Release 78.0, 12 December 2026
+
+- At a simulated night switch with Assignments open, the sheet silently changed to the new date. It now keeps the date it opened for and hides editing and confirmation until that night is reselected, or until staff close the sheet and deliberately open another night. Date-scoped role reasons and cover choices are kept. Save paths also check the sheet's date. The new choice follows [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html); existing staffing rules and guarded write contracts are unchanged.
+- The guide explains the return path. Tests use synthetic roster records and mocked writes. No clinical rules, backend settings or live records were changed. Physical iPhone and VoiceOver remain unverified.
+
+Next: check Settings save/retry feedback with the keyboard open, then walk through assignment drafts during a same-night update.
