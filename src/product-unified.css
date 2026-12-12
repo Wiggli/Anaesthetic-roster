@@ -829,9 +829,10 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 /* Roster planning uses the same semantic materials as the clinical screens. */
 .rosterPeriodControls { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; align-items:center; }
 .rosterPeriodControls button, .rosterPeriodControls input, .rosterEmpty button { min-height:44px; min-width:0; color:var(--liquid-text,var(--text)); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; font:inherit; }
-.rosterPeriodControls button:last-child { grid-column:1 / -1; color:var(--accent-strong); }
-.rosterAllMonths { display:flex; gap:10px; align-items:center; min-height:44px; font-size:14px; }
-.rosterAllMonths input { width:20px; height:20px; }
+.rosterPeriodScope { grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 8px; }
+.rosterPeriodControls .rosterThisMonth { color:var(--accent-strong); }
+.rosterAllMonths { display:flex; gap:8px; align-items:center; min-height:44px; max-width:100%; font-size:var(--unified-type-caption); }
+.rosterAllMonths input { flex:none; width:20px; height:20px; min-height:20px; padding:0; }
 .rosterOverviewSummary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:14px 0; border-block:1px solid var(--line); }
 .rosterOverviewSummary span { font-size:13px; color:var(--muted); }
 .rosterOverviewSummary b { display:block; font-size:24px; color:var(--text); }
@@ -845,6 +846,8 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 .rosterStaffingBadge.isShort, .rosterStaffingBadge.needsReview { color:var(--warning-text,#8a4b05); background:var(--warning-bg,#fff3d6); }
 body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsReview { color:#ffd089; background:#392c19; }
 .rosterEmpty { padding:18px; border-radius:16px; background:var(--card); }
+.rosterEmpty .rosterScopeExpand { border-color:var(--border-subtle); background:var(--surface-elevated); color:var(--accent-strong); }
+.rosterOverviewSummary [role="status"]:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; border-radius:4px; }
 @media (max-width:560px) { #roster .toolbar { grid-template-columns:minmax(0,1fr); } }
 
 /* Clock-change markers keep separate rows on narrow phone timelines. */

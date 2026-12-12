@@ -1,11 +1,11 @@
 {
-  "version": "78.9",
+  "version": "79.0",
   "date": "13 December 2026",
-  "title": "Keep the sharing preview clear while it refreshes",
-  "summary": "Share night plan always shows the selected date and keeps refresh and copy feedback separate.",
+  "title": "Find roster matches across months",
+  "summary": "Full roster can widen a month-limited search without losing your filters.",
   "changes": [
-    "Show the selected night while loading or retrying the preview.",
-    "Prevent a slow copy from replacing the status of a newer preview."
+    "See when matching nights are in other months and search them without retyping.",
+    "Find This month and All published months together above the roster results."
   ],
   "update_policy": "normal"
 }

@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second' | 'pager' | 'reliever' | 'warning' };
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
@@ -58,6 +58,20 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
   const [workloadOpen, setWorkloadOpen] = useState(false);
+  const resultsStatus = useRef<HTMLSpanElement>(null);
+  const focusResultsAfterExpand = useRef(false);
+  useLayoutEffect(() => {
+    if (!allMonths || !focusResultsAfterExpand.current) return;
+    focusResultsAfterExpand.current = false;
+    resultsStatus.current?.focus();
+  }, [allMonths]);
+  function expandSearchScope() {
+    focusResultsAfterExpand.current = true;
+    if (allMonths) {
+      focusResultsAfterExpand.current = false;
+      resultsStatus.current?.focus();
+    } else setAllMonths(true);
+  }
   function filterBy(value: string) { const control = document.getElementById('filter') as HTMLSelectElement; if (control) { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); } }
   function clearFilters() { const search = document.getElementById('search') as HTMLInputElement; if (search) search.value = ''; filterBy('all'); }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
@@ -82,17 +96,28 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
       <button type="button" aria-label="Previous roster month" onClick={() => moveMonth(-1)}>‹</button>
       <input type="month" aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
       <button type="button" aria-label="Next roster month" onClick={() => moveMonth(1)}>›</button>
-      <button type="button" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
+      <div className="rosterPeriodScope">
+        <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
+        <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
+      </div>
     </div>
-    <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
+    {!shown.length && <div className="rosterEmpty">
+      {!allMonths && cards.length > 0 ? <>
+        <strong>No matches in this month</strong>
+        <p>{cards.length === 1 ? '1 matching night is in another month.' : `${cards.length} matching nights are in other months.`}</p>
+        <button className="rosterScopeExpand" type="button" onClick={expandSearchScope}>Search all months</button>
+      </> : <>
+        <strong>No nights match this view</strong><p>Try another month or clear the search and staffing filter.</p>
+        <button type="button" onClick={() => { clearFilters(); expandSearchScope(); }}>Clear filters and show all nights</button>
+      </>}
+    </div>}
     <div className="rosterOverviewSummary" role="group" aria-label="Staffing filters and results">
-      <span role="status"><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> nights shown</span>
+      <span role="status" ref={resultsStatus} tabIndex={-1}><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> {shown.length === 1 && period.nights === 1 ? 'night shown' : 'nights shown'}</span>
       <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
       <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
     </div>
     <button type="button" className="rosterClearFilters" onClick={clearFilters}>Clear filters</button>
     {!!shown.length && <details className="rosterWorkload" open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}><summary>Staff workload on shown nights</summary>{workloadOpen && <><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></>}</details>}
-    {!shown.length && <div className="rosterEmpty" role="status"><strong>No nights match this view</strong><p>Try another month, clear the search and staffing filter, or show all published months.</p><button type="button" onClick={() => { clearFilters(); setAllMonths(true); }}>Clear filters and show all nights</button></div>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
     {shown.map(card => <RosterNightCard key={card.isoDate} card={card} />)}

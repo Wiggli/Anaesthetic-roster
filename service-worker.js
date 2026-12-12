@@ -1,27 +1,27 @@
-const CACHE_NAME = 'anaesthetic-night-roster-v78-9';
+const CACHE_NAME = 'anaesthetic-night-roster-v79-0';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=78.9',
-  './pwa-safe-area.css?v=78.9',
-  './night-intelligence.css?v=78.9',
-  './night-ai.css?v=78.9',
-  './night-welcome.css?v=78.9',
-  './theme-bootstrap.js?v=78.9',
-  './domain-logic.js?v=78.9',
-  './runtime-foundation.js?v=78.9',
-  './app-core.js?v=78.9',
-  './app-ui.js?v=78.9',
-  './night-intelligence.js?v=78.9',
-  './night-ai.js?v=78.9',
-  './night-welcome.js?v=78.9',
-  './manifest.webmanifest?v=78.9',
+  './styles.css?v=79.0',
+  './pwa-safe-area.css?v=79.0',
+  './night-intelligence.css?v=79.0',
+  './night-ai.css?v=79.0',
+  './night-welcome.css?v=79.0',
+  './theme-bootstrap.js?v=79.0',
+  './domain-logic.js?v=79.0',
+  './runtime-foundation.js?v=79.0',
+  './app-core.js?v=79.0',
+  './app-ui.js?v=79.0',
+  './night-intelligence.js?v=79.0',
+  './night-ai.js?v=79.0',
+  './night-welcome.js?v=79.0',
+  './manifest.webmanifest?v=79.0',
   './release.json',
-  './icon-192.png?v=78.9',
-  './icon-512.png?v=78.9',
-  './apple-touch-icon.png?v=78.9',
-  './anaesthesia-header.jpg?v=78.9',
-  './mater-dei-logo.png?v=78.9'
+  './icon-192.png?v=79.0',
+  './icon-512.png?v=79.0',
+  './apple-touch-icon.png?v=79.0',
+  './anaesthesia-header.jpg?v=79.0',
+  './mater-dei-logo.png?v=79.0'
 ];
 
 // Vite injects the fingerprinted React/CSS assets here at build time.
@@ -197,8 +197,8 @@ self.addEventListener('push', event => {
     const title = payload.title || 'Night Roster';
     const options = {
       body: payload.body || (type === 'chat' ? 'New chat message' : 'Night Roster has an update'),
-      icon: new URL('./icon-192.png?v=78.9', self.registration.scope).href,
-      badge: new URL('./icon-192.png?v=78.9', self.registration.scope).href,
+      icon: new URL('./icon-192.png?v=79.0', self.registration.scope).href,
+      badge: new URL('./icon-192.png?v=79.0', self.registration.scope).href,
       tag: payload.tag || 'night-roster',
       renotify: true,
       data: {
