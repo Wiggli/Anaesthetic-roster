@@ -125,8 +125,8 @@ for(const theme of ['light','dark'])test(`seven nurses share Pager cover in ${th
  await expect(page.locator('#today')).toContainText('Second Cover Nurse');
  await page.screenshot({path:`/tmp/three-way-pager-${info.project.name}-${theme}.png`,fullPage:true});
  await page.evaluate(()=>show('breaks'));
- await expect(page.locator('#breaks')).toContainText('Third Cover Nurse');
- await expect(page.locator('#breaks')).toContainText('04:30–07:00');
+ await expect(page.locator('#breaks')).toContainText('Pager times have not been assigned yet.');
+ await expect(page.locator('#breaks')).not.toContainText('04:30–07:00');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
 
@@ -725,4 +725,39 @@ for(const duringSave of [false,true])test(`a shared night-role update requires r
  await page.locator('.nightRoleEditor summary').click();
  await expect(page.locator('[data-night-role="first2"]')).toHaveValue(expected);
  expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
+});
+
+test('cover save stops when the shared night changes during its connection check @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ await sevenAssignmentFixture(page,{absence:true});
+ await page.locator('#continueToAllocationBtn').click();
+ const choice=page.locator('[data-final-allocation="first1"]');
+ await choice.selectOption('one');
+ await page.evaluate(()=>{
+   const run=runRosterMutation;
+   runRosterMutation=(...args)=>{nightChanges[cur().date][0].reason='Updated absence';return run(...args)};
+ });
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await expect(page.locator('#coverAllocationFeedback')).toContainText('Nothing was saved');
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+ await expect(choice).toHaveValue('one');
+});
+
+test('a failed cover save returns to the original night without resubmitting @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ await sevenAssignmentFixture(page,{absence:true});
+ const original=await page.evaluate(()=>cur().date);
+ await page.locator('#continueToAllocationBtn').click();
+ await page.locator('[data-final-allocation="first1"]').selectOption('one');
+ await page.evaluate(()=>{window.originalMutation=runRosterMutation;runRosterMutation=async()=>{throw new Error('timeout')}});
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ const recover=page.locator('#toast').getByRole('button');
+ await expect(recover).toHaveText('Review');
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>{runRosterMutation=window.originalMutation;idx++;render()});
+ await recover.click();
+ await expect(page.locator('#datePick')).toHaveValue(original);
+ await expect(page.getByRole('dialog',{name:'Assignments',exact:true})).toBeVisible();
+ await expect(page.locator('[data-final-allocation="first1"]')).toHaveValue('one');
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
 });

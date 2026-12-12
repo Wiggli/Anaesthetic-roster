@@ -1,11 +1,11 @@
 {
-  "version": "78.2",
+  "version": "78.3",
   "date": "12 December 2026",
-  "title": "Review shared assignment changes before saving",
-  "summary": "An older role draft cannot overwrite newer assignments on the same night.",
+  "title": "Safer recovery for cover and confirmation",
+  "summary": "Review the original night after a failed save, without submitting again.",
   "changes": [
-    "Show when shared assignments changed while a draft was open.",
-    "Discard an older draft to review the latest assignments before editing again."
+    "The recovery action reopens the original night without saving.",
+    "If the shared plan changes during a save check, the app stops and asks for review."
   ],
   "update_policy": "normal"
 }
