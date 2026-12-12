@@ -417,3 +417,12 @@ Next: measure work done by each search keystroke on a long roster if it still fe
 - Search matching, period totals and roster calculations are unchanged. No production data was used.
 
 Next: finish cover-draft conflicts before the first save, and continue Safari/WebKit fixture coverage of manual Pager order and distinct plan confirmation.
+
+## Release 78.7, 12 December 2026
+
+- A same-night update could leave old cover selections looking ready to save before a write started. The draft now pins the current shared plan when cover, applicable Pager parts or the seventh-nurse decision are first edited. If that night changes, the app pauses the draft and prompts the nurse to review the updated staffing. Other nights do not block the draft. An explicit discard clears just the old cover selections and moves focus back into assignments. Returning to sign-in clears the previous session's local drafts.
+- This is an application review safeguard following [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html), not a change to staffing rules or server write contracts. Tests used synthetic staff and mocked writes.
+
+- A 390px journey recovers from a cover timeout without resubmitting, saves a manual three-person Pager order, then explicitly confirms the plan. It checks recovery and confirmation focus and uses synthetic data. Exercised in desktop and mobile Chromium and iPhone-emulated Linux WebKit. Physical iPhone and VoiceOver remain unverified.
+
+Next: check long-roster filtering while a live refresh is in flight, then revisit the phone Home Screen experience when a real device is available.

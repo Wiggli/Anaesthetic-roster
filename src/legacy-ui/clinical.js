@@ -27,7 +27,14 @@ function prepareChangesView(){
   byId('assignmentReturnNight').onclick=function(){
     if(selectPublishedDraftNight(byId('assignmentSheet').dataset.rosterNight))setChangesStep('allocation',true);
   };
-  window.addEventListener('roster:clear-staffing',function(){var sheet=byId('assignmentSheet');if(sheet&&sheet.open)sheet.close()});
+  byId('reviewLatestCoverBtn').onclick=function(){
+    if(allocationSaveInFlight||!assignmentSheetAllows(cur().date))return;
+    clearCoverDraft(cur().date);render();setChangesStep('allocation',true);
+  };
+  window.addEventListener('roster:clear-staffing',function(){
+    coverDraftBasis={};allocationDrafts={};labourOrderDrafts={};seventhDecisionDrafts={};nightRoleOverrideDrafts={};
+    var sheet=byId('assignmentSheet');if(sheet&&sheet.open)sheet.close();
+  });
   byId('assignmentSheet').onclose=function(){if(document.body.getAttribute('data-view')==='changes')byId('continueToAllocationBtn').focus({preventScroll:true})};
   window.addEventListener('roster:viewchange',function(event){var sheet=byId('assignmentSheet');if(sheet&&sheet.open&&event.detail.view!=='changes')sheet.close()});
   byId('changesInfoBtn').onclick=function(){openScreenInfo('changes')};
@@ -576,7 +583,7 @@ function updateChangesWorkflow(base,plan){
   if(!canShare&&!allocationSaveInFlight&&!usesAgreedPagerOrder(base.date,plan.count))formMessage('allocationFormMessage','');
   renderConfirmationPreview(base,plan,0,canShare,'');
   renderPagerOrderForm(base,plan);refreshSevenNurseAssignmentReview(base,plan);
-  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first));
+  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),coverDraftStale(base));
 }
 
 function confirmationRow(label,value,detail){return'<div class="confirmationRow"><div><span>'+esc(label)+'</span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div><b>'+esc(value||'To decide')+'</b></div>'}
@@ -807,9 +814,10 @@ function renderPagerOrderForm(base,plan){
     names.forEach(function(name){select.add(new Option(professionalName(name),name))});
   }
   select.value=model.first;
-  select.disabled=allocationSaveInFlight||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
+  select.disabled=allocationSaveInFlight||coverDraftStale(base)||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
   second.textContent=model.second?'Second Part · '+professionalName(model.second):'Agree the order together, then choose who takes First Part.';
   select.onchange=function(){
+    if(!canEditCoverDraft(base)){select.value=model.first;return}
     var first=names.find(function(name){return name===select.value});
     if(first&&(!model.saved||!sameNurse(first,model.saved.first_part_name)))labourOrderDrafts[base.date]={first:first,second:names.find(function(name){return name!==first})};
     else delete labourOrderDrafts[base.date];
@@ -1151,19 +1159,21 @@ async function undoNightRoleChange(date,previous){
   if(!requireOnline())return;setSync('saving','Undoing role change');var expected=previous&&previous.assignments?JSON.parse(JSON.stringify(previous.assignments)):null,result=await runRosterMutation('roles:undo:'+date,function(commandId,expectedSyncRevision){return supa.rpc('apply_night_role_override_v57',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_action:previous?'save':'reset',p_assignments:expected,p_override_reason:previous&&previous.reason||'Previous night-only arrangement',p_history_reason:'Undid the latest role change'})},function(){var current=nightRoleOverrides[date]&&nightRoleOverrides[date].assignments;return expected?!!(current&&JSON.stringify(current)===JSON.stringify(expected)):!current});if(missingRpc(result)){setSync('error','Database update required');toast('Undo requires database schema 36. Nothing was changed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('roles',date);toast('Role change undone')
 }
 
-function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked){
+function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked,staleDraft){
+  var review=byId('allocationDraftReview');if(review)review.hidden=!staleDraft;
+  var reviewButton=byId('reviewLatestCoverBtn');if(reviewButton)reviewButton.disabled=allocationSaveInFlight;
   var button=byId('saveAllocationsBtn');
   if(button){
     button.classList.toggle('hidden',!confirmNeeded);
-    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight?'true':'false';
+    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||staleDraft?'true':'false';
     button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
     if(!allocationSaveInFlight)button.textContent='Confirm plan';
   }
   var coverButton=byId('saveCoverAllocationsBtn');
   if(coverButton){
     coverButton.classList.toggle('hidden',!coverPending);
-    coverButton.dataset.workflowBlocked=tasks||pagerBlocked||allocationSaveInFlight?'true':'false';
-    coverButton.disabled=!!tasks||pagerBlocked||allocationSaveInFlight||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
+    coverButton.dataset.workflowBlocked=tasks||pagerBlocked||allocationSaveInFlight||staleDraft?'true':'false';
+    coverButton.disabled=coverButton.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
     if(allocationSaveInFlight)coverButton.textContent='Saving…';
   }
 }
@@ -1171,7 +1181,7 @@ function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocke
 function updateAllocationSaveControl(base,plan){
   plan=plan||staffingPlan(base);var tasks=workflowTaskCount(base,plan),confirmNeeded=workflowNeedsConfirmation(base,tasks);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
-  updateConfirmationControls(confirmNeeded&&byId('changesConfirmPane').classList.contains('readyToConfirm'),tasks,plan.unresolved.length>0&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first));
+  updateConfirmationControls(confirmNeeded&&byId('changesConfirmPane').classList.contains('readyToConfirm'),tasks,plan.unresolved.length>0&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),coverDraftStale(base));
 }
 
 function seventhDecisionCard(plan){
@@ -1183,6 +1193,7 @@ function seventhDecisionCard(plan){
 }
 
 function chooseSeventhDecision(base,decision){
+  if(!canEditCoverDraft(base))return;
   if(decision!=='rotation'&&decision!=='overtime')return;
   var plan=staffingPlan(base),choice=plan.seventhChoice;if(!choice||choice.source!=='permanent')return;
   seventhDecisionDrafts[base.date]=decision;
@@ -1216,10 +1227,10 @@ function renderChanges(base,nightPlan){
     date:base.date,dateLabel:fmt(base.date),currentAssignments:plan.complete&&!plan.sharedPagerThree?confirmationPlanRows(applyChanges(base),labourOrderFor(applyChanges(base))):[],sevenNurseReview:sevenNurseAssignmentReview(base,plan),groupPager:groupPager,simplifiedCover:!!(plan.sharedPagerThree&&plan.count===7),availableParts:availablePartsModel(base,plan),
     absences:changes.map(function(c){return{id:c.id,kind:'absence',name:professionalName(c.absent_name),status:'Absent',meta:(c.reason||'Absence')+' · Updated by '+(c.updated_by||'Shift member')+' at '+shortTime(c.updated_at)}}),
     overtime:overtime.map(function(o){var valid=plan.validAssignments.some(function(item){return item.id===o.id}),extra=extraIds.indexOf(o.id)>=0,added=earliestOvertimeAdd(base.date,o.nurse_name),when=added?added.changed_at:o.updated_at,who=added?added.changed_by:o.updated_by;return{id:o.id,kind:'overtime',name:o.nurse_name,status:extra?'Additional staff · as required':valid?(function(key){var copy=sixNurseAllocationCopy(key,plan,base.date);return copy?copy.label:allocationLabel(key,plan.sharedPagerThree)})(plan.validAssignments.find(function(item){return item.id===o.id}).allocation_key):'Awaiting allocation',needsAllocation:!valid&&!extra,meta:'Added by '+(who||'Shift member')+' at '+shortTime(when)}}),
-    history:visible.map(function(h){return{label:h.label,type:h.type,title:h.title,detail:h.detail||'',meta:(h.changed_by||'Shift member')+' · '+shortTime(h.changed_at)}}),historyTotal:history.length,historyStatus:historyErrorDates[base.date]?'error':historyLoadedDates[base.date]?'loaded':(!navigator.onLine||forcedOfflineSession)?'offline':'loading',historyExpanded:expanded,historyHasMore:!!(historyPageState[base.date]&&historyPageState[base.date].has_more),allocations:allocationRows,allocationMessage:allocationMessage,forms:{names:names.map(function(n){return{value:n,label:professionalName(n)}}),editing:(changes.find(function(item){return item.id===editingAbsenceId})||null),overtimeSuggestions:recentOvertimeNames()},roleOverride:nightRoleOverrideModel(base)
+    history:visible.map(function(h){return{label:h.label,type:h.type,title:h.title,detail:h.detail||'',meta:(h.changed_by||'Shift member')+' · '+shortTime(h.changed_at)}}),historyTotal:history.length,historyStatus:historyErrorDates[base.date]?'error':historyLoadedDates[base.date]?'loaded':(!navigator.onLine||forcedOfflineSession)?'offline':'loading',historyExpanded:expanded,historyHasMore:!!(historyPageState[base.date]&&historyPageState[base.date].has_more),coverDraftStale:coverDraftStale(base),allocations:allocationRows,allocationMessage:allocationMessage,forms:{names:names.map(function(n){return{value:n,label:professionalName(n)}}),editing:(changes.find(function(item){return item.id===editingAbsenceId})||null),overtimeSuggestions:recentOvertimeNames()},roleOverride:nightRoleOverrideModel(base)
   };
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:changes',{detail:changeDetail}));
-  Array.prototype.forEach.call(document.querySelectorAll('[data-final-allocation]'),function(select){select.onchange=function(){var date=base.date,key=select.getAttribute('data-final-allocation');if(!allocationDrafts[date])allocationDrafts[date]={};allocationDrafts[date][key]=select.value;updateAllocationSaveControl(base);updateChangesWorkflow(base,plan);formMessage('allocationFormMessage','Selections ready to review.','')}});
+  Array.prototype.forEach.call(document.querySelectorAll('[data-final-allocation]'),function(select){select.onchange=function(){selectCoverDraft(base,select.getAttribute('data-final-allocation'),select.value)}});
   Array.prototype.forEach.call(document.querySelectorAll('[data-seventh-decision]'),function(button){button.onclick=function(){chooseSeventhDecision(base,button.getAttribute('data-seventh-decision'))}});
   var coverButton=byId('saveFiveCoverBtn');if(coverButton)coverButton.onclick=saveFiveCover;
   updateChangesWorkflow(base,plan);
@@ -1507,6 +1518,28 @@ async function removeOvertime(id,button){
   finally{delete pendingRemovals[id];if(button&&button.isConnected){button.disabled=false;button.textContent='Remove'}}
 }
 
+var coverDraftBasis={};
+function coverDraftStale(base){
+  var date=base.date,draft=allocationDrafts[date],pager=labourOrderDrafts[date],basis=coverDraftBasis[date];
+  return !!(basis&&(draft&&Object.keys(draft).length||pager&&!pager.automatic||seventhDecisionDrafts[date])&&allocationPlanChanged(date,basis));
+}
+function canEditCoverDraft(base){
+  if(allocationSaveInFlight||!assignmentSheetAllows(base.date)||coverDraftStale(base))return false;
+  var date=base.date;
+  if(!coverDraftBasis[date]||!allocationDrafts[date]&&!(labourOrderDrafts[date]&&!labourOrderDrafts[date].automatic)&&!seventhDecisionDrafts[date])coverDraftBasis[date]=allocationWriteBasis(date);
+  return true;
+}
+function selectCoverDraft(base,key,value){
+  if(!canEditCoverDraft(base)){renderChanges(cur());return}
+  var date=base.date;if(!allocationDrafts[date])allocationDrafts[date]={};
+  allocationDrafts[date][key]=value;
+  var plan=staffingPlan(base);updateAllocationSaveControl(base,plan);updateChangesWorkflow(base,plan);
+  formMessage('allocationFormMessage','Selections ready to review.','');
+}
+function clearCoverDraft(date){
+  delete coverDraftBasis[date];delete allocationDrafts[date];delete labourOrderDrafts[date];delete seventhDecisionDrafts[date];
+}
+
 function allocationWriteBasis(date){
   var base=rawBaseForDate(date),status=nightPlanStatuses[date],roles=nightRoleOverrides[date],cover=fiveCoverFor(date),order=labourOrders[date];
   var absences=changesFor(date).map(function(row){return [row.id,row.absent_name,row.replacement_name,row.reason]}).sort();
@@ -1525,7 +1558,7 @@ function allocationLocalConflict(result){
 }
 
 async function saveFiveCover(){
-  if(!assignmentSheetAllows(cur().date)||!requireOnline())return;
+  if(!assignmentSheetAllows(cur().date)||coverDraftStale(cur())||!requireOnline())return;
   var base=cur(),plan=staffingPlan(base),pick=byId('fiveCoverPick'),key=pick&&pick.value;
   if(!key||plan.coverageChoices.indexOf(key)<0){formMessage('coverAllocationFeedback','Choose the allocation the reliever will cover.','error');toast('Choose the allocation the reliever will cover');return}
   var basis=allocationWriteBasis(base.date);setSync('saving','Saving reliever allocation');
@@ -1546,7 +1579,7 @@ async function readStoredAllocations(date,chosen){
 
 async function saveFinalAllocationsV2510(event){
   if(event&&event.preventDefault)event.preventDefault();
-  if(allocationSaveInFlight||!assignmentSheetAllows(cur().date))return false;
+  if(allocationSaveInFlight||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
   var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
   var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
   formMessage('allocationFormMessage','Preparing your allocations…','');
@@ -1589,7 +1622,7 @@ async function saveFinalAllocationsV2510(event){
       if(check.error){rpcError(check,'allocationFormMessage');return false}
       if(!check.matches){formMessage('allocationFormMessage','The database did not retain every selected allocation. Reload the latest plan and try again.','error');toast('Allocations need to be reviewed again');await loadSharedData();return false}
     }
-    if(!pagerOrder){delete allocationDrafts[base.date];delete labourOrderDrafts[base.date];delete seventhDecisionDrafts[base.date];}
+    if(!pagerOrder)clearCoverDraft(base.date);
     var refreshed=await loadSharedData();
     if(confirmationOnly&&(!refreshed||Number((nightPlanStatuses[base.date]||{}).revision||0)<=expectedRevision)){
       formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster and try again.','error');
@@ -1602,7 +1635,7 @@ async function saveFinalAllocationsV2510(event){
         return false;
       }
     }
-    if(pagerOrder){delete allocationDrafts[base.date];delete labourOrderDrafts[base.date];delete seventhDecisionDrafts[base.date];}
+    if(pagerOrder)clearCoverDraft(base.date);
     notifyRosterUpdate('allocation',base.date);var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
     var success=pagerOrder?'Pager parts saved for everyone':plan.unresolved.length?(saved?saved+' allocation'+(saved===1?'':'s')+' saved':'No allocation saved')+' • '+plan.unresolved.length+' still to decide':confirmationOnly?'This night\'s plan confirmed for everyone':additionalNurses(plan).length?'Core plan published; additional staff remain as required':'This night\'s plan published for everyone';
     formMessage('allocationFormMessage',success,'success');showButtonConfirmation(button,buttonLabel);toast(success);return false;

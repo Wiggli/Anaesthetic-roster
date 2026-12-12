@@ -72,18 +72,19 @@ const controls=new Map();
 const control=id=>{if(!controls.has(id))controls.set(id,node());return controls.get(id)};
 const base={date:'2026-11-14'};
 const plan={count:6,availableKeys:[],unresolved:[]};
-let tasks=[],needsShare=false,manual=false,pagerSaved=false;
+let tasks=[],needsShare=false,manual=false,pagerSaved=false,staleDraft=false,blockedForReview=false;
 const workflowContext={
  changesViewPrepared:true,byId:control,document:{querySelector:control},
  sevenNurseAssignmentReview:()=>null,refreshSevenNurseAssignmentReview(){},canGroupPagerCover:()=>false,staffingCalculation:()=>'',workflowTaskDetails:()=>tasks,workflowNeedsConfirmation:()=>needsShare,workflowHasManualPlan:()=>manual,
  fourNurseTheatreRoles:()=>true,window:{sharedPagerStatus:()=>({saved:pagerSaved})},
- nightPlanStatuses:{},nightRoleOverrideDrafts:{},allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},updateConfirmationControls(){},
+ nightPlanStatuses:{},nightRoleOverrideDrafts:{},allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},coverDraftStale:()=>staleDraft,updateConfirmationControls(_confirm,_tasks,_cover,_pager,stale){blockedForReview=stale},
  pagerOrderForm:()=>null,usesAgreedPagerOrder:()=>false,renderPagerOrderForm(){}
 };
 vm.runInNewContext(workflow,workflowContext);
 const update=()=>workflowContext.updateChangesWorkflow(base,plan);
 update();
 assert.equal(control('changesWorkflowExperience').hidden,false);
+staleDraft=true;update();assert.equal(blockedForReview,true);staleDraft=false;
 tasks=['Assign First Part'];needsShare=true;plan.complete=false;plan.availableKeys=['first1'];plan.unresolved=['first1'];update();
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,true);

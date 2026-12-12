@@ -1,11 +1,11 @@
 {
-  "version": "78.6",
+  "version": "78.7",
   "date": "12 December 2026",
-  "title": "More responsive Full roster search",
-  "summary": "Search and filter the roster without recalculating staffing on every keystroke.",
+  "title": "Review shared cover changes before saving",
+  "summary": "An old cover draft pauses when staffing changes on the same night.",
   "changes": [
-    "Reuse loaded staffing results while typing or changing filters.",
-    "Refresh the search results when shared staffing changes."
+    "Keep the old cover draft visible without letting it overwrite newer staffing.",
+    "Discard the old draft to review the latest assignments and choose cover again."
   ],
   "update_policy": "normal"
 }

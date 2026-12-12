@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["78.7","12 December 2026","Review shared cover changes before saving",["Keep the old cover draft visible without letting it overwrite newer staffing.","Discard the old draft to review the latest assignments and choose cover again."],"normal"],
   ["78.6","12 December 2026","More responsive Full roster search",["Reuse loaded staffing results while typing or changing filters.","Refresh the search results when shared staffing changes."],"normal"],
   ["78.5","12 December 2026","Load provisional Pager details on demand",["Keep provisional Pager details inside the expanded roster night.","If the order can’t load, reopen the night to retry."],"normal"],
   ["78.4","12 December 2026","Lighter Full roster lists",["Build each night's details only when you open it.","Calculate staff workload when you open the workload panel."],"normal"],
