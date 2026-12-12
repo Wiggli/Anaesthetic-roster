@@ -1,11 +1,11 @@
 {
-  "version": "78.1",
+  "version": "78.2",
   "date": "12 December 2026",
-  "title": "Keep newer Settings edits while saving",
-  "summary": "New edits stay unsaved until you choose to save them, even on a slow connection.",
+  "title": "Review shared assignment changes before saving",
+  "summary": "An older role draft cannot overwrite newer assignments on the same night.",
   "changes": [
-    "Keep Save available for edits made while an earlier save was pending.",
-    "Show when a save is pending, when newer edits remain, and when to retry."
+    "Show when shared assignments changed while a draft was open.",
+    "Discard an older draft to review the latest assignments before editing again."
   ],
   "update_policy": "normal"
 }

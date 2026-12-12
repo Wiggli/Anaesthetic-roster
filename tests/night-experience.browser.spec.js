@@ -691,3 +691,38 @@ test('night-only role draft reason follows the selected date, not the last rende
  await page.keyboard.press('Escape');
  await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');
 });
+
+for(const duringSave of [false,true])test(`a shared night-role update requires review before saving an older draft (${duringSave?'during save':'while editing'}) @iphone`,async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ await sevenAssignmentFixture(page);
+ await page.locator('#continueToAllocationBtn').click();
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await page.locator('.nightRoleEditor summary').click();
+ await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await page.locator('#nightRoleReason').fill('Our earlier draft');
+ const save=page.locator('#saveNightRolesBtn');
+ await expect(save).toBeEnabled();
+ const expected=await page.evaluate(duringSave=>{
+   const base=cur(),fresh=currentRoleAssignments(base);
+   [fresh.first2,fresh.second1]=[fresh.second1,fresh.first2];
+   nightRoleOverrides[R[idx+1].date]={assignments:fresh,reason:'Changes on another night'};
+   render();
+   const applyShared=()=>{nightRoleOverrides[base.date]={assignments:fresh,reason:'Another device changed the same night'}};
+   if(duringSave)runRosterMutation=async(_key,send)=>{applyShared();return send('fixture-op',0)};
+   else window.applySharedRoles=()=>{applyShared();render()};
+   return fresh.first2;
+ },duringSave);
+ await expect(save).toBeEnabled();
+ if(duringSave)await save.click();
+ else await page.evaluate(()=>window.applySharedRoles());
+ await expect(page.locator('.nightRoleEditor')).toContainText('Assignments changed for this night');
+ await expect(save).toBeDisabled();
+ await expect(page.locator('#nightRoleReason')).toHaveValue('Our earlier draft');
+ await page.evaluate(()=>saveNightRoleOverride(cur()));
+ expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
+ await page.getByRole('button',{name:'Discard old draft'}).click();
+ await expect(page.locator('#nightRoleReason')).toHaveCount(0);
+ await page.locator('.nightRoleEditor summary').click();
+ await expect(page.locator('[data-night-role="first2"]')).toHaveValue(expected);
+ expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
+});

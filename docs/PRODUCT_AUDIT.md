@@ -384,3 +384,10 @@ Next: check Settings save/retry feedback with the keyboard open, then walk throu
 - The existing inline live region follows [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Profile/Appearance contracts and preferences are unchanged. Tests simulate a shortened viewport and use mocked saves; no production profile was edited. Physical iPhone and VoiceOver remain unverified.
 
 Next: walk through a same-night change to allocations during an existing draft, then harden any remaining profile sign-out and retry paths if the fixtures show a problem.
+
+## Release 78.2, 12 December 2026
+
+- A same-night fixture reproduced an old role draft still offering Save after a teammate updated the shared roles while the app was open. The editor now pins the same night's staffing and saved assignments when a draft starts. If they change, the old draft stays visible but cannot edit or save; discard it to review the current roles. The change check also runs just before the existing guarded write, after the freshness check. Changes to other nights do not block the draft.
+- Used [WCAG error-prevention guidance](https://www.w3.org/WAI/WCAG22/Understanding/error-prevention-legal-financial-data.html) to make the latest shared state reviewable. All tests are isolated; no roster records, rules, RPCs or backend settings changed. Physical iPhone and VoiceOver remain unverified.
+
+Next: check cover selection and final confirmation on the same night after a remote update; then audit roster filtering with a realistic long fixture.

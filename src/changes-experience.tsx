@@ -46,6 +46,7 @@ type RoleOverride = {
   open: boolean;
   stored: boolean;
   dirty: boolean;
+  stale?: boolean;
   reason: string;
   canSave: boolean;
   keys: { key: string; label: string; fullWidth: boolean }[];
@@ -426,13 +427,14 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
     <div className="nightRoleEditorBody">
       {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present tonight · {model.present.length} nurses</strong><div className="fourNursePresentList">{model.present.map(name => <span key={name.value}>{name.label}</span>)}</div></div> : null}
       <p className="time">{model.guidance}</p>
+      {model.stale && <p className="alert gold compactNotice" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>}
       <p id="nightRoleFeedback" className="formMessage" role="status" aria-live="polite"></p>
       <div className="editGrid">
         {model.keys.map(row => <label key={row.key} className={row.fullWidth ? 'fullWidth' : ''}>
           <span>{row.label}</span>
           {model.periods && /^(first|second)/.test(row.key) && <small className="roleDutyHint">{row.key.startsWith('first') ? model.periods.first + ' · Second break' : model.periods.second + ' · First break'}</small>}
           <select
-            disabled={model.saving}
+            disabled={model.saving || model.stale}
             data-night-role={row.key}
             value={model.assignments[row.key] || ''}
             onChange={event => dispatchAction({ action: 'role-select', key: row.key, value: event.target.value })}
@@ -448,7 +450,7 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
           Reason for the change (required)
           <input
             id="nightRoleReason"
-            disabled={model.saving}
+            disabled={model.saving || model.stale}
             defaultValue={model.reason}
             maxLength={120}
             placeholder="For example, agreed role arrangement"
@@ -459,8 +461,8 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
           {model.saving ? 'Saving…' : 'Save assignments'}
         </button>
       </>}
-      {model.mode !== '4' && <button type="button" className="quietAction wide" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>Cancel editing</button>}
-      {model.stored && <button type="button" id="resetNightRolesBtn" className="soft wide" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
+      {(model.mode !== '4' || model.stale) && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>{model.stale ? 'Discard old draft' : 'Cancel editing'}</button>}
+      {model.stored && !model.stale && <button type="button" id="resetNightRolesBtn" className="soft wide" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
         Restore rostered roles
       </button>}
     </div>
