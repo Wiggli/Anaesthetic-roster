@@ -451,3 +451,59 @@ test('Full roster keeps period totals while switching staffing filters @iphone',
  await short.click();
  await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
 });
+
+test('Full roster renders only when viewed and clears on returning to sign-in @iphone', async ({page}) => {
+ await page.setViewportSize({width:320,height:820});
+ await ready(page);
+ await page.evaluate(()=>{
+  window.rosterRenders=0;
+  window.addEventListener('roster:full-roster',()=>window.rosterRenders++);
+  render();show('breaks');show('today');
+ });
+ expect(await page.evaluate(()=>window.rosterRenders)).toBe(0);
+ await expect(page.locator('#cards')).toBeEmpty();
+ await page.locator('#viewRosterBtn').click();
+ const card=page.locator('[data-roster-date="2026-10-08"]');
+ await expect(card).toContainText('6 nurses');
+ await page.evaluate(()=>{
+  show('today');
+  window.rosterRenders=0;
+  nightChanges['2026-10-08']=[{id:'one',absent_name:'Andre',reason:'Leave'}];
+  render();
+ });
+ expect(await page.evaluate(()=>window.rosterRenders)).toBe(0);
+ await page.locator('#viewRosterBtn').click();
+ await expect(card).toContainText('5 nurses');
+ await page.evaluate(()=>showAuth('Signed out for test'));
+ await expect(page.locator('#cards')).toBeEmpty();
+});
+
+
+test('Back to Full roster keeps the period and search and restores keyboard focus @iphone', async ({page}) => {
+ await page.setViewportSize({width:320,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await ready(page);
+ const back=page.getByRole('button',{name:'Back to Full roster'});
+ await expect(back).toBeHidden();
+ await page.locator('#viewRosterBtn').click();
+ const month=page.locator('input[aria-label="Roster month"]');
+ await month.fill('2026-11');
+ await page.locator('#search').fill('2026-11-01');
+ const card=page.locator('[data-roster-date="2026-11-01"]');
+ const summary=card.locator('summary');
+ await summary.click();
+ await card.getByRole('button',{name:/Open roster for/}).click();
+ await expect(back).toBeVisible();
+ await expect(page.locator('#nightSectionTitle')).toBeFocused();
+ expect(await back.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+ await back.click();
+ await expect(month).toHaveValue('2026-11');
+ await expect(page.locator('#search')).toHaveValue('2026-11-01');
+ await expect(card).toHaveAttribute('open','');
+ await expect(summary).toBeFocused();
+ const focusVisible=await summary.evaluate(el=>{const box=el.getBoundingClientRect();return box.bottom>0&&box.top<innerHeight});
+ expect(focusVisible).toBe(true);
+ await card.getByRole('button',{name:/Open roster for/}).click();
+ await page.locator('#nextNightBtn').click();
+ await expect(back).toBeHidden();
+});

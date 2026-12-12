@@ -1,12 +1,11 @@
 {
-  "version": "77.5",
+  "version": "77.6",
   "date": "12 December 2026",
-  "title": "Clearer Full roster filters",
-  "summary": "See shortages and review counts without losing sight of other nights in the period.",
+  "title": "Quicker navigation between Night and Full roster",
+  "summary": "Return to the same roster list without repeating your search or filters.",
   "changes": [
-    "Short staffing and review counts stay visible while you switch filters.",
-    "Tap an active count again to clear that filter. Five nurses now means exactly five.",
-    "Previously calculated Pager parts stay visible while the overall night plan awaits confirmation."
+    "Open a night from Full roster and go back to the same list and date card.",
+    "Build the Full roster list only while it is on screen, and clear the list when returning to sign-in."
   ],
   "update_policy": "normal"
 }

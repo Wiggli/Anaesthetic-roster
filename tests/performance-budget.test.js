@@ -7,7 +7,7 @@ const size = file => fs.statSync(path.join(root, file)).size;
 const kib = value => Math.round(value / 1024);
 
 const budgets = {
-  'app-ui.js': 518 * 1024, // Includes Full roster counts and retained release notes.
+  'app-ui.js': 519 * 1024, // Includes Full roster navigation and retained release notes.
   'app-core.js': 100 * 1024,
   'runtime-foundation.js': 64 * 1024,
   'chat.js': 100 * 1024,
