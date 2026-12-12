@@ -388,3 +388,34 @@ test('all three roster dates put the native date input under the displayed date 
   await page.locator('#breakNextNightBtn').click();
   await expect(page.locator('#datePick')).toHaveValue('2026-10-16');
 });
+
+
+test('Actions opens a staffing form even on a slow first load @iphone', async ({page}) => {
+ let release;
+ const loading = new Promise(resolve => { release = resolve; });
+ await page.route('**/changes-experience-*.js', async route => { await loading; await route.continue(); });
+ try {
+  await ready(page);
+  await page.evaluate(() => { schemaVersion=58; show('today'); showQuickActions(); });
+  const actions=page.locator('#quickActionsSheet');
+  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
+  await expect(page.locator('#changes')).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveCount(0);
+  await page.waitForTimeout(300); // Longer than the fixed-delay dispatch this replaces.
+  release();
+  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Add overtime nurse'}).locator('.staffingSheetDate')).not.toBeEmpty();
+ } finally { release(); }
+});
+
+test('Actions asks for a fresh tap when the selected night changes @iphone', async ({page}) => {
+ await ready(page);
+ const date=await page.evaluate(()=>{schemaVersion=58; showQuickActions();idx++;render();return cur().date});
+ const actions=page.locator('#quickActionsSheet');
+ await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
+ await expect(actions).toBeVisible();
+ await expect(page.locator('#toast')).toContainText('The selected night changed');
+ await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveCount(0);
+ await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
+ await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveAttribute('data-roster-night',date);
+});

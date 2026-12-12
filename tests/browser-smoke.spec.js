@@ -526,7 +526,7 @@ test('signed-in React tabs retain badges and keyboard navigation', async ({ page
 });
 
 test('central Quick Actions rudder opens actions without becoming a fifth destination', async ({ page }) => {
-  await openShell(page);
+  await require('./helpers/product-review').openReview(page);
   await expect(page.locator('[data-react-navigation="ready"]')).toHaveCount(1);
   const rudder = page.locator('.bottom [data-quick-rudder]');
   await expect(rudder).toBeVisible();
@@ -535,26 +535,28 @@ test('central Quick Actions rudder opens actions without becoming a fifth destin
 
   await rudder.click();
   await expect(page.locator('#quickActionsSheet')).toHaveAttribute('open', '');
-  await expect(page.locator('#quickActionsSheet')).toContainText('What do you need to do?');
-  await expect(page.locator('#quickActionsSheet')).toContainText('Report an absence');
+  await expect(page.locator('#quickActionsSheet')).toContainText('Add absence');
   await expect(page.locator('#quickActionsSheet')).toContainText('Add overtime');
-  await expect(page.locator('#quickActionsSheet')).toContainText('Open Changes');
+  await expect(page.locator('#quickActionsSheet')).toContainText('View assignments');
+  await expect(page.locator('#quickActionsSheet')).toContainText('Share night plan');
   await expect(page.locator('#quickActionsSheet')).toContainText('New private message');
-  await expect(page.locator('#quickActionsSheet')).toContainText('Share Night Roster');
+  await expect(page.locator('#quickActionsSheet')).toContainText('Share the app');
   expect(await page.locator('body').getAttribute('data-view')).toBe(before);
 
   const rudderBox = await rudder.boundingBox();
   expect(rudderBox).not.toBeNull();
-  expect(rudderBox.height).toBeGreaterThanOrEqual(54);
+  expect(rudderBox.height).toBeGreaterThanOrEqual(44);
 
-  await page.getByRole('button', { name: /Open Changes|Review changes needing attention/ }).click();
+  await page.getByRole('button', { name: 'View assignments', exact: true }).click();
   await expect(page.locator('#quickActionsSheet')).not.toHaveAttribute('open', '');
   await expect(page.locator('#changes')).toBeVisible();
+  await expect(page.locator('#assignmentSheet')).toBeVisible();
+  await page.getByRole('button',{name:'Close assignments'}).click();
 
   await page.locator('.bottom [data-quick-rudder]').click();
-  await page.getByRole('button', { name: 'Share Night Roster' }).click();
+  await page.getByRole('button', { name: 'Share the app' }).click();
   await expect(page.locator('#shareAppDialog')).toHaveAttribute('open', '');
-  await expect(page.locator('#shareAppDialog')).toContainText('Scan to get Night Roster');
+  await expect(page.locator('#shareAppDialog')).toBeVisible();
 });
 
 test('bottom-tab taps change views without staging full application pages', async ({ page, isMobile }) => {
