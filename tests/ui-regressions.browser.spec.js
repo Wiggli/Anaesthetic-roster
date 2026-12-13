@@ -1275,3 +1275,74 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(card(fixture.absent)).toBeVisible();
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Notification preferences keep their saved state through a failure and retry (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page,false,dark?'member':'admin');
+  await page.evaluate(dark=>{
+   applyTheme(dark);
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   const serviceWorker=new EventTarget();
+   serviceWorker.ready=Promise.resolve({pushManager:{getSubscription:async()=>({
+    endpoint:'https://example.test/fixture',toJSON:()=>({endpoint:'https://example.test/fixture',keys:{p256dh:'mock',auth:'mock'}})
+   })}});
+   Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:serviceWorker});
+   Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
+   Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+   currentUser={id:'notification-fixture',email:'review@example.test'};
+   currentUserProfile={user_role:dark?'member':'admin'};
+   window.preferenceSaves=[];window.preferenceReads=0;
+   supa={rpc:async()=>({data:null,error:null}),from:table=>({
+    select(){return this},eq(){return this},
+    maybeSingle:()=>{
+     window.preferenceReads++;
+     if(window.holdPreferenceRead)return new Promise(resolve=>{window.finishPreferenceRead=resolve});
+     return Promise.resolve({data:{private_enabled:true},error:null});
+    },
+    order:async()=>({data:[],error:null}),
+    update(patch){return {eq:()=>new Promise((resolve,reject)=>window.preferenceSaves.push({table,patch,resolve,reject}))};}
+   })};
+  },dark);
+  await page.locator('#accountBtn').press('Enter');
+  await page.locator('[data-account-shortcut="notifications"]').press('Enter');
+  await expect(page.locator('#pushStatusText')).toHaveText('Notifications are on for this device.');
+  await expect.poll(()=>page.evaluate(()=>window.preferenceReads)).toBeGreaterThan(0);
+  const control=page.getByRole('checkbox',{name:'Private message notifications'});
+  const feedback=control.locator('xpath=ancestor::label').getByRole('status');
+  await expect(control).toBeChecked();
+  await control.press('Space');
+  await expect(feedback).toHaveText('Saving…');
+  await expect(control).toBeChecked();
+  await expect(control).toBeFocused();
+  await control.press('Space');
+  expect(await page.evaluate(()=>window.preferenceSaves.length)).toBe(1);
+  await page.evaluate(()=>window.preferenceSaves[0].reject(new Error('Simulated network interruption')));
+  await expect(feedback).toHaveText('Not saved. Try again.');
+  await expect(control).toBeChecked();
+  await page.screenshot({path:testInfo.outputPath('preference-retry.png')});
+  await control.press('Space');
+  await expect(feedback).toHaveText('Saving…');
+  await page.evaluate(()=>{window.holdPreferenceRead=true;window.readInFlight=window.refreshPushSettings()});
+  await expect.poll(()=>page.evaluate(()=>typeof window.finishPreferenceRead)).toBe('function');
+  await page.evaluate(()=>window.preferenceSaves[1].resolve({error:null}));
+  await expect(feedback).toHaveText('Saved.');
+  await expect(control).not.toBeChecked();
+  await page.evaluate(async()=>{
+   window.finishPreferenceRead({data:{private_enabled:true},error:null});
+   await window.readInFlight;
+  });
+  await expect(control).not.toBeChecked();
+  await expect(page.locator('#pushStatusText')).toHaveText('Notifications are on for this device.');
+  const other=page.getByRole('checkbox',{name:dark?'Mentions notifications':'Access requests notifications'});
+  await other.press('Space');
+  const otherFeedback=other.locator('xpath=ancestor::label').getByRole('status');
+  await expect(otherFeedback).toHaveText('Saving…');
+  await page.evaluate(()=>window.preferenceSaves[2].resolve({error:{message:'Simulated bad response'}}));
+  await expect(otherFeedback).toHaveText('Not saved. Try again.');
+  await expect(other).toBeChecked();
+  expect(await page.evaluate(()=>window.preferenceSaves.map(({table,patch})=>[table,patch])))
+   .toEqual([['push_preferences',{private_enabled:false}],['push_preferences',{private_enabled:false}],['push_preferences',dark?{mentions_enabled:false}:{access_request_enabled:false}]]);
+ });
+}

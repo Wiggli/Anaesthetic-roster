@@ -527,3 +527,8 @@ Next: check failure recovery for the other notification preferences, then look f
 - Month, search and staffing choices stay put when the filter is toggled; Clear filters clears it too. Existing cached roster rows are reused, with canonical working-name keys. The selected state uses a stable button label and [programmatic pressed state](https://www.w3.org/WAI/ARIA/apg/patterns/button/). The Full roster guide now explains the filter and how to select a roster name.
 
 Next: restore the private-message, mention and roster-alert switches to their last saved states if a preference save fails. A mocked private-message failure left the switch visually off despite the rejection: reproduce a failed toggle, a successful retry and a background refresh, without sending live notifications.
+
+## Release 81.1, 13 December 2026
+
+- A rejected notification preference could leave its switch visually changed even though nothing was saved. Private messages, Mentions, Roster updates and administrator Access requests now keep the most recently confirmed state while saving. The result appears next to the switch and uses [status-message semantics](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+- Synthetic phone tests cover a rejected request, a backend error, a repeated tap during saving, a successful retry and a late read that would otherwise restore the previous switch value. Team chat mute feedback is unchanged. No live notification subscriptions, preferences or roster records were modified.
