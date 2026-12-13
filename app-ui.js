@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"83.2","date":"13 December 2026","title":"Make Full roster workload easier to scan","changes":["Open Staff workload to see the first counts without scrolling past the explanation. The counting rules are still available under How workload is counted."],"policy":"normal"}];
-/* Anaesthetic Night Roster V83.2 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"83.3","date":"13 December 2026","title":"Keep Profile editable with the keyboard open","changes":["When the keyboard is open, scroll within Settings to reach Save without closing the editor. A failed save keeps the draft ready to retry."],"policy":"normal"}];
+/* Anaesthetic Night Roster V83.3 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=83.2" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=83.3" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -3261,7 +3261,7 @@ function setupViewportState(){
     document.documentElement.style.setProperty('--app-viewport-offset-top',Math.round(viewport?viewport.offsetTop||0:0)+'px');
     var keyboard=!!(viewport&&editable&&window.innerHeight-viewport.height>120);
     document.body.classList.toggle('keyboardVisible',keyboard);
-    var sheetBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody, #changes .staffingSheet[open] .staffingSheetBody');
+    var sheetBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody, #changes .staffingSheet[open] .staffingSheetBody, #accountSheet[open] .accountSheetScroll');
     if(sheetBody)requestAnimationFrame(function(){
       if(document.activeElement!==active||!document.body.classList.contains('keyboardVisible'))return;
       var field=active.getBoundingClientRect(),scroller=sheetBody.getBoundingClientRect();
