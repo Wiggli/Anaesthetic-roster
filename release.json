@@ -1,10 +1,10 @@
 {
-  "version": "79.6",
+  "version": "79.7",
   "date": "13 December 2026",
-  "title": "Keep focus in Chat",
-  "summary": "Focus follows the jump to new messages.",
+  "title": "Lighten app startup",
+  "summary": "Older release notes load when opened, not with the roster.",
   "changes": [
-    "Scale the shortcut label."
+    "Keep the latest notes ready and retain the complete archive for installed offline use."
   ],
   "update_policy": "normal"
 }

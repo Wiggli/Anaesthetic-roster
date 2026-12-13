@@ -492,3 +492,10 @@ Next: rotate into Changes and Chat for the next mobile flow pass. Retain the Bre
 - Synthetic team and private chats exercise an arrival while reading older messages, unchanged scroll and unread count until the jump, then Enter, focus, and badge clearing. Checked 320px dark/enlarged and 440px light, with a simulated keyboard viewport. No production chat was used. Existing read-receipt rules are unchanged.
 
 Next: take the older release-note archive out of the startup script without losing any entries or installed offline access. Then return to Changes and Chat for the next flow pass.
+
+## Release 79.7, 13 December 2026
+
+- Moved older release notes out of the JavaScript the roster loads at startup. The generated startup script fell from 546,793 to 362,528 bytes (34% smaller before compression). What’s new still works without loading the archive; the full version history loads on request. The installed service worker caches the version-matched archive, and Version history can read that copy directly if the browser blocks offline fetch. All 300 earlier releases were compared and preserved unchanged.
+- The archive rejects a mismatched release and offers a retry. A delayed result cannot take over a newly opened What’s new sheet. The build gate verifies the generated archive and its worker reference. This measures a file-size reduction, not launch-time savings on a physical iPhone.
+
+Next: return to Changes for mobile workflow polish, including the Assignments sheet at large text with the keyboard open.

@@ -1012,3 +1012,85 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
   return r.top>=host.top&&r.bottom<=host.bottom+1&&el.contains(hit);
  })).toBe(true);
 });
+
+async function openHelpRelease(page,label){
+ await page.evaluate(()=>markEducationSeen("main"));
+ await page.locator('#accountBtn').click();
+ await page.locator('#accountHomeHub [data-account-section="help"]').click();
+ await page.locator('#accountActionsExperience').getByRole('button',{name:label}).click();
+ await expect(page.locator('#releaseNotes')).toBeVisible();
+}
+
+test.describe('Version archive request recovery',()=>{
+ test.use({serviceWorkers:'block'});
+test('Older version history loads on request, retries a mismatched archive and reuses a good copy @iphone',async({page},testInfo)=>{
+ await page.setViewportSize({width:320,height:740});
+ const archive=require('../release-history.json');
+ let requested=0;
+ await page.route('**/release-history.json?*',async route=>{
+  requested++;
+  if(requested===1)return route.fulfill({json:[{...archive[0],version:'0.0'},archive[1]]});
+  await route.continue();
+ });
+ await ready(page);
+ await page.evaluate(()=>{applyTheme(true);document.body.dataset.textScale='xlarge'});
+ await openHelpRelease(page,/What’s new/);
+ const modal=page.locator('#releaseNotes');
+ await expect(modal.locator('.releaseEntry')).toHaveCount(1);
+ expect(requested).toBe(0);
+ await modal.getByRole('button',{name:/View complete version history/}).click();
+ await expect(modal.getByRole('status')).toHaveText('Version history could not be loaded.');
+ await expect(modal.locator('.releaseEntry').first()).not.toBeVisible();
+ await page.screenshot({path:testInfo.outputPath('archive-retry.png')});
+ await modal.getByRole('button',{name:'Try again'}).click();
+ await expect(modal.locator('.releaseEntry')).toHaveCount(archive.length);
+ await expect(modal.locator('.releaseHistoryItem').last()).toContainText('v'+archive.at(-1).version);
+ expect(requested).toBe(2);
+ await modal.getByRole('button',{name:'Done',exact:true}).click();
+ await openHelpRelease(page,/Version history/);
+ await expect(modal.locator('.releaseHistoryItem')).toHaveCount(archive.length);
+ expect(requested).toBe(2);
+});
+
+test('A late return from version history cannot replace the newly opened What’s new @iphone',async({page})=>{
+ let returnArchive;
+ const held=new Promise(resolve=>{returnArchive=resolve});
+ let intercepted=false;
+ await page.route('**/release-history.json?*',async route=>{intercepted=true;await held;await route.continue()});
+ try {
+  await ready(page);
+  await openHelpRelease(page,/Version history/);
+  const modal=page.locator('#releaseNotes');
+  await expect(modal.getByRole('status')).toHaveText('Loading version history…');
+  await expect.poll(()=>intercepted).toBe(true);
+  await modal.getByRole('button',{name:'Done',exact:true}).click();
+  await openHelpRelease(page,/What’s new/);
+  await expect(modal.locator('.releaseEntry')).toHaveCount(1);
+  const response=page.waitForResponse(resp=>resp.url().includes('release-history.json'));
+  returnArchive();
+  await response;
+  await expect.poll(()=>page.evaluate(()=>olderReleaseEntries?.length)).toBe(require('../release-history.json').length);
+  await expect(modal).toBeVisible();
+  await expect(modal.locator('#releaseNotesTitle')).toHaveText('What’s new');
+  await expect(modal.locator('.releaseEntry')).toHaveCount(1);
+ } finally {returnArchive();}
+});
+
+});
+
+test.describe('Installed archive',()=>{
+ test.use({serviceWorkers:'allow'});
+test('An installed roster can open the complete version history offline @iphone',async({page,context})=>{
+ await page.setViewportSize({width:440,height:920});
+ const archive=require('../release-history.json');
+ await ready(page);
+ await page.evaluate(async()=>{await navigator.serviceWorker.register('./service-worker.js')});
+ await expect.poll(()=>page.evaluate(()=>Boolean(navigator.serviceWorker.controller)),{timeout:10000}).toBe(true);
+ await expect.poll(()=>page.evaluate(async()=>Boolean(await caches.match('./release-history.json?v='+APP_VERSION)))).toBe(true);
+ await context.setOffline(true);
+ try{
+  await openHelpRelease(page,/Version history/);
+  await expect(page.locator('#releaseNotes .releaseHistoryItem')).toHaveCount(archive.length);
+ }finally{await context.setOffline(false);}
+});
+});

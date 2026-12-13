@@ -1856,7 +1856,7 @@ test('version history upgrades its escaped fallback to an on-demand React region
   });
   const dialog = page.locator('#releaseNotes');
   await expect(dialog.locator('[data-react-release-notes="ready"]')).toHaveCount(1);
-  await expect(dialog.locator('.releaseEntry')).toHaveCount(await page.evaluate(() => window.RELEASE_HISTORY.length));
+  await expect(dialog.locator('.releaseEntry')).toHaveCount(require('../release-history.json').length);
   await expect(dialog.locator('.releaseNav')).toBeVisible();
   await expect(dialog.locator('.releaseMonthHeading').first()).toBeVisible();
   await expect(dialog.locator('.releaseHistoryItem').first()).toHaveAttribute('open', '');
@@ -1877,7 +1877,7 @@ test('complete version history remains usable if its optional React chunk fails'
   });
   const dialog = page.locator('#releaseNotes');
   await expect(dialog.locator('[data-react-release-notes="ready"]')).toHaveCount(0);
-  await expect(dialog.locator('.releaseEntry')).toHaveCount(await page.evaluate(() => window.RELEASE_HISTORY.length));
+  await expect(dialog.locator('.releaseEntry')).toHaveCount(require('../release-history.json').length);
   await expect(dialog.locator('.releaseNav')).toBeVisible();
   await expect(dialog.locator('.releaseHistory')).toContainText('React-powered version history');
 });

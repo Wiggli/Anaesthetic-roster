@@ -1,4 +1,4 @@
-/* Anaesthetic Night Roster V79.6 interface, staffing, allocation and PWA features. */
+/* Anaesthetic Night Roster V79.7 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -500,7 +500,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=79.6" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=79.7" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -557,11 +557,45 @@ function bindReleaseFallbackActions(host){
   Array.prototype.forEach.call(host.querySelectorAll('[data-release-action]'),function(button){button.onclick=function(){window.dispatchEvent(new CustomEvent('roster:release-action',{detail:{action:button.getAttribute('data-release-action'),value:button.getAttribute('data-release-value')||''}}))}});
   var history=host.querySelector('.releaseHistory');Array.prototype.forEach.call(host.querySelectorAll('[data-release-jump]'),function(button){button.onclick=function(){if(!history)return;var previous=button.getAttribute('data-release-jump')==='previous',target=history.querySelector('.releaseHistoryItem[data-history-index="'+(previous?'1':'0')+'"]');if(!target)return;history.scrollTo({top:Math.max(0,target.offsetTop-8),behavior:window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}})
 }
+var olderReleaseEntries=null,releaseArchiveLoad=null,releaseArchiveRequest=0;
+function loadReleaseArchive(){
+  var url='./release-history.json?v='+encodeURIComponent(APP_VERSION);
+  function parse(response){if(!response||!response.ok)throw new Error('Release archive unavailable');return response.json()}
+  function network(){return withTimeout(fetch(url).then(parse),10000,'Version history timed out')}
+  function cached(){return window.caches?window.caches.match(url).then(parse):Promise.reject(new Error('No cached release archive'))}
+  if(!releaseArchiveLoad)releaseArchiveLoad=(navigator.onLine===false?cached().catch(network):network().catch(cached)).then(function(entries){
+    if(!Array.isArray(entries)||entries.length<2||!entries[0]||entries[0].version!==APP_VERSION||entries.some(function(item){
+      return !item||typeof item.version!=='string'||typeof item.title!=='string'||typeof item.date!=='string'||!Array.isArray(item.changes)||item.changes.some(function(change){return typeof change!=='string'});
+    }))throw new Error('Release archive is incomplete or from a different version');
+    olderReleaseEntries=entries;
+  }).finally(function(){releaseArchiveLoad=null});
+  return releaseArchiveLoad;
+}
 function renderReleaseNotes(showHistory){
-  var dialog=byId('releaseNotes');if(!dialog)return;var latest=RELEASE_HISTORY[0],entries=showHistory?RELEASE_HISTORY:[latest],actions=RELEASE_ACTIONS[latest.version]||[];dialog.classList.add('releaseDialog');dialog.dataset.releaseMode=showHistory?'history':'current';
+  var dialog=byId('releaseNotes'),host=byId('releaseNotesContent');if(!dialog||!host)return;
+  var request=++releaseArchiveRequest,latest=RELEASE_HISTORY[0],actions=RELEASE_ACTIONS[latest.version]||[];
+  dialog.classList.add('releaseDialog');dialog.dataset.releaseMode=showHistory?'history':'current';
   var title=byId('releaseNotesTitle'),intro=byId('releaseNotesIntro'),close=byId('closeReleaseNotes');if(title)title.textContent=showHistory?'Version history':'What’s new';if(intro)intro.textContent=showHistory?'Every Night Roster release, newest first':'Version '+latest.version+' · The changes worth knowing about';if(close)close.textContent=showHistory?'Done':'Got it';
+  var status=byId('releaseArchiveStatus'),message=byId('releaseArchiveMessage'),retry=byId('retryReleaseArchive');
+  var loading=!!showHistory&&!olderReleaseEntries;
+  if(loading&&title&&(host.contains(document.activeElement)||document.activeElement===retry))title.focus({preventScroll:true});
+  if(status)status.hidden=!loading;
+  host.hidden=loading;
+  if(loading){
+    if(retry){retry.hidden=true;retry.onclick=function(){renderReleaseNotes(true)}}
+    if(message)message.textContent='Loading version history…';
+    loadReleaseArchive().then(function(){
+      if(request===releaseArchiveRequest&&dialog.open)renderReleaseNotes(true);
+    }).catch(function(){
+      if(request!==releaseArchiveRequest||!dialog.open)return;
+      if(message)message.textContent='Version history could not be loaded.';
+      if(retry)retry.hidden=false;
+    });
+    return;
+  }
+  var entries=showHistory?olderReleaseEntries:[latest];
   if(!window.__forceReleaseNotesFallback&&typeof window.renderReactReleaseNotes==='function'){window.renderReactReleaseNotes(entries,!!showHistory,actions);return}
-  var host=byId('releaseNotesContent');if(!host)return;host.innerHTML=showHistory?releaseHistoryFallback(entries):releaseCurrentFallback(latest,actions);bindReleaseFallbackActions(host);
+  host.innerHTML=showHistory?releaseHistoryFallback(entries):releaseCurrentFallback(latest,actions);bindReleaseFallbackActions(host);
   if(typeof window.CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:releasenotes',{detail:{entries:entries,showHistory:!!showHistory,actions:actions}}))
 }
 

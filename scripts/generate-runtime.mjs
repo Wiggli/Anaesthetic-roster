@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = name => path.join(root, name);
@@ -11,7 +12,6 @@ const write = (name, value) => {
 };
 
 const uiSources = [
-  'src/legacy-ui/release-history.js',
   'src/legacy-ui/foundation.js',
   'src/legacy-ui/account.js',
   'src/legacy-ui/clinical.js',
@@ -29,10 +29,15 @@ function classicFromTypedSource(name) {
 }
 
 const generatedHeader = '/* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */\n';
+// The archive is data-only. Keep just the installed release in the startup script.
+const entries = runInNewContext(read('src/legacy-ui/release-history.js') + '\nRELEASE_HISTORY', {}, { timeout: 1000 });
+if (!Array.isArray(entries) || !entries[0]?.version) throw new Error('Release history is empty or invalid.');
+const latestRelease = 'var RELEASE_HISTORY=' + JSON.stringify(entries.slice(0, 1)) + ';\n';
 const expected = {
   'domain-logic.js': generatedHeader + classicFromTypedSource('src/domain-logic.ts'),
   'runtime-foundation.js': generatedHeader + classicFromTypedSource('src/runtime-foundation.ts'),
-  'app-ui.js': generatedHeader + uiSources.map(read).join('\n')
+  'app-ui.js': generatedHeader + latestRelease + uiSources.map(read).join('\n'),
+  'release-history.json': JSON.stringify(entries) + '\n'
 };
 
 if (process.argv.includes('--check')) {

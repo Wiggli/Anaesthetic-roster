@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["79.7","13 December 2026","Lighten app startup",["Keep the latest notes ready and retain the complete archive for installed offline use."],"normal"],
   ["79.6","13 December 2026","Keep focus in Chat",["Scale the shortcut label."],"normal"],
   ["79.5","13 December 2026","Clarify Your break",["Show Pager guidance only for the relevant nurse."],"normal"],
   ["79.4","13 December 2026","Show when Breaks is using an offline roster",["Replace the always-green Breaks label with the actual roster connection status, without implying the break plan is confirmed."],"normal"],

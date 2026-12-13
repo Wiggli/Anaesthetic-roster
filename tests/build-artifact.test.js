@@ -10,7 +10,7 @@ const manifest = JSON.parse(read('manifest.webmanifest'));
 const version = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'release.json'), 'utf8')).version;
 
 for (const file of ['domain-logic.js', 'runtime-foundation.js', 'app-core.js', 'app-ui.js', 'push.js', 'chat.js', 'night-intelligence.js', 'night-ai.js', 'styles.css', 'chat.css',
-  'theme-bootstrap.js', 'pwa-safe-area.css', 'night-intelligence.css', 'night-ai.css', 'release.json', 'icon-192.png', 'icon-512.png', 'mater-dei-logo.png']) {
+  'theme-bootstrap.js', 'pwa-safe-area.css', 'night-intelligence.css', 'night-ai.css', 'release.json', 'release-history.json', 'icon-192.png', 'icon-512.png', 'mater-dei-logo.png']) {
   assert.ok(fs.existsSync(path.join(dist, file)), `${file} must ship with the build`);
 }
 for (const file of ['AGENTS.md', 'package.json', 'package-lock.json', 'tests', 'supabase', '.git']) {
@@ -53,6 +53,8 @@ assert.match(worker, /requestUrl\.origin !== self\.location\.origin && !isSupaba
 assert.match(worker, /event\.request\.mode === "navigate"/);
 assert.doesNotMatch(worker, /caches\.put\([^\n]*supabase/i);
 assert.equal(JSON.parse(read('release.json')).version, version);
+assert.equal(JSON.parse(read('release-history.json'))[0].version, version);
+assert.ok(read('service-worker.js').includes('./release-history.json?v='+version), 'installed apps must cache their complete release history');
 console.log('Pages artifact, installed identity and custom worker checks passed.');
 
 assert.equal(fs.readdirSync(path.join(dist, 'assets')).some(file => /mundian-opening.*\.mp3$/.test(file)), false, 'startup music must be absent from the deployed app');
