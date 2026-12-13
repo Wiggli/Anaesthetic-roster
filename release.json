@@ -1,11 +1,11 @@
 {
-  "version": "87.1",
+  "version": "87.2",
   "date": "13 December 2026",
-  "title": "Keep the roster date visible when editing staffing",
-  "summary": "The selected night and Close stay in view when the absence or overtime form scrolls.",
+  "title": "Distinguish saved Pager parts from edits",
+  "summary": "Changes shows when the six-nurse Pager order is saved and when edits still need saving.",
   "changes": [
-    "Changes keeps the date and Close above the scrolling absence and overtime forms, even with larger text or a short screen.",
-    "Staffing save errors scroll only the form, so the night stays visible while you retry."
+    "After saving the two Pager parts, Assignments shows Pager parts saved instead of asking the team to agree them again.",
+    "The Changes screen distinguishes unsaved Pager edits from a confirmed night plan without needing to open Assignments."
   ],
   "update_policy": "normal"
 }

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["87.2","13 December 2026","Distinguish saved Pager parts from edits",["After saving the two Pager parts, Assignments shows Pager parts saved instead of asking the team to agree them again.","The Changes screen distinguishes unsaved Pager edits from a confirmed night plan without needing to open Assignments."],"normal"],
   ["87.1","13 December 2026","Keep the roster date visible when editing staffing",["Changes keeps the date and Close above the scrolling absence and overtime forms, even with larger text or a short screen.","Staffing save errors scroll only the form, so the night stays visible while you retry."],"normal"],
   ["87.0","13 December 2026","Check uncertain confirmations without leaving Changes",["After an unverified confirmation, Refresh roster checks the saved plan without submitting it again.","Stay on the same roster night and see whether the plan is already confirmed, still needs review, or could not be refreshed."],"normal"],
   ["86.4","13 December 2026","Keep plan confirmation feedback in reach",["Show the confirmation explanation immediately above Confirm plan.","If the confirmation does not go through, keep the same night in view and return keyboard focus to Confirm plan if it was lost."],"normal"],
