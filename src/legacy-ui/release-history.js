@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["79.2","13 December 2026","Make team names readable in dark mode",["Restore contrast for team names in dark mode, including individual names within theatre pairs."],"normal"],
   ["79.1","13 December 2026","Keep Pager assignments available while Night updates",["Keep keyboard focus on Assignments when the Pager card refreshes in the background.","Give the Assignments action a distinct, comfortably sized target."],"normal"],
   ["79.0","13 December 2026","Find roster matches across months",["See when matching nights are in other months and search them without retyping.","Find This month and All published months together above the roster results."],"normal"],
   ["78.9","13 December 2026","Keep the sharing preview clear while it refreshes",["Show the selected night while loading or retrying the preview.","Prevent a slow copy from replacing the status of a newer preview."],"normal"],

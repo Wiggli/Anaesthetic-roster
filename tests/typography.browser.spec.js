@@ -57,8 +57,8 @@ for(const width of [320,440])for(const large of [false,true])test(`bottom naviga
   await page.evaluate(safe=>document.documentElement.style.setProperty('--app-safe-bottom',safe+'px'),safe);
   for(const view of ['today','changes','breaks','chat']){
    await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
-   const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)}});
-   expect(geometry.dock.height).toBe(64+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
+   const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),baseHeight:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-dock-height'))}});
+   expect(geometry.dock.height).toBe(geometry.baseHeight+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
    expect(geometry.buttons).toHaveLength(5);expect(Math.max(...geometry.buttons.map(b=>b.width))-Math.min(...geometry.buttons.map(b=>b.width))).toBeLessThan(1);
    for(const b of geometry.buttons){expect(b.height).toBeGreaterThanOrEqual(44);expect(b.y).toBeGreaterThanOrEqual(geometry.dock.y);expect(b.bottom).toBeLessThanOrEqual(geometry.dock.bottom)}
    expect(geometry.labels).toHaveLength(5);for(const [i,label] of geometry.labels.entries()){expect(label.bottom).toBeLessThanOrEqual(geometry.dock.bottom);expect(label.x).toBeGreaterThanOrEqual(geometry.buttons[i].x-1);expect(label.right).toBeLessThanOrEqual(geometry.buttons[i].right+1)}
@@ -90,7 +90,12 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  await page.locator('.bottom [data-v="today"]').focus();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').click();await expect(page.locator('#today')).toBeVisible();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
- await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,window.scrollY+80)});await expect(dock).toHaveClass(/dockScrollHidden/);
+ await page.getByRole('checkbox',{name:'All published months'}).check();
+ await expect.poll(()=>page.locator('.rosterExperienceCard').count()).toBeGreaterThan(30);
+ await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,0)});
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ await page.evaluate(()=>scrollTo(0,260));await expect(dock).toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-page-end.png')});
  await page.evaluate(()=>{show('chat');document.activeElement?.blur()});await expect(dock).not.toHaveClass(/dockScrollHidden/);
@@ -114,4 +119,23 @@ test('navigation fallback keeps all labels clear while its module is unavailable
   expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBe(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
  }
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-fallback.png')});
+});
+
+for(const dark of [false,true])test(`Night team names use readable contrast ${dark?'dark':'light'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:dark?320:440,height:830});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(dark=>{applyTheme(dark);show('today');render()},dark);
+ const people=page.locator('#today .nightSituationTimeline .rosterRowPeople');
+ const rows=page.locator('#today .nightSituationTimeline .rosterRow');
+ await expect(rows.first()).toBeVisible();
+ const comparison=await people.evaluateAll(nodes=>{
+  const swatch=document.createElement('span');swatch.style.color='var(--text-primary)';swatch.style.backgroundColor='var(--surface-primary)';document.body.append(swatch);
+  const primary=getComputedStyle(swatch).color, surface=getComputedStyle(swatch).backgroundColor;
+  swatch.remove();
+  const luminance=color=>color.match(/[0-9.]+/g).slice(0,3).map(Number).map(c=>c/255).map(c=>c<0.04045?c/12.92:((c+0.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[0.2126,0.7152,0.0722][i],0);
+  const values=nodes.flatMap(node=>[node,...node.querySelectorAll('.nightNurseLine > span')]).map(node=>getComputedStyle(node).color);
+  const lum=luminance(surface);
+  return{count:values.length,allPrimary:values.every(color=>color===primary),minRatio:Math.min(...values.map(color=>{const foreground=luminance(color);return (Math.max(foreground,lum)+0.05)/(Math.min(foreground,lum)+0.05)}))};
+ });
+ expect(comparison.count).toBeGreaterThan(3);expect(comparison.allPrimary).toBe(true);expect(comparison.minRatio).toBeGreaterThanOrEqual(4.5);
+ await rows.last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('night-team-name-contrast.png')});
 });

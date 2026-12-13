@@ -1,11 +1,10 @@
 {
-  "version": "79.1",
+  "version": "79.2",
   "date": "13 December 2026",
-  "title": "Keep Pager assignments available while Night updates",
-  "summary": "The four-nurse Assignments button stays put during routine Pager refreshes.",
+  "title": "Make team names readable in dark mode",
+  "summary": "The Night team list uses the right text colour for each theme.",
   "changes": [
-    "Keep keyboard focus on Assignments when the Pager card refreshes in the background.",
-    "Give the Assignments action a distinct, comfortably sized target."
+    "Restore contrast for team names in dark mode, including individual names within theatre pairs."
   ],
   "update_policy": "normal"
 }

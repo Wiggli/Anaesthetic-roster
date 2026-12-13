@@ -455,3 +455,11 @@ Next: investigate occasional dock interception when opening Assignments after a 
 - The regression exercises focus through the timer and still opens the existing editor on Enter. Pager timing, roles and saves are unchanged. This establishes the refresh/focus defect but does not prove that it caused all prior WebKit dock interceptions. Native iPhone and VoiceOver remain unverified.
 
 Next: continue the Night first-screen UI pass and check safe-area reachability around the dock in landscape and at large text.
+
+## Release 79.2, 13 December 2026
+
+- The dark Night fixture showed near-black names on the dark team panel despite light role labels. Team names, including individual names within theatre pairs, now explicitly use the theme’s primary foreground. Checked light and dark against [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) with the theme's surface colour. Staffing rules and data are unchanged; physical iPhone and VoiceOver remain unverified.
+- Updated the old dock geometry check to compare with the current dock size token and verify equal columns, labels and tap targets. For the page-end test, all published months provide a predictably long list. No dock behaviour changed.
+- Follow-up not shipped: the Night-to-Full-roster shortcut can land under the dock when scrolled while the Night layout is still settling in WebKit. CSS scroll clearance and a one-off focus correction did not consistently pass the narrow fixture. Prefer making the shortcut reachable above the late-rendering team list and verifying pointer, keyboard focus and layout stability before shipping.
+
+Next: make the wider-roster entry easier to reach on busy Nights, from both a tap and keyboard focus.
