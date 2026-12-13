@@ -1,11 +1,11 @@
 {
-  "version": "87.3",
+  "version": "87.4",
   "date": "13 December 2026",
-  "title": "Keep Pager save errors beside the retry",
-  "summary": "A failed assignment save keeps its explanation and retry in view without losing selections.",
+  "title": "Make room for larger text in Assignments",
+  "summary": "The Assignments header uses less space on narrow phones without shrinking the text or Close button.",
   "changes": [
-    "Changes puts a failed cover or Pager save explanation above Save assignments, where it stays visible on smaller screens.",
-    "If saving took keyboard focus away, the app returns it to the retry control for the same night. Nothing is retried automatically."
+    "The selected night and Assignments title stay easier to read on narrow screens with larger text.",
+    "The 44-pixel Close button stays in its usual place and more of the form fits below the header."
   ],
   "update_policy": "normal"
 }

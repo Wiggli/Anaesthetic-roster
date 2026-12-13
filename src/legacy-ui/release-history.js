@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["87.4","13 December 2026","Make room for larger text in Assignments",["The selected night and Assignments title stay easier to read on narrow screens with larger text.","The 44-pixel Close button stays in its usual place and more of the form fits below the header."],"normal"],
   ["87.3","13 December 2026","Keep Pager save errors beside the retry",["Changes puts a failed cover or Pager save explanation above Save assignments, where it stays visible on smaller screens.","If saving took keyboard focus away, the app returns it to the retry control for the same night. Nothing is retried automatically."],"normal"],
   ["87.2","13 December 2026","Distinguish saved Pager parts from edits",["After saving the two Pager parts, Assignments shows Pager parts saved instead of asking the team to agree them again.","The Changes screen distinguishes unsaved Pager edits from a confirmed night plan without needing to open Assignments."],"normal"],
   ["87.1","13 December 2026","Keep the roster date visible when editing staffing",["Changes keeps the date and Close above the scrolling absence and overtime forms, even with larger text or a short screen.","Staffing save errors scroll only the form, so the night stays visible while you retry."],"normal"],
