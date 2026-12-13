@@ -989,6 +989,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night greeting sta
   return (b+.05)/(a+.05);
  });
  await expect(title).toContainText('Andre');
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
  console.log('Night greeting contrast',theme,(await contrast()).toFixed(2));
  await page.screenshot({path:info.outputPath('night-greeting-readable.png')});
