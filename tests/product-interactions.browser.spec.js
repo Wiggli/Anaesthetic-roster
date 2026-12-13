@@ -1210,3 +1210,42 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
  await expect(date).toHaveAttribute('datetime','2026-10-08');
  await expect(date).toHaveText('08 Oct 2026');
 });
+
+for(const fallback of [false,true])test(`Quick Actions does not review a different date during navigation${fallback?' in fallback':''} @iphone`,async({page},info)=>{
+ if(fallback)await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ await page.setViewportSize({width:fallback?440:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  setThemePreference('dark');document.body.dataset.textScale='xlarge';
+  window.actionNavigationWrites=0;runRosterMutation=async()=>{window.actionNavigationWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  const moveOnEntry=event=>{
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',moveOnEntry);
+   idx++;render();
+  };
+  window.addEventListener('roster:viewchange',moveOnEntry);
+ });
+ const originDate=await page.locator('#datePick').inputValue();
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ const menu=page.getByRole('dialog',{name:'Actions',exact:true});
+ const review=menu.getByRole('button',{name:/^(View assignments|Review assignments|Agree Pager parts|Review and confirm plan)/});
+ await expect(review).toBeVisible();
+ await review.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ const dateInput=page.locator('#changesDatePick');
+ await expect(dateInput).not.toHaveValue(originDate);
+ const sheet=page.locator('#assignmentSheet'),nextDate=await dateInput.inputValue();
+ await expect(sheet).toBeHidden();
+ await expect(menu).toBeVisible();
+ const notice=menu.locator('#quickNightNotice');
+ await expect(notice).toHaveText('Night changed to '+await page.evaluate(date=>fmt(date),nextDate)+'. Check the date, then choose the action again.');
+ await expect(notice).toBeFocused();
+ await expect.poll(()=>notice.evaluate(el=>{const r=el.getBoundingClientRect(),d=el.closest('dialog').getBoundingClientRect();return r.top>=d.top&&r.bottom<=Math.min(d.bottom,innerHeight)})).toBe(true);
+ await page.screenshot({path:info.outputPath('actions-review-date-check.png')});
+ await review.press('Enter');
+ await expect(menu).toBeHidden();
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',nextDate);
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ expect(await page.evaluate(()=>window.actionNavigationWrites)).toBe(0);
+});

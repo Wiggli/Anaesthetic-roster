@@ -156,15 +156,20 @@ function openQuickStaffing(action,date){
   timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
   open();
 }
+function askToCheckQuickActionDate(){
+  showQuickActions();
+  var notice=byId('quickNightNotice');
+  if(notice&&byId('quickActionsSheet').open){
+    notice.textContent='Night changed to '+fmt(cur().date)+'. Check the date, then choose the action again.';
+    notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'});
+  }
+}
 function performQuickAction(action){
-  var dialog=byId('quickActionsSheet'),base=cur();
+  var dialog=byId('quickActionsSheet'),base=cur(),owner=currentUser,session=startupAttempt;
   if(cancelQuickStaffing)cancelQuickStaffing();
   if(dialog&&dialog.open){
     if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'&&action!=='full-roster'){
-      showQuickActions();
-      var notice=byId('quickNightNotice');
-      if(notice){notice.textContent='Night changed to '+fmt(base.date)+'. Check the date, then choose the action again.';notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'})}
-      return;
+      askToCheckQuickActionDate();return;
     }
     dialog.close();
   }
@@ -173,7 +178,10 @@ function performQuickAction(action){
   if(action==='review'){
     var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));
     if(route.target==='pager'){openPagerDrawForNight(base.date);return}
-    show('changes');setChangesStep(route.target,true);return;
+    show('changes');
+    if(currentUser!==owner||startupAttempt!==session||document.body.getAttribute('data-view')!=='changes'||document.body.classList.contains('authPending'))return;
+    if(cur().date!==base.date){askToCheckQuickActionDate();return}
+    setChangesStep(route.target,true);return;
   }
   if(action==='absence'||action==='overtime'){
     if(!requireOnline())return;
