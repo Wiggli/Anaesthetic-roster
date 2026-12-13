@@ -56,6 +56,18 @@
 #breaks .personalBreakSummary h2{font-size:var(--unified-type-title)}
 #breaks .personalBreakPeriod{font-size:var(--unified-type-body);font-weight:600;color:var(--text-primary)}
 #breaks .breakTogether{font-size:var(--unified-type-caption);line-height:1.5}
+#breaks .breakPlanTitle { flex-wrap: wrap; }
+#breaks .breakPlanTitle #breakPlanLive {
+  max-width: 100%;
+  color: var(--status-info);
+  font-size: var(--unified-type-caption);
+  line-height: 1.4;
+}
+#breaks #breakPlanLive[data-status-tone="warning"] { color: var(--status-warning); }
+#breaks #breakPlanLive[data-status-tone="danger"] { color: var(--status-danger); }
+#breaks #breakPlanLive[data-status-tone="success"] { color: var(--status-success); }
+#breaks #breakPlanLive i { flex: 0 0 7px; background: currentColor; box-shadow: none; }
+#breaks #breakPlanLive #breakConnectionText { display: inline; font: inherit; color: inherit; }
 #breaks .breakPlanTitle{margin-top:16px;margin-bottom:8px}
 #breaks .breakScheduleHeader{padding:12px 14px;min-height:64px}
 #breaks .breakScheduleHeadingCopy small{font-size:var(--unified-type-caption);font-weight:400;color:var(--text-secondary)}

@@ -1,10 +1,10 @@
 {
-  "version": "79.3",
+  "version": "79.4",
   "date": "13 December 2026",
-  "title": "Make Full roster easier to reach",
-  "summary": "Open the wider roster without scrolling through the team list.",
+  "title": "Show when Breaks is using an offline roster",
+  "summary": "Breaks now shows whether its roster is synced, reconnecting or based on a saved copy.",
   "changes": [
-    "Move View full roster above the names in Team assignments, with a larger-text label and a visible keyboard focus outline."
+    "Replace the always-green Breaks label with the actual roster connection status, without implying the break plan is confirmed."
   ],
   "update_policy": "normal"
 }

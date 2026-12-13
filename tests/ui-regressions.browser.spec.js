@@ -856,3 +856,54 @@ for(const [width,height,dark,enlarged] of [[320,740,true,true],[440,920,false,fa
   await expect(page.locator('#roster')).toBeVisible();
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+test(`Breaks shows roster freshness without implying the break plan is confirmed (${width}px) @iphone`,async({page},testInfo)=>{
+ await page.setViewportSize({width,height});
+ await ready(page);
+ await page.evaluate(dark=>{
+  applyTheme(dark);
+  if(dark){
+   document.body.dataset.textScale='xlarge';
+   document.documentElement.style.fontSize='20px';
+  }
+ },dark);
+ await page.getByRole('button',{name:'Breaks',exact:true}).click();
+ await expect(page.locator('#breakList .breakScheduleBoard')).toBeVisible();
+ const badge=page.locator('#breakPlanLive');
+ const date=page.locator('#breakDatePick');
+ const chosen=await date.inputValue();
+ const expectState=async(text,tone)=>{
+  await expect(badge).toHaveAttribute('role','status');
+  await expect(badge).toHaveAttribute('data-status-tone',tone);
+  await expect(badge).toContainText(text);
+  await expect(date).toHaveValue(chosen);
+ };
+ await page.evaluate(()=>{lastSuccessfulSyncAt='';setSharedSyncState('starting')});
+ await expectState('Checking roster','info');
+ await page.evaluate(()=>{
+  lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  setSharedSyncState('live');
+ });
+ await expectState('Roster synced','success');
+ await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline')});
+ await expectState('Offline · saved','warning');
+ await expect(page.locator('#breakList .breakScheduleBoard')).toBeVisible();
+ expect(await page.locator('#breaks').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('breaks-offline.png')});
+ await page.evaluate(()=>{
+  forcedOfflineSession=false;setSharedSyncState('reconnecting');
+ });
+ await expectState('Reconnecting','info');
+ await page.evaluate(()=>{
+  lastSuccessfulSyncAt=new Date(appNowMs()-7200000).toISOString();
+  setSharedSyncState('live');
+ });
+ await expectState('Roster may be out of date','warning');
+ await page.evaluate(()=>{
+  lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  setSharedSyncState('live');
+ });
+ await expectState('Roster synced','success');
+});
+}

@@ -470,3 +470,11 @@ Next: make the wider-roster entry easier to reach on busy Nights, from both a ta
 - In the same iPhone-emulated WebKit six-nurse fixture, the Full roster target moved from 602 to 41 CSS px below the Team assignments heading at 320px with large text in dark mode, and from 582 to 44 CSS px at 440px in light mode. Reviewed before/after screenshots. Chromium and WebKit fixtures verify a visible 44px-plus target above the roles, touch and Enter activation, and the Full roster month/search/focus round-trip. This addresses this route, not every dock obstruction across the app. See [WCAG focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). No roster rules, shared data or database settings changed.
 
 Next: audit the Night dark section heading while fully in view, then rotate to Breaks and check date context and first-screen scanability.
+
+## Release 79.4, 13 December 2026
+
+- Night's section heading uses the correct light-on-dark ink when fully in view. The darker appearance at the viewport's top edge in the 79.3 snapshot came from the existing scrolling chrome, not the heading's text colour.
+- In the Breaks fixture, the label stayed green and said “Plan up to date” even when the shared roster was offline. The label now reflects the existing roster freshness state, including offline, reconnecting and stale conditions. The live wording says “Roster synced,” not that the break plan is confirmed. At large text the heading and status can wrap without clipping; a text label and a [status announcement](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) carry the meaning without relying on colour.
+- Browser fixtures exercise checking, synced, offline, reconnecting, stale and back to synced without changing the selected date or clearing the displayed break groups. The underlying freshness policy, break calculations and shared data are unchanged.
+
+Next: check Breaks at shift rollover and when returning from Actions; continue useful small additions only where the existing flow has an avoidable step.
