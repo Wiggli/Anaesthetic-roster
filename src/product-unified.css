@@ -685,7 +685,11 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 .scrollGlassMaterial { border-radius: 0; border-width: 0 0 1px; box-shadow: var(--shadow-card); }
 .scrollGlassMaterial::before, .scrollGlassMaterial::after { content: none; }
 .productUpdateText { color: var(--status-info); }
-.historyMeta, .historyDetail { display: block; }
+#changesActivityDate { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 500; line-height: 1.35; }
+.historyContext { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-block: 4px; }
+.historyContext .statusBadge { min-height: 0; padding-block: 2px; font-size: var(--unified-type-micro); }
+.historyMeta, .historyDetail { display: block; overflow-wrap: anywhere; }
+.historyComparisonLabel { display: block; color: var(--text-secondary); font-size: var(--unified-type-micro); font-weight: 650; }
 .historyComparison { display: grid; gap: 4px; margin-top: 8px; padding: 8px; border-radius: var(--unified-radius-control); background: var(--surface-elevated); }
 .historyComparison del { color: var(--text-secondary); text-decoration: none; }
 .historyComparison ins { color: var(--text-primary); text-decoration: none; font-weight: 650; }

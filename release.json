@@ -1,11 +1,12 @@
 {
-  "version": "86.0",
+  "version": "86.1",
   "date": "13 December 2026",
-  "title": "Open the activity log straight from Night",
-  "summary": "Go from Night activity to the saved change log for the same date in one tap.",
+  "title": "Make the Changes activity log easier to scan",
+  "summary": "The activity log shows the roster date and gives each entry more room.",
   "changes": [
-    "Night activity now opens the Activity section in Changes instead of stopping at the top of Staffing.",
-    "The shortcut keeps the night you were viewing and moves keyboard focus to the activity log."
+    "Moved activity labels alongside the author and time to give the entry text the full width.",
+    "Show Before and After for allocation changes, and keep notes exactly as written.",
+    "Show the selected roster date in the Activity heading."
   ],
   "update_policy": "normal"
 }
