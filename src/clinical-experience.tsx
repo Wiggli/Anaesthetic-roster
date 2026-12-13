@@ -686,12 +686,31 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
   </section>;
 }
 
+function clearNightTeamPeek() {
+  document.getElementById('today')?.removeAttribute('data-focus-team-peek');
+}
+
+function returnToNightFocus() {
+  clearNightTeamPeek();
+  const opener = document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
+  opener?.focus({ preventScroll: true });
+  scrollToProductElement(opener, 'nearest');
+}
+
 function PersonalNightCard({ model }: { model: PersonalNight }) {
   const reducedMotion = useProductReducedMotion();
   const [now, setNow] = useState(productNowMs);
   const previousNow = useRef(now);
   const [, setPagerRevision] = useState(0);
   useEffect(() => { const update = () => setPagerRevision(value => value + 1); window.addEventListener('roster:pager-updated', update); return () => window.removeEventListener('roster:pager-updated', update); }, []);
+  useEffect(() => {
+    const onViewChange = (event: Event) => { if ((event as CustomEvent).detail?.view !== 'today') clearNightTeamPeek(); };
+    const back = document.getElementById('nightFocusTeamReturn');
+    back?.addEventListener('click', returnToNightFocus);
+    window.addEventListener('roster:viewchange', onViewChange);
+    return () => { back?.removeEventListener('click', returnToNightFocus); window.removeEventListener('roster:viewchange', onViewChange); };
+  }, []);
+
 
   useEffect(() => {
     let timer: number | undefined;
@@ -734,6 +753,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
   const openBreak = () => { softHaptic(); window.show?.('breaks'); };
   const openColleague = () => {
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
+    if (details && document.documentElement.classList.contains('nightCalmMode')) document.getElementById('today')?.setAttribute('data-focus-team-peek', model.date);
     details?.setAttribute('open', '');
     const rows = Array.from(document.querySelectorAll<HTMLElement>('#roles .rosterRow'));
     const target = rows.find(row => scanContext && row.textContent?.toLocaleLowerCase().includes(scanContext.toLocaleLowerCase())) || rows.find(row => row.classList.contains('mine'));
@@ -778,7 +798,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
           <small>Break</small>
           <b>{model.breakLabel || 'Pending'}</b>
         </Pressable>
-        <Pressable type="button" className="personalHeroFact personalFactButton" onClick={openColleague}>
+        <Pressable type="button" className="personalHeroFact personalFactButton personalColleagueJump" onClick={openColleague}>
           <small>{scanContextLabel || 'Colleague'}</small>
           <b>{scanContext || 'Team'}</b>
         </Pressable>
@@ -842,6 +862,8 @@ function RecentActivityList({ model }: { model: RecentActivity }) {
 }
 
 export function renderPersonalNightExperience(model: PersonalNight) {
+  const peekDate = document.getElementById('today')?.dataset.focusTeamPeek;
+  if (peekDate && peekDate !== model.date) clearNightTeamPeek();
   rootFor('personalNightCard')?.render(<PersonalNightCard model={model} />);
   rootFor('personalAllocationNotice')?.render(<PersonalPending model={model} />);
 }

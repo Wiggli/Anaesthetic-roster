@@ -369,6 +369,11 @@ main { width: 100%; max-width: none; margin: 0; padding: 0; padding-bottom: calc
 .personalClockException, .personalClockNow { margin-top: 12px; border-radius: 12px; }
 .personalClockNowCopy strong { color: inherit; }
 html.nightCalmMode #today .teamOverviewGroup, html.nightCalmMode #today .activitySection, html.nightCalmMode #today .nightTeamSection, html.nightCalmMode #today .nightSecondaryActions { display: none; }
+#today #nightSummaryHeading { color: var(--text-primary); }
+#today .nightFocusTeamReturn { display: none; }
+html.nightCalmMode #today[data-focus-team-peek] .teamOverviewGroup { display: block; }
+html.nightCalmMode #today[data-focus-team-peek] .teamOverviewGroup :is(#nightStatusRow,#alerts,.recentActivityPanel,.rosterShortcutRow,#nightTeamInfoBtn) { display: none; }
+html.nightCalmMode #today[data-focus-team-peek] .nightFocusTeamReturn { display: inline-flex; align-items: center; min-height: 44px; flex: none; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-elevated); color: var(--accent-strong); font-size: var(--unified-type-caption); }
 .nightOverviewBoard { width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .teamOverviewGroup { margin-top: 24px; }
 /* Changes: the fallback and React workflow replace the same host. */

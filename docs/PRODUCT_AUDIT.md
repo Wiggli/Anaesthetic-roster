@@ -558,3 +558,11 @@ Next: rotate to Chat rather than adding more Settings surfaces. Try an inbox wit
 - Jump targets are not additional Tab stops, the date stays the same, and selection, breaks, roles and shared data are not changed. The result is checked against [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) in phone browser fixtures, not a physical iPhone or VoiceOver test.
 
 Next: check what the Night colleague shortcut does when Focus mode has deliberately hidden the team. If the tap is a dead end, test a temporary reveal that doesn’t alter the saved Focus setting or show unrelated sections.
+
+## Release 82.2, 13 December 2026
+
+- In Focus mode, tapping the colleague on Night left Team assignments hidden, so the existing shortcut had no visible result. It now temporarily shows the team rows for the selected night, leaves unrelated panels hidden, and focuses the intended row. Back to Focus closes the preview and returns focus to the colleague button; leaving Night or changing the date also closes it. The saved Focus preference is unchanged.
+- The Team assignments heading previously used RGB (28, 28, 30) on RGB (17, 17, 19) in the settled dark fixture. It now uses the main text colour, with measured dark-mode contrast above 17:1 against that background. The pass uses the [WCAG contrast criterion](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) for the heading, not a claim of whole-app compliance. The Night guide describes the temporary reveal.
+- Tested keyboard and touch-style activation, closing even if the team disclosure has been collapsed, no extra sections, date changes, leaving and returning to Night, and unchanged Focus preference in synthetic phone layouts. No roster or notification data was modified.
+
+Next: rotate to Quick Actions and test slow or interrupted preparation of the existing share/copy path on small phones, including date changes and a clear way to retry. Use a mocked clipboard; never send a real roster.
