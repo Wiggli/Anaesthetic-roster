@@ -1,11 +1,11 @@
 {
-  "version": "87.2",
+  "version": "87.3",
   "date": "13 December 2026",
-  "title": "Distinguish saved Pager parts from edits",
-  "summary": "Changes shows when the six-nurse Pager order is saved and when edits still need saving.",
+  "title": "Keep Pager save errors beside the retry",
+  "summary": "A failed assignment save keeps its explanation and retry in view without losing selections.",
   "changes": [
-    "After saving the two Pager parts, Assignments shows Pager parts saved instead of asking the team to agree them again.",
-    "The Changes screen distinguishes unsaved Pager edits from a confirmed night plan without needing to open Assignments."
+    "Changes puts a failed cover or Pager save explanation above Save assignments, where it stays visible on smaller screens.",
+    "If saving took keyboard focus away, the app returns it to the retry control for the same night. Nothing is retried automatically."
   ],
   "update_policy": "normal"
 }

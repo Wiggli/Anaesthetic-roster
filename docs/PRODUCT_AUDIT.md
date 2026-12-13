@@ -686,3 +686,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In the six-nurse Changes flow with one absence and two overtime entries, the agreed Pager order was verified and Save disappeared, but the heading still asked staff to agree the parts. Show Pager parts saved when the matching pair and order are saved. If the order is edited but not saved, label it as such both inside the sheet and on the Changes entry. Show Plan confirmed on the entry only when the existing state says the plan is shared and no higher-priority action remains.
 - Follow [visibility of system status](https://www.nngroup.com/articles/visibility-system-status/). Verify the save, draft, reopen and revert states, and adjacent Night and Breaks visibility, with isolated 320px dark and 440px light fixtures and enlarged text. No allocation, staffing, database, save-path or tutorial workflow changes.
+
+## Release 87.3, 13 December 2026
+
+- In a six-nurse Pager save with delayed mock failure, 320×475 Chromium lost focus to the document body and the error extended to y=526 below the sheet at y=475. At 440px the error remained visible but focus was still lost; iPhone-emulated WebKit retained focus. Put the existing explanation above the button, and recover focus only when it was lost and retry is available for the same date/account session. Do not retry on the nurse's behalf.
+- Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and error recovery in small dark/light sheets, and verify that the draft and date survive an explicitly retried synthetic save. Keep existing conflict, save, staffing and Supabase contracts.

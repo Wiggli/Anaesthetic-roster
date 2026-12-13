@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"87.2","date":"13 December 2026","title":"Distinguish saved Pager parts from edits","changes":["After saving the two Pager parts, Assignments shows Pager parts saved instead of asking the team to agree them again.","The Changes screen distinguishes unsaved Pager edits from a confirmed night plan without needing to open Assignments."],"policy":"normal"}];
-/* Anaesthetic Night Roster V87.2 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"87.3","date":"13 December 2026","title":"Keep Pager save errors beside the retry","changes":["Changes puts a failed cover or Pager save explanation above Save assignments, where it stays visible on smaller screens.","If saving took keyboard focus away, the app returns it to the retry control for the same night. Nothing is retried automatically."],"policy":"normal"}];
+/* Anaesthetic Night Roster V87.3 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=87.2" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=87.3" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2748,6 +2748,10 @@ async function saveFinalAllocationsV2510(event){
     if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
     updateOfflineControls();
     var feedback=byId('allocationFormMessage');
+    var coverFeedback=byId('coverAllocationFeedback');
+    if(button&&button.id==='saveCoverAllocationsBtn'&&!button.disabled&&!button.classList.contains('hidden')&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&coverFeedback&&coverFeedback.classList.contains('error')){
+      window.dispatchEvent(new CustomEvent('roster:cover-retry',{detail:{date:base.date}}));
+    }
     var refreshButton=byId('refreshConfirmationBtn');
     if(button&&button.id==='saveAllocationsBtn'&&(!button.disabled||refreshButton&&!refreshButton.hidden)&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
       // The typed feedback restores focus after the error content has rendered.

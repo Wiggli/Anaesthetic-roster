@@ -1746,6 +1746,10 @@ async function saveFinalAllocationsV2510(event){
     if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
     updateOfflineControls();
     var feedback=byId('allocationFormMessage');
+    var coverFeedback=byId('coverAllocationFeedback');
+    if(button&&button.id==='saveCoverAllocationsBtn'&&!button.disabled&&!button.classList.contains('hidden')&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&coverFeedback&&coverFeedback.classList.contains('error')){
+      window.dispatchEvent(new CustomEvent('roster:cover-retry',{detail:{date:base.date}}));
+    }
     var refreshButton=byId('refreshConfirmationBtn');
     if(button&&button.id==='saveAllocationsBtn'&&(!button.disabled||refreshButton&&!refreshButton.hidden)&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
       // The typed feedback restores focus after the error content has rendered.

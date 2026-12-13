@@ -1216,3 +1216,44 @@ for(const [width,height,theme] of [[320,300,'dark'],[440,360,'light'],[960,650,'
  await expect(opener).toBeFocused();
  expect(await page.evaluate(()=>window.staffingWrites)).toBe(0);
 });
+
+
+for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`failed six-person Pager save stays visible and retryable ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightRoleOverrides={};nightOvertime={[cur().date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  setThemePreference(theme);render();show('today');
+  window.coverSaveAttempts=0;
+  runRosterMutation=()=>new Promise(resolve=>{window.coverSaveAttempts++;window.finishCoverSave=()=>resolve({error:{code:'NETWORK_ERROR',message:'fixture connection unavailable'}})});
+ },{periods,theme});
+ await expect(page.locator('#modeStatus')).toContainText('6 nurses');
+ await page.evaluate(()=>show('changes'));
+ await page.locator('#continueToAllocationBtn').click();
+ const sheet=page.locator('#assignmentSheet'),order=sheet.locator('#twoNursePagerFirst'),save=sheet.locator('#saveCoverAllocationsBtn'),feedback=sheet.locator('#coverAllocationFeedback');
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.addStyleTag({content:'#assignmentSheet{--unified-type-title:32px;--unified-type-body:24px;--unified-type-caption:20px}'});
+ await order.selectOption('Fixture Sixth Nurse');
+ await save.evaluate(node=>{node.focus({preventScroll:true});node.scrollIntoView({block:'end'})});
+ await page.keyboard.press('Enter');
+ await expect(save).toBeDisabled();
+ await page.evaluate(()=>window.finishCoverSave());
+ await expect(feedback).toContainText('could not be saved');
+ await expect(order).toHaveValue('Fixture Sixth Nurse');
+ await expect(save).toBeEnabled();
+ const boxes=await sheet.evaluate(d=>{
+  const y=e=>{const r=e.getBoundingClientRect();return [r.top,r.bottom]};
+  return {body:y(d.querySelector('#assignmentSheetContent')),save:y(d.querySelector('#saveCoverAllocationsBtn')),error:y(d.querySelector('#coverAllocationFeedback')),focused:document.activeElement?.id||document.activeElement?.tagName};
+ });
+ await page.screenshot({path:info.outputPath('six-pager-retry.png')});
+ expect(boxes.error[0]).toBeGreaterThanOrEqual(boxes.body[0]-1);
+ expect(boxes.error[1]).toBeLessThanOrEqual(boxes.body[1]+1);
+ expect(boxes.save[1]).toBeLessThanOrEqual(boxes.body[1]+1);
+ await expect(save).toBeFocused();
+ expect(await page.evaluate(()=>window.coverSaveAttempts)).toBe(1);
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.coverSaveAttempts)).toBe(2);
+ await page.evaluate(()=>window.finishCoverSave());
+ await expect(feedback).toContainText('could not be saved');
+ await expect(order).toHaveValue('Fixture Sixth Nurse');
+});
