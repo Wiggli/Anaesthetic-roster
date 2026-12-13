@@ -197,7 +197,6 @@
   overscroll-behavior: contain;
   scroll-padding-block: 4px;
   padding: 4px;
-  margin: -4px;
 }
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
