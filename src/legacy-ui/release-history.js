@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["82.1","13 December 2026","Keep focus with the row you jump to",["The colleague shortcut on Night and Jump to me on Breaks now focus the row they reveal, instead of leaving keyboard focus on the original button."],"normal"],
   ["82.0","13 December 2026","Find unread private chats in one tap",["Chat has an Unread only filter for private conversations. Team chat stays in place, and the filter does not mark any messages as read."],"normal"],
   ["81.3","13 December 2026","Show whether device notifications turned on or off",["Turning device notifications on or off now shows progress and the result, including a retry message if it could not finish."],"normal"],
   ["81.2","13 December 2026","Bring Full roster dates into view sooner",["Compact month and staffing controls make it easier to reach the dates. Clear filters appears next to the results count only when a filter is active."],"normal"],

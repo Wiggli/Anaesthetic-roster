@@ -1538,3 +1538,50 @@ for(const [width,height,dark,fallback] of [[320,740,true,false],[440,920,false,t
   await expect(composer).toHaveValue('Draft stays in this conversation');
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Night and Breaks shortcuts land focus on the intended roster row (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   appStorage.setItem('anaes_my_name',dark?'Shaun':'Andre');render();
+  },dark);
+  const measure=row=>row.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   return {top:Math.round(r.top),bottom:Math.round(r.bottom),dock:Math.round(dock.top)};
+  });
+  const visibleFocus=async row=>{
+   await expect(row).toBeFocused();
+   await expect(row).toHaveAttribute('tabindex','-1');
+   await expect(row).toHaveCSS('outline-style','solid');
+   await expect.poll(async()=>{const r=await measure(row);return r.top>=0&&r.bottom<=r.dock}).toBe(true);
+  };
+  const date=await page.locator('#datePick').inputValue();
+  const colleagueButton=page.locator('.personalHeroFactGrid .personalHeroFact').nth(1);
+  await expect(colleagueButton).toBeVisible();
+  const colleague=await colleagueButton.locator('b').textContent();
+  await colleagueButton.press('Enter');
+  await expect(page.locator('#today .nightTeamDetails')).toHaveAttribute('open','');
+  const roleRow=page.locator('#roles .rosterRow').filter({hasText:colleague}).first();
+  await visibleFocus(roleRow);
+  await expect(roleRow).toHaveAttribute('role','group');
+  await expect(roleRow).toHaveAttribute('aria-label',new RegExp(colleague));
+  await page.screenshot({path:testInfo.outputPath('night-colleague-focus.png')});
+  await page.keyboard.press('Tab');
+  await expect(roleRow.locator('..').getByRole('button',{name:/Shortcuts for/})).toBeFocused();
+  await page.locator('.bottom [data-v=breaks]').press('Enter');
+  const title=dark?'Second break':'First break';
+  await expect(page.getByRole('region',{name:'Your break',exact:true})).toContainText(title);
+  const own=page.locator('#breakList .breakPerson.mine');
+  await expect(own).toContainText(dark?'Shaun Galea':'André Bartolo');
+  await page.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
+  await visibleFocus(own);
+  await expect(own).toHaveAttribute('aria-label',new RegExp(title+', '));
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  await expect(page.locator('#breakList .breakPerson[tabindex="0"]')).toHaveCount(0);
+  await page.screenshot({path:testInfo.outputPath('your-break-focus.png')});
+ });
+}
