@@ -526,6 +526,10 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   }
   body.keyboardVisible #changes .staffingSheet[open] { padding-bottom: 12px; }
 }
+@media(max-width: 360px) {
+  .assignmentSheetHeader { gap: 8px; padding: 12px; }
+  .assignmentSheetHeader h2 { line-height: 1.15; }
+}
 
 #quickActionsSheet .quickReviewPending { background: var(--unified-soft); border: 1px solid var(--border-subtle); }
 #quickActionsSheet .quickPrimaryGrid > button { border-radius: 0; }

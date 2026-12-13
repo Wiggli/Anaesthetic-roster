@@ -691,3 +691,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In a six-nurse Pager save with delayed mock failure, 320×475 Chromium lost focus to the document body and the error extended to y=526 below the sheet at y=475. At 440px the error remained visible but focus was still lost; iPhone-emulated WebKit retained focus. Put the existing explanation above the button, and recover focus only when it was lost and retry is available for the same date/account session. Do not retry on the nurse's behalf.
 - Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and error recovery in small dark/light sheets, and verify that the draft and date survive an explicitly retried synthetic save. Keep existing conflict, save, staffing and Supabase contracts.
+
+## Release 87.4, 13 December 2026
+
+- At 320×475 with a 32px title, the Assignments heading wrapped the final letter onto its own line. The Chromium header used 159px and crowded the form. Reclaim space from padding and gap on screens 360px or narrower; keep text size, natural wrapping if needed at larger sizes, and the 44px Close button.
+- Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320px dark and 440px light, selected date and Close during offline, focus return, and adjacent doubled-text and retry paths. This remains a layout fix in the existing sheet, separate from the undeployed redesign.

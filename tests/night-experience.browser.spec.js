@@ -1256,3 +1256,41 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`fai
  await expect(feedback).toContainText('could not be saved');
  await expect(order).toHaveValue('Fixture Sixth Nurse');
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`compact Assignments header keeps enlarged title and selected date readable ${width} @iphone`, async({page},info)=>{
+ await page.setViewportSize({width,height:475});
+ await sevenAssignmentFixture(page);
+ await page.evaluate(theme=>setThemePreference(theme),theme);
+ const entry=page.locator('#continueToAllocationBtn');
+ await entry.focus();await page.keyboard.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const title=sheet.getByRole('heading',{name:'Assignments',exact:true}),date=sheet.locator('#assignmentSheetDate');
+ await expect(sheet).toBeVisible();
+ await expect(date).toContainText('25 November');
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.addStyleTag({content:'#assignmentSheet{--unified-type-title:32px;--unified-type-body:24px;--unified-type-caption:20px}'});
+ const geometry=()=>sheet.evaluate(d=>{
+  const heading=d.querySelector('#assignmentSheetTitle');
+  const range=new Range(); range.selectNodeContents(heading);
+  const close=d.querySelector('#closeAssignmentSheet').getBoundingClientRect();
+  const header=d.querySelector('.assignmentSheetHeader').getBoundingClientRect();
+  const parts=[...range.getClientRects()];
+  return {lines:parts.length,headerHeight:header.height,closeWidth:close.width,closeHeight:close.height,contained:parts.every(box=>box.left>=header.left&&box.right<=close.left+1),fontSize:getComputedStyle(heading).fontSize};
+ });
+ const metrics=await geometry();
+ await page.screenshot({path:info.outputPath('assignments-header.png')});
+ expect(metrics.lines,JSON.stringify(metrics)).toBe(1);
+ expect(metrics.fontSize).toBe('32px');
+ expect(metrics.closeWidth).toBeGreaterThanOrEqual(44);
+ expect(metrics.closeHeight).toBeGreaterThanOrEqual(44);
+ expect(metrics.contained).toBe(true);
+ await expect(title).toBeVisible();
+ await page.context().setOffline(true);
+ await expect(sheet.locator('#assignmentConnection')).toContainText('Offline');
+ await expect(close).toBeInViewport();
+ await expect(date).toBeInViewport();
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await expect(entry).toBeFocused();
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+});
