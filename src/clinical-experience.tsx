@@ -882,7 +882,12 @@ export function renderRecentActivityExperience(model: RecentActivity) {
   const panel = list?.closest<HTMLElement>('.recentActivityPanel');
   if (panel) panel.hidden = model.items.length === 0;
   const count = document.getElementById('nightActivityCount');
-  if (count) count.textContent = ' · ' + (model.totalCount ?? model.items.length);
+  const total = model.totalCount ?? model.items.length;
+  if (count) count.textContent = ' · ' + total;
+  const heading = panel?.querySelector('summary');
+  const newLabel = model.updated && model.updatedCount ? `, ${model.updatedCount} new` : '';
+  const label = `Night activity, ${total} ${total === 1 ? 'change' : 'changes'}${newLabel}. Opens in Changes.`;
+  if (heading && heading.getAttribute('aria-label') !== label) heading.setAttribute('aria-label', label);
   rootFor('recentActivityList')?.render(<RecentActivityList model={model} />);
   const chip = document.getElementById('changedSinceChip');
   if (chip) {

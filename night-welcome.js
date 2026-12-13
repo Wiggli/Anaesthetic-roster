@@ -120,17 +120,28 @@ function openChangesFromNight(event){
   if(event&&event.preventDefault)event.preventDefault();
   if(event&&event.stopPropagation)event.stopPropagation();
   if(typeof productHaptic==='function')safe(function(){productHaptic()},null);
-  if(typeof acknowledgeNightActivity==='function'&&typeof cur==='function'){acknowledgeNightActivity(cur().date);if(typeof renderRecentActivity==='function')renderRecentActivity(cur().date)}
-  if(typeof window.show!=='function')return;
+  var origin=el('datePick'),date=origin&&origin.value,owner=typeof currentUser==='undefined'?null:currentUser,attempt=typeof startupAttempt==='undefined'?null:startupAttempt;
+  if(!date||typeof window.show!=='function')return;
+  function sameRoute(){
+    var destination=el('changesDatePick');
+    return document.body.dataset.view==='changes'&&!document.body.classList.contains('authPending')&&
+      destination&&destination.value===date&&(typeof currentUser==='undefined'||currentUser===owner)&&
+      (typeof startupAttempt==='undefined'||startupAttempt===attempt);
+  }
   window.show('changes');
   var activity=el('changesActivity'),heading=activity&&activity.querySelector('summary');
-  if(!activity||!heading)return;
+  if(!activity||!heading||!sameRoute())return;
   activity.open=true;
   heading.focus({preventScroll:true});
+  if(!sameRoute()||document.activeElement!==heading)return;
+  if(typeof acknowledgeNightActivity==='function'){
+    acknowledgeNightActivity(date);
+    if(typeof renderRecentActivity==='function')renderRecentActivity(date);
+  }
   // Changes resets scroll on entry; wait for its history rows and new layout.
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
-      if(document.body.dataset.view==='changes'&&activity.open&&document.activeElement===heading){
+      if(sameRoute()&&activity.open&&document.activeElement===heading){
         var inset=parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
         window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-inset,behavior:'instant'})
       }
@@ -172,7 +183,6 @@ function polishNightPlan(){
     var summary=panel.querySelector('summary');
     if(summary&&!summary.dataset.nightChangesRoute){
       summary.dataset.nightChangesRoute='1';
-      summary.setAttribute('aria-label','Open activity for selected night');
       summary.addEventListener('click',openChangesFromNight)
     }
   }
