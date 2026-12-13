@@ -26,6 +26,8 @@ type ClockChangeInfo = {
 };
 
 type BreakSummary = {
+  duty?: string;
+  breakLabel?: string;
   provisionalFour?: boolean;
   date: string;
   formattedDate: string;
@@ -442,15 +444,25 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
   const second = model.second.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
-  const assignment = model.provisionalFour ? (first ? 'First break · provisional' : second ? 'Second break · provisional' : 'Coordinate your break') : model.pending ? 'Awaiting allocation' : first ? 'First break' : second ? 'Second break' : 'When cover allows';
+  const duty = model.duty;
+  const notice = !mine
+    ? { title: 'Choose your name', detail: 'Choose your roster name in Account to see your break.' }
+    : duty === 'absence'
+      ? { title: 'Absence recorded', detail: 'No personal break applies for this night.' }
+      : duty === 'off'
+        ? { title: 'Not listed for this night', detail: 'There’s no personal break listed for you on this roster.' }
+        : null;
+  const coordinated = duty === 'fullLW' || duty === 'sharedPagerThree' || duty === 'seventh';
+  const assignment = notice?.title ?? (model.provisionalFour ? (first ? 'First break · provisional' : second ? 'Second break · provisional' : 'Coordinate your break') : model.pending ? 'Awaiting allocation' : first ? 'First break' : second ? 'Second break' : coordinated ? 'Coordinate your break' : 'No fixed break shown');
+  const regularGroup = !notice && !model.pending && (first || second);
   return <section className="personalBreakSummary" aria-label="Your break">
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">
-      <div><h2>{assignment}</h2><p>{model.pending ? model.pendingReason : mine || 'Choose your name in Account to highlight your break.'}</p></div>
+      <div><h2>{assignment}</h2><p>{notice?.detail ?? (model.pending ? model.pendingReason : mine)}</p></div>
     </div>
-    {!model.pending && (first || second) && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
-    {!model.pending && (first || second) && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
-    {!model.pending && !first && !second && <small>For full-night Labour Ward cover, coordinate your break when clinical cover allows.</small>}
+    {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
+    {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+    {!notice && !model.pending && !first && !second && <small>{coordinated ? model.breakLabel : 'No fixed break is listed for this assignment.'}</small>}
   </section>;
 }
 

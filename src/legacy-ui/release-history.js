@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["79.5","13 December 2026","Clarify Your break",["Show Pager guidance only for the relevant nurse."],"normal"],
   ["79.4","13 December 2026","Show when Breaks is using an offline roster",["Replace the always-green Breaks label with the actual roster connection status, without implying the break plan is confirmed."],"normal"],
   ["79.3","13 December 2026","Make Full roster easier to reach",["Move View full roster above the names in Team assignments, with a larger-text label and a visible keyboard focus outline."],"normal"],
   ["79.2","13 December 2026","Make team names readable in dark mode",["Restore contrast for team names in dark mode, including individual names within theatre pairs."],"normal"],

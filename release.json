@@ -1,10 +1,10 @@
 {
-  "version": "79.4",
+  "version": "79.5",
   "date": "13 December 2026",
-  "title": "Show when Breaks is using an offline roster",
-  "summary": "Breaks now shows whether its roster is synced, reconnecting or based on a saved copy.",
+  "title": "Clarify Your break",
+  "summary": "Show why no personal break is listed.",
   "changes": [
-    "Replace the always-green Breaks label with the actual roster connection status, without implying the break plan is confirmed."
+    "Show Pager guidance only for the relevant nurse."
   ],
   "update_policy": "normal"
 }
