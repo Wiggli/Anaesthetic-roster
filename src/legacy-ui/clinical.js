@@ -5,8 +5,16 @@ function prepareChangesView(){
   if(required.some(function(id){return !byId(id)}))return;
   document.body.setAttribute('data-view','today');
   ['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
-  byId('viewRosterBtn').onclick=function(){show('roster')};
-  byId('closeRosterBtn').onclick=function(){show('today')};
+  byId('viewRosterBtn').onclick=function(){
+    show('roster');
+    var title=byId('fullRosterTitle');
+    if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+  };
+  byId('closeRosterBtn').onclick=function(){
+    show('today');
+    var entry=byId('viewRosterBtn'),target=entry&&entry.getClientRects().length?entry:byId('nightSectionTitle');
+    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center'})}
+  };
   var returnButton=byId('returnToRosterBtn');
   if(returnButton)returnButton.onclick=function(){
     var date=rosterReturnDate;show('roster');

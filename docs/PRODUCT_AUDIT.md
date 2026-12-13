@@ -586,3 +586,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - From an earlier date on Breaks, returning directly to the working night previously required three taps: Night, the return shortcut, and Breaks. Tested with the Malta clock at 06:30 and 07:30. Reuse the same automatic selection from Breaks in one tap, hiding the shortcut when already following the working night.
 - The date and break plan stay linked to Night, with no change to staffing, break periods or the 07:00 boundary. When the shortcut disappears, focus moves to the date controls, which name the selected date, following [focus order guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html). Checked dark and light phone layouts with larger text, a minimum 44px shortcut height, and no new control on the default Breaks view. The Breaks guide explains the shortcut.
+
+## Release 83.1, 13 December 2026
+
+- In 320px WebKit, keyboard activation from Night to Full roster and Back to Night moved focus to the document body in both directions. The direct entry now focuses the Full roster heading and Back to Night restores the visible opener. If the opener is hidden, focus goes to the Night heading. An existing Back to Full roster action after opening a specific date still returns to that row.
+- The [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) check verifies the next Tab lands on Back to Night, the returned opener is above the dock, and a filled search survives another visit. No changes to roster data or filters.

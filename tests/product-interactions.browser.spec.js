@@ -575,3 +575,24 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  await page.locator('.bottom [data-v=today]').click();
  await expect(page.locator('#datePick')).toHaveValue(expected.date);
 });
+
+test('Full roster keeps keyboard focus when opening and returning to Night @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ const opener=page.locator('#viewRosterBtn'),back=page.locator('#closeRosterBtn'),title=page.getByRole('heading',{name:'Full roster',exact:true});
+ const visibleAboveDock=target=>target.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return r.top>=0&&r.bottom<=document.querySelector('.bottom').getBoundingClientRect().top;
+ });
+ await opener.press('Enter');await expect(title).toBeFocused();
+ await expect.poll(()=>visibleAboveDock(title)).toBe(true);
+ await page.keyboard.press('Tab');await expect(back).toBeFocused();
+ await page.locator('#search').fill('2026-10-08');
+ await back.press('Enter');await expect(opener).toBeFocused();
+ await expect.poll(()=>visibleAboveDock(opener)).toBe(true);
+ await page.screenshot({path:info.outputPath('full-roster-back-focus.png')});
+ await opener.press('Enter');
+ await expect(title).toBeFocused();
+ await expect(page.locator('#search')).toHaveValue('2026-10-08');
+ await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
+});

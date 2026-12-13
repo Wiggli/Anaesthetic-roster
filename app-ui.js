@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"83.0","date":"13 December 2026","title":"Return to the working night from Breaks","changes":["After viewing another date in Breaks, one tap returns to the current working night or the next roster night. The shortcut stays out of the way when automatic night selection is already active."],"policy":"normal"}];
-/* Anaesthetic Night Roster V83.0 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"83.1","date":"13 December 2026","title":"Keep your place between Night and Full roster","changes":["Open Full roster to land at its heading. Back to Night returns to the roster shortcut without clearing your search or filters."],"policy":"normal"}];
+/* Anaesthetic Night Roster V83.1 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=83.0" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=83.1" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1007,8 +1007,16 @@ function prepareChangesView(){
   if(required.some(function(id){return !byId(id)}))return;
   document.body.setAttribute('data-view','today');
   ['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
-  byId('viewRosterBtn').onclick=function(){show('roster')};
-  byId('closeRosterBtn').onclick=function(){show('today')};
+  byId('viewRosterBtn').onclick=function(){
+    show('roster');
+    var title=byId('fullRosterTitle');
+    if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+  };
+  byId('closeRosterBtn').onclick=function(){
+    show('today');
+    var entry=byId('viewRosterBtn'),target=entry&&entry.getClientRects().length?entry:byId('nightSectionTitle');
+    if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center'})}
+  };
   var returnButton=byId('returnToRosterBtn');
   if(returnButton)returnButton.onclick=function(){
     var date=rosterReturnDate;show('roster');
