@@ -1,11 +1,11 @@
 {
-  "version": "87.0",
+  "version": "87.1",
   "date": "13 December 2026",
-  "title": "Check uncertain confirmations without leaving Changes",
-  "summary": "Refresh the roster from Assignments to see whether a confirmation went through.",
+  "title": "Keep the roster date visible when editing staffing",
+  "summary": "The selected night and Close stay in view when the absence or overtime form scrolls.",
   "changes": [
-    "After an unverified confirmation, Refresh roster checks the saved plan without submitting it again.",
-    "Stay on the same roster night and see whether the plan is already confirmed, still needs review, or could not be refreshed."
+    "Changes keeps the date and Close above the scrolling absence and overtime forms, even with larger text or a short screen.",
+    "Staffing save errors scroll only the form, so the night stays visible while you retry."
   ],
   "update_policy": "normal"
 }
