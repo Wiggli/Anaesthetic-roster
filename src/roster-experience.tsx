@@ -58,6 +58,16 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
   const [workloadOpen, setWorkloadOpen] = useState(false);
+  const workload = useRef<HTMLDetailsElement>(null);
+  useLayoutEffect(() => {
+    if (!workloadOpen) return;
+    const row = workload.current?.querySelector('tbody > tr');
+    if (!row) return;
+    const dock = document.querySelector('.bottom')?.getBoundingClientRect();
+    const visibleBottom = Math.min(window.innerHeight, dock?.top || window.innerHeight);
+    const clipped = row.getBoundingClientRect().bottom + 12 - visibleBottom;
+    if (clipped > 0) window.scrollBy({ top: Math.ceil(clipped), behavior: 'instant' });
+  }, [workloadOpen]);
   const resultsStatus = useRef<HTMLSpanElement>(null);
   const focusResultsAfterExpand = useRef(false);
   useLayoutEffect(() => {
@@ -124,7 +134,23 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
       <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
       <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
     </div>
-    {!!shown.length && <details className="rosterWorkload" open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}><summary>Staff workload on shown nights</summary>{workloadOpen && <><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></>}</details>}
+    {!!shown.length && <details className="rosterWorkload" ref={workload} open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}>
+      <summary>Staff workload on shown nights</summary>
+      {workloadOpen && <>
+        <label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label>
+        <table className="rosterWorkloadTable" aria-label="Night counts by nurse">
+          <thead><tr>
+            <th scope="col" aria-sort={sort === 'name' ? 'ascending' : undefined}>Nurse</th>
+            <th scope="col" aria-sort={sort === 'nights' ? 'descending' : undefined}>Nights</th>
+            <th scope="col" aria-sort={sort === 'weekends' ? 'descending' : undefined}>Weekend</th>
+          </tr></thead>
+          <tbody>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <tr key={name}>
+            <th scope="row">{name}</th><td>{total.nights}</td><td>{total.weekends}</td>
+          </tr>)}</tbody>
+        </table>
+        <details className="rosterWorkloadHelp"><summary>How workload is counted</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p></details>
+      </>}
+    </details>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
     {shown.map(card => <RosterNightCard key={card.isoDate} card={card} />)}

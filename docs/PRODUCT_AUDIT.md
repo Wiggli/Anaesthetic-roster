@@ -591,3 +591,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit, keyboard activation from Night to Full roster and Back to Night moved focus to the document body in both directions. The direct entry now focuses the Full roster heading and Back to Night restores the visible opener. If the opener is hidden, focus goes to the Night heading. An existing Back to Full roster action after opening a specific date still returns to that row.
 - The [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) check verifies the next Tab lands on Back to Night, the returned opener is above the dock, and a filled search survives another visit. No changes to roster data or filters.
+
+## Release 83.2, 13 December 2026
+
+- At 320px with enlarged text in WebKit, opening Staff workload left the first count below the dock (y=860 versus dock top y=684); at 440px the first count was at y=776. Put the existing totals into a small labelled table with aligned numbers, avoid leading with a long explanation, and scroll only enough to expose the first row when needed. The method is still available below the list.
+- Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) in both phone widths, visibility above the dock, stable keyboard focus, sort direction and an unchanged known pair of totals. The workload and counting help still start collapsed. The table does not change any staffing, weekend calculations, effective team rules or data.
