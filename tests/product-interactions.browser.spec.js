@@ -1037,3 +1037,50 @@ for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`
  expect(await page.evaluate(()=>window.activityFixtureRequests)).toEqual([{name:'night_history_page_v50',date}]);
  await page.screenshot({path:info.outputPath('changes-activity-destination.png')});
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long changes reflow without losing their context ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(async(theme)=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   const date=cur().date;
+   const items=[
+    {source:'overtime',payload:{action:'added',nurse_name:'Fixture Nurse 6',changed_by:'Review Member',changed_at:'2026-10-08T20:06:00Z'}},
+    {source:'absence',payload:{action:'added',absent_name:'Fixture Nurse 7',reason:'Leave',changed_by:'Review Member',changed_at:'2026-10-08T20:05:00Z'}},
+    {source:'overtime',payload:{action:'reallocated',nurse_name:'Fixture Nurse 8',previous_allocation_key:'first1',allocation_key:'second1',changed_by:'Review Member',changed_at:'2026-10-08T20:04:00Z'}},
+    {source:'roles',payload:{action:'saved',reason:'Agreed cover swap → confirmed after handover',changed_by:'Review Member',changed_at:'2026-10-08T20:03:00Z'}},
+   ];
+   supa.rpc=async(name,args)=>({data:name==='night_history_page_v50'?{items:args.p_roster_date===date?items:[]}:[],error:null});
+   invalidateNightHistory(date);await loadNightHistory(date);
+ },theme);
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ const origin=page.locator('#today .recentActivityPanel > summary');
+ await expect(origin).toBeVisible();
+ await origin.tap();
+ const list=page.locator('#changesActivity'),rows=list.locator('.historyItem');
+ await expect(list).toHaveAttribute('open','');
+ await expect(rows).toHaveCount(4);
+ const logDate=list.locator('time');
+ await expect(logDate).toHaveAttribute('datetime','2026-10-08');
+ await expect(logDate).toHaveText('08 Oct 2026');
+ await expect(rows.nth(0)).toContainText('Overtime');
+ await expect(rows.nth(1)).toContainText('Leave');
+ await expect(rows.nth(3).locator('.historyDetail')).toHaveText('Agreed cover swap → confirmed after handover');
+ await expect(rows.nth(3).locator('.historyComparison')).toHaveCount(0);
+ const allocation=rows.nth(2).locator('.historyComparison');
+ await expect(allocation.locator('.historyComparisonLabel')).toHaveText(['Before','After']);
+ await expect(allocation.locator('del')).toHaveText('First Part theatre · position 1');
+ await expect(allocation.locator('ins')).toHaveText('Second Part theatre · position 1');
+ await expect(rows.nth(2).locator('.historyMeta')).toContainText('Review Member');
+ const sizes=await rows.evaluateAll(items=>items.map(el=>({
+   height:Math.round(el.getBoundingClientRect().height),titleWidth:Math.round(el.querySelector('strong').getBoundingClientRect().width),
+   fits:el.scrollWidth<=el.clientWidth+1
+ })));
+ expect(sizes.every(row=>row.fits)).toBe(true);
+ expect(sizes[0].titleWidth).toBeGreaterThan(width===320?185:290);
+ expect(sizes[2].height).toBeLessThan(width===320?520:370);
+ console.log('Activity row heights with larger text',width,sizes.map(row=>row.height));
+ await page.screenshot({path:info.outputPath('compact-history.png')});
+ await page.locator('#changes').getByRole('button',{name:'Next roster night',exact:true}).press('Enter');
+ await expect(logDate).toHaveAttribute('datetime','2026-10-12');
+ await expect(list).toContainText('No staffing change history for this night');
+});

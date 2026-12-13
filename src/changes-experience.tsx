@@ -140,13 +140,26 @@ function RecordList({ records, empty: _empty, review }: { records: StaffingRecor
 function History({ model }: { model: ChangesExperience }) {
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     {model.history.length
-      ? model.history.map((item, index) => <ListRow
+      ? model.history.map((item, index) => {
+        const [before, ...after] = item.label === 'Allocation' ? item.detail.split(' → ') : [];
+        return <ListRow
           key={`${item.type}-${item.title}-${item.meta}-${index}`}
           className="historyItem"
-          leading={<Badge tone={item.type === 'absence' ? 'danger' : item.type === 'overtime' ? 'warning' : 'accent'}>{item.label}</Badge>}
           title={item.title}
-          subtitle={<><span className="historyMeta">{item.meta}</span>{item.detail.includes(' → ') ? <span className="historyComparison"><del>{item.detail.split(' → ')[0]}</del><span aria-hidden="true">→</span><ins>{item.detail.split(' → ').slice(1).join(' → ')}</ins></span> : item.detail && <span className="historyDetail">{item.detail}</span>}</>}
-        />)
+          subtitle={<>
+            <span className="historyContext">
+              <Badge tone={item.type === 'absence' ? 'danger' : item.type === 'overtime' ? 'warning' : 'accent'}>{item.label}</Badge>
+              <span className="historyMeta">{item.meta}</span>
+            </span>
+            {before && after.length > 0
+              ? <span className="historyComparison">
+                  <span><b className="historyComparisonLabel">Before</b><del>{before}</del></span>
+                  <span><b className="historyComparisonLabel">After</b><ins>{after.join(' → ')}</ins></span>
+                </span>
+              : item.detail && <span className="historyDetail">{item.detail}</span>}
+          </>}
+        />;
+      })
       : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : 'No staffing change history for this night'} />}
     {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry' })}>Retry activity</Pressable></div>}
     {(model.historyTotal > 15 || model.historyHasMore) && <div className="tw:p-2.5">
@@ -521,6 +534,11 @@ export function renderChangesExperience(model: ChangesExperience) {
   rootFor('overtimeFormExperience')?.render(<StaffingForms model={model} mode="overtime" />);
   rootFor('changeList')?.render(<RecordList records={model.absences} empty="No absences recorded for this night." />);
   renderAssignmentReview(model.sevenNurseReview);
+  const activityDate = document.querySelector<HTMLTimeElement>('#changesActivityDate');
+  if (activityDate) {
+    activityDate.dateTime = model.date;
+    activityDate.textContent = model.dateLabel;
+  }
   rootFor('changeHistory')?.render(<History model={model} />);
   rootFor('allocationList')?.render(<AllocationList model={model} />);
   rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.value}</dd></div>)}</dl></section> : null);
