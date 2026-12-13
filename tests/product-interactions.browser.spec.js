@@ -1179,6 +1179,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
  const expected='2026-10-04';
  await page.locator('#today').getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
  for(const [view,input,label] of [['today','datePick','Night'],['changes','changesDatePick','Changes'],['breaks','breakDatePick','Breaks']]){
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
   await page.locator(`.bottom [data-v="${view}"]`).click();
   await expect(page.locator('#'+input)).toHaveValue(expected);
   await page.evaluate(()=>window.scrollTo(0,0));
