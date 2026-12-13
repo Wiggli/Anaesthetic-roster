@@ -596,3 +596,37 @@ test('Full roster keeps keyboard focus when opening and returning to Night @ipho
  await expect(page.locator('#search')).toHaveValue('2026-10-08');
  await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster workload shows counts immediately ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';nightChanges['2026-10-24']=[{id:'workload-fixture',absent_name:'James',reason:'Fixture absence'}]},theme);
+ await page.locator('#viewRosterBtn').click();
+ const workload=page.locator('.rosterWorkload'),summary=workload.locator(':scope > summary');
+ await summary.press('Enter');
+ await expect(summary).toBeFocused();
+ const table=workload.getByRole('table',{name:'Night counts by nurse'}),first=table.locator('tbody > tr').first();
+ await expect(table).toBeVisible();
+ await expect.poll(()=>first.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  return r.top>=0&&r.bottom<=dock.top;
+ })).toBe(true);
+ console.log('Workload counts',width,await first.evaluate(el=>({top:Math.round(el.getBoundingClientRect().top),bottom:Math.round(el.getBoundingClientRect().bottom),dock:Math.round(document.querySelector('.bottom').getBoundingClientRect().top)})));
+ await expect(table.getByRole('columnheader',{name:'Nights',exact:true})).toBeVisible();
+ await expect(table.getByRole('columnheader',{name:'Weekend',exact:true})).toBeVisible();
+ const andre=table.getByRole('row').filter({has:page.getByRole('rowheader',{name:'André Bartolo',exact:true})});
+ await expect(andre.getByRole('cell')).toHaveText(['7','2']);
+ expect(await workload.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('workload-counts.png')});
+ await workload.getByRole('combobox',{name:'Sort staff workload'}).selectOption('weekends');
+ await expect(table.getByRole('columnheader',{name:'Weekend',exact:true})).toHaveAttribute('aria-sort','descending');
+ const counts=await table.locator('tbody tr td:nth-child(3)').allTextContents();
+ expect(counts.map(Number)).toEqual(counts.map(Number).sort((a,b)=>b-a));
+ expect(new Set(counts).size).toBeGreaterThan(1);
+ const help=workload.getByText('Weekend means Saturday or Sunday',{exact:false});
+ await expect(help).toBeHidden();
+ await workload.getByText('How workload is counted',{exact:true}).click();
+ await expect(workload.locator('.rosterWorkloadHelp')).toHaveAttribute('open','');
+ await expect(help).toContainText('Weekend means Saturday or Sunday');
+ if(info.project.name==='mobile-webkit')await expect(help).toBeVisible();
+ await summary.press('Enter');await expect(table).toHaveCount(0);
+});

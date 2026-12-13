@@ -10,7 +10,7 @@ for(const width of [320,440])for(const theme of ['light','dark'])test(`roster pl
  await expect.poll(()=>page.locator('.rosterExperienceCard').evaluateAll(nodes=>nodes.every(n=>n.dataset.rosterDate.startsWith('2026-11')))).toBe(true);
  await page.getByRole('button',{name:'Previous roster month'}).click();await expect(monthInput).toHaveValue('2026-10');
  await page.locator('#search').fill('andre bartolo');await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
- await page.locator('.rosterWorkload summary').click();await expect(page.locator('.rosterWorkload')).toContainText('André Bartolo');
+ await page.locator('.rosterWorkload > summary').click();await expect(page.locator('.rosterWorkload')).toContainText('André Bartolo');
  expect(await page.locator('#roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('roster-planning.png')});
  await page.evaluate(()=>{nightChanges['2026-10-08']=[{id:'short-1',absent_name:'Andre',reason:'Leave'},{id:'short-2',absent_name:'Michael D',reason:'Leave'}];render()});
@@ -691,11 +691,11 @@ test('Full roster keeps closed night details and workload out of a long list @ip
  console.log('Long-roster DOM:',initial);
  expect(initial.nodes).toBeLessThan(initial.cards*5);
  await expect(details).toHaveCount(0);
- await expect(workload.locator('li')).toHaveCount(0);
- await workload.locator('summary').press('Enter');
- await expect.poll(()=>workload.locator('li').count()).toBeGreaterThan(0);
- await workload.locator('summary').press('Enter');
- await expect(workload.locator('li')).toHaveCount(0);
+ await expect(workload.locator('tbody > tr')).toHaveCount(0);
+ await workload.locator(':scope > summary').press('Enter');
+ await expect.poll(()=>workload.locator('tbody > tr').count()).toBeGreaterThan(0);
+ await workload.locator(':scope > summary').press('Enter');
+ await expect(workload.locator('tbody > tr')).toHaveCount(0);
  const first=cards.first(),summary=first.locator('summary');
  const date=await first.getAttribute('data-roster-date');
  await summary.press('Enter');

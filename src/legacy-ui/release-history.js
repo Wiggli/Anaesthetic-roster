@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["83.2","13 December 2026","Make Full roster workload easier to scan",["Open Staff workload to see the first counts without scrolling past the explanation. The counting rules are still available under How workload is counted."],"normal"],
   ["83.1","13 December 2026","Keep your place between Night and Full roster",["Open Full roster to land at its heading. Back to Night returns to the roster shortcut without clearing your search or filters."],"normal"],
   ["83.0","13 December 2026","Return to the working night from Breaks",["After viewing another date in Breaks, one tap returns to the current working night or the next roster night. The shortcut stays out of the way when automatic night selection is already active."],"normal"],
   ["82.5","13 December 2026","Show changed nights inside Actions",["If the night changes while Actions is open, the sheet shows the new date and asks you to choose again. Sharing the app and starting a private message do not depend on the night."],"normal"],

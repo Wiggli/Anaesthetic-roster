@@ -1,10 +1,10 @@
 {
-  "version": "83.1",
+  "version": "83.2",
   "date": "13 December 2026",
-  "title": "Keep your place between Night and Full roster",
-  "summary": "Full roster and Back to Night now land on the right controls.",
+  "title": "Make Full roster workload easier to scan",
+  "summary": "Total nights and weekend nights line up by nurse.",
   "changes": [
-    "Open Full roster to land at its heading. Back to Night returns to the roster shortcut without clearing your search or filters."
+    "Open Staff workload to see the first counts without scrolling past the explanation. The counting rules are still available under How workload is counted."
   ],
   "update_policy": "normal"
 }
