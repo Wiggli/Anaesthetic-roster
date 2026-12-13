@@ -1,11 +1,11 @@
 {
-  "version": "88.14",
+  "version": "88.15",
   "date": "13 December 2026",
-  "title": "Make overtime entry easier to correct",
-  "summary": "Overtime suggestions omit nurses already on the selected night, and rejected entries return you to the name field.",
+  "title": "Make room for staffing messages above the keyboard",
+  "summary": "Changes keeps the staffing form date, name and feedback easier to see with the keyboard open.",
   "changes": [
-    "Changes no longer suggests nurses already rostered or listed for overtime on that night.",
-    "If you type an existing name anyway, the form keeps your entry, explains why it cannot be added and takes you back to the name field."
+    "The staffing editor uses a shorter header and less empty space when the phone keyboard is open.",
+    "On a narrow phone with larger text, the overtime name and duplicate-name explanation can stay visible together. The date and Close remain above the form."
   ],
   "update_policy": "normal"
 }

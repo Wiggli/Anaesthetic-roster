@@ -774,3 +774,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the mobile Changes overtime editor, recent suggestions included people the existing checks reject: nurses already rostered or already added for that date. Use the same exact-name checks for both suggestions and validation. Let React own the option list so a staffing refresh can remove an unavailable suggestion without rewriting the editor's DOM or dropping the draft.
 - Mark rejected names as invalid and connect the inline explanation to the field, returning focus without clearing the name. Verify [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) with the actual Changes button, enlarged dark/light layouts, suggestions updating while the editor is open, both kinds of duplicate, and zero attempted writes for blocked entries. The edit rules, guarded saves and tutorial are unchanged.
+
+## Release 88.15, 13 December 2026
+
+- In a 320px dark fixture with enlarged text and a 290px simulated keyboard viewport, overtime focused the rejected name but its explanation ended below the available sheet body. While the keyboard is visible, reclaim the decorative handle and spacing, use the standard scaled section text for the header, and keep the date and Close fixed above the scrollable form.
+- Compare [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and focus visibility at 320px and 440px with the rejected draft still present, plus the existing no-error keyboard entry and absence retry paths. No change to save rules, date selection or tutorial.
