@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["82.4","13 December 2026","Show when Chat is loading nurses",["The nurse picker shows Loading nurses while it checks Chat, and offers Retry in the same sheet if the connection fails."],"normal"],
   ["82.3","13 December 2026","Keep sharing feedback next to Copy",["Copy for Messenger now shows success or manual-copy instructions beside the sharing buttons, even after scrolling through a long plan."],"normal"],
   ["82.2","13 December 2026","See your team without turning off Focus",["Tap your colleague to briefly reveal Team assignments, then choose Back to Focus. The Team assignments heading is easier to read in dark mode."],"normal"],
   ["82.1","13 December 2026","Keep focus with the row you jump to",["The colleague shortcut on Night and Jump to me on Breaks now focus the row they reveal, instead of leaving keyboard focus on the original button."],"normal"],

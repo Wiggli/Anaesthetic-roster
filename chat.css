@@ -115,6 +115,10 @@ body[data-view="chat"] main{background:var(--ios-bg,var(--apple-bg,#f2f2f7))}
 .chatMemberStatus.waiting{background:var(--ios-fill,var(--apple-fill,#f2f2f7));color:var(--ios-secondary,var(--apple-secondary,#6e6e73))}
 .chatMemberChoice.awaiting .chatMemberAvatar{background:var(--ios-fill,var(--apple-fill,#f2f2f7));color:var(--ios-secondary,var(--apple-secondary,#6e6e73))}
 .chatMemberPickerEmpty{padding:24px;color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:12px;text-align:center}
+#chatMemberPickerStatus{padding:10px 0;color:var(--text-primary,var(--apple-secondary));font:inherit;text-align:start}
+#chatMemberPickerStatus:empty{margin:0;padding:0}
+#chatMemberPickerRetry{min-height:44px}
+.chatMemberPicker[hidden]{display:none}
 
 /* Dark mode */
 body.dark .chatTeamConsoleHeader{background:linear-gradient(145deg,color-mix(in srgb,var(--ios-accent,var(--apple-accent,#0a8f89)) 14%,var(--ios-surface,#161618)),var(--ios-surface,var(--apple-surface,#161618)) 68%)}

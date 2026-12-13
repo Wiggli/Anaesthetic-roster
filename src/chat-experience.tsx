@@ -215,6 +215,7 @@ export function renderChatOverview(model: ChatOverview, includeInbox = true) {
   const teamRoot = rootFor('chatTeamComposer');
   const privateRoot = rootFor('chatComposer');
   const memberRoot = rootFor('chatMemberPicker');
+  document.getElementById('chatMemberPicker')?.setAttribute('data-react-ready', 'true');
   flushSync(() => {
     teamRoot?.render(<ChatComposer kind="team" initialValue={teamDraft} />);
     privateRoot?.render(<ChatComposer kind="private" initialValue={privateDraft} />);
