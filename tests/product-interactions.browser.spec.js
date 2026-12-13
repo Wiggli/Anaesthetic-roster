@@ -994,3 +994,46 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night greeting sta
  console.log('Night greeting contrast',theme,(await contrast()).toFixed(2));
  await page.screenshot({path:info.outputPath('night-greeting-readable.png')});
 });
+
+for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`Night opens the matching Changes activity log in one action ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date='2026-10-04';
+ await page.locator('#today').getByRole('button',{name:'Previous roster night'}).press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.evaluate(async({date,theme,review})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const items=Array.from({length:6},(_,index)=>({source:'overtime',payload:{action:'added',nurse_name:'Fixture Nurse '+(index+1),changed_by:'Review Member',changed_at:'2026-10-04T20:0'+index+':00Z'}}));
+  window.activityFixtureRequests=[];
+  supa.rpc=async(name,args)=>{window.activityFixtureRequests.push({name,date:args?.p_roster_date});return {data:{items},error:null}};
+  if(review){
+   document.documentElement.style.setProperty('--app-safe-top','59px');
+   activityOpenedThisSession[date]={previous:Date.parse('2026-10-04T19:00:00Z'),opened:Date.parse('2026-10-04T21:00:00Z')};
+  }
+  invalidateNightHistory(date);await loadNightHistory(date);
+ },{date,theme,review});
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ const panel=page.locator('.recentActivityPanel'),next=panel.locator('summary');
+ await expect(panel).toBeVisible();
+ await expect(panel.locator('#nightActivityCount')).toHaveText(' · 6');
+ if(review)await expect(panel.locator('#changedSinceChip')).toHaveText('6 new');
+ await next.scrollIntoViewIfNeeded();
+ expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.screenshot({path:info.outputPath('night-activity-link.png')});
+ if(review)await next.press('Enter');else await next.tap();
+ const changes=page.locator('#changes'),history=changes.locator('.historyBox'),heading=history.locator('summary');
+ await expect(changes).toBeVisible();
+ await expect(changes.locator('#changesDatePick')).toHaveValue(date);
+ await expect(history).toHaveAttribute('open','');
+ await expect(heading).toBeFocused();
+ await expect.poll(()=>heading.evaluate(el=>{
+  const box=el.getBoundingClientRect(),chrome=document.querySelector('.scrollGlassHeader');
+  const top=chrome&&getComputedStyle(chrome).display!=='none'?Math.max(0,chrome.getBoundingClientRect().bottom):0;
+  const dock=document.querySelector('.bottom').getBoundingClientRect().top;
+  return box.top>=top&&box.bottom<=dock;
+ })).toBe(true);
+ await expect(history).toContainText('Added Fixture Nurse 1 for overtime');
+ await expect(history).toContainText('Added Fixture Nurse 6 for overtime');
+ await expect(page.locator('#assignmentSheet')).not.toHaveAttribute('open','');
+ expect(await page.evaluate(()=>window.activityFixtureRequests)).toEqual([{name:'night_history_page_v50',date}]);
+ await page.screenshot({path:info.outputPath('changes-activity-destination.png')});
+});

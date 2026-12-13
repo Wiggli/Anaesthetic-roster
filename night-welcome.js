@@ -121,7 +121,21 @@ function openChangesFromNight(event){
   if(event&&event.stopPropagation)event.stopPropagation();
   if(typeof productHaptic==='function')safe(function(){productHaptic()},null);
   if(typeof acknowledgeNightActivity==='function'&&typeof cur==='function'){acknowledgeNightActivity(cur().date);if(typeof renderRecentActivity==='function')renderRecentActivity(cur().date)}
-  if(typeof window.show==='function')window.show('changes')
+  if(typeof window.show!=='function')return;
+  window.show('changes');
+  var activity=el('changesActivity'),heading=activity&&activity.querySelector('summary');
+  if(!activity||!heading)return;
+  activity.open=true;
+  heading.focus({preventScroll:true});
+  // Changes resets scroll on entry; wait for its history rows and new layout.
+  requestAnimationFrame(function(){
+    requestAnimationFrame(function(){
+      if(document.body.dataset.view==='changes'&&activity.open&&document.activeElement===heading){
+        var inset=parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
+        window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-inset,behavior:'instant'})
+      }
+    })
+  })
 }
 function polishNightPlan(){
   ensureNightPlanPolishStyles();
@@ -158,7 +172,7 @@ function polishNightPlan(){
     var summary=panel.querySelector('summary');
     if(summary&&!summary.dataset.nightChangesRoute){
       summary.dataset.nightChangesRoute='1';
-      summary.setAttribute('aria-label','Open Changes for tonight');
+      summary.setAttribute('aria-label','Open activity for selected night');
       summary.addEventListener('click',openChangesFromNight)
     }
   }
