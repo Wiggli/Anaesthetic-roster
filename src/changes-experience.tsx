@@ -164,6 +164,7 @@ function History({ model }: { model: ChangesExperience }) {
           </>}
         />;
       })
+      : model.historyStatus === 'loaded' ? <p className="emptyActivity">No staffing change history for this night</p>
       : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : 'No staffing change history for this night'} />}
     {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>}
     {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
