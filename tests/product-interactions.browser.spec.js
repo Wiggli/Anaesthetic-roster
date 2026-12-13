@@ -1570,3 +1570,57 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
  await expect(sheet.locator(mode==='absence'?'#absentName':'#overtimeName')).toBeVisible();
  expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
 });
+
+for(const [width,theme,part] of [[320,'dark','first'],[440,'light','pager']])test(`Night keeps colleague names available when copying is blocked ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.querySelector('#today .nightTeamDetails').open=true;window.fixtureClipboard={calls:[],shouldFail:true};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(value){
+   fixtureClipboard.calls.push(value);
+   return fixtureClipboard.shouldFail?Promise.reject(new Error('Clipboard unavailable in fixture')):Promise.resolve();
+  }}});
+ },theme);
+ const role=page.locator(`#roles .rosterRoleLine[data-part=${part}]`).first(),more=role.getByRole('button',{name:/Shortcuts for/});
+ const names=await role.locator('.rosterRow').getAttribute('data-colleague-names');
+ const date=await page.locator('#datePick').inputValue(),menu=page.locator('.productColleagueMenu');
+ const plural=part==='first';
+ await more.press('Enter');await expect(menu).toBeVisible();
+ const copy=menu.getByRole('button',{name:plural?'Copy names':'Copy name',exact:true});
+ await copy.press('Enter');await expect(menu).toHaveAccessibleName(names);
+ await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+ const field=menu.getByRole('textbox',{name:plural?'Names to copy':'Name to copy'});
+ await expect(field).toBeFocused();await expect(field).toHaveValue(names);
+ expect(await field.evaluate(e=>[e.selectionStart,e.selectionEnd])).toEqual([0,names.length]);
+ await expect(menu.getByRole('status')).toContainText('Copy didn’t work');
+ await copy.press('Enter');await expect(field).toHaveCount(1);await expect(field).toBeFocused();
+ await expect(menu.getByRole('status')).toHaveCount(1);
+ await page.screenshot({path:info.outputPath('retained-copy-fallback.png')});
+ await page.evaluate(()=>fixtureClipboard.shouldFail=false);
+ await copy.press('Enter');await expect(menu).toBeHidden();
+ await expect(page.locator('#toast')).toContainText(plural?'Names copied':'Name copied');
+ expect(await page.evaluate(()=>fixtureClipboard.calls)).toEqual([names,names,names]);
+ await expect(more).toBeFocused();
+});
+
+test('Night ignores a second copy tap and late success after closing the menu @iphone',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  document.querySelector('#today .nightTeamDetails').open=true;window.fixtureCopyCalls=0;window.fixtureCopyNotices=[];
+  window.addEventListener('roster:product-notice',event=>fixtureCopyNotices.push(event.detail.message));
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText(){
+   fixtureCopyCalls++;return new Promise(resolve=>{window.finishFixtureCopy=resolve});
+  }}});
+ });
+ const button=page.locator('#roles .rosterRoleLine[data-part=pager] .roleShortcutButton').first(),menu=page.locator('.productColleagueMenu');
+ await button.press('Enter');await expect(menu).toBeVisible();
+ const copy=menu.getByRole('button',{name:'Copy name',exact:true});
+ await copy.press('Enter');await expect(copy).toHaveAttribute('aria-disabled','true');
+ await copy.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>fixtureCopyCalls)).toBe(1);
+ await menu.getByRole('button',{name:'Done',exact:true}).press('Enter');
+ await expect(menu).toBeHidden();
+ await page.evaluate(async()=>{finishFixtureCopy();await Promise.resolve()});
+ expect(await page.evaluate(()=>fixtureCopyNotices)).toEqual([]);
+ await expect(button).toBeFocused();
+});
