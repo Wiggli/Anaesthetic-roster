@@ -688,6 +688,46 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
  await expect(dialog).toHaveCount(0);
 });
 
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback stays beside Copy on a long preview ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  let attempts=0;
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{
+   if(++attempts===1)throw new Error('Simulated clipboard unavailable');
+   window.copiedPreview=text;
+  }}});
+ },theme);
+ const selected=await page.evaluate(()=>cur().date);
+ await page.locator('[data-quick-rudder]').click();
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'});
+ const copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ const status=dialog.getByRole('status'),preview=dialog.locator('pre');
+ await expect(copy).toBeEnabled();
+ await dialog.getByRole('checkbox').check();
+ await expect(preview).toContainText('First break:');
+ await copy.click();
+ await expect(status).toContainText('Copy unavailable');
+ expect(await page.evaluate(()=>window.copiedPreview)).toBeUndefined();
+ const inView=()=>dialog.evaluate(el=>{
+  const bounds=el.getBoundingClientRect();
+  const status=el.querySelector('[data-status]').getBoundingClientRect();
+  const copy=el.querySelector('[data-copy]').getBoundingClientRect();
+  return status.top>=bounds.top&&status.bottom<=bounds.bottom&&copy.top>=bounds.top&&copy.bottom<=bounds.bottom;
+ });
+ await expect.poll(inView).toBe(true);
+ await page.screenshot({path:info.outputPath('share-copy-feedback.png')});
+ await copy.focus();await page.keyboard.press('Enter');
+ await expect(copy).toBeFocused();
+ await expect(status).toContainText('Copied. Open Messenger');
+ await expect.poll(inView).toBe(true);
+ await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
+ expect(await page.evaluate(()=>window.copiedPreview)).toBe(await preview.textContent());
+});
+
 test('slow clipboard completion must not replace a newer refresh status @iphone',async({page})=>{
  await page.setViewportSize({width:320,height:710});await openReview(page);
  await page.evaluate(()=>{
