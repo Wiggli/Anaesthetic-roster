@@ -794,3 +794,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - Changes record menus did not show the night. After a refresh, an absence edit could silently open newer details than the menu showed; after a date move, tapping Remove closed the old menu without explaining why the record was unavailable. Bind each menu to its source date and displayed record, reveal the date in its header, and keep a focused explanation in the sheet if the selected date or record has changed.
 - Verify [error prevention](https://www.nngroup.com/articles/ten-usability-heuristics/) through the actual More button at 320px and 440px with enlarged light/dark text: same-date absence update, moved-date overtime, reopening the latest record, no write or removal confirmation from the stale menu. Existing valid edit, confirmation and guarded save paths are unchanged.
+
+## Release 88.19, 13 December 2026
+
+- In 320px and 440px historical Night fixtures, the colleague menu said “View tonight’s allocation” and scrolled without moving keyboard focus to the row. Show the selected date in the menu and label the action “Show in Team assignments”. Focus and scroll to the matching role without reopening Night or turning off Focus. If the date moves while the menu is open, return to the date instead of targeting the wrong row.
+- Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) with the actual team-row More button, both themes at enlarged text, a past night, a changed date and keyboard continuation. Chat and copying are unchanged. No staffing, Night hero, or tutorial change.

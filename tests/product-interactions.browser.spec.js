@@ -1431,3 +1431,32 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
  }
  expect(await page.evaluate(()=>[window.recordFixtureWrites,window.recordFixtureConfirmations])).toEqual([0,mode==='overtime'?1:0]);
 });
+
+for(const [width,theme,mode] of [[320,'dark','focus'],[440,'light','team']])test(`Colleague menu returns to the selected night role ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,mode})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date='2026-10-04';idx=R.findIndex(r=>r.date===date);render();
+  if(mode==='focus'){document.documentElement.classList.add('nightCalmMode');document.getElementById('today').dataset.focusTeamPeek=date}
+  document.querySelector('#today .nightTeamDetails').open=true;
+ },{theme,mode});
+ const role=page.locator('#roles .rosterRoleLine').first(),more=role.getByRole('button',{name:/Shortcuts for/}),row=role.locator('.rosterRow');
+ const date=await page.locator('#datePick').inputValue(),menu=page.locator('.productColleagueMenu');
+ await more.press('Enter');await expect(menu).toBeVisible();
+ await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+ await expect(menu).toHaveAccessibleDescription('04 Oct 2026');
+ await page.screenshot({path:info.outputPath('colleague-menu.png')});
+ const jump=menu.getByRole('button',{name:'Show in Team assignments',exact:true});
+ await jump.press('Enter');await expect(menu).toBeHidden();
+ await expect(row).toBeFocused();
+ await expect.poll(()=>row.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})).toBe(true);
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ if(mode==='focus')await expect(page.locator('#today')).toHaveAttribute('data-focus-team-peek',date);
+ await page.keyboard.press('Tab');await expect(more).toBeFocused();
+ await more.press('Enter');await expect(menu).toBeVisible();
+ await page.evaluate(()=>{idx++;render()});
+ await jump.press('Enter');await expect(menu).toBeHidden();
+ await expect(page.locator('#datePick')).not.toHaveValue(date);
+ await expect(page.locator('#nightSelectedDateControl')).toBeFocused();
+ await expect(page.locator('#toast')).toContainText('The selected night changed');
+});
