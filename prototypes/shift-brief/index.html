@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night roster · Fixture preview</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#fff;--ink:#17212d;--sub:#526174;--line:#dce1e8;--blue:#065bc5;--tint:#edf4ff;--warn:#925000;--ok:#15664d}
+:root[data-theme=dark]{color-scheme:dark;--paper:#12151a;--ink:#f3f5fa;--sub:#b0bbca;--line:#353c46;--blue:#8ebeff;--tint:#203451;--warn:#ffc078;--ok:#84dcb9}
+body{margin:auto;max-width:34rem;background:var(--paper);color:var(--ink);font:1rem/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main{padding:calc(env(safe-area-inset-top) + 10px) 1rem calc(8rem + env(safe-area-inset-bottom))}
+button,select,input{font:inherit;color:var(--blue);background:none;border:0;min-height:44px;min-width:44px;padding:.4rem;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+header,.pair,.date,nav{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
+header{margin-bottom:4px}
+h1,h2,p{margin:0}
+h1{font-size:1.55rem;letter-spacing:-.04em}
+h2{font-size:1.18rem;letter-spacing:-.02em;margin-top:1.25rem}
+small,.meta{display:block;color:var(--sub);font-size:.875rem}
+.date{border-block:1px solid var(--line);padding:.55rem 0;text-align:center;margin-bottom:1rem;font-variant-numeric:tabular-nums}
+.date button{font-size:1.55rem}
+button:disabled{color:var(--sub);cursor:default}
+.date button:disabled{opacity:.4}
+.entry span:first-child{color:var(--ink)}
+iframe{width:100%;border:0;display:block;border-radius:16px;height:315px}
+.row{display:grid;grid-template-columns:40% 1fr;gap:.65rem;padding:.8rem 0;border-top:1px solid var(--line)}
+.row small{margin-top:.15rem}
+.row b{font-weight:600}
+h2+.row,.pair+.row{margin-top:.6rem}
+.primary{border-radius:11px;width:100%;font-weight:600;background:var(--blue);color:var(--paper);margin-top:.65rem;padding:.75rem}
+.pending,.saved{display:block;font-weight:600;color:var(--warn);margin:.9rem 0 .2rem}
+.saved{color:var(--ok)}
+.entry{width:100%;border-bottom:1px solid var(--line);padding:.7rem 0;text-align:left}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,34rem);background:var(--paper);border-top:1px solid var(--line);padding:.4rem .3rem calc(.5rem + env(safe-area-inset-bottom));gap:0;flex-wrap:wrap}
+nav button{flex:1 0 auto;white-space:nowrap;font-size:.86rem;color:var(--sub);border-radius:10px;padding:.4rem .2rem}
+[aria-current]{background:var(--tint);color:var(--blue);font-weight:bold}
+dialog{background:var(--paper);color:var(--ink);border:0;width:min(92%,25rem);border-radius:18px;padding:1.2rem}
+dialog::backdrop{background:#07122780}
+dialog h2{margin:0}
+label{display:block;margin:1rem 0}
+input,select{width:100%;border:1px solid var(--line);border-radius:8px;margin-top:.4rem;color:var(--ink);background:var(--paper)}
+@media(max-width:350px){.row{grid-template-columns:1fr;gap:.3rem}.row small{display:inline;margin-left:.4rem}}
+</style>
+<main>
+<header><h1 tabindex="-1">Night</h1><button id="options">Preview</button></header>
+<div class="date">
+<button id="prev" aria-label="Previous roster night">‹</button>
+<div><strong id="dateLabel"></strong><small id="count"></small></div>
+<button id="next" aria-label="Next roster night">›</button>
+</div>
+<button id="working" hidden>Return to working night</button>
+<iframe title="Your Night assignment and timeline"></iframe>
+<section id="content"></section>
+</main>
+<nav aria-label="Roster"></nav>
+<dialog aria-labelledby="heading"><div class="pair"><h2 id="heading"></h2><button id="close">Close</button></div><div id="sheet"></div></dialog>
+<script>
+const $ = selector => document.querySelector(selector)
+const nights = [
+  {date:'2026-12-10',label:'Thu 10 December',count:5},
+  {date:'2026-12-14',label:'Mon 14 December',count:6,busy:true},
+  {date:'2026-12-18',label:'Fri 18 December',count:4,short:true}
+]
+let index=1, view='Night', first='', offline=false, fail=false
+let theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
+const frame=$('iframe')
+const dialog=$('dialog')
+const tabs=['Night','Changes','Breaks','Chat','More']
+function row(label,value,detail=''){
+  return '<div class="row"><b>'+label+'<small>'+detail+'</small></b><span>'+value+'</span></div>'
+}
+function openSheet(title,html){
+  $('#heading').textContent=title
+  $('#sheet').innerHTML=html
+  dialog.showModal()
+}
+$('#close').onclick=()=>dialog.close()
+function navigate(name){
+  view=name
+  render()
+  $('h1').focus({preventScroll:true})
+  scrollTo(0,0)
+}
+function render(){
+  const night=nights[index]
+  const pending=night.busy&&!first
+  const second=first==='Maya F.'?'Luca V.':'Maya F.'
+  const pager=night.busy?(pending?'Maya F. · Luca V.':first+' then '+second):'Maya F.'
+  document.documentElement.dataset.theme=theme
+  $('h1').textContent=view
+  $('#prev').disabled=index===0
+  $('#next').disabled=index===2
+  $('#working').hidden=index===1
+  $('#dateLabel').textContent=night.label
+  $('#count').textContent='19:00–07:00 · '+night.count+' working'
+  frame.style.display=view==='Night'&&!night.short?'block':'none'
+  const source='hero.html?date='+night.date+'&theme='+theme
+  if(frame.getAttribute('src')!==source)frame.src=source
+  $('nav').innerHTML=tabs.map(name=>'<button '+(view===name?'aria-current="page"':'')+'>'+name+'</button>').join('')
+  for(const button of document.querySelectorAll('nav button'))button.onclick=()=>navigate(button.textContent)
+  const task=night.short?'Cover needed · 4 of 5 minimum':pending?'Pager order pending':'Assignments saved'
+  const status='<p role="status" class="'+(pending||night.short?'pending':'saved')+'">'+task+'</p>'
+  const action=offline?'':night.short?'<button class="primary" data-entry="overtime">Add overtime</button>':pending?'<button class="primary" id="agree">Agree Pager parts</button>':''
+  let html=offline?'<p role="status" class="pending">Offline · Read only</p>':''
+  if(view==='Night'){
+    if(night.short)html+='<h2>Provisional night</h2><p>Assignments and breaks are on hold.</p>'
+    if(pending||night.short)html+=status+action
+    html+='<h2 id="team" tabindex="-1">Team</h2>'
+    html+=night.short?row('Present','Leah B., Priya M., Daniel C., Maya F.'):
+      row('First Part','Leah B. (you), Priya M.','00:00–03:30')+row('Second Part','Daniel C., Sam R.','03:30–07:00')+row('Pager',pager,night.busy?(pending?'':'First · Second'):'Full night')
+  }else if(view==='Changes'){
+    html+=status+'<p class="meta">'+(night.busy?'1 absence · 2 overtime':night.short?'1 absence · Provisional':'No staffing changes')+'</p>'+action
+    html+='<h2>Staffing</h2>'
+    for(const kind of ['absence','overtime']){
+      const names=kind==='absence'?(night.busy?'Alex T.':night.short?'Sam R.':'None'):(night.busy?'Sam R., Luca V.':'None')
+      html+='<button class="entry pair" aria-label="Add '+kind+' for '+night.label+'" data-entry="'+kind+'" '+(offline?'disabled':'')+'><span>'+ (kind==='absence'?'Absence':'Overtime')+'<small>'+names+'</small></span><span>'+(kind==='overtime'&&night.short?'Review':'Add')+'</span></button>'
+    }
+    html+='<h2>Activity</h2>'
+    if(night.busy&&first)html+=row('21:04',first+' takes Pager first')
+    html+=night.busy?row('19:05','Luca V. added for overtime')+row('18:55','Sam R. added for overtime')+row('18:40','Alex T. marked absent'):night.short?row('18:20','Sam R. marked absent'):'<p class="meta">No changes this night</p>'
+  }else if(view==='Breaks'){
+    html+=night.short?status+'Breaks on hold':row('First break','Daniel C., Sam R.')+row('Second break','Leah B., Priya M.')+row('Pager',pending?'Order pending':night.busy?second+' takes First break. '+first+' takes Second break.':'Break when cover allows')
+  }else if(view==='Chat'){
+    html+='<h2>Team chat</h2><p>No messages in this preview.</p>'
+  }else html+='<h2>Full roster</h2>'+nights.map((n,i)=>'<button class="entry" data-index="'+i+'">'+n.label+' · '+n.count+' working</button>').join('')
+  $('#content').innerHTML=html
+}
+$('#content').onclick=event=>{
+  const button=event.target.closest('button')
+  if(!button)return
+  if(button.dataset.index){index=Number(button.dataset.index);navigate('Night');return}
+  if(offline)return
+  if(button.id==='agree'){
+    if(view==='Night')navigate('Changes')
+    openSheet('Pager order','<p>Mon 14 December</p><label>First Part<select><option>Maya F.</option><option>Luca V.</option></select></label><p role="status"></p><button class="primary" id="save">Save order</button>')
+    $('#save').onclick=()=>{
+      if(fail){fail=false;$('#sheet [role=status]').textContent='Save failed. Your choice is retained.';$('#save').textContent='Retry';return}
+      first=$('select').value
+      dialog.close()
+      render()
+      $('.saved').tabIndex=-1
+      $('.saved').focus()
+    }
+  }else{
+    const absence=button.dataset.entry==='absence'
+    openSheet(absence?'Add absence':'Add overtime','<p>'+nights[index].label+'</p><label>Nurse'+(absence?'<select><option>Leah B.</option><option>Priya M.</option><option>Daniel C.</option><option>Maya F.</option></select>':'<input autocomplete="off">')+'</label><small>Entry preview only. Staffing changes are disabled.</small>')
+  }
+}
+$('#options').onclick=()=>{
+  openSheet('Preview','<p>Sample data · 21:04 Malta</p><button class="entry" id="theme">Switch to '+(theme==='light'?'dark':'light')+'</button><button class="entry" id="connection">'+(offline?'Reconnect':'Simulate offline')+'</button><button class="entry" id="retry">Try failed Pager save</button>')
+  $('#theme').onclick=()=>{theme=theme==='light'?'dark':'light';dialog.close();render()}
+  $('#connection').onclick=()=>{offline=!offline;dialog.close();render()}
+  $('#retry').onclick=()=>{first='';fail=true;offline=false;index=1;dialog.close();navigate('Changes')}
+}
+$('#prev').onclick=()=>{index--;render()}
+$('#next').onclick=()=>{index++;render()}
+$('#working').onclick=()=>{index=1;navigate(view)}
+window.addEventListener('message',event=>{
+  if(event.source!==frame.contentWindow)return
+  if(event.data==='breaks')navigate('Breaks')
+  if(event.data==='team')$('#team')?.focus()
+  if(event.data?.height>0)frame.style.height=event.data.height+'px'
+})
+render()
+</script>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<meta charset="utf-8">
+<title>Personal Night assignment</title>
+<link rel="stylesheet" href="../../styles.css">
+<link rel="stylesheet" href="../../night-welcome.css">
+<style>html,body{height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important}</style>
+<body data-view="today">
+<div id="today" class="view">
+  <div class="nightOverviewPanel">
+    <section id="personalNight" class="personalNight">
+      <div id="personalNightCard" class="personalNightCard"></div>
+      <div id="personalAllocationNotice"></div>
+    </section>
+  </div>
+</div>
+<script type="module">
+import '../../src/tailwind.css'
+import {renderPersonalNightExperience} from '../../src/clinical-experience.tsx'
+const date = new URLSearchParams(location.search).get('date')
+const start = Date.parse(date + 'T23:00:00Z')
+window.appNowMs = () => start - 176 * 60000
+window.show = view => parent.postMessage(view, location.origin)
+renderPersonalNightExperience({
+  date, displayName:'Leah B.', jobTitle:'Staff Nurse', title:'Theatre · First Part',
+  assignmentLabel:'First Part', period:'00:00–03:30', detail:'', dutyPart:'first',
+  action:'role', contextLabel:'Working with', context:'Priya M.', breakLabel:'Second break',
+  dutyStartUtc:start, handoverUtc:start + 12600000, dutyEndUtc:start + 25200000
+})
+</script>
+<script>
+document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme')
+new ResizeObserver(() => parent.postMessage({height:document.body.offsetHeight}, '*')).observe(document.body)
+document.addEventListener('click', event => {
+  if (event.target.closest('.personalColleagueJump')) parent.postMessage('team','*')
+})
+</script>
