@@ -1094,3 +1094,67 @@ test('An installed roster can open the complete version history offline @iphone'
  }finally{await context.setOffline(false);}
 });
 });
+
+for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,false,36,490]]){
+ test(`Add overtime keeps the draft night, name and action above the keyboard (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(()=>{
+   const viewport=new EventTarget();
+   viewport.height=innerHeight;viewport.width=innerWidth;viewport.offsetTop=0;viewport.offsetLeft=0;viewport.scale=1;
+   Object.defineProperties(viewport,{pageTop:{get:()=>scrollY+viewport.offsetTop},pageLeft:{get:()=>scrollX}});
+   Object.defineProperty(window,'visualViewport',{get:()=>viewport});
+  });
+  await ready(page);
+  await page.evaluate(dark=>{
+   applyTheme(dark);
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   window.keyboardFixtureWrites=[];
+   supa.rpc=async(name)=>{window.keyboardFixtureWrites.push(name);return {data:[],error:null};};
+  },dark);
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  const staffing=page.getByRole('button',{name:'Add overtime',exact:true});
+  await staffing.press('Enter');
+  const sheet=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+  await expect(sheet).toBeVisible();
+  const date=sheet.locator('.staffingSheetDate');
+  await expect(date).toContainText('08 Oct');
+  const selected=await date.textContent();
+  const name=sheet.getByLabel('Overtime nurse',{exact:true});
+  await name.fill('Fixture Cover Nurse');
+  await expect(name).toBeFocused();
+  await page.evaluate(({top,available})=>{
+   visualViewport.offsetTop=top;visualViewport.height=available;visualViewport.dispatchEvent(new Event('resize'));
+  },{top,available});
+  await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+  const measure=()=>sheet.evaluate(el=>{
+   const range=node=>{const r=node.getBoundingClientRect();return [r.top,r.bottom];};
+   const action=el.querySelector('#addOvertimeBtn');
+   const r=action.getBoundingClientRect();
+   return {dialog:range(el),header:range(el.querySelector('.staffingSheetHeader')),name:range(el.querySelector('#overtimeName')),action:range(action),target:action.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
+  });
+  console.log('Overtime keyboard geometry:',await measure());
+  await page.screenshot({path:testInfo.outputPath('overtime-keyboard.png')});
+  await expect.poll(async()=>{const r=await measure();return r.dialog[0]>=top&&r.dialog[1]<=top+available+1&&r.name[0]>=r.header[1]&&r.name[1]<=top+available+1&&r.action[1]<=top+available+1&&r.target}).toBe(true);
+  await expect(date).toHaveText(selected);
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Fixture Cover Nurse');
+  await page.evaluate(()=>{
+   visualViewport.offsetTop=0;visualViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+  await expect(name).toHaveValue('Fixture Cover Nurse');
+  await sheet.getByRole('button',{name:'Close Add overtime nurse'}).press('Enter');
+  await expect(sheet).toBeHidden();
+  await expect(staffing).toBeFocused();
+  await page.getByRole('button',{name:'Add absence',exact:true}).press('Enter');
+  const absence=page.getByRole('dialog',{name:'Add absence',exact:true});
+  await expect(absence.locator('.staffingSheetDate')).toHaveText(selected);
+  const nurse=absence.locator('#absentName');
+  await nurse.selectOption({index:1});
+  await absence.locator('#changeReason').selectOption({label:'Sick leave'});
+  await expect(absence.locator('#changeReason')).toHaveValue('Sick leave');
+  await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+  expect(await page.evaluate(()=>window.keyboardFixtureWrites)).toEqual([]);
+ });
+}

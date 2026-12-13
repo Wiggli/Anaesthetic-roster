@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["79.9","13 December 2026","Keep Add overtime above the phone keyboard",["On smaller screens, Add overtime stays above the phone keyboard so you can see which night you are editing and finish adding the nurse."],"normal"],
   ["79.8","13 December 2026","Keep Assignments above the phone keyboard",["The Assignments sheet follows the space left by the keyboard and keeps the selected night visible."],"normal"],
   ["79.7","13 December 2026","Lighten app startup",["Keep the latest notes ready and retain the complete archive for installed offline use."],"normal"],
   ["79.6","13 December 2026","Keep focus in Chat",["Scale the shortcut label."],"normal"],

@@ -526,12 +526,12 @@ function setupViewportState(){
     document.documentElement.style.setProperty('--app-viewport-offset-top',Math.round(viewport?viewport.offsetTop||0:0)+'px');
     var keyboard=!!(viewport&&editable&&window.innerHeight-viewport.height>120);
     document.body.classList.toggle('keyboardVisible',keyboard);
-    var assignmentBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody');
-    if(assignmentBody)requestAnimationFrame(function(){
+    var sheetBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody, #changes .staffingSheet[open] .staffingSheetBody');
+    if(sheetBody)requestAnimationFrame(function(){
       if(document.activeElement!==active||!document.body.classList.contains('keyboardVisible'))return;
-      var field=active.getBoundingClientRect(),scroller=assignmentBody.getBoundingClientRect();
-      if(field.bottom>scroller.bottom-12)assignmentBody.scrollTop+=field.bottom-scroller.bottom+12;
-      else if(field.top<scroller.top+12)assignmentBody.scrollTop+=field.top-scroller.top-12;
+      var field=active.getBoundingClientRect(),scroller=sheetBody.getBoundingClientRect();
+      if(field.bottom>scroller.bottom-12)sheetBody.scrollTop+=field.bottom-scroller.bottom+12;
+      else if(field.top<scroller.top+12)sheetBody.scrollTop+=field.top-scroller.top-12;
     });
 
   }
