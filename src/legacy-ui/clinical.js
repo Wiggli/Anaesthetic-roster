@@ -55,7 +55,21 @@ function prepareChangesView(){
   window.addEventListener('roster:viewchange',function(event){var sheet=byId('assignmentSheet');if(sheet&&sheet.open&&event.detail.view!=='changes')sheet.close()});
   byId('changesInfoBtn').onclick=function(){openScreenInfo('changes')};
   byId('breaksInfoBtn').onclick=function(){openScreenInfo('breaks')};
-  window.addEventListener('roster:changes-step-request',function(event){var step=event&&event.detail&&event.detail.step;if(['staffing','allocation','confirm'].indexOf(step)>=0)setChangesStep(step,true)});
+  window.addEventListener('roster:changes-step-request',function(event){
+    var detail=event&&event.detail||{},step=detail.step,date=detail.date,view=document.body.dataset.view;
+    if(['staffing','allocation','confirm'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
+    if(cur().date!==date){toast('The selected night changed. Check the date before reviewing.');return}
+    var owner=currentUser,session=startupAttempt;
+    show('changes');
+    if(currentUser!==owner||startupAttempt!==session||document.body.dataset.view!=='changes'||document.body.classList.contains('authPending'))return;
+    if(cur().date!==date){
+      var control=byId('changesSelectedDateControl');
+      if(control)control.focus({preventScroll:true});
+      toast('Night changed to '+fmt(cur().date)+'. Check the date before reviewing.');
+      return;
+    }
+    setChangesStep(step,true);
+  });
   changesViewPrepared=true;renderDiagnostics();
 }
 function openScreenInfo(kind){
@@ -1066,7 +1080,7 @@ function renderRecentActivity(date){
   if(!activityOpenedThisSession[date]){var previous=Number(seenAt[date]||0),opened=typeof appNowMs==='function'?appNowMs():Date.now();activityOpenedThisSession[date]={previous:previous||opened,opened:opened};if(!previous)acknowledgeNightActivity(date)}
   var session=activityOpenedThisSession[date],all=staffingHistoryFor(date),items=all.slice(0,5),updatedItems=all.filter(function(item){return(new Date(item.changed_at).getTime()||0)>session.previous}),updatedCount=updatedItems.length,sinceLabel=new Date(session.previous).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Malta'});
   recentActivityItems=items;recentActivityDate=date;
-  var detail={totalCount:all.length,updated:updatedCount>0,updatedCount:updatedCount,sinceLabel:sinceLabel,summary:updatedItems.slice(0,3).map(function(item){return item.title}),items:items.map(function(item){return{label:item.label,type:item.type,title:item.title,detail:item.detail||'',meta:(item.changed_by||'Roster member')+' · '+shortTime(item.changed_at)}})};
+  var detail={date:date,totalCount:all.length,updated:updatedCount>0,updatedCount:updatedCount,sinceLabel:sinceLabel,summary:updatedItems.slice(0,3).map(function(item){return item.title}),items:items.map(function(item){return{label:item.label,type:item.type,title:item.title,detail:item.detail||'',meta:(item.changed_by||'Roster member')+' · '+shortTime(item.changed_at)}})};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:recent-activity',{detail:detail}));
 }
 

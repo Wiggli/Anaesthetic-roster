@@ -128,6 +128,7 @@ type ActivityItem = {
 };
 
 type RecentActivity = {
+  date?: string;
   totalCount?: number;
   updated: boolean;
   updatedCount: number;
@@ -271,19 +272,13 @@ function nightVisualPhase(model: PersonalNight, value = new Date()) {
   return 'selected';
 }
 
-function goToChanges(target: 'staffing' | 'allocation') {
+function goToChanges(step: 'staffing' | 'allocation' | 'confirm', date?: string) {
+  const view = document.body.dataset.view;
+  const sourceInput = view === 'breaks' ? 'breakDatePick' : 'datePick';
+  const selectedDate = date || (document.getElementById(sourceInput) as HTMLInputElement | null)?.value;
+  if (!selectedDate) return;
   softHaptic();
-  window.show?.('changes');
-  window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step: target } }));
-  window.requestAnimationFrame(() => {
-    const selector = target === 'staffing' ? '#changesStaffingPane' : '#changesAllocationPane';
-    document.querySelector(selector)?.scrollIntoView({ behavior: 'instant', block: 'start' });
-  });
-}
-
-function goToConfirmation() {
-  window.show?.('changes');
-  window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step: 'confirm' } }));
+  window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step, date: selectedDate } }));
 }
 
 function openAccount() {
@@ -330,11 +325,11 @@ function ClockChangeNotice({ info, context, nextShiftDate }: { info?: ClockChang
 
 function BreakSummaryItems({ model }: { model: BreakSummary }) {
   return <>
-    <button type="button" className={`breakSummaryItem ${model.absenceCount ? 'absence' : 'ready'}`} onClick={() => goToChanges('staffing')}>
+    <button type="button" className={`breakSummaryItem ${model.absenceCount ? 'absence' : 'ready'}`} onClick={() => goToChanges('staffing', model.date)}>
       <b>{model.absenceCount || 'No'}</b><small>{model.absenceCount === 1 ? 'Absence' : 'Absences'}</small>
     </button>
     {model.labourPending
-      ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges('allocation')}>
+      ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges('allocation', model.date)}>
           <b>Action needed</b><small>Review allocation</small>
         </button>
       : <div className="breakSummaryItem labour ready informational">
@@ -348,7 +343,7 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   return <>
     <b>Break plan pending</b>
     <span>{model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" onClick={() => goToChanges('allocation')}>Resolve now ›</Pressable>
+    <Pressable type="button" className="pendingShortcut" onClick={() => goToChanges('allocation', model.date)}>Resolve now ›</Pressable>
   </>;
 }
 
@@ -541,7 +536,7 @@ function NightStatus({ model }: { model: NightSummary }) {
         <b>{statusLabel}</b>
       </span>
     </div>
-    {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={confirmPending ? goToConfirmation : () => goToChanges('allocation')}>
+    {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? 'Review and confirm' : 'Assignments'} →
     </Pressable>}
   </section>;
@@ -558,12 +553,12 @@ function NightAlerts({ model }: { model: NightSummary }) {
   const allocationExplained = Boolean(model.availableParts && (model.availableParts.parts.length || model.availableParts.conditional || model.availableParts.coverageChoices.length));
   return <>
     {model.alert && !hasSpecificDecision && needsReview && <div className="alert compactNotice warn">{model.alert}</div>}
-    {model.firstTask && !allocationExplained && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation')}>
+    {model.firstTask && !allocationExplained && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation', model.date)}>
       <span className="decisionTaskMark" aria-hidden="true">!</span>
       <span className="decisionTaskCopy"><small>Allocation decision</small><b>{model.firstTask}</b><strong>Assignments</strong></span>
       <i aria-hidden="true">›</i>
     </button>}
-    {model.labourPending && !model.firstTask && !pendingPagerRole(model) && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation')}>
+    {model.labourPending && !model.firstTask && !pendingPagerRole(model) && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation', model.date)}>
       <span className="decisionTaskMark" aria-hidden="true">!</span>
       <span className="decisionTaskCopy"><small>Labour Ward</small><b>Choose the Labour Ward order</b><strong>Assignments</strong></span>
       <i aria-hidden="true">›</i>
@@ -827,7 +822,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
 
 function PersonalPending({ model }: { model: PersonalNight }) {
   if (!model.pending || model.allocationExplained) return null;
-  return <Pressable type="button" className="personalTaskCard" onClick={() => goToChanges('allocation')}>
+  return <Pressable type="button" className="personalTaskCard" onClick={() => goToChanges('allocation', model.date)}>
     <span>
       <b>Your allocation is not final yet</b>
       <small>Labour Ward / Pager is shared with {model.pendingOther}.</small>
@@ -847,7 +842,7 @@ function RecentActivityList({ model }: { model: RecentActivity }) {
     {(model.totalCount || 0) > model.items.length && <small className="nightRecentLimit">Latest {model.items.length} changes; open Changes for the full history.</small>}
     {model.updated && model.updatedCount > 0 && <div className="recentActivityDigest" role="status">
       <span className="recentActivityDigestMark" aria-hidden="true">↻</span>
-      <span><b>{model.updatedCount} {model.updatedCount === 1 ? 'change' : 'changes'} since {model.sinceLabel || 'you last opened Night'}</b><small>{model.summary?.join(' · ') || 'Review the latest shared staffing and allocation updates below.'}</small><span className="returnSummaryActions"><Pressable type="button" onClick={() => { window.dispatchEvent(new CustomEvent('roster:activity-acknowledge')); goToChanges('staffing'); }}>Review updates</Pressable><Pressable type="button" onClick={() => window.dispatchEvent(new CustomEvent('roster:activity-acknowledge'))}>Got it</Pressable></span></span>
+      <span><b>{model.updatedCount} {model.updatedCount === 1 ? 'change' : 'changes'} since {model.sinceLabel || 'you last opened Night'}</b><small>{model.summary?.join(' · ') || 'Review the latest shared staffing and allocation updates below.'}</small><span className="returnSummaryActions"><Pressable type="button" onClick={() => { window.dispatchEvent(new CustomEvent('roster:activity-acknowledge')); goToChanges('staffing', model.date); }}>Review updates</Pressable><Pressable type="button" onClick={() => window.dispatchEvent(new CustomEvent('roster:activity-acknowledge'))}>Got it</Pressable></span></span>
     </div>}
     {model.items.map((item, index) => {
       const type = item.type.toLocaleLowerCase();
@@ -974,9 +969,9 @@ export function renderNightExperience(model: NightSummary) {
   rootFor('nightPagerAction')?.render(model.pagerTombola
     ? <PagerTombola key={model.pagerTombola.date} model={model.pagerTombola} />
     : model.pagerDrawFlow && model.pagerCoverPending
-      ? <Pressable type="button" className="pagerDrawLauncher" onClick={() => goToChanges('allocation')}><span><strong>Assignments</strong><small>Check theatre cover and the three Pager nurses</small></span><span aria-hidden="true">›</span></Pressable>
+      ? <Pressable type="button" className="pagerDrawLauncher" onClick={() => goToChanges('allocation', model.date)}><span><strong>Assignments</strong><small>Check theatre cover and the three Pager nurses</small></span><span aria-hidden="true">›</span></Pressable>
       : null);
-  rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation')} />}</>);
+  rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   rootFor('roles')?.render(<NightRoles model={model} />);
   rootFor('fiveArrangement')?.render(<FivePersonArrangement model={model} />);
