@@ -982,3 +982,63 @@ test('A failed night-only assignment save keeps its feedback under the reason @i
  await expect.poll(()=>page.evaluate(()=>window.roleFixtureCalls.length)).toBe(2);
  expect(await page.evaluate(()=>window.roleFixtureCalls.map(call=>[call.p_roster_date,call.p_override_reason]))).toEqual([[date,'Fixture role change'],[date,'Fixture role change']]);
 });
+
+for(const [width,height,theme] of [[320,475,'dark'],[440,844,'light']])test(`Pager manual failure retains the keyboard retry ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const original=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name==='apply_night_role_override_v57'&&!window.allowPagerFixtureSave){
+    window.failedPagerAttempt=args;
+    await new Promise(resolve=>{window.finishPagerFailure=resolve});
+    return{data:null,error:{message:'Fixture connection failed'}};
+   }
+   return original(name,args);
+  };
+ },theme);
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await expect(sheet.locator('time')).toHaveAttribute('datetime','2026-11-21');
+ await expect(sheet.locator('time')).toContainText('21 Nov 2026');
+ await sheet.getByRole('button',{name:'Assign manually'}).click();
+ const choices=sheet.getByRole('combobox'),save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
+ for(const [index,name] of names.entries())await choices.nth(index).selectOption(name);
+ await expect(save).toBeEnabled();
+ await save.scrollIntoViewIfNeeded();
+ await save.press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saving Pager times…');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPagerFailure))).toBe(true);
+ await page.evaluate(()=>window.finishPagerFailure());
+ const alert=sheet.getByRole('alert');
+ await expect(alert).toContainText('could not confirm');
+ await expect(save).toBeEnabled();
+ await expect(save).toHaveAccessibleDescription('The roster could not confirm the Pager times. Try again.');
+ await expect.poll(()=>sheet.evaluate(d=>{
+  const bounds=d.getBoundingClientRect();
+  const feedback=d.querySelector('[role=alert]').getBoundingClientRect();
+  const action=d.querySelector('.pagerDrawActions .primary').getBoundingClientRect();
+  return feedback.top>=bounds.top && action.bottom<=bounds.bottom;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('pager-retry.png')});
+ await expect(save).toBeFocused();
+ for(const [index,name] of names.entries())await expect(choices.nth(index)).toHaveValue(name);
+ await page.evaluate(()=>{window.allowPagerFixtureSave=true});
+ await page.keyboard.press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ expect(await page.evaluate(()=>({date:window.failedPagerAttempt.p_roster_date,count:window.pagerWriteCount}))).toEqual({date:'2026-11-21',count:1});
+ if(width===440){
+  await page.evaluate(()=>{window.allowPagerFixtureSave=false;window.finishPagerFailure=null});
+  await sheet.getByRole('button',{name:'Redraw',exact:true}).click();
+  await sheet.getByRole('button',{name:'Confirm redraw',exact:true}).press('Enter');
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPagerFailure))).toBe(true);
+  await page.evaluate(()=>window.finishPagerFailure());
+  await expect(alert).toContainText('could not confirm');
+  await expect(sheet.getByRole('button',{name:'Redraw',exact:true})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sheet.getByRole('button',{name:'Confirm redraw',exact:true})).toBeEnabled();
+  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(1);
+ }
+});

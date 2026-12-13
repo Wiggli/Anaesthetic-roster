@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["86.2","13 December 2026","Keep Pager saves easy to retry",["Show the selected roster date in the Pager times sheet.","If saving does not go through, keep the explanation and retry control visible and retain your manual choices."],"normal"],
   ["86.1","13 December 2026","Make the Changes activity log easier to scan",["Moved activity labels alongside the author and time to give the entry text the full width.","Show Before and After for allocation changes, and keep notes exactly as written.","Show the selected roster date in the Activity heading."],"normal"],
   ["86.0","13 December 2026","Open the activity log straight from Night",["Night activity now opens the Activity section in Changes instead of stopping at the top of Staffing.","The shortcut keeps the night you were viewing and moves keyboard focus to the activity log."],"normal"],
   ["85.1","13 December 2026","Make Night and Changes easier to read",["Restored contrast to the Night greeting in dark mode.","If a night-only assignment save fails in Changes, the explanation stays beside Save assignments and your selections and reason stay in place."],"normal"],
