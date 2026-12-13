@@ -1346,3 +1346,50 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
    .toEqual([['push_preferences',{private_enabled:false}],['push_preferences',{private_enabled:false}],['push_preferences',dark?{mentions_enabled:false}:{access_request_enabled:false}]]);
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Full roster shows a date above the dock and gives Clear filters a useful place (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+  },dark);
+  await page.locator('#viewRosterBtn').press('Enter');
+  const first=page.locator('.rosterExperienceCard > summary').first();
+  const clear=page.getByRole('button',{name:'Clear filters',exact:true});
+  const group=page.getByRole('group',{name:'Staffing filters and results'});
+  const results=group.getByRole('status');
+  const month=page.getByLabel('Roster month',{exact:true});
+  await expect(first).toBeVisible();
+  await expect(clear).toHaveCount(0);
+  const measure=()=>first.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const summary=document.querySelector('.rosterOverviewSummary').getBoundingClientRect();
+   return {top:Math.round(r.top),bottom:Math.round(r.bottom),dock:Math.round(dock.top),summary:Math.round(summary.height),hits:el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
+  });
+  const root=page.locator('html');
+  await expect(root).toHaveAttribute('data-theme',dark?'dark':'light');
+  if(dark)await expect(page.locator('body')).toHaveCSS('background-color','rgb(17, 17, 19)');
+  await expect.poll(async()=>{const r=await measure();return r.top>=0&&r.bottom<=r.dock&&r.hits;}).toBe(true);
+  console.log('Compact roster geometry:',width,await measure());
+  expect(await page.locator('#roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  for(const name of [/short staffed/,/need review/]){
+   expect(await group.getByRole('button',{name}).evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({path:testInfo.outputPath('compact-full-roster.png')});
+  await first.click();
+  await expect(first.locator('..')).toHaveAttribute('open','');
+  const date=await first.locator('..').getAttribute('data-roster-date');
+  const search=page.getByRole('textbox',{name:'Search roster by name or date'});
+  await search.fill(date);
+  await expect(group.getByRole('button',{name:'Clear filters',exact:true})).toBeVisible();
+  expect(await clear.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await clear.press('Enter');
+  await expect(search).toHaveValue('');
+  await expect(month).toHaveValue('2026-10');
+  await expect(clear).toHaveCount(0);
+  await expect(results).toBeFocused();
+ });
+}

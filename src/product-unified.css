@@ -838,11 +838,19 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 .rosterPeriodControls .rosterThisMonth { color:var(--accent-strong); }
 .rosterAllMonths { display:flex; gap:8px; align-items:center; min-height:44px; max-width:100%; font-size:var(--unified-type-caption); }
 .rosterAllMonths input { flex:none; width:20px; height:20px; min-height:20px; padding:0; }
-.rosterOverviewSummary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:14px 0; border-block:1px solid var(--line); }
-.rosterOverviewSummary span { font-size:13px; color:var(--muted); }
-.rosterOverviewSummary b { display:block; font-size:24px; color:var(--text); }
-.rosterWorkload { padding:14px; border-radius:16px; background:var(--card); }
-.rosterWorkload summary { cursor:pointer; min-height:32px; font-weight:650; }
+.rosterOverviewSummary { display: grid; grid-template-columns: minmax(0,1.3fr) repeat(2,minmax(0,1fr)); gap: 8px; padding: 8px 0; border-block: 1px solid var(--border-subtle); }
+.rosterResultsLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
+.rosterResultsLine [role="status"] { color: var(--text-secondary); font-size: var(--unified-type-caption); }
+.rosterOverviewSummary b { font-weight: 700; color: var(--text-primary); }
+.rosterOverviewSummary button { min-width: 0; min-height: 44px; padding: 6px 8px; background: var(--surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 12px; font-size: var(--unified-type-caption); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
+.rosterOverviewSummary .rosterClearFilters { background: transparent; color: var(--accent-strong); }
+@media (max-width: 600px) {
+  .rosterPeriodScope { display: grid; grid-template-columns: minmax(0,1fr) max-content; }
+  .rosterOverviewSummary { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .rosterResultsLine { grid-column: 1 / -1; }
+}
+.rosterWorkload { padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--card); }
+.rosterWorkload summary { cursor: pointer; min-height: 44px; padding: 9px 0; align-content: center; font-size: var(--unified-type-caption); font-weight: 650; }
 .rosterWorkload p, .rosterEmpty p { font-size:14px; color:var(--muted); line-height:1.5; }
 .rosterWorkload ul { list-style:none; padding:0; margin:0; }
 .rosterWorkload li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; padding:12px 0; border-top:1px solid var(--line); font-size:14px; }
@@ -926,9 +934,6 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #changes .confirmationReady{display:none}
 #changes .confirmationCard{padding:16px}
 #changes .confirmationChangeRow{padding:12px 0}
-.rosterOverviewSummary button,.rosterClearFilters{min-height:44px;padding:8px 12px;background:var(--surface-elevated);color:var(--text-primary);border:1px solid var(--border-subtle);border-radius:12px;font:inherit}
-.rosterOverviewSummary{flex-wrap:wrap;gap:8px}
-.rosterClearFilters{justify-self:start;font-size:var(--unified-type-caption)}
 .workloadSort{display:flex;align-items:center;gap:12px;margin-block:12px;font-size:var(--unified-type-caption)}
 .workloadSort select{min-height:44px;max-width:100%;font-size:16px}
 .nightPlanSummaryDialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 32px);overflow:auto;padding:20px;background:var(--surface-secondary);color:var(--text-primary)}
@@ -956,8 +961,6 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 .personalPagerBrief span{display:grid;gap:4px;min-width:0}
 .personalPagerBrief small{font-size:var(--unified-type-caption);color:var(--text-secondary)}
 .personalPagerBrief b{font-size:var(--unified-type-body);line-height:1.4}
-.rosterOverviewSummary{display:flex;flex-wrap:wrap;min-width:0}
-.rosterOverviewSummary>span,.rosterOverviewSummary>button{flex:1 1 110px;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .workloadSort{flex-wrap:wrap;min-width:0}
 .workloadSort select{min-width:0;flex:1 1 140px}
 

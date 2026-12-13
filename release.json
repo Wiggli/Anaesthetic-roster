@@ -1,10 +1,10 @@
 {
-  "version": "81.1",
+  "version": "81.2",
   "date": "13 December 2026",
-  "title": "Keep notification switches in sync with what saved",
-  "summary": "A rejected change leaves the switch at its last saved setting.",
+  "title": "Bring Full roster dates into view sooner",
+  "summary": "The Full roster filters take less room on smaller phones.",
   "changes": [
-    "Private messages, Mentions, Roster updates and administrator Access requests show saving, saved or retry beside their switches without showing an unconfirmed choice as saved."
+    "Compact month and staffing controls make it easier to reach the dates. Clear filters appears next to the results count only when a filter is active."
   ],
   "update_policy": "normal"
 }
