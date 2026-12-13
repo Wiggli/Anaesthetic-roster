@@ -1,4 +1,4 @@
-/* Anaesthetic Night Roster V88.17 interface, staffing, allocation and PWA features. */
+/* Anaesthetic Night Roster V88.18 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -500,7 +500,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.17" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.18" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -601,13 +601,43 @@ function renderReleaseNotes(showHistory){
 
 function ensureRecordActionSheet(){
   var dialog=byId('recordActionSheet');if(dialog)return dialog;
-  dialog=document.createElement('dialog');dialog.id='recordActionSheet';dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><span>Staffing record</span><h2 id="recordActionTitle">Choose an action</h2><p id="recordActionDetail"></p></div><div class="recordActionGroup"><button type="button" id="recordEditAction">Edit absence</button><button type="button" class="destructive" id="recordRemoveAction">Remove</button></div><button type="button" class="recordActionCancel" id="recordCancelAction">Cancel</button>';
+  dialog=document.createElement('dialog');dialog.id='recordActionSheet';dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.setAttribute('aria-describedby','recordActionDate recordActionDetail');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><span>Staffing record</span><h2 id="recordActionTitle">Choose an action</h2><time id="recordActionDate"></time><p id="recordActionDetail"></p></div><p id="recordActionNotice" role="status" tabindex="-1" hidden></p><div class="recordActionGroup" id="recordActionChoices"><button type="button" id="recordEditAction">Edit absence</button><button type="button" class="destructive" id="recordRemoveAction">Remove</button></div><button type="button" class="recordActionCancel" id="recordCancelAction">Cancel</button>';
   document.body.appendChild(dialog);byId('recordCancelAction').onclick=function(){dialog.close()};dialog.addEventListener('click',function(event){if(event.target===dialog)dialog.close()});return dialog;
 }
 
-function showRecordActions(kind,id,name){
-  var dialog=ensureRecordActionSheet(),edit=byId('recordEditAction'),remove=byId('recordRemoveAction'),absence=kind==='absence';
-  byId('recordActionTitle').textContent=name;var record=(absence?changesFor(cur().date):overtimeFor(cur().date)).find(function(item){return item.id===id}),added=!absence&&record?earliestOvertimeAdd(cur().date,record.nurse_name):null;byId('recordActionDetail').textContent=record?(absence?(record.reason||'Absence')+' · Updated by '+(record.updated_by||'Shift member')+' · '+shortTime(record.updated_at):'Added by '+(added&&added.changed_by||record.updated_by||'Shift member')+' · '+shortTime(added&&added.changed_at||record.updated_at)):(absence?'Recorded absence':'Confirmed overtime nurse');edit.classList.toggle('hidden',!absence);edit.onclick=function(){dialog.close();editNightChange(id)};remove.textContent=absence?'Remove absence':'Remove overtime nurse';remove.onclick=function(){dialog.close();if(absence)removeNightChange(id);else removeOvertime(id)};if(!dialog.open)dialog.showModal();
+function showRecordActions(kind,id,name,date){
+  if(document.body.dataset.view!=='changes'||document.body.classList.contains('authPending')||!date)return;
+  if(date!==cur().date){toast('The selected night changed. Check the staffing list again.');return}
+  var absence=kind==='absence',owner=currentUser,session=startupAttempt;
+  function findRecord(){return (absence?changesFor(date):overtimeFor(date)).find(function(item){return item.id===id})}
+  function signature(record){return record&&JSON.stringify([record.updated_at,record.absent_name,record.nurse_name,record.reason,record.allocation_key])}
+  var record=findRecord(),original=signature(record);
+  if(!record){toast('This staffing record is no longer on the list.');return}
+  var dialog=ensureRecordActionSheet(),edit=byId('recordEditAction'),remove=byId('recordRemoveAction'),dateLabel=byId('recordActionDate'),notice=byId('recordActionNotice'),choices=byId('recordActionChoices'),cancel=byId('recordCancelAction');
+  var added=absence?null:earliestOvertimeAdd(date,record.nurse_name);
+  byId('recordActionTitle').textContent=name;
+  dateLabel.dateTime=date;dateLabel.textContent=fmt(date);
+  byId('recordActionDetail').textContent=absence?(record.reason||'Absence')+' · Updated by '+(record.updated_by||'Shift member')+' · '+shortTime(record.updated_at):'Added by '+(added&&added.changed_by||record.updated_by||'Shift member')+' · '+shortTime(added&&added.changed_at||record.updated_at);
+  notice.hidden=true;notice.textContent='';choices.hidden=false;cancel.textContent='Cancel';
+  edit.classList.toggle('hidden',!absence);
+  function openCurrentAction(action){
+    if(currentUser!==owner||startupAttempt!==session||document.body.dataset.view!=='changes'||document.body.classList.contains('authPending')){dialog.close();return}
+    var moved=cur().date!==date;
+    if(moved||signature(findRecord())!==original){
+      notice.textContent=moved?'The selected night changed to '+fmt(cur().date)+'. Close this menu and check the staffing list.':'This staffing record changed or was removed. Close this menu and check the staffing list.';
+      notice.hidden=false;choices.hidden=true;cancel.textContent='Close';notice.focus();
+      if(moved)dialog.addEventListener('close',function(){
+        var target=byId('changesSelectedDateControl');
+        if(target&&document.body.dataset.view==='changes'&&currentUser===owner&&startupAttempt===session)target.focus();
+      },{once:true});
+      return;
+    }
+    dialog.close();action();
+  }
+  edit.onclick=function(){openCurrentAction(function(){editNightChange(id)})};
+  remove.textContent=absence?'Remove absence':'Remove overtime nurse';
+  remove.onclick=function(){openCurrentAction(function(){if(absence)removeNightChange(id);else removeOvertime(id)})};
+  if(!dialog.open)dialog.showModal();
 }
 
 function installedReleaseState(){var latest=RELEASE_HISTORY[0]&&RELEASE_HISTORY[0].version||'Unknown',cache=String(serviceWorkerCacheVersion||'').replace(/^anaesthetic-night-roster-v/,'').replace(/-/g,'.'),stale=cache!=='Checking…'&&cache!=='Not active'&&cache!==APP_VERSION;return{latest:latest,cache:serviceWorkerCacheVersion,stale:stale,waiting:!!(updateRegistration&&updateRegistration.waiting)}}

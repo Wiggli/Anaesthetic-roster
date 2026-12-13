@@ -789,3 +789,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - A three-person fixture showed an Assignments link on Night and Resolve now on Breaks. Both opened Assignments even though its instructions sent staff back to Changes to record cover. Match the existing Actions route: when fewer than four nurses are recorded, the same shortcut is labelled Review staffing and opens Staffing on the selected date. Breaks says extra cover is needed before theatre positions can be assigned. No automatic form opening, assignment or save.
 - Check [match between the system and the user's language](https://www.nngroup.com/articles/ten-usability-heuristics/) and keyboard focus at enlarged 320/440 layouts. Verify that three-person fixtures land at absences and overtime and four-person fixtures retain the existing review. Update the Night and Breaks guides without changing any staffing or break calculation.
+
+## Release 88.18, 13 December 2026
+
+- Changes record menus did not show the night. After a refresh, an absence edit could silently open newer details than the menu showed; after a date move, tapping Remove closed the old menu without explaining why the record was unavailable. Bind each menu to its source date and displayed record, reveal the date in its header, and keep a focused explanation in the sheet if the selected date or record has changed.
+- Verify [error prevention](https://www.nngroup.com/articles/ten-usability-heuristics/) through the actual More button at 320px and 440px with enlarged light/dark text: same-date absence update, moved-date overtime, reopening the latest record, no write or removal confirmation from the stale menu. Existing valid edit, confirmation and guarded save paths are unchanged.

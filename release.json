@@ -1,11 +1,11 @@
 {
-  "version": "88.17",
+  "version": "88.18",
   "date": "13 December 2026",
-  "title": "Go straight to staffing when cover is short",
-  "summary": "When fewer than four nurses are recorded, Night and Breaks take you to staffing rather than Assignments.",
+  "title": "Keep staffing record actions tied to the selected night",
+  "summary": "Absence and overtime menus show their roster date and stop if the night or record changed while the menu was open.",
   "changes": [
-    "Review staffing opens Changes on the same roster night, where you can check absences and overtime.",
-    "Four-person provisional cover and ordinary assignment reviews still open Assignments when that is the next step."
+    "The more-actions menu shows the selected date before you edit or remove a staffing record.",
+    "If the date moves or the record changes, the menu explains why you need to close it and check the current list."
   ],
   "update_policy": "normal"
 }

@@ -100,7 +100,7 @@ function dispatchAction(detail: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent('roster:changes-action', { detail }));
 }
 
-function RecordList({ records, empty: _empty, review }: { records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
+function RecordList({ date, records, empty: _empty, review }: { date: string; records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
   if (!records.length) return null;
 
   return <GroupedList className="changesRecordGroup tw:shadow-none">
@@ -113,7 +113,7 @@ function RecordList({ records, empty: _empty, review }: { records: StaffingRecor
           trailing={<Pressable
             type="button"
             className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
-            onClick={() => dispatchAction({ action: 'record', kind: record.kind, id: record.id, name: record.name })}
+            onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
             aria-label={`More actions for ${record.name}`}
           ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>}
         />
@@ -129,7 +129,7 @@ function RecordList({ records, empty: _empty, review }: { records: StaffingRecor
             <Pressable
               type="button"
               className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
-              onClick={() => dispatchAction({ action: 'record', kind: record.kind, id: record.id, name: record.name })}
+              onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
               aria-label={`More actions for ${record.name}`}
             ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>
           </span>}
@@ -240,7 +240,7 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
 let currentChangesModel: ChangesExperience | undefined;
 function renderAssignmentReview(review?: SevenNurseReview | null) {
   rootFor('sevenNurseAssignmentReview')?.render(<SevenNurseAssignmentReview review={review} />);
-  if (currentChangesModel) rootFor('overtimeList')?.render(<RecordList records={currentChangesModel.overtime} review={review} empty="No overtime nurses recorded for this night." />);
+  if (currentChangesModel) rootFor('overtimeList')?.render(<RecordList date={currentChangesModel.date} records={currentChangesModel.overtime} review={review} empty="No overtime nurses recorded for this night." />);
 }
 window.addEventListener('roster:allocation-review', event => {
   const detail = (event as CustomEvent).detail;
@@ -548,7 +548,7 @@ export function renderChangesExperience(model: ChangesExperience) {
   rootFor('changesAvailableParts')?.render(model.simplifiedCover || coverFormExplainsParts ? null : <AvailableParts model={parts} hideWhenComplete />);
   rootFor('absenceFormExperience')?.render(<StaffingForms model={model} mode="absence" />);
   rootFor('overtimeFormExperience')?.render(<StaffingForms model={model} mode="overtime" />);
-  rootFor('changeList')?.render(<RecordList records={model.absences} empty="No absences recorded for this night." />);
+  rootFor('changeList')?.render(<RecordList date={model.date} records={model.absences} empty="No absences recorded for this night." />);
   renderAssignmentReview(model.sevenNurseReview);
   const activityDate = document.querySelector<HTMLTimeElement>('#changesActivityDate');
   if (activityDate) {
