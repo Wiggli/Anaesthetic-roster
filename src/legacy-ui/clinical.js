@@ -877,6 +877,12 @@ function renderPagerBrief(base,plan,model,select){
   var draftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
   if(summary.textContent!==draftStatus)summary.textContent=draftStatus;
   save.disabled=!model.first;
+  save.onfocus=function(){
+    if(!save.matches(':focus-visible'))return;
+    var dock=document.querySelector('.bottom');
+    if(dock&&dock.getBoundingClientRect().top<save.getBoundingClientRect().bottom)
+      save.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  };
   save.onclick=function(){
     var original=byId('saveCoverAllocationsBtn');
     if(!editable()||!model.first||select.value!==model.first||original.disabled||original.classList.contains('hidden'))return;

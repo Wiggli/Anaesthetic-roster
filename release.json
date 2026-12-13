@@ -5,7 +5,7 @@
   "summary": "The two-nurse Pager chooser labels the order as not saved after you pick a nurse.",
   "changes": [
     "After selecting First Part in Changes, the Second Part preview says the order is not saved. Returning to the same night still labels an unfinished selection as a draft.",
-    "Choosing a nurse does not publish the order. The existing Save Pager order button still handles saving and retry."
+    "Save Pager order scrolls clear of the tab bar when reached by keyboard on a small screen. Choosing a nurse still does not publish the order."
   ],
   "update_policy": "normal"
 }

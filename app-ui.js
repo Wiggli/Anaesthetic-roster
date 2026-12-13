@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.6","date":"13 December 2026","title":"Distinguish a Pager draft from a saved order","changes":["After selecting First Part in Changes, the Second Part preview says the order is not saved. Returning to the same night still labels an unfinished selection as a draft.","Choosing a nurse does not publish the order. The existing Save Pager order button still handles saving and retry."],"policy":"normal"}];
+var RELEASE_HISTORY=[{"version":"88.6","date":"13 December 2026","title":"Distinguish a Pager draft from a saved order","changes":["After selecting First Part in Changes, the Second Part preview says the order is not saved. Returning to the same night still labels an unfinished selection as a draft.","Save Pager order scrolls clear of the tab bar when reached by keyboard on a small screen. Choosing a nurse still does not publish the order."],"policy":"normal"}];
 /* Anaesthetic Night Roster V88.6 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
@@ -1879,6 +1879,12 @@ function renderPagerBrief(base,plan,model,select){
   var draftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
   if(summary.textContent!==draftStatus)summary.textContent=draftStatus;
   save.disabled=!model.first;
+  save.onfocus=function(){
+    if(!save.matches(':focus-visible'))return;
+    var dock=document.querySelector('.bottom');
+    if(dock&&dock.getBoundingClientRect().top<save.getBoundingClientRect().bottom)
+      save.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+  };
   save.onclick=function(){
     var original=byId('saveCoverAllocationsBtn');
     if(!editable()||!model.first||select.value!==model.first||original.disabled||original.classList.contains('hidden'))return;

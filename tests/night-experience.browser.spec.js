@@ -1461,7 +1461,14 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Pager shortc
  await expect(candidate).toBeFocused();
  await expect(candidate).toBeChecked();
  await expect(preview).toHaveText('Not saved. Second Part: Fixture Sixth Nurse');
- await expect(page.locator('#savePagerBrief')).toBeEnabled();
+ const save=page.locator('#savePagerBrief');
+ await expect(save).toBeEnabled();
+ await page.keyboard.press('Tab');
+ await expect(save).toBeFocused();
+ await expect.poll(()=>save.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  return r.top>=0&&r.bottom<=dock.top;
+ })).toBe(true);
  await page.screenshot({path:info.outputPath('pager-unsaved-status.png')});
  await page.locator('#changesNextNightBtn').click();
  await expect(date).not.toHaveAttribute('datetime','2026-11-21');
