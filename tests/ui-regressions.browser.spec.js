@@ -611,7 +611,7 @@ test('a late private reply lookup cannot replace the conversation on screen @iph
 
 async function chatThreadReview(page){
   const fs=require('node:fs'),path=require('node:path');
-  const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.chatReview={state:chatState,render:chatRenderHome,open:chatOpenPrivateConversation,setRoster:()=>{chatRosterKeys=()=>['First Colleague','Second Colleague']}};try{chatInit()}");
+  const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.chatReview={state:chatState,render:chatRenderHome,open:chatOpenPrivateConversation,accept:chatAcceptIncoming,setRoster:()=>{chatRosterKeys=()=>['First Colleague','Second Colleague']}};try{chatInit()}");
   await page.route('**/chat.js*',route=>route.fulfill({contentType:'application/javascript',body:source}));
   await ready(page);
   await page.evaluate(()=>{
@@ -625,6 +625,7 @@ async function chatThreadReview(page){
       return {select(){return this},eq(key,value){if(key==='conversation_id')conversation=value;return this},order(){return this},limit(){return this},in(){reply=true;return this},then(resolve){
         if(reply&&window.holdFirstReply){window.confirmLookupStarted=true;return new Promise(done=>{window.finishFirstReply=done}).then(resolve)}
         const data=reply?[]:[{id:conversation==='one'?10:20,conversation_id:conversation,sender_id:'other',sender_display_name:'Review Colleague',body:conversation==='one'?'First transcript':'Second transcript',created_at:'2026-10-07T20:00:00Z',reply_to_message_id:window.holdFirstReply&&conversation==='one'?99:null}];
+        if(!reply&&window.longChat?.[0]?.conversation_id===conversation)return Promise.resolve({data:window.longChat,error:null}).then(resolve);
         return Promise.resolve({data,error:null}).then(resolve);
       }};
     }};
@@ -945,3 +946,69 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
  await expect(card).toContainText('When clinical cover allows');
 });
 }
+
+for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`New messages keep the reading position and keyboard focus (${kind}) @iphone`,async({page,browserName},testInfo)=>{
+ const isTeam=kind==='team',conversation=isTeam?'team-fixture':'one',hostId=isTeam?'chatTeamMessages':'chatMessages';
+ await page.setViewportSize({width,height:710});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await chatThreadReview(page);
+ // Keep synthetic rows measurable even in headless Chromium without phone glyph metrics.
+ if(browserName==='chromium')await page.addStyleTag({content:'#chat .chatTeamLine,#chat .chatTeamMessage,#chat .chatPrivateBubble,#chat .chatBubble{min-height:44px}'});
+ await page.evaluate(({isTeam,conversation,dark})=>{
+  applyTheme(dark);
+  if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+  if(isTeam)window.chatReview.state.conversations.push({id:conversation,kind:'group'});
+  window.readCalls=[];
+  supa.rpc=async(name,args)=>{
+   if(name==='chat_mark_read_v47'){window.readCalls.push(args);return {data:args.p_message_id,error:null};}
+   return {data:[],error:null};
+  };
+  window.longChat=Array.from({length:44},(_,i)=>({id:i+1,conversation_id:conversation,sender_id:'fixture-author-'+(i%3),sender_display_name:'Fixture Colleague '+(i%3),body:'Earlier conversation '+i+' with enough text to wrap on a narrow phone.',created_at:new Date(Date.UTC(2026,9,7,12,i*7)).toISOString()})).reverse();
+ },{isTeam,conversation,dark});
+ if(isTeam)await page.locator('#chatTeamEntry').click();
+ else await page.getByRole('button',{name:'Open conversation with First Colleague'}).click();
+ const host=page.locator('#'+hostId),jump=page.getByRole('button',{name:`Jump to new ${kind} messages`});
+ await expect(host).toContainText('Earlier conversation 43');
+ await page.evaluate(()=>{
+  document.body.classList.add('keyboardVisible');
+  const st=document.documentElement.style;
+  st.setProperty('--app-viewport-height','420px');st.setProperty('--app-viewport-offset-top','60px');
+ });
+ await expect.poll(()=>page.locator('#chat .chatConversationPane').evaluate(el=>Math.round(el.getBoundingClientRect().bottom))).toBeLessThanOrEqual(480);
+ await host.evaluate(el=>{el.scrollTop=110});
+ await expect.poll(()=>host.evaluate(el=>el.scrollTop===110&&el.scrollHeight-el.scrollTop-el.clientHeight>72)).toBe(true);
+ await page.evaluate(()=>{
+  window.readCalls.length=0;
+  window.incoming={...window.longChat[0],id:45,body:'Most recent synthetic chat',created_at:'2026-10-07T21:00:00Z'};
+  window.chatReview.accept(window.incoming);
+ });
+ await expect(host).toContainText('Most recent synthetic chat');
+ await expect(jump).toBeVisible();
+ await expect(page.locator('#chatUnreadBadge')).toHaveText('1');
+ expect(await host.evaluate(el=>el.scrollTop)).toBe(110);
+ expect(await page.evaluate(()=>window.readCalls.some(call=>call.p_message_id===45))).toBe(false);
+ const geometry=await jump.evaluate(el=>{
+  const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return {height:r.height,canTap:el.contains(hit),insideKeyboardArea:r.top>=60&&r.bottom<=480};
+ });
+ console.log('Chat jump target:',geometry);
+ await page.screenshot({path:testInfo.outputPath('new-message-visible.png')});
+ await jump.focus();
+ await expect(jump).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(jump).toBeHidden();
+ await expect.poll(()=>host.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)).toBeLessThan(3);
+ await expect(page.locator('#chatUnreadBadge')).toBeHidden();
+ console.log('Chat focus after jump:',await page.evaluate(()=>document.activeElement?.id||document.activeElement?.tagName));
+ expect(geometry).toMatchObject({canTap:true,insideKeyboardArea:true});
+ expect(geometry.height).toBeGreaterThanOrEqual(44);
+ const latest=host.locator('[tabindex="0"]').last();
+ await expect(latest).toBeFocused();
+ await expect(latest).toContainText('Most recent synthetic chat');
+ expect(await page.evaluate(()=>window.readCalls.filter(call=>call.p_message_id===45).map(call=>call.p_conversation_id))).toContain(conversation);
+ await expect.poll(()=>latest.evaluate(el=>{
+  const r=el.getBoundingClientRect(),host=el.closest('#chatMessages,#chatTeamMessages').getBoundingClientRect();
+  const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return r.top>=host.top&&r.bottom<=host.bottom+1&&el.contains(hit);
+ })).toBe(true);
+});

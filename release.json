@@ -1,10 +1,10 @@
 {
-  "version": "79.5",
+  "version": "79.6",
   "date": "13 December 2026",
-  "title": "Clarify Your break",
-  "summary": "Show why no personal break is listed.",
+  "title": "Keep focus in Chat",
+  "summary": "Focus follows the jump to new messages.",
   "changes": [
-    "Show Pager guidance only for the relevant nurse."
+    "Scale the shortcut label."
   ],
   "update_policy": "normal"
 }

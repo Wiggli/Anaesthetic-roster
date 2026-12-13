@@ -485,3 +485,10 @@ Next: check Breaks at shift rollover and when returning from Actions; continue u
 - Browser checks cover group members, no name, an unlisted name, recorded absence and the actual full-night Pager, plus provisional four-nurse and normal five-, six- and seven-nurse fixture flows. Only fixture data was used.
 
 Next: rotate into Changes and Chat for the next mobile flow pass. Retain the Breaks rollover check in the broader audit.
+
+## Release 79.6, 13 December 2026
+
+- In the existing Chat new-message shortcut, Enter moved the transcript but sent keyboard focus back to the page. When the focused shortcut disappears at the end of the conversation, focus now goes to the latest message. The shortcut respects reading size, keeps a 44px minimum target and retains a visible focus outline. This follows [WCAG focus-order guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+- Synthetic team and private chats exercise an arrival while reading older messages, unchanged scroll and unread count until the jump, then Enter, focus, and badge clearing. Checked 320px dark/enlarged and 440px light, with a simulated keyboard viewport. No production chat was used. Existing read-receipt rules are unchanged.
+
+Next: take the older release-note archive out of the startup script without losing any entries or installed offline access. Then return to Changes and Chat for the next flow pass.

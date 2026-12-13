@@ -198,6 +198,10 @@ function chatShouldInsertUnread(message,anchor,hadUnread,inserted){
 }
 function chatShowNewButton(kind,count){
   var button=chatEl(kind==='team'?'chatTeamNewMessages':'chatPrivateNewMessages');if(!button)return;
+  if(!count&&document.activeElement===button&&chatVisible()&&chatState.activeThreadKind===kind){
+    var host=chatEl(kind==='team'?'chatTeamMessages':'chatMessages'),messages=host&&host.querySelectorAll('[tabindex="0"]');
+    var latest=messages&&messages[messages.length-1];if(latest)latest.focus({preventScroll:true});
+  }
   button.textContent=count>1?count+' new messages':'New message ↓';button.classList.toggle('hidden',!count);
 }
 function chatScrollToUnread(host){
