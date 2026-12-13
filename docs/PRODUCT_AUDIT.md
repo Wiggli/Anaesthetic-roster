@@ -696,3 +696,9 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - At 320×475 with a 32px title, the Assignments heading wrapped the final letter onto its own line. The Chromium header used 159px and crowded the form. Reclaim space from padding and gap on screens 360px or narrower; keep text size, natural wrapping if needed at larger sizes, and the 44px Close button.
 - Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320px dark and 440px light, selected date and Close during offline, focus return, and adjacent doubled-text and retry paths. This remains a layout fix in the existing sheet, separate from the undeployed redesign.
+
+## 88.0 · Night and Changes · 13 December 2026
+
+Paired the two theatre groups and kept Pager periods full width. Changes offers a direct first-part choice for an unagreed pair with complete cover. The existing assignment controls still handle drafting, saving and retry. Combined cover decisions stay in Assignments. Updated the guide and added a browser regression for offline controls and failed saves.
+
+Checked release generation, layout contracts, night logic, property invariants and source budgets. A Chromium harness loaded index.html with synthetic profiles, local presentation modules and intercepted mutations at 320 and 390 CSS pixels. Verified six staff and five plus overtime, the selected nurse, offline disabling and one failed save into the original retry sheet. Local npm downloads were blocked. Physical iPhone, VoiceOver and authenticated production behaviour remain unverified.
