@@ -2441,9 +2441,6 @@ main>.view{
   font-weight:600;
   line-height:1.15;
 }
-#changes .dateResetBtn{
-  display:none;
-}
 #changes>.changesDatePanel .staffingCount,
 #breaks>.panel>.grid2 .staffingCount{border-radius:0;box-shadow:none;
   display:grid;
@@ -2922,8 +2919,7 @@ html[data-theme="dark"] body{background:var(--scene-bg);
 #changes>.changesDatePanel .staffingCount strong{
   font-size:14px;
 }
-#changes>.changesDatePanel .staffingCount small,
-#changes>.changesDatePanel .dateResetBtn{
+#changes>.changesDatePanel .staffingCount small{
   display:none;
 }
 

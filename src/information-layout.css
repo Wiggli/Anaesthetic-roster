@@ -64,7 +64,8 @@
   line-height: 1.4;
 }
 #breaks #breaksSmartNightBtn{min-height:44px;max-width:100%;margin:2px 0 4px;padding:4px 8px;text-align:start;color:var(--accent-strong)}
-#breaks #breaksSelectedNightControl:focus-visible{outline:2px solid var(--accent-primary);outline-offset:3px;border-radius:4px}
+#today #smartNightBtn,#changes #changesSmartNightBtn{min-height:44px;max-width:100%;margin:2px 0 4px;padding:4px 8px;text-align:start;color:var(--accent-strong)}
+:is(#nightSelectedDateControl,#changesSelectedDateControl,#breaksSelectedNightControl):focus-visible{outline:2px solid var(--accent-primary);outline-offset:3px;border-radius:4px}
 #breaks #breakPlanLive[data-status-tone="warning"] { color: var(--status-warning); }
 #breaks #breakPlanLive[data-status-tone="danger"] { color: var(--status-danger); }
 #breaks #breakPlanLive[data-status-tone="success"] { color: var(--status-success); }
