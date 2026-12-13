@@ -242,30 +242,39 @@ window.addEventListener('roster:allocation-review', event => {
   if (detail?.date === currentChangesModel?.date) renderAssignmentReview(detail.review);
 });
 
-function focusStaffingRetry(dialog: HTMLDialogElement) {
-  const footer = dialog.querySelector<HTMLElement>('.staffingRetryArea');
+function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetryArea') {
+  const footer = dialog.querySelector<HTMLElement>(selector);
   const feedback = footer?.querySelector<HTMLElement>('.formMessage.error');
   const retry = footer?.querySelector<HTMLButtonElement>('button:not(:disabled)');
   if (!footer || !feedback?.textContent?.trim()) return;
   const active = document.activeElement;
   const lostFocus = active === document.body || active === dialog;
   if (lostFocus) (retry ?? feedback).focus({ preventScroll: true });
-  const visibleTop = Math.max(dialog.getBoundingClientRect().top, window.visualViewport?.offsetTop ?? 0);
-  const visibleBottom = Math.min(dialog.getBoundingClientRect().bottom, (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? window.innerHeight));
+  const scrollArea = footer.closest<HTMLElement>('#assignmentSheetContent');
+  const bounds = (scrollArea ?? dialog).getBoundingClientRect();
+  const visibleTop = Math.max(bounds.top, window.visualViewport?.offsetTop ?? 0);
+  const visibleBottom = Math.min(bounds.bottom, (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? window.innerHeight));
   const box = footer.getBoundingClientRect();
   const over = box.bottom - visibleBottom;
   if (lostFocus || (over > 0 && active && dialog.contains(active) && active.getBoundingClientRect().top - over >= visibleTop)) {
-    footer.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (scrollArea) {
+      // Only the body scrolls under the pinned Assignments header.
+      const offset = over > 0 ? over + 8 : box.top < visibleTop ? box.top - visibleTop - 8 : 0;
+      if (offset) scrollArea.scrollTop += offset;
+    } else footer.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
 }
 
-window.addEventListener('roster:role-feedback', (event: Event) => {
+function focusAssignmentRetry(event: Event, selector: string) {
   const date = (event as CustomEvent).detail?.date;
   requestAnimationFrame(() => {
     const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
-    if (sheet && date && sheet.dataset.rosterNight === date && currentChangesModel?.date === date) focusStaffingRetry(sheet);
+    if (sheet && date && sheet.dataset.rosterNight === date && currentChangesModel?.date === date) focusStaffingRetry(sheet, selector);
   });
-});
+}
+
+window.addEventListener('roster:role-feedback', event => focusAssignmentRetry(event, '#nightRoleOverrideStep .staffingRetryArea'));
+window.addEventListener('roster:confirmation-retry', event => focusAssignmentRetry(event, '#confirmationRetryArea'));
 
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;

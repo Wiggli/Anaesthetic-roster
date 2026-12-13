@@ -1428,6 +1428,7 @@ function requireOnline(){
 function formMessage(id,message,state){
   var el=byId(id);if(!el)return;
   if(id==='allocationFormMessage'){
+    delete el.dataset.confirmationRetryDate;
     var mirror=byId('coverAllocationFeedback');
     if(mirror){mirror.textContent=message||'';mirror.className='formMessage'+(state?' '+state:'');}
   }
@@ -1688,7 +1689,17 @@ async function saveFinalAllocationsV2510(event){
     if(selectPublishedDraftNight(base.date)){show('changes');setChangesStep(confirmationOnly?'confirm':'allocation',true)}
     else toast('The original night is no longer published.');
   }}:null);return false}
-  finally{allocationSaveInFlight=false;if(button&&button.isConnected)button.textContent=buttonLabel;updateAllocationSaveControl(cur());if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));updateOfflineControls()}
+  finally{
+    allocationSaveInFlight=false;if(button&&button.isConnected)button.textContent=buttonLabel;updateAllocationSaveControl(cur());
+    if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
+    updateOfflineControls();
+    var feedback=byId('allocationFormMessage');
+    if(button&&button.id==='saveAllocationsBtn'&&!button.disabled&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
+      // The typed feedback restores focus after the error content has rendered.
+      feedback.dataset.confirmationRetryDate=base.date;
+      if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:base.date}}));
+    }
+  }
 }
 
 function invalidateNightHistory(date){

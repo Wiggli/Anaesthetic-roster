@@ -8,6 +8,14 @@ function Feedback({ model }: { model: ChangesFeedbackModel }) {
   useLayoutEffect(() => {
     document.getElementById('allocationFormMessage')?.setAttribute('data-react-ready', 'true');
   }, []);
+  useLayoutEffect(() => {
+    if (model.state !== 'error') return;
+    const host = document.getElementById('allocationFormMessage');
+    const date = host?.dataset.confirmationRetryDate;
+    if (!host || !date) return;
+    delete host.dataset.confirmationRetryDate;
+    window.dispatchEvent(new CustomEvent('roster:confirmation-retry', { detail: { date } }));
+  }, [model]);
   if (!model.message) return null;
   const tone = model.state === 'success' ? 'success' : model.state === 'error' ? 'error' : 'progress';
   const label = tone === 'success' ? 'Shared plan' : tone === 'error' ? 'Needs attention' : 'Selected-night update';
