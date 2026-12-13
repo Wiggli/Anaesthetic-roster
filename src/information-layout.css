@@ -567,3 +567,6 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   min-height: 44px;
   margin-top: 12px;
 }
+
+/* Keep the directory readable over the dimmed Chat inbox. */
+#chatNewConversationSheet[open] { background-color: var(--surface-secondary); background-image: none; }

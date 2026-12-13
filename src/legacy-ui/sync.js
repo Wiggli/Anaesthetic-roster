@@ -526,7 +526,7 @@ function setupViewportState(){
     document.documentElement.style.setProperty('--app-viewport-offset-top',Math.round(viewport?viewport.offsetTop||0:0)+'px');
     var keyboard=!!(viewport&&editable&&window.innerHeight-viewport.height>120);
     document.body.classList.toggle('keyboardVisible',keyboard);
-    var sheetBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody, #changes .staffingSheet[open] .staffingSheetBody, #accountSheet[open] .accountSheetScroll');
+    var sheetBody=keyboard&&active.closest&&active.closest('#assignmentSheet[open] .assignmentSheetBody, #changes .staffingSheet[open] .staffingSheetBody, #accountSheet[open] .accountSheetScroll, #chatNewConversationSheet[open] .chatMemberPicker');
     if(sheetBody)requestAnimationFrame(function(){
       if(document.activeElement!==active||!document.body.classList.contains('keyboardVisible'))return;
       var field=active.getBoundingClientRect(),scroller=sheetBody.getBoundingClientRect();

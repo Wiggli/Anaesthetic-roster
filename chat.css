@@ -96,7 +96,7 @@ body[data-view="chat"] main{background:var(--ios-bg,var(--apple-bg,#f2f2f7))}
 #chat.chat-thread-open .chatConversationPane{display:block}
 
 /* Private chat picker */
-.chatNewConversationSheet[open]{position:fixed;inset:auto 0 0;display:flex;width:min(620px,100%);max-height:min(80dvh,680px);flex-direction:column;margin:0 auto;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--ios-separator,#d1d1d6) 70%,transparent);border-bottom:0;border-radius:26px 26px 0 0;background:color-mix(in srgb,var(--ios-surface,#fff) 94%,transparent);color:var(--ios-label,var(--apple-label,#111));box-shadow:0 -18px 70px rgba(0,0,0,.24);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}
+.chatNewConversationSheet[open]{position:fixed;inset:auto 0 0;display:flex;width:min(620px,100%);max-height:min(80dvh,680px);flex-direction:column;margin:0 auto;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--ios-separator,#d1d1d6) 70%,transparent);border-bottom:0;border-radius:26px 26px 0 0;background:var(--surface-secondary,var(--ios-surface,#fff));color:var(--ios-label,var(--apple-label,#111));box-shadow:0 -18px 70px rgba(0,0,0,.24);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px)}
 .chatNewConversationSheet::backdrop{background:rgba(24,24,27,.4);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px)}
 .chatSheetHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px 12px;border-bottom:1px solid var(--ios-separator,var(--apple-separator,#d1d1d6))}
 .chatSheetHeader span{color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:9px;font-weight:750;text-transform:uppercase}
@@ -115,10 +115,22 @@ body[data-view="chat"] main{background:var(--ios-bg,var(--apple-bg,#f2f2f7))}
 .chatMemberStatus.waiting{background:var(--ios-fill,var(--apple-fill,#f2f2f7));color:var(--ios-secondary,var(--apple-secondary,#6e6e73))}
 .chatMemberChoice.awaiting .chatMemberAvatar{background:var(--ios-fill,var(--apple-fill,#f2f2f7));color:var(--ios-secondary,var(--apple-secondary,#6e6e73))}
 .chatMemberPickerEmpty{padding:24px;color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:12px;text-align:center}
-#chatMemberPickerStatus{padding:10px 0;color:var(--text-primary,var(--apple-secondary));font:inherit;text-align:start}
+#chatMemberPickerStatus{margin:0;padding:8px 16px;color:var(--text-primary,var(--apple-secondary));font:inherit;text-align:start}
 #chatMemberPickerStatus:empty{margin:0;padding:0}
 #chatMemberPickerRetry{min-height:44px}
 .chatMemberPicker[hidden]{display:none}
+
+@media (max-width:600px){
+  body.keyboardVisible #chatNewConversationSheet[open]{
+    inset:auto 0 max(0px,calc(100dvh - var(--app-viewport-height,100dvh) - var(--app-viewport-offset-top,0px)));
+    max-height:max(0px,calc(var(--app-viewport-height,100dvh) - 8px));
+  }
+  body.keyboardVisible #chatNewConversationSheet :is(.chatSheetHeader,.sheetGrabber,#chatMemberPickerStatus){flex:none}
+  body.keyboardVisible #chatNewConversationSheet .chatSheetHeader button{min-height:44px}
+  body.keyboardVisible #chatNewConversationSheet #chatMemberPickerStatus{padding-block:4px}
+  body.keyboardVisible #chatNewConversationSheet #chatMemberPicker{min-height:0;padding-bottom:8px;overscroll-behavior:contain}
+  body.keyboardVisible #chatNewConversationSheet .chatPickerExperience{gap:8px;padding:8px 16px}
+}
 
 /* Dark mode */
 body.dark .chatTeamConsoleHeader{background:linear-gradient(145deg,color-mix(in srgb,var(--ios-accent,var(--apple-accent,#0a8f89)) 14%,var(--ios-surface,#161618)),var(--ios-surface,var(--apple-surface,#161618)) 68%)}

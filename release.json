@@ -1,10 +1,10 @@
 {
-  "version": "83.4",
+  "version": "83.5",
   "date": "13 December 2026",
-  "title": "Find Chat recipients without typing accents",
-  "summary": "New private message matches names with or without accents.",
+  "title": "Keep Chat search results above the keyboard",
+  "summary": "New private message stays in view while you type on a phone.",
   "changes": [
-    "You can type a name like Andre to find André. The picker also starts with a clear search whenever you reopen it."
+    "The recipient sheet keeps the search and matching names above the keyboard. A solid background and a single arrow per name make the list easier to read."
   ],
   "update_policy": "normal"
 }
