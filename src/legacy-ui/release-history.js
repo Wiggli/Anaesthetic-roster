@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.23","13 December 2026","A clearer layout for Night, Changes and Breaks",["Night groups theatre teams and Pager cover together, with actions beside each theatre heading.","Changes puts Assignments, Add absence and Add overtime in one list, with Activity below.","Breaks keeps the break time and Jump to me together when space allows."],"normal"],
   ["88.22","13 December 2026","Keep Night shortcuts tappable above the hidden dock",["The navigation bar no longer jumps in front of a shortcut mid-tap while it is hidden.","The bar still returns when you switch screens or use the keyboard."],"normal"],
   ["88.21","13 December 2026","Distinguish a saved roster from a ready plan on Night",["With no current roster, Night puts the connection warning beside the names and staffing count.","Provisional cover still says so; the connection warning appears alongside it. The displayed night and team stay in place."],"normal"],
   ["88.20","13 December 2026","Make assignment changes quicker to scan",["Assignment entries no longer repeat the old and new positions in the headline.","Before and After still show the full positions, and the entry keeps who recorded it and when."],"normal"],

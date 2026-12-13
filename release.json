@@ -1,11 +1,12 @@
 {
-  "version": "88.22",
+  "version": "88.23",
   "date": "13 December 2026",
-  "title": "Keep Night shortcuts tappable above the hidden dock",
-  "summary": "A tap on Night Activity near the bottom of the screen opens the log instead of being interrupted by the navigation bar.",
+  "title": "A clearer layout for Night, Changes and Breaks",
+  "summary": "The date controls take up less space and team assignments are easier to scan on a phone.",
   "changes": [
-    "The navigation bar no longer jumps in front of a shortcut mid-tap while it is hidden.",
-    "The bar still returns when you switch screens or use the keyboard."
+    "Night groups theatre teams and Pager cover together, with actions beside each theatre heading.",
+    "Changes puts Assignments, Add absence and Add overtime in one list, with Activity below.",
+    "Breaks keeps the break time and Jump to me together when space allows."
   ],
   "update_policy": "normal"
 }
