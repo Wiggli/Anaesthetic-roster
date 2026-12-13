@@ -1,10 +1,11 @@
 {
-  "version": "85.0",
+  "version": "85.1",
   "date": "13 December 2026",
-  "title": "Return to the working night without leaving Focus",
-  "summary": "The return shortcut is right below the date on Night and Changes.",
+  "title": "Make Night and Changes easier to read",
+  "summary": "The Night greeting is readable in dark mode, and role-save feedback stays by its button.",
   "changes": [
-    "After browsing another date, return to the current or next roster night without turning off Focus. The shortcut is beside the date on Night and Changes, so you don’t have to switch tabs."
+    "Restored contrast to the Night greeting in dark mode.",
+    "If a night-only assignment save fails in Changes, the explanation stays beside Save assignments and your selections and reason stay in place."
   ],
   "update_policy": "normal"
 }

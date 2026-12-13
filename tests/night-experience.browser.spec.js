@@ -950,3 +950,35 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   await expect(close).toBeVisible();
  });
 }
+
+test('A failed night-only assignment save keeps its feedback under the reason @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ await page.locator('#continueToAllocationBtn').click();
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await page.locator('.nightRoleEditor summary').click();await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ const date=await page.evaluate(()=>cur().date),reason=page.locator('#nightRoleReason');
+ await reason.fill('Fixture role change');
+ await page.evaluate(()=>{
+  const original=supa.rpc;window.roleFixtureCalls=[];
+  supa.rpc=(name,args)=>{
+   if(name!=='apply_night_role_override_v57')return original(name,args);
+   window.roleFixtureCalls.push(args);
+   return window.roleFixtureCalls.length===1?Promise.resolve({status:422,error:{code:'FIXTURE_REJECTED',message:'Rejected synthetic assignments'}}):original(name,args);
+  };
+ });
+ const save=page.locator('#saveNightRolesBtn'),feedback=page.locator('#nightRoleFeedback');
+ await save.click();
+ await expect(feedback).toContainText('could not be saved');await expect(reason).toHaveValue('Fixture role change');
+ await expect(page.locator('[data-night-role="first1"]')).toHaveValue('Daniel Santucci');
+ await expect(save).toHaveAttribute('aria-describedby','nightRoleFeedback');
+ await expect.poll(()=>feedback.evaluate(el=>{
+  const bounds=el.closest('dialog').getBoundingClientRect(),save=el.parentElement.querySelector('#saveNightRolesBtn').getBoundingClientRect(),r=el.getBoundingClientRect();
+  return r.top>=bounds.top&&r.bottom<=save.top&&save.bottom<=Math.min(bounds.bottom,innerHeight);
+ })).toBe(true);
+ await expect.poll(()=>page.evaluate(()=>!!document.activeElement.closest('#assignmentSheet[open]'))).toBe(true);
+ await page.screenshot({path:info.outputPath('role-feedback-by-save.png')});
+ await save.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.roleFixtureCalls.length)).toBe(2);
+ expect(await page.evaluate(()=>window.roleFixtureCalls.map(call=>[call.p_roster_date,call.p_override_reason]))).toEqual([[date,'Fixture role change'],[date,'Fixture role change']]);
+});
