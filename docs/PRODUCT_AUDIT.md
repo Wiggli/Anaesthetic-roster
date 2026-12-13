@@ -581,3 +581,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit, changing the selected night while Quick Actions was open put the warning outside the [active modal](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). The original action still looked focused, and even Share the app was blocked. The warning now gives the new date inside Actions and receives keyboard focus. Night-specific actions still require a fresh choice; private messages and sharing the app do not depend on the roster date.
 - Tested the typed and fallback sheets with synthetic date changes. The first tap does not open a night action, the next tap opens the updated date, and communication shortcuts do not require a needless date check. No roster or notification data is changed.
+
+## Release 83.0, 13 December 2026
+
+- From an earlier date on Breaks, returning directly to the working night previously required three taps: Night, the return shortcut, and Breaks. Tested with the Malta clock at 06:30 and 07:30. Reuse the same automatic selection from Breaks in one tap, hiding the shortcut when already following the working night.
+- The date and break plan stay linked to Night, with no change to staffing, break periods or the 07:00 boundary. When the shortcut disappears, focus moves to the date controls, which name the selected date, following [focus order guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html). Checked dark and light phone layouts with larger text, a minimum 44px shortcut height, and no new control on the default Breaks view. The Breaks guide explains the shortcut.
