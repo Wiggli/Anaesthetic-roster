@@ -1,7 +1,7 @@
 import { PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Badge, EmptyState, ListRow, Pressable } from './ui-system';
@@ -482,7 +482,15 @@ export function renderBreaksExperience(model: BreakSummary) {
   rootFor('breakList')?.render(<BreakPlan model={model} />);
 }
 
+function subscribeNightConnection(onChange: () => void) {
+  window.addEventListener('roster:night-connection', onChange);
+  return () => window.removeEventListener('roster:night-connection', onChange);
+}
+
+function readNightConnection() { return document.getElementById('nightStatusRow')?.dataset.rosterWarning ?? ''; }
+
 function NightStatus({ model }: { model: NightSummary }) {
+  const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const [feedback,setFeedback] = useState('');
   const previous = useRef(model);
   const feedbackTimer = useRef<number | undefined>(undefined);
@@ -530,15 +538,18 @@ function NightStatus({ model }: { model: NightSummary }) {
     : pagerPending ? 'Set Pager times'
     : confirmPending ? 'Confirm plan'
     : 'Plan ready';
+  const needsReview = provisional || Boolean(rosterWarning);
+  const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
 
-  return <section className={'nightSignal ' + (provisional ? 'needsReview' : '')} aria-label="Tonight at a glance">
+  return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
     <div className="nightTeamStatusLine">
       <span role="status" aria-live="polite" className={feedback ? 'productUpdateText' : 'nightTeamStaffing'}>{feedback || model.staffingCalculation || staffingLabel}</span>
-      <span className="nightSignalState">
-        <span className="nightSignalGlyph" aria-hidden="true">{provisional ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
-        <b>{statusLabel}</b>
+      <span className="nightSignalState" role="status">
+        <span className="nightSignalGlyph" aria-hidden="true">{needsReview ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
+        <b>{visibleStatus}</b>
       </span>
     </div>
+    {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? 'Review and confirm' : 'Assignments'} →
     </Pressable>}

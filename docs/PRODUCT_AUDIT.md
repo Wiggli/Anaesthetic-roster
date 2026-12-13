@@ -804,3 +804,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the enlarged mobile Changes activity fixture, a single moved overtime nurse showed both full positions in the title and repeated them below in Before and After. Use a short action and name as the Activity title, with the old and new positions supplied separately. The moved row shortened from 439 to 356 CSS px at 320px and 333 to 250 at 440px in Chromium. Preserve writer, timestamp and free-text notes verbatim, and retain the full sentences used by Night and other history consumers.
 - Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320px and 440px in light/dark, including allocated, moved and unassigned overtime, a literal arrow in a note, date switching, and earlier-page retry. Changes display only, no staffing change or guide update.
+
+## Release 88.21, 13 December 2026
+
+- At 320px and 440px the Night team list still showed a ready check when the connection had dropped and only saved data was available. Surface the existing offline, stale and sync-error states at the point where nurses read the team. Retain the Provisional cover label when it applies and show the connection warning beside it. Keep the successful plan behaviour, names, date and staffing rules unchanged.
+- Verify [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) and narrow-phone reflow through live → offline → stale → error → live transitions without extra roster loads, plus the provisional-cover case. The Night hero, staffing rules and guide remain unchanged.

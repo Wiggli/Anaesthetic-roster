@@ -1,11 +1,11 @@
 {
-  "version": "88.20",
+  "version": "88.21",
   "date": "13 December 2026",
-  "title": "Make assignment changes quicker to scan",
-  "summary": "Changes Activity shows who moved and gives each position once, under Before and After.",
+  "title": "Distinguish a saved roster from a ready plan on Night",
+  "summary": "The Night team list identifies a saved, stale or unconfirmed roster instead of showing the ready check.",
   "changes": [
-    "Assignment entries no longer repeat the old and new positions in the headline.",
-    "Before and After still show the full positions, and the entry keeps who recorded it and when."
+    "With no current roster, Night puts the connection warning beside the names and staffing count.",
+    "Provisional cover still says so; the connection warning appears alongside it. The displayed night and team stay in place."
   ],
   "update_policy": "normal"
 }
