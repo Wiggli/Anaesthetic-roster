@@ -753,3 +753,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - At phone widths, scrolling down past the date left only Night, Changes or Breaks in the compact header, making earlier and later dates indistinguishable away from the top. Show the exact selected date in the existing bar only after its full-size control is covered; keep the compact bar non-interactive and hidden from assistive technology to avoid duplicating the primary date.
 - Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with enlarged dark and light phone layouts, date changes, tab transitions, header clearance and the existing Night activity/Pager shortcuts. This is display context only. The Night hero, DST calculations, date controls, staffing and guides stay unchanged.
+
+## Release 88.11, 13 December 2026
+
+- Reproduced Andre’s reported clipped staffing number in full-screen 320px and 440px Night Chromium fixtures with enlarged text. The text node and its bounds were correct, but the now-flat Team assignments container still had a rounded clipping edge. Removing only its border radius restored the leading digit in the same screenshot, font and scroll position. Keep the existing overflow behavior and do not touch the count or hero.
+- Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with the five- and six-nurse fixtures in light/dark Chromium and WebKit, selected-date persistence, and adjacent Night layout. This is not a physical-iPhone test.

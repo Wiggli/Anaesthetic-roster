@@ -1,11 +1,11 @@
 {
-  "version": "88.10",
+  "version": "88.11",
   "date": "13 December 2026",
-  "title": "Keep the roster date in view as you scroll",
-  "summary": "Night, Changes and Breaks show the selected date in the compact header when the main date scrolls away.",
+  "title": "Show the complete staffing count on Night",
+  "summary": "The leading digit in the Night staffing count is no longer clipped.",
   "changes": [
-    "A past or future roster stays dated when you scroll down to staffing, Activity or break details.",
-    "The compact header follows date changes and leaves the existing Night hero and date controls untouched."
+    "Remove the old rounded clip from the now-flat Team assignments panel so the full number shows at all tested text sizes.",
+    "The staffing count, roster calculations and Night hero are unchanged."
   ],
   "update_policy": "normal"
 }
