@@ -791,3 +791,41 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test
  await page.getByRole('button',{name:'Quick actions'}).click();await roster.press('Enter');
  await expect(page.locator('#search')).toHaveValue(changed);
 });
+
+test('An absence save failure keeps the draft and retry reachable @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  setThemePreference('light');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  rosterCapabilities=()=>({freshnessBarrier:false});loadSharedData=async()=>false;scheduleSharedReload=()=>{};window.dispatchRosterPush=()=>{};
+  window.absenceFixtureCalls=[];
+  supa.rpc=(name,params)=>{
+   if(!/record_night_absence/.test(name))return Promise.resolve({data:[],error:null});
+   window.absenceFixtureCalls.push(params);
+   return new Promise(resolve=>{window.finishAbsence=resolve});
+  };
+ });
+ await page.locator('.bottom [data-v=changes]').click();
+ await page.getByRole('button',{name:'Add absence',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Add absence',exact:true});
+ const nurse=sheet.locator('#absentName'),reason=sheet.locator('#changeReason');
+ await nurse.selectOption({index:1});const selected=await nurse.inputValue();
+ await reason.selectOption('Sick leave');
+ const save=sheet.getByRole('button',{name:'Save absence',exact:true});
+ await save.press('Enter');await expect(sheet.getByRole('button',{name:'Saving…'})).toBeDisabled();
+ await page.evaluate(()=>window.finishAbsence({status:422,error:{code:'FIXTURE_REJECTED',message:'Rejected synthetic absence'}}));
+ const message=sheet.locator('#absenceFormMessage');
+ await expect(message).toContainText('could not be saved');
+ await expect(nurse).toHaveValue(selected);await expect(reason).toHaveValue('Sick leave');
+ await expect(save).toBeFocused();
+ await expect.poll(()=>sheet.evaluate(el=>{
+  const bounds=el.getBoundingClientRect(),within=node=>{
+   const r=node.getBoundingClientRect();return r.top>=bounds.top&&r.bottom<=Math.min(bounds.bottom,innerHeight);
+  };
+  return within(el.querySelector('#absenceFormMessage'))&&within(el.querySelector('#saveChangeBtn'));
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('absence-retry-visible.png')});
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.absenceFixtureCalls.length)).toBe(2);
+ await page.evaluate(()=>window.finishAbsence({status:204,data:null,error:null}));
+ await expect(sheet).toBeHidden();
+});

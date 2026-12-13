@@ -229,6 +229,23 @@ window.addEventListener('roster:allocation-review', event => {
   if (detail?.date === currentChangesModel?.date) renderAssignmentReview(detail.review);
 });
 
+function focusStaffingRetry(dialog: HTMLDialogElement) {
+  const footer = dialog.querySelector<HTMLElement>('.staffingRetryArea');
+  const feedback = footer?.querySelector<HTMLElement>('.formMessage.error');
+  const retry = footer?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+  if (!footer || !feedback?.textContent?.trim()) return;
+  const active = document.activeElement;
+  const lostFocus = active === document.body || active === dialog;
+  if (lostFocus) (retry ?? feedback).focus({ preventScroll: true });
+  const visibleTop = Math.max(dialog.getBoundingClientRect().top, window.visualViewport?.offsetTop ?? 0);
+  const visibleBottom = Math.min(dialog.getBoundingClientRect().bottom, (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? window.innerHeight));
+  const box = footer.getBoundingClientRect();
+  const over = box.bottom - visibleBottom;
+  if (lostFocus || (over > 0 && active && dialog.contains(active) && active.getBoundingClientRect().top - over >= visibleTop)) {
+    footer.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }
+}
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -290,6 +307,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       if (detail.saved) {
         sheet.current?.close();
         setOpenFor(null);
+      } else if (!detail.saving) {
+        const dialog = sheet.current;
+        requestAnimationFrame(() => {
+          if (dialog?.open && dialog === sheet.current && dialog.dataset.rosterNight === currentChangesModel?.date) focusStaffingRetry(dialog);
+        });
       }
     };
     window.addEventListener('roster:staffing-save', saveState);
@@ -324,10 +346,12 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       </FieldShell>
     </div>
     {unavailableName && <p role="status">That nurse is no longer available to mark absent. Choose another nurse.</p>}
-    <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" onClick={() => dispatchAction({ action: 'absence-save' })}>
-      {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
-    </Pressable>
-    <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" />
+    <div className="staffingRetryArea">
+      <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
+      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage" onClick={() => dispatchAction({ action: 'absence-save' })}>
+        {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
+      </Pressable>
+    </div>
   </> : <>
     <FieldShell label="Overtime nurse">
       <input
@@ -349,10 +373,12 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         {model.forms.overtimeSuggestions.map(name => <option key={name} value={name} />)}
       </datalist>
     </FieldShell>
-    <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" onClick={() => dispatchAction({ action: 'overtime-save' })}>
-      {saving ? 'Saving…' : 'Add overtime'}
-    </Pressable>
-    <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" />
+    <div className="staffingRetryArea">
+      <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" aria-describedby="overtimeFormMessage" onClick={() => dispatchAction({ action: 'overtime-save' })}>
+        {saving ? 'Saving…' : 'Add overtime'}
+      </Pressable>
+    </div>
   </>;
 
   return <div className="staffingEditor">

@@ -351,9 +351,17 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   await page.evaluate(()=>window.pendingStaffingWrite({status:0,error:{message:'Failed to fetch'}}));
   await expect.poll(()=>page.evaluate(()=>window.staffingCalls.length)).toBe(3);
   await page.evaluate(()=>window.pendingStaffingWrite({status:504,error:{message:'Gateway timeout'}}));
-  await expect(page.locator('#overtimeFormMessage')).toContainText('couldn’t confirm');
+  const retryMessage=page.locator('#overtimeFormMessage'),retryButton=page.locator('#addOvertimeBtn');
+  await expect(retryMessage).toContainText('couldn’t confirm');
   await expect(overtime).toHaveValue('Review Cover Nurse');
-  await overtime.press('Enter');
+  await expect(retryButton).toHaveAttribute('aria-describedby','overtimeFormMessage');
+  await expect.poll(()=>page.evaluate(()=>['overtimeName','addOvertimeBtn'].includes(document.activeElement.id))).toBe(true);
+  await expect.poll(()=>retryMessage.evaluate(el=>{
+    const r=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect();
+    return r.top>=dialog.top&&r.bottom<=Math.min(dialog.bottom,innerHeight);
+  })).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('overtime-retry-visible.png')});
+  await page.keyboard.press('Enter');
   await expect.poll(()=>page.evaluate(()=>window.staffingCalls.length)).toBe(4);
   const operationIds=await page.evaluate(()=>window.staffingCalls.slice(1).map(call=>call.params.p_operation_id));
   expect(new Set(operationIds).size).toBe(1);
