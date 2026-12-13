@@ -1570,3 +1570,36 @@ for(const [width,theme,mode] of [[320,'dark','offline'],[440,'light','maintenanc
  await expect(page.locator('#coverAllocationFeedback')).toContainText('could not be saved');
  expect(await page.evaluate(()=>pagerReconnectAttempts)).toBe(1);
 });
+
+for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test(`Changes shows a pending Pager-only task in the dock ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/navigation-*.js',route=>route.abort());
+ await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightRoleOverrides={};nightOvertime={[cur().date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  labourOrders={};nightPlanStatuses={[cur().date]:{published_at:'2026-11-22T01:00:00Z'}};
+  window.fixtureBadgeWrites=0;runRosterMutation=async()=>{fixtureBadgeWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();
+ },{periods,theme});
+ const nav=page.locator('.bottom [data-v=changes]'),badge=nav.locator('#changesTaskBadge');
+ await expect(page.locator('#pagerBrief')).not.toHaveAttribute('hidden','');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Agree Pager parts');
+ await expect(badge).toBeVisible({timeout:3500});
+ await expect(badge).toHaveText('1');
+ await expect(nav).toHaveAccessibleName('Staffing changes, 1 item needs attention');
+ await page.screenshot({path:info.outputPath('pending-pager-dock.png')});
+ await nav.press('Enter');await expect(page.locator('#pagerBrief')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-11-21');
+ // Mock only an updated snapshot for the same date, not a save operation.
+ await page.evaluate(()=>{
+  const base=cur(),model=pagerOrderForm(base,staffingPlan(base));
+  labourOrders[base.date]={roster_date:base.date,first_part_name:model.preview.pager,second_part_name:model.preview.reliever,updated_at:'2026-11-21T22:00:00Z'};
+  render();
+ });
+ await expect(page.locator('#pagerBrief')).toBeHidden();
+ await expect(badge).toBeHidden();
+ await expect(nav).toHaveAccessibleName('Staffing changes');
+ expect(await page.evaluate(()=>fixtureBadgeWrites)).toBe(0);
+});

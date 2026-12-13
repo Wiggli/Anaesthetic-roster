@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { setupDockFeedback } from './dock-feedback';
 
 type Destination = 'today' | 'changes' | 'breaks' | 'chat';
-type Badge = { text: string; hidden: boolean };
+type Badge = { text: string; hidden: boolean; buttonLabel?: string };
 type Badges = { changes: Badge; chat: Badge };
 
 const destinations: Destination[] = ['today', 'changes', 'breaks', 'chat'];
@@ -21,7 +21,7 @@ const navigationHaptic = productHaptic;
 
 function badgeFrom(id: string): Badge {
   const element = document.getElementById(id);
-  return { text: element?.textContent || '0', hidden: element?.classList.contains('hidden') !== false };
+  return { text: element?.textContent || '0', hidden: element?.classList.contains('hidden') !== false, buttonLabel: element?.closest('button')?.getAttribute('aria-label') || undefined };
 }
 
 function Navigation({ badges }: { badges: Badges }) {
@@ -213,7 +213,7 @@ function Navigation({ badges }: { badges: Badges }) {
       <span className="navLabel">Night</span>
     </button>
     <button type="button" data-v="changes" className={document.body.getAttribute('data-view') === 'changes' ? 'active' : ''}
-      aria-label="Staffing changes" aria-current={document.body.getAttribute('data-view') === 'changes' ? 'page' : undefined}
+      aria-label={badges.changes.buttonLabel || 'Staffing changes'} aria-current={document.body.getAttribute('data-view') === 'changes' ? 'page' : undefined}
       onClick={() => navigate('changes')}>
       <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h11" /><path d="m13 4 3 3-3 3" /><path d="M19 17H8" /><path d="m11 14-3 3 3 3" /><circle cx="5" cy="17" r="1.5" /><circle cx="19" cy="7" r="1.5" /></svg>{badge('changesTaskBadge', badges.changes)}</span>
       <span className="navLabel">Changes</span>

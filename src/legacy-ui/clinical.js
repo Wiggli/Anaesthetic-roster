@@ -623,8 +623,11 @@ function updateChangesWorkflow(base,plan){
   if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
   byId('continueToAllocationBtn').hidden=false;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
-  var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||sevenNext?1:0);
-  badge.textContent=badgeCount;badge.classList.toggle('hidden',!badgeCount);
+  var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||pagerRequired||sevenNext?1:0);
+  if(badge.textContent!==String(badgeCount))badge.textContent=String(badgeCount);
+  badge.classList.toggle('hidden',!badgeCount);
+  var tab=badge.closest('button'),label='Staffing changes'+(badgeCount?', '+badgeCount+(badgeCount===1?' item needs attention':' items need attention'):'');
+  if(tab&&tab.getAttribute('aria-label')!==label)tab.setAttribute('aria-label',label);
   var quickAttention=byId('quickActionAttention');if(quickAttention)quickAttention.classList.add('hidden');
   var allocationSection=document.querySelector('#changes .allocationSection');
   if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);

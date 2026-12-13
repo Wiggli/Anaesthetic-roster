@@ -70,6 +70,11 @@ const workflow=clinical.match(/function updateChangesWorkflow\(base,plan\)\{[\s\
 const node=()=>{const classes=new Set();return{hidden:false,disabled:false,textContent:'',classes,classList:{toggle(name,force){if(force)classes.add(name);else classes.delete(name)},add(name){classes.add(name)}}}};
 const controls=new Map();
 const control=id=>{if(!controls.has(id))controls.set(id,node());return controls.get(id)};
+let changesTabLabel='Staffing changes';
+control('changesTaskBadge').closest=selector=>selector==='button'?{
+ getAttribute:name=>name==='aria-label'?changesTabLabel:null,
+ setAttribute(name,value){if(name==='aria-label')changesTabLabel=value}
+}:null;
 const base={date:'2026-11-14'};
 const plan={count:6,availableKeys:[],unresolved:[]};
 let tasks=[],needsShare=false,manual=false,pagerSaved=false,staleDraft=false,blockedForReview=false;
@@ -102,12 +107,17 @@ assert.equal(control('changesWorkflowState').textContent,'Plan confirmed');
 workflowContext.usesAgreedPagerOrder=()=>true;
 workflowContext.pagerOrderForm=()=>({saved:{},needsSave:false});update();
 assert.equal(control('coverAssignmentsHeading').textContent,'Pager parts saved');
+assert.equal(control('changesTaskBadge').classes.has('hidden'),true);
+assert.equal(changesTabLabel,'Staffing changes');
 workflowContext.pagerOrderForm=()=>({saved:{},first:'Changed first nurse',needsSave:true});update();
 assert.equal(control('coverAssignmentsHeading').textContent,'Pager changes not saved');
 assert.equal(control('changesWorkflowState').textContent,'Unsaved Pager changes');
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,true);
 workflowContext.pagerOrderForm=()=>({saved:null,needsSave:true});update();
 assert.equal(control('coverAssignmentsHeading').textContent,'Agree Pager parts');
+assert.equal(control('changesTaskBadge').textContent,'1');
+assert.equal(control('changesTaskBadge').classes.has('hidden'),false);
+assert.equal(changesTabLabel,'Staffing changes, 1 item needs attention');
 workflowContext.pagerOrderForm=()=>null;
 workflowContext.usesAgreedPagerOrder=()=>false;
 plan.count=4;update();
