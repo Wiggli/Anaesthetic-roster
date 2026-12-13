@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.31","14 December 2026","Keep Night staffing details visible",["The staffing breakdown stays visible as the number working changes."],"normal"],
   ["88.30","14 December 2026","Keep staffing record focus visible",["Focus remains visible when you close a staffing record menu or editor."],"normal"],
   ["88.29","13 December 2026","Keep stale-roster warnings during reconnect",["Night keeps its warning until the roster is fresh.","Changes distinguishes an old roster from a device that is offline."],"normal"],
   ["88.28","13 December 2026","Roster and chat navigation",["Browse by month in Full roster. Jump to Latest in Chat.","Breaks explains pending plans once. Refresh labels flag stale data.","Help rows are simpler. Keyboard focus returns after closing staffing forms."],"normal"],

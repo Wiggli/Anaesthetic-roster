@@ -1603,3 +1603,35 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test
  await expect(nav).toHaveAccessibleName('Staffing changes');
  expect(await page.evaluate(()=>fixtureBadgeWrites)).toBe(0);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the staffing breakdown visible during a headcount change ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  const date=cur().date;
+  nightChanges={[date]:[{id:'away',absent_name:cur().first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'ot-a',nurse_name:'Fixture A'},{id:'ot-b',nurse_name:'Fixture B'}]};
+  nightRoleOverrides={};window.headcountWrites=0;runRosterMutation=async()=>{window.headcountWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';render();show('today');
+ },{periods,theme});
+ const status=page.locator('#nightStatusRow'),date=await page.locator('#datePick').inputValue();
+ await expect(status).toContainText('5 rostered − 1 absent + 2 overtime = 6 working');
+ await page.evaluate(()=>{
+  const row=document.getElementById('nightStatusRow');
+  window.headcountSawTemporarySummary=false;
+  window.headcountObserver=new MutationObserver(()=>{
+   if(row.textContent.includes('6 nurses → 7 nurses'))window.headcountSawTemporarySummary=true;
+  });
+  window.headcountObserver.observe(row,{subtree:true,childList:true,characterData:true});
+  nightOvertime[cur().date].push({id:'ot-c',nurse_name:'Fixture C'});render();
+ });
+ await expect(status).toContainText('5 rostered − 1 absent + 3 overtime = 7 working',{timeout:2500});
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ expect(await page.evaluate(()=>{window.headcountObserver.disconnect();return window.headcountSawTemporarySummary})).toBe(false);
+ await expect(status.locator('.nightTeamStaffing')).toHaveAttribute('role','status');
+ await expect(status.locator('.nightSignalState')).not.toContainText('Plan ready');
+ await expect(status).not.toContainText('6 nurses → 7 nurses');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('night-current-staffing.png')});
+ expect(await page.evaluate(()=>window.headcountWrites)).toBe(0);
+});
