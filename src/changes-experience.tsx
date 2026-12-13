@@ -73,7 +73,7 @@ export type ChangesExperience = {
   overtime: StaffingRecord[];
   history: HistoryRecord[];
   historyTotal: number;
-  historyStatus?: 'loading' | 'loaded' | 'offline' | 'error';
+  historyStatus?: 'loading' | 'loaded' | 'offline' | 'error' | 'earlier-loading' | 'earlier-error';
   historyExpanded: boolean;
   historyHasMore: boolean;
   allocations: AllocationRow[];
@@ -138,6 +138,8 @@ function RecordList({ records, empty: _empty, review }: { records: StaffingRecor
 }
 
 function History({ model }: { model: ChangesExperience }) {
+  const earlierLoading = model.historyStatus === 'earlier-loading';
+  const earlierFailed = model.historyStatus === 'earlier-error';
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     {model.history.length
       ? model.history.map((item, index) => {
@@ -161,14 +163,16 @@ function History({ model }: { model: ChangesExperience }) {
         />;
       })
       : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : 'No staffing change history for this night'} />}
-    {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry' })}>Retry activity</Pressable></div>}
-    {(model.historyTotal > 15 || model.historyHasMore) && <div className="tw:p-2.5">
+    {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>}
+    {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
+      <p className={earlierFailed ? 'time' : 'tw:sr-only'} role="status">{earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : ''}</p>
       <Pressable
         type="button"
-        className="historyMore tw:min-h-10 tw:w-full tw:rounded-xl tw:bg-black/5 tw:px-3 tw:text-xs tw:font-bold tw:text-[var(--accent-strong)] tw:dark:bg-white/8"
-        onClick={() => dispatchAction({ action: 'history' })}
+        className="historyMore tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-black/5 tw:px-3 tw:text-xs tw:font-bold tw:text-[var(--accent-strong)] tw:dark:bg-white/8"
+        aria-disabled={earlierLoading}
+        onClick={() => { if (!earlierLoading) dispatchAction({ action: 'history', date: model.date }); }}
       >
-        {model.historyExpanded
+        {earlierFailed ? 'Retry earlier changes' : earlierLoading ? 'Loading earlier changes…' : model.historyExpanded
           ? (model.historyHasMore ? 'Load earlier changes' : 'Show recent changes')
           : (model.historyHasMore ? 'Show history' : `Show full history (${model.historyTotal})`)}
       </Pressable>

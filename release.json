@@ -1,11 +1,11 @@
 {
-  "version": "88.7",
+  "version": "88.8",
   "date": "13 December 2026",
-  "title": "Keep Night activity tied to the selected roster date",
-  "summary": "Night activity no longer marks updates as seen if the date changes before Changes opens.",
+  "title": "Retry older activity without losing your place",
+  "summary": "Changes retries the failed page of activity instead of starting from the newest entries.",
   "changes": [
-    "The Night shortcut only takes focus to Activity and clears its new-updates count when the same roster night opens.",
-    "The activity shortcut includes the total and new change counts in its spoken label."
+    "If earlier changes fail to load, Retry earlier changes keeps the entries already on screen and retries the same page.",
+    "The same control shows loading progress while you wait and blocks duplicate requests."
   ],
   "update_policy": "normal"
 }
