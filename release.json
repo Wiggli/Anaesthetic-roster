@@ -1,10 +1,10 @@
 {
-  "version": "83.0",
+  "version": "83.1",
   "date": "13 December 2026",
-  "title": "Return to the working night from Breaks",
-  "summary": "Go back to the current or next roster night without leaving Breaks.",
+  "title": "Keep your place between Night and Full roster",
+  "summary": "Full roster and Back to Night now land on the right controls.",
   "changes": [
-    "After viewing another date in Breaks, one tap returns to the current working night or the next roster night. The shortcut stays out of the way when automatic night selection is already active."
+    "Open Full roster to land at its heading. Back to Night returns to the roster shortcut without clearing your search or filters."
   ],
   "update_policy": "normal"
 }
