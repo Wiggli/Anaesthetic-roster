@@ -323,6 +323,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const inputClass = 'tw:min-h-12 tw:w-full tw:rounded-[14px] tw:border tw:border-black/[0.07] tw:bg-[var(--card)] tw:px-3.5 tw:text-sm tw:outline-none tw:focus:border-blue-500/45 tw:focus:ring-2 tw:focus:ring-blue-500/12 tw:dark:border-white/10';
   const title = mode === 'absence' ? (editing ? 'Edit absence' : 'Add absence') : 'Add overtime nurse';
   const summary = records.length ? `${records.length} recorded` : '';
+  const draftEdited = editing ? reason !== (editing.reason || 'Leave') : Boolean(name.trim() || (mode === 'absence' && reason !== 'Leave'));
   const close = () => {
     if (saving) return;
     sheet.current?.close();
@@ -398,7 +399,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         key={editing?.id ?? mode}
         ref={sheet}
         onCancel={event => { event.preventDefault(); close(); }}
-        onClick={event => { const box = event.currentTarget.getBoundingClientRect(); if (event.target === event.currentTarget && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)) close(); }}
+        onClick={event => {
+          if (draftEdited || event.target !== event.currentTarget) return;
+          const box = event.currentTarget.getBoundingClientRect();
+          if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
+        }}
         className="staffingSheet"
         data-roster-night={openFor?.date}
         data-absence-edit-id={editing?.id}
