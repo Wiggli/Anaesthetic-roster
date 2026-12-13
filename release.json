@@ -1,10 +1,10 @@
 {
-  "version": "84.0",
+  "version": "84.1",
   "date": "13 December 2026",
-  "title": "Open Full roster without turning off Focus",
-  "summary": "Actions now opens the wider roster from any tab.",
+  "title": "Keep staffing drafts ready to retry",
+  "summary": "Failed absence and overtime saves keep the explanation next to the retry action.",
   "changes": [
-    "Open Actions, then Full roster. You can browse dates and return to Night with Focus still on, and your roster search and filters stay in place."
+    "If a staffing save fails, the draft stays put, the error appears by Save, and keyboard focus returns to the action if it was lost while saving."
   ],
   "update_policy": "normal"
 }

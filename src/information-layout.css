@@ -183,6 +183,9 @@
 #changes .confirmationStatus.isShared::before { content: '✓' / ''; color: var(--status-success); }
 #changes .historyBox { margin-top: 12px; }
 #changes .historyBox > summary { min-height: 52px; }
+#changes .staffingRetryArea { display: grid; gap: 6px; min-width: 0; }
+#changes .staffingRetryArea .formMessage:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
+#changes .staffingRetryArea button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }

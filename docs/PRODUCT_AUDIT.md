@@ -616,3 +616,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit the ordinary Night shortcut disappeared in Focus and Actions had no Full roster entry. Add a single Full roster action, available from any tab, with no change to Focus, the date or the roster. A date rollover does not block this read-only planning view; the existing checks still protect actions for a selected night.
 - The [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) stays the same as the existing direct route: focus the Full roster title, and return to the Night heading when Focus hides its team shortcut. Test typed and fallback Actions, 44px targets, 320px dark and 440px light with larger text, and keep search/filter state. Updated the Actions and Full roster guides.
+
+## Release 84.1, 13 December 2026
+
+- In 440px WebKit, an unconfirmed overtime save left keyboard focus on the document body. In the 320px enlarged case, focus stayed inside but the message extended below the visible sheet (y=758 in a 740px viewport). Keep feedback just above the relevant button, associate it with that action, and only restore focus if it was lost. Keep the existing draft and request identity.
+- Mock a rejected absence and an unconfirmed overtime request. Check the original fields, the visible explanation, keyboard retry, and successful closure without changing any save guard or roster rule. This checks [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), not physical-device or screen-reader verification.
