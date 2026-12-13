@@ -144,6 +144,7 @@ function History({ model }: { model: ChangesExperience }) {
     {model.history.length
       ? model.history.map((item, index) => {
         const [before, ...after] = item.label === 'Allocation' ? item.detail.split(' → ') : [];
+        const detail = item.type === 'overtime' && item.detail === 'Overtime staffing' ? '' : item.detail;
         return <ListRow
           key={`${item.type}-${item.title}-${item.meta}-${index}`}
           className="historyItem"
@@ -158,7 +159,7 @@ function History({ model }: { model: ChangesExperience }) {
                   <span><b className="historyComparisonLabel">Before</b><del>{before}</del></span>
                   <span><b className="historyComparisonLabel">After</b><ins>{after.join(' → ')}</ins></span>
                 </span>
-              : item.detail && <span className="historyDetail">{item.detail}</span>}
+              : detail && <span className="historyDetail">{detail}</span>}
           </>}
         />;
       })

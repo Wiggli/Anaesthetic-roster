@@ -1064,7 +1064,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(logDate).toHaveAttribute('datetime','2026-10-08');
  await expect(logDate).toHaveText('08 Oct 2026');
  await expect(rows.nth(0)).toContainText('Overtime');
- await expect(rows.nth(1)).toContainText('Leave');
+ await expect(rows.nth(0).locator('.historyDetail')).toHaveCount(0);
+ await expect(rows.nth(1).locator('.historyDetail')).toHaveText('Leave');
  await expect(rows.nth(3).locator('.historyDetail')).toHaveText('Agreed cover swap → confirmed after handover');
  await expect(rows.nth(3).locator('.historyComparison')).toHaveCount(0);
  const allocation=rows.nth(2).locator('.historyComparison');
@@ -1074,13 +1075,22 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(rows.nth(2).locator('.historyMeta')).toContainText('Review Member');
  const sizes=await rows.evaluateAll(items=>items.map(el=>({
    height:Math.round(el.getBoundingClientRect().height),titleWidth:Math.round(el.querySelector('strong').getBoundingClientRect().width),
-   fits:el.scrollWidth<=el.clientWidth+1
+   fits:el.scrollWidth<=el.clientWidth+1,
+   markerStart:parseFloat(getComputedStyle(el,'::before').insetInlineStart)
  })));
- expect(sizes.every(row=>row.fits)).toBe(true);
+ expect(sizes.every(row=>row.fits && row.markerStart>=0)).toBe(true);
  expect(sizes[0].titleWidth).toBeGreaterThan(width===320?185:290);
  expect(sizes[2].height).toBeLessThan(width===320?520:370);
  console.log('Activity row heights with larger text',width,sizes.map(row=>row.height));
  await page.screenshot({path:info.outputPath('compact-history.png')});
+ const summary=list.locator('summary'),chevron=summary.locator('.historySummaryChevron');
+ await expect(chevron).toHaveCSS('transform','matrix(0, 1, -1, 0, 0, 0)');
+ await summary.press('Enter');
+ await expect(list).not.toHaveAttribute('open','');
+ await expect(chevron).toHaveCSS('transform','none');
+ await expect(summary).toBeFocused();
+ await summary.press('Enter');
+ await expect(list).toHaveAttribute('open','');
  await page.locator('#changes').getByRole('button',{name:'Next roster night',exact:true}).press('Enter');
  await expect(logDate).toHaveAttribute('datetime','2026-10-12');
  await expect(list).toContainText('No staffing change history for this night');
