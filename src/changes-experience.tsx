@@ -433,7 +433,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         onClick={() => openForm(model.date, model.dateLabel)}
         aria-haspopup="dialog"
         aria-expanded={open}
-      >{mode === 'absence' ? 'Add absence' : 'Add overtime'}</Pressable>
+      >
+        {mode === 'absence' ? 'Add absence' : 'Add overtime'}
+        {!summary && <span className="staffingAddCue" aria-hidden="true">+</span>}
+      </Pressable>
     </div>
     {open && <>
       <motion.dialog
