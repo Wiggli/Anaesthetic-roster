@@ -712,3 +712,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the Breaks screenshot follow-up, the separate Jump to me row disconnected the shortcut from Your break and took up space ahead of the actual groups. Put the existing action beside the personal break period and make it wrap when needed. Keep the existing visibility for assigned groups and do not invent a fixed break for full-night Pager cover.
 - Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), 44px touch height, no duplicate control, exact selected date, and keyboard focus on the correct name in dark/narrow and light/typical-width fixtures. Preserve break rules, times, coverage notes, Night hero and backend.
+
+## Release 88.3, 13 December 2026
+
+- Traced the earlier 320px WebKit focus-test failure to a race in the test: it read the previous profile's colleague before the new profile's Night card rendered. Wait for the displayed colleague to match the selected nurse before activating the shortcut. Separately reproduced a real landing error with synthetic Anna and Anna Maria rostered on opposite theatre parts: substring matching chose the wrong team. Match the complete displayed roster name and retain the existing fallback to the user's own row.
+- Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), selected date, and existing Night/Breaks navigation in Chromium and WebKit. No roster or rules change. This does not resolve or diagnose the earlier physical-iPhone staffing count clipping.

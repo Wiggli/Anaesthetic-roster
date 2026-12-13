@@ -1389,3 +1389,27 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
   expect(await staffing.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
  }
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night colleague shortcut matches the whole roster name ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=[periods[0],{...periods[1],first1:'Anna Maria',first2:'Fixture Theatre Nurse',second1:'Fixture Review Nurse',second2:'Anna',pager:'Fixture Pager Nurse',seventh_anchor:'Anna',seventh_cycle:['Anna','Anna Maria','Fixture Theatre Nurse','Fixture Review Nurse','Fixture Pager Nurse','OT Nurse']}];
+  schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightOvertime={};nightRoleOverrides={};
+  appStorage.setItem('anaes_my_name','Fixture Review Nurse');setThemePreference(theme);render();show('today');
+ },{periods,theme});
+ const button=page.locator('.personalColleagueJump');
+ await expect(button.locator('b')).toHaveText('Anna');
+ const first=page.locator('#roles [data-part="first"] .rosterRow'),second=page.locator('#roles [data-part="second"] .rosterRow');
+ await expect(first).toContainText('Anna Maria');
+ await expect(second).toContainText('Fixture Review Nurse');
+ await button.press('Enter');
+ await expect(second).toBeFocused();
+ await expect(first).not.toBeFocused();
+ await expect(second).toHaveAttribute('aria-label',/Second Part: .*Anna/);
+ await expect(page.locator('#datePick')).toHaveValue('2026-11-21');
+ await expect.poll(()=>second.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();return r.top>=0&&r.bottom<=dock.top;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('exact-colleague-focus.png')});
+});

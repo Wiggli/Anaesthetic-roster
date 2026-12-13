@@ -763,7 +763,9 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     if (details && document.documentElement.classList.contains('nightCalmMode')) document.getElementById('today')?.setAttribute('data-focus-team-peek', model.date);
     details?.setAttribute('open', '');
     const rows = Array.from(document.querySelectorAll<HTMLElement>('#roles .rosterRow'));
-    const target = rows.find(row => scanContext && row.textContent?.toLocaleLowerCase().includes(scanContext.toLocaleLowerCase())) || rows.find(row => row.classList.contains('mine'));
+    const colleague = scanContext.trim().toLocaleLowerCase();
+    const target = (colleague ? rows.find(row => row.dataset.colleagueNames?.split(' + ').some(name => name.trim().toLocaleLowerCase() === colleague)) : undefined)
+      || rows.find(row => row.classList.contains('mine'));
     focusRosterTarget(target || details?.querySelector<HTMLElement>('summary'));
   };
   const openClockGuide = () => {

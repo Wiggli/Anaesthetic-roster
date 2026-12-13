@@ -1,11 +1,11 @@
 {
-  "version": "88.2",
+  "version": "88.3",
   "date": "13 December 2026",
-  "title": "Jump to your group from Your break",
-  "summary": "The existing Jump to me shortcut is now beside your break details.",
+  "title": "Open the right team from the colleague shortcut",
+  "summary": "Night now matches a colleague’s full roster name before opening their team.",
   "changes": [
-    "Breaks puts Jump to me in the Your break card instead of on a separate row above the team list.",
-    "The shortcut still goes to your name on the selected night. It stays hidden if you have no group to jump to."
+    "The colleague shortcut no longer jumps to a different team when one nurse’s name is part of another’s.",
+    "The shortcut stays on the selected night and lets keyboard users continue from the correct team row."
   ],
   "update_policy": "normal"
 }

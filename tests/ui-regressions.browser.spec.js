@@ -1569,8 +1569,8 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   };
   const date=await page.locator('#datePick').inputValue();
   const colleagueButton=page.locator('.personalHeroFactGrid .personalHeroFact').nth(1);
-  await expect(colleagueButton).toBeVisible();
-  const colleague=await colleagueButton.locator('b').textContent();
+  const colleague=await page.evaluate(()=>personalAllocation(cur(),applyChanges(cur()),myName()).context.replace(/^With\s+/i,''));
+  await expect(colleagueButton.locator('b')).toHaveText(colleague);
   await colleagueButton.press('Enter');
   await expect(page.locator('#today .nightTeamDetails')).toHaveAttribute('open','');
   const roleRow=page.locator('#roles .rosterRow').filter({hasText:colleague}).first();
