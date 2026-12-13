@@ -38,6 +38,7 @@ function prepareChangesView(){
   byId('closeNamePickerBtn').onclick=function(){byId('personalNamePicker').classList.add('hidden')};
   byId('continueToAllocationBtn').onclick=function(){setChangesStep(byId('changesConfirmPane').classList.contains('readyToConfirm')?'confirm':'allocation',true)};
   byId('saveCoverAllocationsBtn').onclick=saveFinalAllocationsV2510;
+  byId('refreshConfirmationBtn').onclick=refreshAfterUnverifiedConfirmation;
   byId('closeAssignmentSheet').onclick=function(){byId('assignmentSheet').close()};
   byId('assignmentReturnNight').onclick=function(){
     if(selectPublishedDraftNight(byId('assignmentSheet').dataset.rosterNight))setChangesStep('allocation',true);
@@ -580,6 +581,8 @@ function workflowNeedsConfirmation(base,decisionTasks){
 
 function updateChangesWorkflow(base,plan){
   if(!changesViewPrepared)return;
+  var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton&&refreshButton.dataset&&refreshButton.dataset.rosterNight;
+  if(refreshDate&&refreshDate!==base.date)formMessage('allocationFormMessage','');
   var four=plan.count===4,taskDetails=workflowTaskDetails(base,plan),tasks=taskDetails.length;
   var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
@@ -1193,13 +1196,18 @@ async function undoNightRoleChange(date,previous){
   if(!requireOnline())return;setSync('saving','Undoing role change');var expected=previous&&previous.assignments?JSON.parse(JSON.stringify(previous.assignments)):null,result=await runRosterMutation('roles:undo:'+date,function(commandId,expectedSyncRevision){return supa.rpc('apply_night_role_override_v57',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_action:previous?'save':'reset',p_assignments:expected,p_override_reason:previous&&previous.reason||'Previous night-only arrangement',p_history_reason:'Undid the latest role change'})},function(){var current=nightRoleOverrides[date]&&nightRoleOverrides[date].assignments;return expected?!!(current&&JSON.stringify(current)===JSON.stringify(expected)):!current});if(missingRpc(result)){setSync('error','Database update required');toast('Undo requires database schema 36. Nothing was changed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('roles',date);toast('Role change undone')
 }
 
+var confirmationRosterRefresh=null;
+function confirmationRefreshPending(){
+  return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt);
+}
+
 function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked,staleDraft){
   var review=byId('allocationDraftReview');if(review)review.hidden=!staleDraft;
   var reviewButton=byId('reviewLatestCoverBtn');if(reviewButton)reviewButton.disabled=allocationSaveInFlight;
   var button=byId('saveAllocationsBtn');
   if(button){
     button.classList.toggle('hidden',!confirmNeeded);
-    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||staleDraft?'true':'false';
+    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending()||staleDraft?'true':'false';
     button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
     if(!allocationSaveInFlight)button.textContent='Confirm plan';
   }
@@ -1429,6 +1437,7 @@ function formMessage(id,message,state){
   var el=byId(id);if(!el)return;
   if(id==='allocationFormMessage'){
     delete el.dataset.confirmationRetryDate;
+    setConfirmationRefreshAction('');
     var mirror=byId('coverAllocationFeedback');
     if(mirror){mirror.textContent=message||'';mirror.className='formMessage'+(state?' '+state:'');}
   }
@@ -1621,9 +1630,49 @@ async function readStoredAllocations(date,chosen){
   return{error:null,matches:selectedIds.every(function(id){return rows.some(function(row){return row.id===id})})&&rows.every(function(row){return(row.allocation_key||null)===(desired[row.id]||null)})};
 }
 
+function setConfirmationRefreshAction(date,busy){
+  var button=byId('refreshConfirmationBtn');
+  if(!button)return;
+  button.hidden=!date;
+  button.dataset.rosterNight=date;
+  button.textContent=busy?'Refreshing roster…':'Refresh roster';
+  button.setAttribute('aria-disabled',busy?'true':'false');
+}
+async function refreshAfterUnverifiedConfirmation(event){
+  var button=event.currentTarget,date=button.dataset.rosterNight,sheet=byId('assignmentSheet');
+  if(!sheet||!sheet.open||!date||button.hidden||date!==cur().date||sheet.dataset.rosterNight!==date||
+     !currentUserProfile||allocationSaveInFlight||confirmationRefreshPending()||Object.keys(rosterCommandInFlight).length)return;
+  var request={user:currentUser,session:startupAttempt},fresh=false;
+  confirmationRosterRefresh=request;
+  formMessage('allocationFormMessage','Refreshing the roster for this night…','');
+  setConfirmationRefreshAction(date,true);
+  updateAllocationSaveControl(cur());
+  try{fresh=navigator.onLine&&!!(await loadSharedData({background:true}))&&!forcedOfflineSession}catch(error){}
+  finally{if(confirmationRosterRefresh===request)confirmationRosterRefresh=null}
+  if(currentUser!==request.user||startupAttempt!==request.session||!currentUserProfile)return;
+  updateAllocationSaveControl(cur());
+  if(!sheet.open||sheet.dataset.rosterNight!==date||cur().date!==date)return;
+  var active=document.activeElement,restoreFocus=active===button||active===document.body||active===sheet;
+  var confirm=byId('saveAllocationsBtn'),status=byId('confirmationStatus');
+  if(!fresh){
+    formMessage('allocationFormMessage','The roster could not be refreshed. Reconnect and use Refresh roster again.','error');
+    setConfirmationRefreshAction(date);
+    if(restoreFocus)button.focus({preventScroll:true});
+  }else if(status&&!status.classList.contains('hidden')){
+    formMessage('allocationFormMessage','');
+    if(restoreFocus)status.focus();
+  }else if(confirm&&!confirm.disabled&&!confirm.classList.contains('hidden')){
+    formMessage('allocationFormMessage','Roster refreshed. Review this night’s plan before confirming again.','');
+    if(restoreFocus)confirm.focus();
+  }else{
+    formMessage('allocationFormMessage','');
+    if(restoreFocus)setChangesStep('allocation',true);
+  }
+}
+
 async function saveFinalAllocationsV2510(event){
   if(event&&event.preventDefault)event.preventDefault();
-  if(allocationSaveInFlight||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
+  if(allocationSaveInFlight||confirmationRefreshPending()||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
   var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
   var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
   formMessage('allocationFormMessage','Preparing your allocations…','');
@@ -1669,7 +1718,8 @@ async function saveFinalAllocationsV2510(event){
     if(!pagerOrder)clearCoverDraft(base.date);
     var refreshed=await loadSharedData();
     if(confirmationOnly&&(!refreshed||Number((nightPlanStatuses[base.date]||{}).revision||0)<=expectedRevision)){
-      formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster and try again.','error');
+      formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster to check whether the plan was shared.','error');
+      if(cur().date===base.date&&assignmentSheetAllows(base.date)&&currentUser===owner&&startupAttempt===session)setConfirmationRefreshAction(base.date);
       return false;
     }
     if(pagerOrder){
@@ -1694,7 +1744,8 @@ async function saveFinalAllocationsV2510(event){
     if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
     updateOfflineControls();
     var feedback=byId('allocationFormMessage');
-    if(button&&button.id==='saveAllocationsBtn'&&!button.disabled&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
+    var refreshButton=byId('refreshConfirmationBtn');
+    if(button&&button.id==='saveAllocationsBtn'&&(!button.disabled||refreshButton&&!refreshButton.hidden)&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
       // The typed feedback restores focus after the error content has rendered.
       feedback.dataset.confirmationRetryDate=base.date;
       if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:base.date}}));

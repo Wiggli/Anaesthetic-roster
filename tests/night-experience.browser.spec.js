@@ -387,7 +387,7 @@ async function sevenAssignmentFixture(page,{absence=false,fail=false}={}){
   render();show('changes');
  },{periods,absence,fail});
 }
-test('a saved seven-nurse Pager order leads to a reachable, verified plan confirmation @iphone', async ({page},info) => {
+for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',true]])test(`a saved seven-nurse Pager order leads to a reachable, verified plan confirmation ${width} @iphone`, async ({page},info) => {
  test.setTimeout(60_000);
  await page.setViewportSize({width:390,height:700});
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -424,6 +424,7 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
      }
      if(name==='finalise_night_plan_v49'){
        window.finalConfirm=args;
+       window.planWriteCount=(window.planWriteCount||0)+1;
        if(window.pauseConfirmation)await new Promise(resolve=>{window.finishConfirmation=resolve});
        if(window.verifyConfirmation)nightPlanStatuses[date]={published_at:'2026-11-25T22:02:00Z',revision:args.p_expected_revision+1};
        return{data:args.p_expected_revision+1,error:null};
@@ -474,10 +475,10 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  await expect(confirm).toBeEnabled();
  await expect(sheet.locator('#changesConfirmPane')).toBeFocused();
  await expect(sheet.locator('.nightRoleEditor')).not.toHaveAttribute('open','');
- await page.evaluate(theme=>setThemePreference(theme),info.project.name==='desktop-chromium'?'light':'dark');
+ await page.evaluate(theme=>setThemePreference(theme),theme);
  await confirm.scrollIntoViewIfNeeded();
  await sheet.screenshot({path:info.outputPath('confirm-night-plan.png')});
- await page.setViewportSize({width:320,height:500});
+ await page.setViewportSize({width,height:width===320?500:700});
  await page.evaluate(()=>{window.pauseConfirmation=true;document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
  await confirm.scrollIntoViewIfNeeded();
  await confirm.press('Enter');
@@ -500,6 +501,54 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
  await expect(confirm).toBeEnabled();
 
+ const priorWrites=await page.evaluate(()=>window.planWriteCount);
+ const refresh=sheet.getByRole('button',{name:/Refresh(?:ing)? roster/});
+ await expect(refresh).toBeVisible();
+ expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.evaluate(()=>{
+  window.normalConfirmationLoad=loadSharedData;window.confirmationRefreshReads=0;
+  loadSharedData=async options=>{
+   if(!options?.background)return window.normalConfirmationLoad(options);
+   window.confirmationRefreshReads++;
+   await new Promise(resolve=>{window.finishConfirmationRefresh=resolve});
+   forcedOfflineSession=window.confirmationRefreshReads===1;
+   if(window.recoverSavedConfirmation&&!forcedOfflineSession){
+    const args=window.finalConfirm;
+    nightPlanStatuses[args.p_roster_date]={published_at:'2026-11-25T22:02:00Z',revision:args.p_expected_revision+1};
+   }
+   render();
+   return true;
+  };
+ });
+ await refresh.press('Enter');
+ await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await expect(confirm).toBeDisabled();
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.confirmationRefreshReads)).toBe(1);
+ await page.evaluate(()=>window.finishConfirmationRefresh());
+ await expect(sheet.locator('#allocationFormMessage')).toContainText('could not be refreshed');
+ await expect(confirm).toBeDisabled();
+ await expect(refresh).toBeFocused();
+ await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 November');
+ await page.evaluate(saved=>{window.recoverSavedConfirmation=saved;window.finishConfirmationRefresh=null},refreshFindsSaved);
+ await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishConfirmationRefresh))).toBe(true);
+ await page.evaluate(()=>window.finishConfirmationRefresh());
+ if(refreshFindsSaved){
+  await expect(sheet.locator('#confirmationStatus')).toBeVisible();
+  await expect(sheet.locator('#confirmationStatus')).toHaveText('Plan confirmed');
+  await expect(sheet.locator('#confirmationStatus')).toBeFocused();
+ }else{
+  await expect(sheet.locator('#allocationFormMessage')).toContainText('Roster refreshed');
+  await expect(confirm).toBeEnabled();
+  await expect(confirm).toBeFocused();
+ }
+ await expect(refresh).toBeHidden();
+ expect(await page.evaluate(()=>({writes:window.planWriteCount,reads:window.confirmationRefreshReads,date:cur().date}))).toEqual({writes:priorWrites,reads:2,date:original});
+ await page.screenshot({path:info.outputPath('confirmation-after-refresh.png')});
+ await page.evaluate(()=>{loadSharedData=window.normalConfirmationLoad});
+
+ if(!refreshFindsSaved){
  await sheet.getByRole('button',{name:'Close assignments'}).click();
  await expect(page.locator('#changesWorkflowState')).toHaveText('Review and confirm plan');
  await page.getByRole('button',{name:'Assignments',exact:true}).click();
@@ -508,6 +557,7 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  await confirm.click();
  await expect(sheet.getByText('Plan confirmed',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>window.finalConfirm.p_assignments)).toEqual({});
+ }
  expect(await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())))).toEqual(names.slice().reverse());
  await sheet.getByRole('button',{name:'Close assignments'}).click();
  await page.evaluate(()=>show('today'));
