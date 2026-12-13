@@ -286,6 +286,16 @@
   font-size: var(--unified-type-micro);
   line-height: 1.3;
 }
+/* Cancel the old Night-only uppercase and fixed width on the shared masthead. */
+:is(#today #appHeader, #changes, #breaks, #chat) .appInstitutionRow .primaryInstitutionBrand > span {
+  max-width: none;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-weight: 650;
+  letter-spacing: .025em;
+  text-align: start;
+  text-transform: none;
+}
 #today .hospitalStrip { min-height: 36px; }
 #today .nightSectionIdentity { margin-bottom: 8px; }
 #changes .primaryScreenTitleRow h1,
@@ -313,6 +323,8 @@
 #today .teamOverviewGroup .nightOverviewBoard { padding: 0; border: 0; box-shadow: none; background: transparent; }
 #today .nightTeamStatusLine { align-items: flex-start; gap: 8px; }
 #today .nightTeamStaffing { font-size: var(--unified-type-caption); line-height: 1.45; }
+#today .nightTeamStatusLine > [role="status"] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#today #nightStatusRow { scroll-margin-block-end: calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }
 #today .nightSituationTimeline .rosterRoleLine { display: flex; align-items: center; position: relative; }
 #today .nightSituationTimeline .rosterRow {
   display: grid;
@@ -579,8 +591,8 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 
 /* Keep the directory readable over the dimmed Chat inbox. */
 #chatNewConversationSheet[open] { background-color: var(--surface-secondary); background-image: none; }
-/* Night and Changes share a date rail. Keep the native input over its label. */
-:is(#today, #changes) .appNightContext .selectedNightContext {
+/* Night, Changes and Breaks share a date rail. Keep the native input over its label. */
+:is(#today, #changes, #breaks) .appNightContext .selectedNightContext {
   padding: 10px 14px;
   gap: 2px;
   background: #142941;
@@ -588,18 +600,18 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   border-radius: 16px;
   box-shadow: none;
 }
-:is(#today, #changes) .selectedNightContext :is(.selectedNightCount, .shiftIdentityCopy strong, .shiftIdentityCopy small, .dateResetBtn) {
+:is(#today, #changes, #breaks) .selectedNightContext :is(.selectedNightCount, .shiftIdentityCopy strong, .shiftIdentityCopy small) {
   color: #e2edf9;
   background: transparent;
 }
-:is(#today, #changes) .selectedNightContext .appDateRail {
+:is(#today, #changes, #breaks) .selectedNightContext .appDateRail {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px 44px;
   background: transparent;
   border: 0;
   box-shadow: none;
 }
-:is(#today, #changes) .appDateRail[data-coherent-date] > :is(input[type=date], .rosterDateText) {
+:is(#today, #changes, #breaks) .appDateRail[data-coherent-date] > :is(input[type=date], .rosterDateText) {
   grid-column: 1;
   text-align: left;
   justify-content: flex-start;
@@ -607,16 +619,24 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   color: #fff;
   padding: 0;
 }
-:is(#today, #changes) .appDateRail > button {
+:is(#today, #changes, #breaks) .appDateRail > button {
   color: #fff;
   background: #ffffff12;
   border-radius: 0 24px 24px 0;
 }
-:is(#today, #changes) .appDateRail > button:first-child {
+:is(#today, #changes, #breaks) .appDateRail > button:first-child {
   grid-column: 2;
   border-radius: 24px 0 0 24px;
 }
-:is(#today, #changes) .appDateRail:focus-within { outline: 2px solid #99caff; }
+:is(#today, #changes, #breaks) .appDateRail:focus-within { outline: 2px solid #99caff; }
+
+/* The return link uses the rail's high-contrast ink, not the light-screen accent. */
+:is(#today, #changes, #breaks) .selectedNightContext > :is(#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn) {
+  color: #e2edf9;
+  background: transparent;
+  justify-content: flex-start;
+  padding-inline: 0;
+}
 
 /* Pair only the two theatre groups. Keep shared Pager periods and extras full width. */
 #today #roles > .nightSituationTimeline {
@@ -635,7 +655,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #today #roles .rosterRoleLine:is([data-part="first"], [data-part="second"]) {
   display: grid;
   grid-column: auto;
-  align-content: start;
+  grid-template-rows: 1fr auto;
   border-top: 0;
   padding-bottom: 4px;
 }
@@ -723,6 +743,10 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   background: var(--unified-surface);
   border: 0;
   border-radius: 14px;
+}
+#changes #changesStaffingPane > .staffingSection:not(:has(.changeItem, .overtimeItem)) {
+  background: transparent;
+  padding-block: 4px;
 }
 #changes #changesStaffingPane .staffingActionRow {
   flex-wrap: wrap;

@@ -1,12 +1,12 @@
 {
-  "version": "88.0",
+  "version": "88.1",
   "date": "13 December 2026",
-  "title": "Night teams and Pager choices",
-  "summary": "Compare theatre teams on Night and set the agreed Pager order directly in Changes when cover is in place.",
+  "title": "Make Night, Changes and Breaks feel consistent",
+  "summary": "Use the same date controls and profile initials across the shift screens, and reduce clutter when staffing is unchanged.",
   "changes": [
-    "Night pairs First Part and Second Part on wider screens and places the Pager shortcut beside the team.",
-    "Changes shows the two Pager nurses when only their order is pending. Choose First Part and check Second Part before saving.",
-    "Absence and overtime have separate entry areas, with the selected night’s Activity open below."
+    "Breaks now uses the same date controls as Night and Changes. The return link is easier to read on all three screens.",
+    "The hospital heading and profile initials now match across tabs; the theatre shortcut menus line up when teams are side by side.",
+    "Empty absence and overtime panels are quieter while both add buttons stay visible."
   ],
   "update_policy": "normal"
 }

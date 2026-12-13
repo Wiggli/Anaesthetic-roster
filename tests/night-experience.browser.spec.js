@@ -1329,3 +1329,61 @@ test('inline Pager choice uses the selected night and keeps the original retry @
   await expect(page.locator('#twoNursePagerFirst')).toHaveValue(selected);
   expect(await page.evaluate(() => window.coverSaveAttempts)).toBe(1);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift keeps header and staffing presentation consistent ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:900});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightOvertime={};nightRoleOverrides={};
+  currentPrivateProfile={profile_name:'Review Nurse',avatar_style:'monogram',text_scale:'xlarge'};applyProfileIdentity();
+  setThemePreference(theme);render();show('today');
+ },{periods,theme});
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ const count=page.locator('#nightStatusRow .nightTeamStaffing');
+ await expect(count).toHaveText('5 present');
+ await count.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const nightGeometry=await page.evaluate(()=>{
+  const count=document.querySelector('#nightStatusRow .nightTeamStaffing');
+  const range=new Range(); range.selectNodeContents(count);
+  const number=range.getBoundingClientRect(),wrapper=count.closest('.nightSignal').getBoundingClientRect();
+  const menu=part=>document.querySelector(`#roles [data-part="${part}"] .roleShortcutButton`).getBoundingClientRect().top;
+  return {number:[number.x,number.right],wrapper:[wrapper.x,wrapper.right],menuY:[menu('first'),menu('second')]};
+ });
+ const tabs={};
+ for(const [view,dateId,buttonId] of [['today','nightSelectedDateControl','prevNightBtn'],['changes','changesSelectedDateControl','changesPrevNightBtn'],['breaks','breaksSelectedNightControl','breakPrevNightBtn']]){
+  await page.evaluate(view=>show(view),view);
+  await expect(page.locator('#'+dateId+' .rosterDateText')).toBeVisible();
+  const rail=await page.locator('#'+dateId).evaluate(d=>{
+    const text=d.querySelector('.rosterDateText').getBoundingClientRect(), prev=d.querySelector('button').getBoundingClientRect();
+    const context=d.closest('.selectedNightContext');
+    return {textX:text.x,prevX:prev.x,previousWidth:prev.width,color:getComputedStyle(context).backgroundColor,returnColor:getComputedStyle(context.querySelector('.dateResetBtn')).color};
+  });
+  const initials=await page.locator(`#${view} ${view==='today'?'#accountInitial':'.primaryHeaderAccountInitial'}`).textContent();
+  const masthead=await page.locator(`#${view} .appInstitutionRow .primaryInstitutionBrand > span`).evaluate(el=>{
+    const css=getComputedStyle(el);return [css.textTransform,css.textAlign,css.maxWidth,css.fontWeight];
+  });
+  tabs[view]={...rail,initials,masthead};
+  await page.screenshot({path:info.outputPath(view+'.png'),fullPage:true});
+ }
+ expect(nightGeometry.number[0]).toBeGreaterThanOrEqual(nightGeometry.wrapper[0]-1);
+ expect(nightGeometry.number[1]).toBeLessThanOrEqual(nightGeometry.wrapper[1]+1);
+ if(width>336)expect(Math.abs(nightGeometry.menuY[0]-nightGeometry.menuY[1])).toBeLessThanOrEqual(1);
+ for(const tab of Object.values(tabs)){
+  expect(tab.initials).toBe('RN');
+  expect(tab.masthead).toEqual(['none','start','none','650']);
+  expect(tab.color).toBe(tabs.today.color);
+  expect(tab.returnColor).toBe('rgb(226, 237, 249)');
+  expect(tab.prevX).toBeGreaterThan(tab.textX);
+  expect(tab.previousWidth).toBeGreaterThanOrEqual(44);
+ }
+ await page.locator('#breakPrevNightBtn').click();
+ const previousDate=await page.locator('#breakDatePick').inputValue();
+ expect(previousDate).not.toBe('2026-11-21');
+ await page.evaluate(()=>show('changes'));
+ await expect(page.locator('#changesDatePick')).toHaveValue(previousDate);
+ for(const [section,label] of [['.absenceSection','Add absence'],['.overtimeSection','Add overtime']]){
+  const staffing=page.locator(`#changesStaffingPane ${section}`);
+  await expect(staffing.getByRole('button',{name:label,exact:true})).toBeVisible();
+  expect(await staffing.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+ }
+});
