@@ -1,10 +1,10 @@
 {
-  "version": "81.0",
+  "version": "81.1",
   "date": "13 December 2026",
-  "title": "Find your own nights in one tap",
-  "summary": "Use My nights in Full roster to see when you’re on the working team.",
+  "title": "Keep notification switches in sync with what saved",
+  "summary": "A rejected change leaves the switch at its last saved setting.",
   "changes": [
-    "My nights shows the nights you are working, including recorded overtime and excluding nights when you are marked absent. It works alongside the month, search and staffing filters."
+    "Private messages, Mentions, Roster updates and administrator Access requests show saving, saved or retry beside their switches without showing an unconfirmed choice as saved."
   ],
   "update_policy": "normal"
 }

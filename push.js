@@ -8,6 +8,8 @@ var pushState={
   startedFor:null,
   subscription:null,
   preferences:null,
+  preferenceRevision:0,
+  preferenceSaves:{},
   devices:[],
   startTimer:null,
   promptTimer:null,
@@ -205,8 +207,9 @@ async function pushRegister(subscription){
 }
 async function pushLoadPreferences(){
   var client=pushClient(),user=pushUser();if(!client||!user)return;
+  var revision=pushState.preferenceRevision;
   var result=await client.from('push_preferences').select('chat_enabled,team_enabled,private_enabled,team_muted_until,mentions_enabled,roster_enabled,access_request_enabled').eq('user_id',user.id).maybeSingle();
-  if(!result.error&&result.data)pushState.preferences=Object.assign(pushPreferenceDefaults(),result.data);
+  if(pushUser()&&pushUser().id===user.id&&pushState.preferenceRevision===revision&&!result.error&&result.data)pushState.preferences=Object.assign(pushPreferenceDefaults(),result.data);
 }
 async function pushLoadDevices(){
   var client=pushClient(),user=pushUser();if(!client||!user)return;
@@ -252,13 +255,45 @@ async function pushDisable(){
   }catch(error){pushSetStatus('Notifications could not be turned off. Try again.',true)}
   finally{pushSetBusy(false);pushRender()}
 }
-async function pushSavePreference(field,value){
-  var client=pushClient(),user=pushUser();if(!client||!user)return false;
-  var patch={};patch[field]=value;
-  var result=await client.from('push_preferences').update(patch).eq('user_id',user.id);
-  if(result.error){pushSetStatus('Notification preference could not be saved.',true);return false}
-  if(!pushState.preferences)pushState.preferences=pushPreferenceDefaults();
-  pushState.preferences[field]=value;pushSetStatus('Notification preference saved.',false);pushRender();return true;
+function pushResetPreferenceUi(){
+  pushState.preferences=null;pushState.preferenceSaves={};pushState.preferenceRevision++;
+  pushSetMuteFeedback('',false);
+  Array.prototype.forEach.call((pushEl('pushNotificationCard')||document).querySelectorAll('.pushPreferenceFeedback'),function(el){el.textContent=''});
+}
+function pushBindPreference(id,field){
+  var input=pushEl(id),label=input&&input.closest('label'),copy=label&&label.querySelector('small');
+  if(!input||!copy)return;
+  var feedback=document.createElement('span');
+  feedback.className='pushPreferenceFeedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-atomic','true');
+  copy.appendChild(feedback);
+  input.onchange=function(){pushSavePreference(field,input,feedback)};
+}
+async function pushSavePreference(field,input,feedback){
+  var desired=input.checked,client=pushClient(),user=pushUser(),pending={};
+  function showConfirmed(){
+    input.checked=(pushState.preferences||pushPreferenceDefaults())[field]!==false;pushSetSwitchState(input);
+  }
+  showConfirmed();
+  if(pushState.preferenceSaves[field])return;
+  if(!client||!user){feedback.textContent='Not saved. Try again.';return}
+  pushState.preferenceSaves[field]=pending;
+  feedback.textContent='Saving…';
+  var patch={};patch[field]=desired;
+  try{
+    var result=await client.from('push_preferences').update(patch).eq('user_id',user.id);
+    if(pushState.preferenceSaves[field]!==pending||!pushUser()||pushUser().id!==user.id)return;
+    if(result.error)throw result.error;
+    if(!pushState.preferences)pushState.preferences=pushPreferenceDefaults();
+    pushState.preferences[field]=desired;pushState.preferenceRevision++;
+    feedback.textContent='Saved.';
+  }catch(error){
+    if(pushState.preferenceSaves[field]===pending&&pushUser()&&pushUser().id===user.id)feedback.textContent='Not saved. Try again.';
+  }finally{
+    if(pushState.preferenceSaves[field]===pending){
+      delete pushState.preferenceSaves[field];
+      if(pushUser()&&pushUser().id===user.id)showConfirmed();
+    }
+  }
 }
 function pushTonightUntil(){
   var date=new Date();date.setHours(7,0,0,0);if(date.getTime()<=Date.now())date.setDate(date.getDate()+1);return date;
@@ -279,7 +314,7 @@ async function pushMuteTeam(mode){
     var result=await client.from('push_preferences').update(patch).eq('user_id',user.id);
     if(result.error)throw result.error;
     if(!pushState.preferences)pushState.preferences=pushPreferenceDefaults();
-    Object.keys(patch).forEach(function(key){pushState.preferences[key]=patch[key]});
+    Object.keys(patch).forEach(function(key){pushState.preferences[key]=patch[key]});pushState.preferenceRevision++;
     var messages={hour:'Team chat muted for 1 hour.',tonight:'Team chat muted for tonight.',until_on:'Team chat muted until you turn alerts back on.',off:'Team chat alerts are back on.'};
     pushSetMuteFeedback(messages[mode]||'Team chat setting saved.',false);
   }catch(error){pushSetMuteFeedback('Could not save the Team chat setting. Try again.',true)}
@@ -308,7 +343,7 @@ function pushScheduleStart(){
 async function pushStartSession(){
   var user=pushUser();if(!user)return;
   if(pushState.startedFor!==user.id){
-    pushState.startedFor=user.id;pushState.subscription=null;pushState.preferences=null;pushState.devices=[];pushSetMuteFeedback('',false);
+    pushState.startedFor=user.id;pushState.subscription=null;pushState.devices=[];pushResetPreferenceUi();
   }
   await pushRefreshState();
   pushOpenFromUrl();
@@ -373,10 +408,10 @@ function pushBind(){
   window.addEventListener('roster:viewchange',function(event){var view=event&&event.detail&&event.detail.view;if(view!=='chat')return;pushMarkValueSeen();pushSchedulePrompt()});
   var disable=pushEl('pushDisableBtn');if(disable)disable.onclick=pushDisable;
   var team=pushEl('pushTeamToggle');if(team)team.onchange=function(){pushMuteTeam(team.checked?'off':'until_on')};
-  var priv=pushEl('pushPrivateToggle');if(priv)priv.onchange=function(){pushSavePreference('private_enabled',priv.checked)};
-  var mention=pushEl('pushMentionToggle');if(mention)mention.onchange=function(){pushSavePreference('mentions_enabled',mention.checked)};
-  var roster=pushEl('pushRosterToggle');if(roster)roster.onchange=function(){pushSavePreference('roster_enabled',roster.checked)};
-  var access=pushEl('pushAccessRequestToggle');if(access)access.onchange=function(){pushSavePreference('access_request_enabled',access.checked)};
+  pushBindPreference('pushPrivateToggle','private_enabled');
+  pushBindPreference('pushMentionToggle','mentions_enabled');
+  pushBindPreference('pushRosterToggle','roster_enabled');
+  pushBindPreference('pushAccessRequestToggle','access_request_enabled');
   Array.prototype.forEach.call((pushEl('pushNotificationCard')||document).querySelectorAll('[data-push-mute]'),function(button){button.onclick=function(){pushMuteTeam(button.getAttribute('data-push-mute'))}});
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(event){
     if(!event.data)return;
@@ -392,7 +427,7 @@ function pushInit(){
   var client=pushClient();
   if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function')client.auth.onAuthStateChange(function(event){
     if(event==='SIGNED_OUT'){
-      clearTimeout(pushState.promptTimer);pushState.startedFor=null;pushState.subscription=null;pushState.preferences=null;pushState.devices=[];pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
+      clearTimeout(pushState.promptTimer);pushState.startedFor=null;pushState.subscription=null;pushResetPreferenceUi();pushState.devices=[];pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
     }
     if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')pushScheduleStart();
   });

@@ -573,6 +573,8 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushPreferenceRows { margin-top: 16px; }
 .pushPreferenceRows > label { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; min-height: 72px; padding: 12px 0; border-top: 1px solid var(--unified-border); }
 .pushPreferenceRows > label > span:first-child { display: grid; min-width: 0; gap: 4px; }
+.pushPreferenceFeedback { display: block; color: var(--text-primary); font-weight: 650; }
+.pushPreferenceFeedback:not(:empty) { margin-top: 4px; }
 .settingsSwitchControl { display: flex; align-items: center; gap: 8px; }
 .settingsSwitchState { color: var(--liquid-secondary); font-size: var(--unified-type-caption); font-style: normal; }
 .settingsSwitchState.muted { color: var(--liquid-warning); }
