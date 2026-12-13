@@ -532,3 +532,17 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;
 }
+
+#releaseArchiveStatus {
+  padding: 14px 20px;
+}
+#releaseArchiveMessage {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--unified-type-body);
+  line-height: 1.45;
+}
+#retryReleaseArchive {
+  min-height: 44px;
+  margin-top: 12px;
+}

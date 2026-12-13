@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Anaesthetic Night Roster",
-  "currentRelease": "79.6",
+  "currentRelease": "79.7",
   "lastReleaseDate": "13 December 2026",
   "databaseSchema": 58,
   "sourceOfTruth": {
@@ -22,7 +22,8 @@
     "generatedArtifacts": [
       "app-ui.js",
       "domain-logic.js",
-      "runtime-foundation.js"
+      "runtime-foundation.js",
+      "release-history.json"
     ]
   },
   "developerCommands": {

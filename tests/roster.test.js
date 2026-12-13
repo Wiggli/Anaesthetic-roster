@@ -332,7 +332,9 @@ const trustBoundaryMigration = fs.readFileSync(path.join(__dirname, '..', 'supab
 const globalShiftIdentityMigration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261004062000_global_shift_identity_v52.sql'), 'utf8');
 const personalisationMigration = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '20261004070000_personalisation_studio_v53.sql'), 'utf8');
 assert.equal(context.APP_VERSION, context.RELEASE_HISTORY[0].version, 'APP_VERSION must match the newest release-history entry');
-const releaseHistorySnapshot = Array.from(context.RELEASE_HISTORY, entry => ({
+const archive = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'release-history.json'), 'utf8'));
+assert.deepEqual(JSON.parse(JSON.stringify(context.RELEASE_HISTORY)), archive.slice(0, 1), 'startup must include only the installed release');
+const releaseHistorySnapshot = Array.from(archive, entry => ({
   version: String(entry.version),
   date: String(entry.date),
   title: String(entry.title),
@@ -515,7 +517,7 @@ assert.match(compatibilityWorkflow, /@playwright\/test@1\.55\.0[\s\S]*verify:bro
 assert.match(compatibilityWorkflow, /schedule:[\s\S]*cron: '17 3 \* \* \*'/, 'the separate compatibility workflow must retain the nightly browser run');
 assert.match(workflow, /migrate:[\s\S]*needs: test/, 'production migration must wait for the deterministic required test job');
 assert.match(workflow, /manifest\.webmanifest\?v=\$\{app_version\}[\s\S]*icon-192\.png\?v=\$\{app_version\}/, 'post-deployment checks must verify the live manifest version');
-assert.match(ui, /entries=showHistory\?RELEASE_HISTORY:\[latest\]/, 'the update window must contain only the installed release');
+assert.match(ui, /entries=showHistory\?olderReleaseEntries:\[latest\]/, 'the update window must contain only the installed release');
 assert.match(html, /id="updateBanner"[\s\S]*id="openUpdateDetailsBtn"[\s\S]*id="laterUpdateBtn"[\s\S]*id="applyUpdateBtn"/, 'the update notice must offer details, deferral and explicit installation');
 assert.match(html, /id="updateDetails"[\s\S]*id="updateChangesList"[\s\S]*Your shared roster data stays intact[\s\S]*id="laterUpdateSheetBtn"[\s\S]*id="applyUpdateSheetBtn"/, 'the update sheet must explain changes, data safety and both choices');
 assert.match(ui, /function waitingUpdateDeferralKey\(\)[\s\S]*anaes_update_later_[\s\S]*waitingUpdateVersion/, 'update deferral must be scoped to the specific waiting release instead of suppressing later releases in the same session');

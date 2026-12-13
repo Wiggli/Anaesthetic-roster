@@ -7,7 +7,6 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const exists = file => fs.existsSync(path.join(root, file));
 const header = '/* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */\n';
 const uiSources = [
-  'src/legacy-ui/release-history.js',
   'src/legacy-ui/foundation.js',
   'src/legacy-ui/account.js',
   'src/legacy-ui/clinical.js',
@@ -16,7 +15,9 @@ const uiSources = [
   'src/legacy-ui/bootstrap.js'
 ];
 
-assert.equal(read('app-ui.js'), header + uiSources.map(read).join('\n'),
+const archive = JSON.parse(read('release-history.json'));
+const startupRelease = 'var RELEASE_HISTORY=' + JSON.stringify(archive.slice(0, 1)) + ';\n';
+assert.equal(read('app-ui.js'), header + startupRelease + uiSources.map(read).join('\n'),
   'app-ui.js must be generated from the responsibility-specific source modules');
 for (const source of uiSources) {
   const bytes = fs.statSync(path.join(root, source)).size;
