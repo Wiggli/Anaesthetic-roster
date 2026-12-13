@@ -1,10 +1,10 @@
 {
-  "version": "79.7",
+  "version": "79.8",
   "date": "13 December 2026",
-  "title": "Lighten app startup",
-  "summary": "Older release notes load when opened, not with the roster.",
+  "title": "Keep Assignments above the phone keyboard",
+  "summary": "Keep the field you’re editing in view.",
   "changes": [
-    "Keep the latest notes ready and retain the complete archive for installed offline use."
+    "The Assignments sheet follows the space left by the keyboard and keeps the selected night visible."
   ],
   "update_policy": "normal"
 }

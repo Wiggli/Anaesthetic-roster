@@ -499,3 +499,10 @@ Next: take the older release-note archive out of the startup script without losi
 - The archive rejects a mismatched release and offers a retry. A delayed result cannot take over a newly opened What’s new sheet. The build gate verifies the generated archive and its worker reference. This measures a file-size reduction, not launch-time savings on a physical iPhone.
 
 Next: return to Changes for mobile workflow polish, including the Assignments sheet at large text with the keyboard open.
+
+## Release 79.8, 13 December 2026
+
+- In the 320px WebKit Assignments fixture with enlarged text, opening the keyboard reduced the intended viewport to y=60–480 while the sheet still extended to y=740; the focused Reason field lay entirely below the visible area. The mobile sheet now anchors to the visible viewport, and its own scroll area brings the focused field into view when the keyboard opens or moves.
+- Verified the selected date, focus and unsaved Reason text through a simulated viewport shrink and recovery. No save is initiated by the layout change; Pager calculations and assignment write paths remain unchanged. The check applies [WCAG focus visibility guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html), not physical iPhone certification.
+
+Next: check keyboard reachability in the absence and overtime forms, then rotate to Account settings and notifications.
