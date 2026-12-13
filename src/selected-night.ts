@@ -14,7 +14,44 @@ export function composeSelectedNight(panel: HTMLElement, staffingSelector: strin
   row.className = 'selectedNightIdentity';
   if (identity) row.append(identity);
   const count = staffing.querySelector('strong');
-  if (count) { count.classList.add('selectedNightCount'); row.append(count); }
+  if (count) {
+    count.classList.add('selectedNightCount');
+    row.append(count);
+    if (panel.closest('#today')) {
+      const jump = document.createElement('button');
+      jump.type = 'button';
+      jump.className = 'nightTeamJump';
+      jump.setAttribute('aria-controls', 'nightSummaryHeading');
+      const hint = document.createElement('span');
+      hint.className = 'srOnly';
+      hint.textContent = 'Show team assignments, ';
+      jump.append(hint);
+      const phone = window.matchMedia('(max-width: 600px)');
+      const syncTarget = () => {
+        if (phone.matches && !document.documentElement.classList.contains('nightCalmMode')) {
+          if (jump.parentNode === row) return;
+          jump.append(count);
+          row.append(jump);
+        } else {
+          if (count.parentNode === row) return;
+          row.append(count);
+          jump.remove();
+        }
+      };
+      syncTarget();
+      phone.addEventListener('change', syncTarget);
+      new MutationObserver(syncTarget).observe(document.documentElement, { attributeFilter: ['class'] });
+      jump.addEventListener('click', () => {
+        const heading = document.getElementById('nightSummaryHeading');
+        if (!heading?.getClientRects().length) return;
+        const team = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
+        if (team) team.open = true;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+        heading.scrollIntoView({ block: 'start' });
+      });
+    }
+  }
   context.append(row, date);
   const reset = panel.querySelector<HTMLElement>('.dateResetBtn');
   if (reset) context.append(reset);
