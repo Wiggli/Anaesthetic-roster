@@ -1,11 +1,11 @@
 {
-  "version": "88.3",
+  "version": "88.4",
   "date": "13 December 2026",
-  "title": "Open the right team from the colleague shortcut",
-  "summary": "Night now matches a colleague’s full roster name before opening their team.",
+  "title": "Open the Pager decision directly from Night",
+  "summary": "Set Pager order goes straight to the two-nurse decision for the selected night.",
   "changes": [
-    "The colleague shortcut no longer jumps to a different team when one nurse’s name is part of another’s.",
-    "The shortcut stays on the selected night and lets keyboard users continue from the correct team row."
+    "The Night shortcut takes you to the Pager choices in Changes instead of dropping you at the top of the tab.",
+    "If the same night now needs another assignment decision, the shortcut takes you to Assignments instead. It never picks or saves a nurse on your behalf."
   ],
   "update_policy": "normal"
 }

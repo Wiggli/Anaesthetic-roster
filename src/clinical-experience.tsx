@@ -900,6 +900,18 @@ function roleLiveState(role: NightRole, currentPart?: NightSummary['currentPart'
   return '';
 }
 
+function goToPagerOrder(date?: string) {
+  const openingDate = date || document.querySelector<HTMLInputElement>('#datePick')?.value;
+  window.show?.('changes');
+  window.requestAnimationFrame(() => {
+    if (!openingDate || document.body.classList.contains('authPending') || document.body.dataset.view !== 'changes' ||
+        document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== openingDate) return;
+    const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief');
+    const heading = brief && !brief.hidden ? brief.querySelector<HTMLElement>('legend') : null;
+    focusRosterTarget(heading || document.getElementById('continueToAllocationBtn'));
+  });
+}
+
 function NightRoles({ model }: { model: NightSummary }) {
   return <>
     <div className="liquidRosterList nightSituationTimeline">
@@ -921,7 +933,7 @@ function NightRoles({ model }: { model: NightSummary }) {
                 : role.names}</span>
             </span>
             {role.pagerOrder && pendingPagerRole(model)
-              ? <Pressable type="button" className="pagerBriefLink" onClick={() => window.show?.('changes')}>Set Pager order</Pressable>
+              ? <Pressable type="button" className="pagerBriefLink" onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
               : !people.some(person => person.period) && <span className="rosterRowMeta">{role.detail.replace(/^Works\s+/i, '')}</span>}
           </span>
           {(role.mine || liveState) && <span className="rosterRowBadges">

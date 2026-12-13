@@ -700,6 +700,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   padding: 0;
 }
 #pagerBrief legend { font-weight: 650; font-size: 1.2rem; }
+#pagerBrief legend:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 3px; }
 #pagerBrief .pagerChoices, #changes #changesStaffingPane {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

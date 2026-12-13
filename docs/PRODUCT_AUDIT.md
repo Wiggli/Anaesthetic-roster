@@ -717,3 +717,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - Traced the earlier 320px WebKit focus-test failure to a race in the test: it read the previous profile's colleague before the new profile's Night card rendered. Wait for the displayed colleague to match the selected nurse before activating the shortcut. Separately reproduced a real landing error with synthetic Anna and Anna Maria rostered on opposite theatre parts: substring matching chose the wrong team. Match the complete displayed roster name and retain the existing fallback to the user's own row.
 - Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), selected date, and existing Night/Breaks navigation in Chromium and WebKit. No roster or rules change. This does not resolve or diagnose the earlier physical-iPhone staffing count clipping.
+
+## Release 88.4, 13 December 2026
+
+- In the 320×600 six-nurse fixture, Night's Set Pager order opened Changes but left keyboard focus on the document body. The decision appeared low in the viewport. Focus and scroll to the existing Pager question, with an Assignments entry fallback only when that same night's inline choice is no longer available. If the date or tab changed while opening, do not focus another night. No new mutation or duplicate save point.
+- Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), selection not prefilled by navigation, the next tab stop, and narrow/wider phone layouts in Chromium and WebKit. Update Night guide wording. Existing role, save, revision and compatibility checks remain authoritative.
