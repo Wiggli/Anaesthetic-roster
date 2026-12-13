@@ -1,10 +1,10 @@
 {
-  "version": "79.9",
+  "version": "80.0",
   "date": "13 December 2026",
-  "title": "Keep Add overtime above the phone keyboard",
-  "summary": "See the nurse name, roster date and Add overtime button while typing.",
+  "title": "Show whether Team chat muting worked",
+  "summary": "See when the Team chat setting is saving, saved or needs another try.",
   "changes": [
-    "On smaller screens, Add overtime stays above the phone keyboard so you can see which night you are editing and finish adding the nurse."
+    "Team chat mute controls show the result beside the buttons, including an error if your choice could not be saved."
   ],
   "update_policy": "normal"
 }

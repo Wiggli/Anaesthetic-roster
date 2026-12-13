@@ -513,3 +513,10 @@ Next: check keyboard reachability in the absence and overtime forms, then rotate
 - The regression checks the field and the Add overtime button's hit area at 320px dark/enlarged and 440px light, and preserves focus and draft text when the keyboard closes. Add absence still uses its native selects, and the existing synthetic save/retry and stale-absence checks cover the unchanged write paths. This does not claim verification on a physical iPhone.
 
 Next: in Account → Notifications, reproduce whether the normal device status overwrites a failed toggle or mute result before the user can read it. Check the narrow layout and keep changes isolated to feedback and controls.
+
+## Release 80.0, 13 December 2026
+
+- In Settings → Notifications, a failed Team chat mute disappeared under the generic device status, “Notifications are on for this device.” Reproduced through the one-hour mute button with a simulated failed save in Chromium and iPhone-emulated WebKit.
+- The mute controls now have a separate inline status for saving, saved and failed. A failed mute still leaves Team chat on, with a clear retry; a confirmed mute names the duration. The device's own notification state remains separate. The inline status uses [WCAG status-message semantics](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) without taking focus. No live notification, account or roster data was used in testing.
+
+Next: check failure recovery for the other notification preferences, then look for one small, useful enhancement to roster navigation rather than adding another settings card.

@@ -1158,3 +1158,62 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   expect(await page.evaluate(()=>window.keyboardFixtureWrites)).toEqual([]);
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Team chat mute shows pending, failure and retry beside the controls (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   applyTheme(dark);
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   const serviceWorker=new EventTarget();
+   serviceWorker.ready=Promise.resolve({pushManager:{getSubscription:async()=>({
+    endpoint:'https://example.test/fixture',toJSON:()=>({endpoint:'https://example.test/fixture',keys:{p256dh:'mock',auth:'mock'}})
+   })}});
+   Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:serviceWorker});
+   Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
+   Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+   currentUser={id:'notification-fixture',email:'review@example.test'};
+   currentUserProfile={user_role:'member'};
+   window.mockMuteAttempts=[];
+   supa={rpc:async()=>({data:null,error:null}),from:table=>({
+    select(){return this},eq(){return this},maybeSingle:async()=>({data:{team_enabled:true},error:null}),
+    order:async()=>({data:[],error:null}),
+    update(patch){return {eq:()=>new Promise(resolve=>window.mockMuteAttempts.push({table,patch,resolve}))};}
+   })};
+  },dark);
+  await page.locator('#accountBtn').press('Enter');
+  await page.locator('[data-account-shortcut="notifications"]').press('Enter');
+  const status=page.locator('#pushStatusText'),feedback=page.locator('#pushMuteFeedback');
+  const team=page.getByRole('checkbox',{name:'Team chat notifications'});
+  const oneHour=page.getByRole('button',{name:'1 hour',exact:true});
+  await expect(status).toHaveText('Notifications are on for this device.');
+  await expect(feedback).toHaveAttribute('role','status');
+  await oneHour.press('Enter');
+  await expect(feedback).toHaveText('Saving Team chat setting…');
+  await expect(oneHour).toBeDisabled();
+  await page.evaluate(()=>window.mockMuteAttempts[0].resolve({error:{message:'Simulated connection failure'}}));
+  await expect(feedback).toHaveText('Could not save the Team chat setting. Try again.');
+  await expect(team).toBeChecked();
+  await expect(status).toHaveText('Notifications are on for this device.');
+  await expect(oneHour).toBeEnabled();
+  await page.screenshot({path:testInfo.outputPath('mute-failure.png')});
+  await oneHour.press('Enter');
+  await expect(feedback).toHaveText('Saving Team chat setting…');
+  await page.evaluate(()=>window.mockMuteAttempts[1].resolve({error:null}));
+  await expect(feedback).toHaveText('Team chat muted for 1 hour.');
+  await expect(team).not.toBeChecked();
+  await expect(status).toHaveText('Notifications are on for this device.');
+  const restore=page.getByRole('button',{name:'Turn alerts back on',exact:true});
+  await expect(restore).toBeVisible();
+  expect(await restore.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await restore.press('Enter');
+  await expect(feedback).toHaveText('Saving Team chat setting…');
+  await page.evaluate(()=>window.mockMuteAttempts[2].resolve({error:null}));
+  await expect(feedback).toHaveText('Team chat alerts are back on.');
+  await expect(team).toBeChecked();
+  expect(await page.evaluate(()=>window.mockMuteAttempts.map(({table,patch})=>[table,patch.team_enabled,Boolean(patch.team_muted_until)])))
+   .toEqual([['push_preferences',true,true],['push_preferences',true,true],['push_preferences',true,false]]);
+ });
+}
