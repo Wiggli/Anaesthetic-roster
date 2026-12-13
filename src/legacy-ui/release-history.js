@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.33","14 December 2026","Keep freshness warnings visible in Focus",["An old roster stays visibly flagged while it reconnects or refreshes."],"normal"],
   ["88.32","14 December 2026","Give Night one clear cover action",["The cover action opens Assignments for the selected night."],"normal"],
   ["88.31","14 December 2026","Keep Night staffing details visible",["The staffing breakdown stays visible as the number working changes."],"normal"],
   ["88.30","14 December 2026","Keep staffing record focus visible",["Focus remains visible when you close a staffing record menu or editor."],"normal"],
