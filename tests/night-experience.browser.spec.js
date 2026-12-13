@@ -1149,3 +1149,46 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`Pag
  expect(await sheet.locator('.pagerDrawContent').evaluate(el=>el.scrollTop)).toBe(0);
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(0);
 });
+
+for(const [width,height,theme] of [[320,300,'dark'],[440,360,'light'],[960,650,'light']]) for(const mode of ['absence','overtime'])test(`staffing keeps the selected night and Close visible while editing ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await openReview(page);
+ await page.evaluate(({periods,theme,mode})=>{
+  rotationVersions=periods;schemaVersion=57;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-10-28');
+  nightChanges={};nightRoleOverrides={};nightOvertime={};
+  if(mode==='absence')nightOvertime[cur().date]=[{id:'cover',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}];
+  setThemePreference(theme);render();show('today');
+  window.staffingWrites=0;runRosterMutation=async()=>{window.staffingWrites++;return {error:{message:'Fixture connection unavailable'}}};
+ },{periods,theme,mode});
+ await expect(page.locator('#modeStatus')).toContainText(mode==='absence'?'6 nurses':'5 nurses');
+ await page.evaluate(()=>show('changes'));
+ const opener=page.locator(`[data-staffing-open="${mode}"]`);
+ await opener.focus();await page.keyboard.press('Enter');
+ const sheet=page.locator('.staffingSheet[open]');
+ await expect(sheet).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.addStyleTag({content:'.staffingSheet{--unified-type-title:34px;--unified-type-body:25px;--unified-type-caption:20px}.staffingSheet select,.staffingSheet input{font-size:23px!important}'});
+ if(mode==='absence'){
+  const nurse=sheet.locator('#absentName');
+  await nurse.selectOption({index:1});
+  await sheet.locator('#changeReason').selectOption('Sick leave');
+ }else await sheet.locator('#overtimeName').fill('Fixture Additional Nurse');
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ await save.scrollIntoViewIfNeeded();
+ const close=sheet.getByRole('button',{name:/Close/}),date=sheet.locator('.staffingSheetDate');
+ await expect(date).toContainText(/28 (Oct|October)/);
+ const boxes=await sheet.evaluate(d=>{
+  const box=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+  return {sheet:box(d),close:box(d.querySelector('.staffingSheetClose')),date:box(d.querySelector('.staffingSheetDate')),save:box(d.querySelector('[aria-describedby$="FormMessage"]'))};
+ });
+ await page.screenshot({path:info.outputPath('staffing-sheet.png')});
+ expect(boxes.close.top).toBeGreaterThanOrEqual(boxes.sheet.top-1);
+ expect(boxes.close.height).toBeGreaterThanOrEqual(44);
+ expect(boxes.close.width).toBeGreaterThanOrEqual(44);
+ expect(boxes.date.top).toBeGreaterThanOrEqual(boxes.sheet.top-1);
+ expect(boxes.save.bottom).toBeLessThanOrEqual(boxes.sheet.bottom+1);
+ expect(await sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await close.click();
+ await expect(sheet).toBeHidden();
+ await expect(opener).toBeFocused();
+ expect(await page.evaluate(()=>window.staffingWrites)).toBe(0);
+});

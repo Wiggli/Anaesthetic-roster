@@ -187,6 +187,18 @@
 #changes .staffingRetryArea { display: grid; gap: 6px; min-width: 0; }
 #changes .staffingRetryArea .formMessage:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
 #changes .staffingRetryArea button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+#changes .staffingSheet[open] { display: flex; flex-direction: column; overflow: hidden; }
+#changes .staffingSheet :is(.staffingSheetHeader,.staffingSheetHandle) { flex: none; }
+#changes .staffingSheetHeader > div { min-width: 0; overflow-wrap: anywhere; }
+#changes .staffingSheetBody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block: 4px;
+  padding: 4px;
+  margin: -4px;
+}
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }
@@ -512,18 +524,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
     position: fixed;
     inset: auto 0 max(0px,calc(100dvh - var(--app-viewport-height,100dvh) - var(--app-viewport-offset-top,0px))) 0;
   }
-  body.keyboardVisible #changes .staffingSheet[open] {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding-bottom: 12px;
-  }
-  body.keyboardVisible #changes .staffingSheet :is(.staffingSheetHeader,.staffingSheetHandle) { flex: none; }
-  body.keyboardVisible #changes .staffingSheetBody {
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
+  body.keyboardVisible #changes .staffingSheet[open] { padding-bottom: 12px; }
 }
 
 #quickActionsSheet .quickReviewPending { background: var(--unified-soft); border: 1px solid var(--border-subtle); }

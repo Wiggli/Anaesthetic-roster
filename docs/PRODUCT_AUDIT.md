@@ -676,3 +676,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - The confirmation error asked nurses to refresh but showed no refresh control inside Assignments. Add Refresh roster only for that same-night recovery state. It reads shared data without resubmitting the confirmation, and labels a saved offline fallback as a failed refresh, not a new verification.
 - Cover the already-shared, still-to-confirm and offline fallback outcomes at 320px dark and 440px light, with increased text and keyboard focus. A delayed refresh cannot submit twice or move the pending action to another date. Follow [error recovery and system status](https://www.nngroup.com/articles/ten-usability-heuristics/) and keep the Changes guide current. No timing rules, data model or backend settings change.
+
+## Release 87.1, 13 December 2026
+
+- In the 320×300 enlarged-text Chromium fixture, reaching Save absence scrolled Close above the screen (y=−84) and the date off the sheet. Add overtime also partly obscured Close. Make only the form body scroll on all viewport sizes; keep the dated header and its 44px Close control outside that scroll area. Retain the existing keyboard offset and keep retry scrolling scoped to the form.
+- Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and reflow at 320px dark, 440px light and a wider layout, including five- and six-nurse fixtures, earlier dates, keyboard return, failed saves and draft recovery. No staffing policy, mutation or backend changes. Browser emulation is not a physical iPhone test.

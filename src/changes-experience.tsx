@@ -250,7 +250,7 @@ function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetr
   const active = document.activeElement;
   const lostFocus = active === document.body || active === dialog;
   if (lostFocus) (retry ?? feedback).focus({ preventScroll: true });
-  const scrollArea = footer.closest<HTMLElement>('#assignmentSheetContent');
+  const scrollArea = footer.closest<HTMLElement>('#assignmentSheetContent, .staffingSheetBody');
   const bounds = (scrollArea ?? dialog).getBoundingClientRect();
   const visibleTop = Math.max(bounds.top, window.visualViewport?.offsetTop ?? 0);
   const visibleBottom = Math.min(bounds.bottom, (window.visualViewport?.offsetTop ?? 0) + (window.visualViewport?.height ?? window.innerHeight));
@@ -258,7 +258,7 @@ function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetr
   const over = box.bottom - visibleBottom;
   if (lostFocus || (over > 0 && active && dialog.contains(active) && active.getBoundingClientRect().top - over >= visibleTop)) {
     if (scrollArea) {
-      // Only the body scrolls under the pinned Assignments header.
+      // Scroll only the form beneath the pinned sheet header.
       const offset = over > 0 ? over + 8 : box.top < visibleTop ? box.top - visibleTop - 8 : 0;
       if (offset) scrollArea.scrollTop += offset;
     } else footer.scrollIntoView({ block: 'nearest', behavior: 'instant' });
