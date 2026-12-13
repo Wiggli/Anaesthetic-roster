@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["81.2","13 December 2026","Bring Full roster dates into view sooner",["Compact month and staffing controls make it easier to reach the dates. Clear filters appears next to the results count only when a filter is active."],"normal"],
   ["81.1","13 December 2026","Keep notification switches in sync with what saved",["Private messages, Mentions, Roster updates and administrator Access requests show saving, saved or retry beside their switches without showing an unconfirmed choice as saved."],"normal"],
   ["81.0","13 December 2026","Find your own nights in one tap",["My nights shows the nights you are working, including recorded overtime and excluding nights when you are marked absent. It works alongside the month, search and staffing filters."],"normal"],
   ["80.0","13 December 2026","Show whether Team chat muting worked",["Team chat mute controls show the result beside the buttons, including an error if your choice could not be saved."],"normal"],

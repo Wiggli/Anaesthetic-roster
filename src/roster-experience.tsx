@@ -5,7 +5,7 @@ type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second'
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
 
 type PeriodCounts = { nights: number; short: number; review: number };
-type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; periodTotals?: Record<string, PeriodCounts> };
+type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; hasFilters?: boolean; periodTotals?: Record<string, PeriodCounts> };
 
 let root: Root | undefined;
 function currentMonth() {
@@ -53,7 +53,7 @@ function RosterNightCard({ card }: { card: RosterCard }) {
     </details>;
 }
 
-function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOverview) {
+function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, periodTotals }: RosterOverview) {
   const [month, setMonth] = useState(selectedMonth || currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
@@ -117,11 +117,13 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
       </>}
     </div>}
     <div className="rosterOverviewSummary" role="group" aria-label="Staffing filters and results">
-      <span role="status" ref={resultsStatus} tabIndex={-1}><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> {shown.length === 1 && period.nights === 1 ? 'night shown' : 'nights shown'}</span>
+      <div className="rosterResultsLine">
+        <span role="status" ref={resultsStatus} tabIndex={-1}><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> {shown.length === 1 && period.nights === 1 ? 'night shown' : 'nights shown'}</span>
+        {hasFilters && <button type="button" className="rosterClearFilters" onClick={() => { clearFilters(); resultsStatus.current?.focus(); }}>Clear filters</button>}
+      </div>
       <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
       <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
     </div>
-    <button type="button" className="rosterClearFilters" onClick={clearFilters}>Clear filters</button>
     {!!shown.length && <details className="rosterWorkload" open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}><summary>Staff workload on shown nights</summary>{workloadOpen && <><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p><label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label><ul>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <li key={name}><strong>{name}</strong><span>{total.nights} nights · {total.weekends} weekend</span></li>)}</ul></>}</details>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">

@@ -532,3 +532,10 @@ Next: restore the private-message, mention and roster-alert switches to their la
 
 - A rejected notification preference could leave its switch visually changed even though nothing was saved. Private messages, Mentions, Roster updates and administrator Access requests now keep the most recently confirmed state while saving. The result appears next to the switch and uses [status-message semantics](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
 - Synthetic phone tests cover a rejected request, a backend error, a repeated tap during saving, a successful retry and a late read that would otherwise restore the previous switch value. Team chat mute feedback is unchanged. No live notification subscriptions, preferences or roster records were modified.
+
+## Release 81.2, 13 December 2026
+
+- The Full roster result controls wrapped unevenly and reserved a separate Clear filters row even when nothing was filtered. At 320×740 with enlarged text in iPhone-emulated WebKit, the first night started at y=804 below the dock's top at y=684. After tightening the month controls, staffing counts and workload disclosure, the first night starts at y=587 and its full row ends at y=666. The dates still scroll normally.
+- Clear filters sits by the count only when a filter is active. It resets the text, staffing and My nights choices, keeps the selected month and returns keyboard focus to the results count. The old staffing choices, workload and cross-month search remain available. 320px dark/enlarged and 440px light review checks [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and retains 44px button targets without claiming physical-device or full accessibility verification.
+
+Next: check Settings → Notifications for device-level feedback. A mocked unsubscribe failure currently disappears under the generic device status, similar to the previously fixed Team chat mute feedback. Keep that next change UI-only and use isolated subscription fixtures.
