@@ -842,11 +842,17 @@ function pagerOrderForm(base,plan){
 function renderPagerBrief(base,plan,model,select){
   var brief=byId('pagerBrief');
   if(!brief||!brief.querySelectorAll)return;
-  var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary');
+  var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary'),date=byId('pagerBriefDate');
   if(radios.length!==2)return;
   var owner=currentUser,session=startupAttempt;
   brief.hidden=!model||!model.needsSave||!!model.saved||!plan.coreComplete||plan.unresolved.length>0||
     !!nightRoleOverrideDrafts[base.date]||!!allocationDrafts[base.date]||coverDraftStale(base);
+  var dateKey=brief.hidden?'':base.date;
+  if(date&&date.getAttribute('datetime')!==dateKey){
+    if(dateKey)date.dateTime=dateKey;
+    else date.removeAttribute('datetime');
+    date.textContent=dateKey?'Night of '+fmt(dateKey):'';
+  }
   if(brief.hidden){
     radios.forEach(function(radio){radio.checked=false;radio.onchange=null;radio.nextElementSibling.textContent=''});
     save.onclick=null;
@@ -868,7 +874,7 @@ function renderPagerBrief(base,plan,model,select){
       select.dispatchEvent(new Event('change',{bubbles:true}));
     };
   });
-  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'Choose the agreed order for this night.';
+  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'';
   save.disabled=!model.first;
   save.onclick=function(){
     var original=byId('saveCoverAllocationsBtn');

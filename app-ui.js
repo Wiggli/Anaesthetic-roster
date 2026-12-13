@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.4","date":"13 December 2026","title":"Open the Pager decision directly from Night","changes":["The Night shortcut takes you to the Pager choices in Changes instead of dropping you at the top of the tab.","If the same night now needs another assignment decision, the shortcut takes you to Assignments instead. It never picks or saves a nurse on your behalf."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.4 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.5","date":"13 December 2026","title":"Keep the roster date beside the Pager decision","changes":["The selected night appears with the First Part question in Changes, including when you jump there from Night.","The two options align when side by side. The Second Part preview still appears after you choose a nurse, and saving is unchanged."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.5 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.4" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.5" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1844,11 +1844,17 @@ function pagerOrderForm(base,plan){
 function renderPagerBrief(base,plan,model,select){
   var brief=byId('pagerBrief');
   if(!brief||!brief.querySelectorAll)return;
-  var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary');
+  var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary'),date=byId('pagerBriefDate');
   if(radios.length!==2)return;
   var owner=currentUser,session=startupAttempt;
   brief.hidden=!model||!model.needsSave||!!model.saved||!plan.coreComplete||plan.unresolved.length>0||
     !!nightRoleOverrideDrafts[base.date]||!!allocationDrafts[base.date]||coverDraftStale(base);
+  var dateKey=brief.hidden?'':base.date;
+  if(date&&date.getAttribute('datetime')!==dateKey){
+    if(dateKey)date.dateTime=dateKey;
+    else date.removeAttribute('datetime');
+    date.textContent=dateKey?'Night of '+fmt(dateKey):'';
+  }
   if(brief.hidden){
     radios.forEach(function(radio){radio.checked=false;radio.onchange=null;radio.nextElementSibling.textContent=''});
     save.onclick=null;
@@ -1870,7 +1876,7 @@ function renderPagerBrief(base,plan,model,select){
       select.dispatchEvent(new Event('change',{bubbles:true}));
     };
   });
-  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'Choose the agreed order for this night.';
+  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'';
   save.disabled=!model.first;
   save.onclick=function(){
     var original=byId('saveCoverAllocationsBtn');

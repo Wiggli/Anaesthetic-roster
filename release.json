@@ -1,11 +1,11 @@
 {
-  "version": "88.4",
+  "version": "88.5",
   "date": "13 December 2026",
-  "title": "Open the Pager decision directly from Night",
-  "summary": "Set Pager order goes straight to the two-nurse decision for the selected night.",
+  "title": "Keep the roster date beside the Pager decision",
+  "summary": "The two-nurse Pager chooser shows which night you are editing without scrolling back.",
   "changes": [
-    "The Night shortcut takes you to the Pager choices in Changes instead of dropping you at the top of the tab.",
-    "If the same night now needs another assignment decision, the shortcut takes you to Assignments instead. It never picks or saves a nurse on your behalf."
+    "The selected night appears with the First Part question in Changes, including when you jump there from Night.",
+    "The two options align when side by side. The Second Part preview still appears after you choose a nurse, and saving is unchanged."
   ],
   "update_policy": "normal"
 }
