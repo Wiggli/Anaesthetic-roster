@@ -763,3 +763,31 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,92
  await sheet.getByRole('button',{name:'Done'}).click();await expect(sheet).toBeHidden();
  expect(await page.evaluate(()=>window.keyboardDirectoryReads)).toEqual(['chat_overview_v2']);
 });
+
+for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test(`Actions opens Full roster without turning off Focus ${width} @iphone`,async({page},info)=>{
+ if(fallback)await page.route('**/quick-actions-*.js',route=>route.abort());
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ const mode=page.locator('#nightCalmToggle'),entry=page.locator('#viewRosterBtn'),hint=page.locator('#quickNightNotice');
+ await expect(entry).toBeVisible();await mode.press('Enter');
+ await expect(mode).toHaveAttribute('aria-pressed','true');await expect(entry).toBeHidden();
+ const preference=await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'));
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});await page.getByRole('button',{name:'Quick actions'}).click();
+ const roster=actions.getByRole('button',{name:/^Full roster/});
+ await expect(roster).toBeVisible();expect((await roster.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await roster.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('focus-full-roster-action.png')});
+ const changed=await page.evaluate(()=>{idx++;render();return cur().date});
+ await roster.press('Enter');
+ await expect(actions).toBeHidden();await expect(hint).toBeHidden();
+ await expect(page.getByRole('heading',{name:'Full roster',exact:true})).toBeFocused();
+ expect(await page.evaluate(()=>cur().date)).toBe(changed);
+ await page.locator('#search').fill(changed);
+ await expect(page.locator('[data-roster-date="'+changed+'"]')).toBeVisible();
+ await page.getByRole('button',{name:'Back to Night'}).press('Enter');
+ await expect(page.locator('#nightSectionTitle')).toBeFocused();
+ await expect(mode).toHaveAttribute('aria-pressed','true');await expect(entry).toBeHidden();
+ expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(preference);
+ await page.getByRole('button',{name:'Quick actions'}).click();await roster.press('Enter');
+ await expect(page.locator('#search')).toHaveValue(changed);
+});

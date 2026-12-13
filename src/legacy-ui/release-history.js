@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["84.0","13 December 2026","Open Full roster without turning off Focus",["Open Actions, then Full roster. You can browse dates and return to Night with Focus still on, and your roster search and filters stay in place."],"normal"],
   ["83.5","13 December 2026","Keep Chat search results above the keyboard",["The recipient sheet keeps the search and matching names above the keyboard. A solid background and a single arrow per name make the list easier to read."],"normal"],
   ["83.4","13 December 2026","Find Chat recipients without typing accents",["You can type a name like Andre to find André. The picker also starts with a clear search whenever you reopen it."],"normal"],
   ["83.3","13 December 2026","Keep Profile editable with the keyboard open",["When the keyboard is open, scroll within Settings to reach Save without closing the editor. A failed save keeps the draft ready to retry."],"normal"],
