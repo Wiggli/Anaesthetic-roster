@@ -864,3 +864,9 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - Night could briefly replace the full staffing calculation with “6 nurses → 7 nurses” after a same-date overtime update. Show and announce the updated breakdown immediately instead of running the 4.5-second count animation. Current/next dates, status and role actions still use the same underlying plan; role and phase announcements are unchanged when staffing headcount stays the same.
 - Check [status visibility](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) in the synthetic five-person base with one absence and a third overtime arrival at 320px dark and 440px light. Verify the total and its component counts immediately, keep unresolved roles distinct from a ready plan, and make zero writes during the refresh.
+
+## Release 88.32, 14 December 2026
+
+- In the seven-nurse fixture with one theatre vacancy, Night had two buttons above the personal hero that both opened the same cover step. Put the specific vacancy on the existing date-guarded Assignments button, hiding the duplicate recommendation only when its task, date and destination match. Distinct warnings, the Focus toggle, the set-Pager-times action and the personal hero are unchanged.
+- Check [recognition and visual simplicity](https://www.nngroup.com/articles/ten-usability-heuristics/) and [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320px dark and 440px light, including enlarged text and Focus. Both touch and keyboard use the same selected night's assignment sheet without writes.
+- Restored the existing five-nurse layout check after the accepted design changed its exact corner radius and return-link colour. Test the board's viewport fit and the return link's readable contrast instead of those old style values.

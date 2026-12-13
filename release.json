@@ -1,10 +1,10 @@
 {
-  "version": "88.31",
+  "version": "88.32",
   "date": "14 December 2026",
-  "title": "Keep Night staffing details visible",
-  "summary": "When staffing changes, Night immediately shows the new absence and overtime breakdown.",
+  "title": "Give Night one clear cover action",
+  "summary": "Night shows the specific cover decision once, above your assignment.",
   "changes": [
-    "The staffing breakdown stays visible as the number working changes."
+    "The cover action opens Assignments for the selected night."
   ],
   "update_policy": "normal"
 }
