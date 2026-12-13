@@ -947,3 +947,32 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster explai
  await expect(empty).toContainText('Nothing to browse yet');
  await expect(empty.getByRole('button')).toHaveCount(0);
 });
+
+for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[440,'light',6,'Return to next roster night']])test(`Night keeps the working-night shortcut in Focus ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,hour})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const time=new Date(Date.UTC(2026,10,2,hour,30));appNow=()=>time;initialNightChosen=true;goToAutomaticNight();
+ },{theme,hour});
+ const expected=await page.evaluate(()=>({date:cur().date,label:fmt(cur().date)}));
+ const screen=page.locator('#today'),date=screen.locator('#datePick'),mode=screen.locator('#nightCalmToggle');
+ const reset=screen.getByRole('button',{name:copy,exact:true});
+ await mode.press('Enter');await expect(mode).toHaveAttribute('aria-pressed','true');
+ await expect(reset).toHaveCount(0);
+ await screen.getByRole('button',{name:'Previous roster night'}).press('Enter');
+ await expect(date).not.toHaveValue(expected.date);
+ await expect(reset).toBeVisible();
+ expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await expect.poll(()=>reset.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.bottom').getBoundingClientRect().top)).toBe(true);
+ await page.screenshot({path:info.outputPath('focus-night-return-visible.png')});
+ await reset.press('Enter');
+ await expect(date).toHaveValue(expected.date);await expect(reset).toHaveCount(0);
+ await expect(screen.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
+ await expect(mode).toHaveAttribute('aria-pressed','true');
+ await page.locator('.bottom [data-v=changes]').click();
+ const changes=page.locator('#changes');
+ await changes.getByRole('button',{name:'Previous roster night'}).press('Enter');
+ await changes.getByRole('button',{name:copy,exact:true}).press('Enter');
+ await expect(changes.locator('#changesDatePick')).toHaveValue(expected.date);
+ await expect(changes.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
+});

@@ -636,3 +636,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px and 440px WebKit, browsing January 2030 showed “No matches” and called all 138 published nights “matching” even with no search. Distinguish a month that has no published dates from a month with no filtered results. Keep search and staffing choices when widening to published months, and do not show shortage or review counts for periods without a roster.
 - Keep the existing cross-month search and [recovery path](https://www.nngroup.com/articles/ten-usability-heuristics/) for genuinely empty searches. Verify dark/light enlarged layouts, the action target and results focus, and distinction between published and unpublished months. Month coverage is cached with the existing roster snapshot; staffing and publication rules are unchanged.
+
+## Release 85.0, 13 December 2026
+
+- Andre prioritised Night and Changes because Full roster gets less traffic. In both phone fixtures, Focus hid the working-night return when an older date was selected. Move the existing shortcut out of Team assignments and beneath the date, showing it only when not already following the working night. Focus and staffing policy stay unchanged. Changes had the same return button in markup but old styles hid it; make it visible when browsing another date there as well.
+- Verify the date and [keyboard focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) on Night and Changes, enlarged 320px dark and 440px light, and both sides of 07:00 Malta. The Night and Changes guides point to the shortcut. Checks do not write roster data.

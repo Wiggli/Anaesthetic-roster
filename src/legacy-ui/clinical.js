@@ -29,13 +29,12 @@ function prepareChangesView(){
   var mineButton=byId('rosterMineBtn');
   if(mineButton)mineButton.onclick=function(){mineButton.setAttribute('aria-pressed',String(mineButton.getAttribute('aria-pressed')!=='true'));renderRoster(true)};
   window.addEventListener('roster:clear-overview',function(){rosterReturnDate='';fullRosterSnapshot=null;if(returnButton)returnButton.classList.add('hidden');if(mineButton)mineButton.setAttribute('aria-pressed','false')});
-  byId('smartNightBtn').onclick=goToAutomaticNight;
-  byId('changesSmartNightBtn').onclick=goToAutomaticNight;
-  byId('breaksSmartNightBtn').onclick=function(){
-    goToAutomaticNight();
-    var control=byId('breaksSelectedNightControl');
-    if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'})}
-  };
+  [['smartNightBtn','nightSelectedDateControl'],['changesSmartNightBtn','changesSelectedDateControl'],['breaksSmartNightBtn','breaksSelectedNightControl']].forEach(function(ids){
+    byId(ids[0]).onclick=function(){
+      goToAutomaticNight();
+      var control=byId(ids[1]);if(control){control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'})}
+    };
+  });
   byId('closeNamePickerBtn').onclick=function(){byId('personalNamePicker').classList.add('hidden')};
   byId('continueToAllocationBtn').onclick=function(){setChangesStep(byId('changesConfirmPane').classList.contains('readyToConfirm')?'confirm':'allocation',true)};
   byId('saveCoverAllocationsBtn').onclick=saveFinalAllocationsV2510;
@@ -67,7 +66,7 @@ function openScreenInfo(kind){
 function syncDateInputs(date){
   ['datePick','changesDatePick','breakDatePick'].forEach(function(id){var el=byId(id);if(!el)return;el.min=R[0].date;el.max=R[R.length-1].date;el.value=date;updatePrettyDate(el)});
   var compactDateLabel=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});Array.prototype.forEach.call(document.querySelectorAll('#today .rosterDateControl,#changes .rosterDateControl,#breaks .rosterDateControl'),function(control){control.setAttribute('data-date-label',compactDateLabel)});
-  var breakControls=byId('breaksSelectedNightControl');if(breakControls)breakControls.setAttribute('aria-label','Selected night: '+fmt(date));
+  ['nightSelectedDateControl','changesSelectedDateControl','breaksSelectedNightControl'].forEach(function(id){var control=byId(id);if(control)control.setAttribute('aria-label','Selected night: '+fmt(date))});
   ['prevNightBtn','changesPrevNightBtn','breakPrevNightBtn'].forEach(function(id){var el=byId(id);if(el)el.disabled=idx<=0});
   ['nextNightBtn','changesNextNightBtn','breakNextNightBtn'].forEach(function(id){var el=byId(id);if(el)el.disabled=idx>=R.length-1});
 }
@@ -376,7 +375,6 @@ function updateSmartNightButtons(){
     var button=byId(id);if(!button)return;var label=button.querySelector('span');if(label)label.textContent=state.label;else button.textContent=state.label;
     button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
   });
-  var shortcut=byId('smartNightBtn'),row=shortcut&&shortcut.closest('.rosterShortcutRow');if(row)row.classList.toggle('singleShortcut',state.selected);
 }
 
 function goToAutomaticNight(){
