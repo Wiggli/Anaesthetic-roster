@@ -121,26 +121,6 @@ test('navigation fallback keeps all labels clear while its module is unavailable
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-fallback.png')});
 });
 
-for(const [width,height] of [[320,830],[844,390]])test(`Night shortcuts stay above dock ${width} @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- await page.evaluate(width=>{
-  document.documentElement.style.setProperty('--app-safe-bottom',width===320?'34px':'21px');
-  document.documentElement.style.setProperty('--app-safe-left',width===320?'0px':'44px');
-  document.documentElement.style.setProperty('--app-safe-right',width===320?'0px':'44px');
-  document.documentElement.style.fontSize='20px';document.body.dataset.textScale='xlarge';applyTheme(width===320);
-  show('today');render();clearUpdateNotice();
- },width);
- const shortcut=page.locator('#viewRosterBtn'),dock=page.locator('.bottom');
- await expect(shortcut).toBeVisible();
- await expect(page.locator('#today .nightSituationTimeline .rosterRow').first()).toBeVisible();
- await shortcut.evaluate(el=>{el.scrollIntoView({block:'end',behavior:'instant'});el.focus({preventScroll:true})});
- await expect(shortcut).toBeFocused();
- await expect(dock).not.toHaveClass(/dockScrollHidden/);
- await page.screenshot({path:info.outputPath('focused-night-shortcut.png')});
- await expect.poll(()=>shortcut.evaluate(el=>document.querySelector('.bottom').getBoundingClientRect().top-el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
- await page.keyboard.press('Enter');await expect(page.locator('#roster')).toBeVisible();
-});
-
 for(const dark of [false,true])test(`Night team names use readable contrast ${dark?'dark':'light'} @iphone`,async({page},info)=>{
  await page.setViewportSize({width:dark?320:440,height:830});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(dark=>{applyTheme(dark);show('today');render()},dark);

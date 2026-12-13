@@ -1,11 +1,10 @@
 {
   "version": "79.2",
   "date": "13 December 2026",
-  "title": "Make Night names and shortcuts easier to see",
-  "summary": "Improve dark-mode names and keep scrolled-to shortcuts above the bottom navigation.",
+  "title": "Make team names readable in dark mode",
+  "summary": "The Night team list uses the right text colour for each theme.",
   "changes": [
-    "Keep scrolled-to Night actions above the fixed bar in portrait and landscape.",
-    "Make team names readable in dark mode without changing the roster."
+    "Restore contrast for team names in dark mode, including individual names within theatre pairs."
   ],
   "update_policy": "normal"
 }
