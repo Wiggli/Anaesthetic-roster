@@ -1717,3 +1717,43 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await expect(team.locator('b')).toHaveText('Plan ready');
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']]) for(const mode of ['absence','overtime'])test(`Staffing record focus ring stays fully visible (${mode} ${width}px) @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:780});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightChanges[date]=[{id:'focus-absence',absent_name:activeNames(cur())[0],reason:'Leave',updated_at:'2026-10-08T19:00:00Z'}];
+  nightOvertime[date]=[{id:'focus-overtime',nurse_name:'Fixture Cover Nurse',updated_at:'2026-10-08T19:00:00Z'}];
+  window.staffingWrites=0;runRosterMutation=async()=>{window.staffingWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  render();
+ },theme);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.locator('.bottom [data-v=changes]').click();
+ const date=await page.locator('#changesDatePick').inputValue(),more=page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton');
+ await more.press('Enter');
+ const menu=page.locator('#recordActionSheet');
+ await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+ if(mode==='absence'){
+  await menu.getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
+  const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true});
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+ }else await menu.getByRole('button',{name:'Cancel',exact:true}).press('Enter');
+ await expect(menu).toBeHidden();
+ await expect(more).toBeFocused();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.staffingWrites)).toBe(0);
+ await more.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const ring=await more.evaluate(el=>{
+  const style=getComputedStyle(el),b=el.getBoundingClientRect(),group=el.closest('.changesRecordGroup').getBoundingClientRect();
+  const outside=Math.max(0,parseFloat(style.outlineOffset)+parseFloat(style.outlineWidth));
+  return {focusVisible:el.matches(':focus-visible'), solid:style.outlineStyle==='solid', width:parseFloat(style.outlineWidth),
+   buttonWidth:b.width,buttonHeight:b.height,contained:b.right+outside<=group.right+0.1,shadow:style.boxShadow};
+ });
+ await page.screenshot({path:info.outputPath('staffing-record-focus.png')});
+ expect(ring).toMatchObject({focusVisible:true,solid:true,width:3,contained:true,shadow:'none'});
+ expect(ring.buttonWidth).toBeGreaterThanOrEqual(44);
+ expect(ring.buttonHeight).toBeGreaterThanOrEqual(44);
+});

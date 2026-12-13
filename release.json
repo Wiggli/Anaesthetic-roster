@@ -1,11 +1,10 @@
 {
-  "version": "88.29",
-  "date": "13 December 2026",
-  "title": "Keep stale-roster warnings during reconnect",
-  "summary": "A reconnecting connection no longer makes an old roster look ready on Night.",
+  "version": "88.30",
+  "date": "14 December 2026",
+  "title": "Keep staffing record focus visible",
+  "summary": "Changes shows the full keyboard focus ring on absence and overtime actions.",
   "changes": [
-    "Night keeps its warning until the roster is fresh.",
-    "Changes distinguishes an old roster from a device that is offline."
+    "Focus remains visible when you close a staffing record menu or editor."
   ],
   "update_policy": "normal"
 }
