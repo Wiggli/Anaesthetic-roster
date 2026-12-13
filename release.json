@@ -1,11 +1,11 @@
 {
-  "version": "88.12",
+  "version": "88.13",
   "date": "13 December 2026",
-  "title": "Make Changes help match the current roster workflow",
-  "summary": "Changes help now explains how to agree Pager parts, save the order and confirm the night.",
+  "title": "Check the roster date before opening an Actions review",
+  "summary": "Actions stops and asks you to check the date if the selected night changes while opening a review.",
   "changes": [
-    "The help sheet no longer implies that the app always assigns the two Pager parts automatically.",
-    "It points to the existing staffing actions, Pager choices and plan confirmation. No staffing rules or settings changed."
+    "The review shortcut does not open Assignments for a different roster night without another tap.",
+    "If the date moves while Changes opens, Actions shows the new date and lets you choose again. Existing save and confirmation checks stay in place."
   ],
   "update_policy": "normal"
 }

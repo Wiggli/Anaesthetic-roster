@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.13","13 December 2026","Check the roster date before opening an Actions review",["The review shortcut does not open Assignments for a different roster night without another tap.","If the date moves while Changes opens, Actions shows the new date and lets you choose again. Existing save and confirmation checks stay in place."],"normal"],
   ["88.12","13 December 2026","Make Changes help match the current roster workflow",["The help sheet no longer implies that the app always assigns the two Pager parts automatically.","It points to the existing staffing actions, Pager choices and plan confirmation. No staffing rules or settings changed."],"normal"],
   ["88.11","13 December 2026","Show the complete staffing count on Night",["Remove the old rounded clip from the now-flat Team assignments panel so the full number shows at all tested text sizes.","The staffing count, roster calculations and Night hero are unchanged."],"normal"],
   ["88.10","13 December 2026","Keep the roster date in view as you scroll",["A past or future roster stays dated when you scroll down to staffing, Activity or break details.","The compact header follows date changes and leaves the existing Night hero and date controls untouched."],"normal"],
