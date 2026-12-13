@@ -609,9 +609,10 @@ test('a late private reply lookup cannot replace the conversation on screen @iph
   await expect(messages).not.toContainText('First transcript');
 });
 
-async function chatThreadReview(page){
+async function chatThreadReview(page,fallbackChat=false){
+  if(fallbackChat)await page.route('**/chat-experience-*.js',route=>route.abort());
   const fs=require('node:fs'),path=require('node:path');
-  const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.chatReview={state:chatState,render:chatRenderHome,open:chatOpenPrivateConversation,accept:chatAcceptIncoming,setRoster:()=>{chatRosterKeys=()=>['First Colleague','Second Colleague']}};try{chatInit()}");
+  const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.chatReview={state:chatState,render:chatRenderHome,open:chatOpenPrivateConversation,accept:chatAcceptIncoming,setRoster:(names)=>{chatRosterKeys=()=>names||['First Colleague','Second Colleague']}};try{chatInit()}");
   await page.route('**/chat.js*',route=>route.fulfill({contentType:'application/javascript',body:source}));
   await ready(page);
   await page.evaluate(()=>{
@@ -634,7 +635,7 @@ async function chatThreadReview(page){
     document.getElementById('chat').classList.remove('hidden');
     r.render();
   });
-  await expect(page.locator('#chatMessageInput')).toHaveAttribute('data-chat-composer','react');
+  if(!fallbackChat)await expect(page.locator('#chatMessageInput')).toHaveAttribute('data-chat-composer','react');
 }
 
 for(const fails of [false,true])test(`a late private send does not affect the open draft (${fails?'retry':'success'}) @iphone`,async({page})=>{
@@ -1464,5 +1465,76 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(badge).toHaveText('Off');
   await expect(enable).toBeFocused();
   expect(await page.evaluate(()=>window.deviceFixture.calls.filter(name=>name==='unregister_push_subscription').length)).toBe(2);
+ });
+}
+
+for(const [width,height,dark,fallback] of [[320,740,true,false],[440,920,false,true]]){
+ test(`Unread only finds private chats without changing Team chat, drafts or read state (${width}px${fallback?', fallback':''}) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await chatThreadReview(page,fallback);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   const review=window.chatReview;
+   const names=Array.from({length:16},(_,i)=>'Fixture Colleague '+String(i+1).padStart(2,'0'));
+   review.setRoster(names);
+   review.state.conversations=names.map((name,i)=>({id:'dm-'+i,kind:'direct',user_a:'fixture-self',user_b:'mock-'+i}));
+   review.state.membersById=Object.fromEntries(names.map((name,i)=>['mock-'+i,{user_id:'mock-'+i,person_key:name}]));
+   review.state.latestByConversation=Object.fromEntries(names.map((name,i)=>['dm-'+i,{id:300+i,body:'Synthetic handover note',sender_id:'mock-'+i,sender_display_name:name,created_at:new Date(Date.UTC(2026,9,7,18,i)).toISOString()}]));
+   review.state.unreadByConversation={'dm-0':1,'dm-2':1,'dm-4':2};
+   window.inboxReviewCalls=[];
+   supa.rpc=async(name,args)=>{window.inboxReviewCalls.push({name,args});return name==='chat_mark_read_v47'?{data:null,error:{code:'FIXTURE_READ_NOT_CONFIRMED'}}:{data:[],error:null};};
+   review.render();
+  },dark);
+  const filter=page.getByRole('button',{name:'Unread only',exact:true});
+  const list=page.locator('#chatConversationList');
+  const firstUnread=list.getByRole('button',{name:'Open conversation with Fixture Colleague 05, 2 unread'});
+  const team=page.locator('#chatTeamEntry');
+  await expect(list.getByRole('button')).toHaveCount(16);
+  await expect(filter).toHaveAttribute('aria-pressed','false');
+  expect(await filter.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await expect(team).toBeVisible();
+  await filter.press('Enter');
+  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await expect(list.getByRole('button')).toHaveCount(3);
+  await expect(page.locator('#chatUnreadFilterStatus')).toHaveText('3 unread private chats');
+  await expect(firstUnread).toHaveCount(1);
+  await expect(team).toBeVisible();
+  expect(await page.evaluate(()=>window.chatReview.state.unreadByConversation)).toEqual({'dm-0':1,'dm-2':1,'dm-4':2});
+  expect(await page.evaluate(()=>window.inboxReviewCalls)).toEqual([]);
+  const geometry=await firstUnread.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   return {first:Math.round(r.top),dock:Math.round(dock.top)};
+  });
+  console.log('Unread inbox geometry:',width,geometry);
+  expect(geometry.first).toBeLessThan(geometry.dock);
+  await page.screenshot({path:testInfo.outputPath('unread-only-inbox.png')});
+  await firstUnread.press('Enter');
+  await expect(page.locator('#chatThreadTitle')).toHaveText('Fixture Colleague 05');
+  const composer=page.locator('#chatMessageInput');
+  await composer.fill('Draft stays in this conversation');
+  await page.locator('#chatBackBtn').press('Enter');
+  await expect(filter).toHaveAttribute('aria-pressed','true');
+  await expect(firstUnread).toBeFocused();
+  await page.evaluate(()=>{
+   const review=window.chatReview;
+   review.state.unreadByConversation={};review.render();
+  });
+  await expect(list).toContainText('No unread private chats');
+  await expect(filter).toBeFocused();
+  await expect(team).toBeVisible();
+  await page.evaluate(()=>{
+   const review=window.chatReview;
+   review.accept({...review.state.latestByConversation['dm-7'],conversation_id:'dm-7',id:880,body:'Incoming fixture while filtering'});
+  });
+  const incoming=list.getByRole('button',{name:'Open conversation with Fixture Colleague 08, 1 unread'});
+  await expect(incoming).toBeVisible();
+  await expect(incoming).toContainText('Incoming fixture while filtering');
+  await expect(page.locator('#chatUnreadFilterStatus')).toHaveText('1 unread private chat');
+  await filter.press('Enter');
+  await expect(list.getByRole('button')).toHaveCount(16);
+  await list.getByRole('button',{name:'Open conversation with Fixture Colleague 05'}).press('Enter');
+  await expect(composer).toHaveValue('Draft stays in this conversation');
  });
 }

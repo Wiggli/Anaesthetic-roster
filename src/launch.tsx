@@ -182,12 +182,25 @@ window.addEventListener('roster:quick-actions', (event: Event) => {
   }).catch(() => { /* The fallback action rows remain available. */ });
 });
 
+let chatInboxRequest = 0;
 window.addEventListener('roster:chat-overview', (event: Event) => {
-  import('./chat-experience').then(({ renderChatOverview }) => renderChatOverview((event as CustomEvent).detail));
+  const request = ++chatInboxRequest;
+  const model = (event as CustomEvent).detail;
+  import('./chat-experience').then(({ renderChatOverview }) => renderChatOverview(model, request === chatInboxRequest))
+    .catch(() => { /* Keep the fallback inbox and composers. */ });
+});
+
+window.addEventListener('roster:chat-inbox', (event: Event) => {
+  const request = ++chatInboxRequest;
+  const model = (event as CustomEvent).detail;
+  import('./chat-experience').then(({ renderChatInbox }) => {
+    if (request === chatInboxRequest) renderChatInbox(model);
+  }).catch(() => { /* Keep the fallback inbox. */ });
 });
 
 window.addEventListener('roster:chat-messages', (event: Event) => {
-  import('./chat-experience').then(({ renderChatMessages }) => renderChatMessages((event as CustomEvent).detail));
+  import('./chat-experience').then(({ renderChatMessages }) => renderChatMessages((event as CustomEvent).detail))
+    .catch(() => { /* Keep the fallback transcript. */ });
 });
 
 let chatStatusRequest = 0;

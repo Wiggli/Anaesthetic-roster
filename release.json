@@ -1,10 +1,10 @@
 {
-  "version": "81.3",
+  "version": "82.0",
   "date": "13 December 2026",
-  "title": "Show whether device notifications turned on or off",
-  "summary": "Settings keeps the result visible beside the device controls.",
+  "title": "Find unread private chats in one tap",
+  "summary": "Use Unread only in Direct messages to catch up faster.",
   "changes": [
-    "Turning device notifications on or off now shows progress and the result, including a retry message if it could not finish."
+    "Chat has an Unread only filter for private conversations. Team chat stays in place, and the filter does not mark any messages as read."
   ],
   "update_policy": "normal"
 }
