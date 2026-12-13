@@ -1527,3 +1527,46 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes help match
  await expect(page.locator('#pagerBrief input:checked')).toHaveCount(0);
  expect(await page.evaluate(()=>window.helpFixtureWrites)).toBe(0);
 });
+
+for(const [width,theme,mode] of [[320,'dark','offline'],[440,'light','maintenance']])test(`Pager recovers the same draft when saving becomes available ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightRoleOverrides={};nightOvertime={[cur().date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  window.pagerReconnectAttempts=0;runRosterMutation=async()=>{
+   pagerReconnectAttempts++;return {error:{code:'NETWORK_ERROR', message:'Fixture save interrupted'}};
+  };
+  render();show('changes');
+ },{periods,theme});
+ const brief=page.locator('#pagerBrief'),save=page.locator('#savePagerBrief'),status=brief.getByRole('status'),first=page.locator('#twoNursePagerFirst');
+ await expect(brief).toBeVisible();
+ await expect(save).toBeDisabled();
+ await brief.getByRole('radio').last().check();
+ const selected=await first.inputValue(),preview=(await status.textContent()).trim();
+ expect(selected).toBeTruthy();expect(preview).toContain('Not saved. Second Part:');
+ await page.evaluate(mode=>{
+  if(mode==='offline')forcedOfflineSession=true;
+  else appCompatibility={write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'};
+  renderChanges(cur());
+ },mode);
+ await expect(save).toBeDisabled();await expect(first).toHaveJSProperty('disabled',true);
+ await expect(page.locator('#pagerBriefDate')).toHaveAttribute('datetime','2026-11-21');
+ await expect(first).toHaveValue(selected);
+ await expect(status).toContainText(preview);
+ await expect(status).toContainText(mode==='offline'?'Offline. Reconnect to save Pager order.':'Shared editing is paused for this fixture.');
+ await page.screenshot({path:info.outputPath('pager-unavailable.png')});
+ await page.evaluate(()=>{
+  forcedOfflineSession=false;appCompatibility={write_allowed:true,write_status:'allowed'};
+  updateOfflineControls();
+ });
+ await expect(save).toBeEnabled();
+ await expect(first).toHaveJSProperty('disabled',false,{timeout:3500});
+ await expect(status).toHaveText(preview);
+ await expect(first).toHaveValue(selected);
+ expect(await page.evaluate(()=>pagerReconnectAttempts)).toBe(0);
+ await save.press('Enter');
+ await expect(page.locator('#assignmentSheet')).toBeVisible();
+ await expect(page.locator('#coverAllocationFeedback')).toContainText('could not be saved');
+ expect(await page.evaluate(()=>pagerReconnectAttempts)).toBe(1);
+});
