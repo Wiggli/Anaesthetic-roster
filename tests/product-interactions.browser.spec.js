@@ -1294,3 +1294,29 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  await expect(page.locator('#changes')).toBeVisible();
  expect(failures).toEqual([]);
 });
+
+for(const [width,height,kbd,theme] of [[320,740,290,'dark'],[440,880,340,'light']])test(`compact staffing keyboard validation ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{const v=new EventTarget();Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,'visualViewport',{get:()=>v})});
+ await openReview(page);
+ const reason=await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';return activeNames(cur())[0]},theme);
+ await page.locator('.bottom [data-v=changes]').click();
+ await page.getByRole('button',{name:'Add overtime',exact:true}).click();
+ const sheet=page.locator('.staffingSheet[open]'),field=sheet.locator('#overtimeName'),msg=sheet.locator('#overtimeFormMessage');
+ await field.fill(reason);
+ await page.evaluate(h=>{visualViewport.height=h;visualViewport.offsetTop=50;visualViewport.dispatchEvent(new Event('resize'))},kbd);
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+ await field.press('Enter');
+ await expect(msg).toContainText('already rostered');
+ await expect(field).toBeFocused();
+ await page.evaluate(()=>visualViewport.dispatchEvent(new Event('resize')));
+ const measure=()=>sheet.evaluate(el=>{
+  const box=s=>{const r=el.querySelector(s).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};
+  return {viewport:[visualViewport.offsetTop,visualViewport.offsetTop+visualViewport.height],header:box('.staffingSheetHeader'),scroller:box('.staffingSheetBody'),name:box('#overtimeName'),feedback:box('#overtimeFormMessage'),save:box('#addOvertimeBtn')};
+ });
+ await expect.poll(async()=>{const r=await measure();return r.header[0]>=r.viewport[0]&&r.scroller[1]<=r.viewport[1]&&r.name[0]>=r.scroller[0]-1&&r.feedback[1]<=r.scroller[1]+1;}).toBe(true);
+ await expect(field).toHaveValue(reason);
+ await expect(sheet.locator('.staffingSheetDate')).toContainText('08 Oct');
+ await expect(sheet.getByRole('button',{name:'Close Add overtime nurse'})).toBeVisible();
+ await page.screenshot({path:info.outputPath('compact-overtime.png')});
+});

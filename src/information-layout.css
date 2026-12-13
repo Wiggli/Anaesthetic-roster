@@ -539,7 +539,16 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
     position: fixed;
     inset: auto 0 max(0px,calc(100dvh - var(--app-viewport-height,100dvh) - var(--app-viewport-offset-top,0px))) 0;
   }
-  body.keyboardVisible #changes .staffingSheet[open] { padding-bottom: 12px; }
+  body.keyboardVisible #changes .staffingSheet[open] {
+    /* The visual viewport already begins below the system chrome. */
+    max-height: calc(var(--app-viewport-height,100dvh) - 8px);
+    padding-bottom: 12px;
+  }
+  body.keyboardVisible #changes .staffingSheetHandle { display: none; }
+  body.keyboardVisible #changes .staffingSheetBody { gap: 8px; }
+  body.keyboardVisible #changes .staffingRetryArea .formMessage:not(:empty) { margin-top: 4px; }
+  body.keyboardVisible #changes .staffingSheetHeader { margin-bottom: 8px; }
+  body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified-type-section); line-height: 1.15; }
 }
 @media(max-width: 360px) {
   .assignmentSheetHeader { gap: 8px; padding: 12px; }
