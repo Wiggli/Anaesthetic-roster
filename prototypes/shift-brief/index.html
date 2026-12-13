@@ -11,18 +11,24 @@ body{margin:auto;max-width:34rem;background:var(--paper);color:var(--ink);font:1
 main{padding:calc(env(safe-area-inset-top) + 10px) 1rem calc(8rem + env(safe-area-inset-bottom))}
 button,select,input{font:inherit;color:var(--blue);background:none;border:0;min-height:44px;min-width:44px;padding:.4rem;cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-header,.pair,.date,nav{display:flex;align-items:center;justify-content:space-between;gap:.45rem}
-header{margin-bottom:4px}
+header,.pair,.date,nav,.tools,.people,.split{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 h1,h2,p{margin:0}
-h1{font-size:1.55rem;letter-spacing:-.04em}
-h2{font-size:1.18rem;letter-spacing:-.02em;margin-top:1.25rem}
+h1{font-size:.875rem;letter-spacing:.04em;text-transform:uppercase;color:#b9c9de}
+h2{font-size:1.15rem;letter-spacing:-.02em;margin-top:1rem}
 small,.meta{display:block;color:var(--sub);font-size:.875rem}
-.date{border-block:1px solid var(--line);padding:.55rem 0;text-align:center;margin-bottom:1rem;font-variant-numeric:tabular-nums}
-.date button{font-size:1.55rem}
+.mast{margin:calc(-10px - env(safe-area-inset-top)) -1rem 0;background:#142941;color:white;padding:calc(.3rem + env(safe-area-inset-top)) 1.15rem 1.1rem}
+.mast button{color:#e1efff}
+#options{font-size:.85rem;padding:0}
+.date{flex-wrap:wrap}
+.date strong{display:block;font-size:1.7rem;letter-spacing:-.045em;line-height:1.15;margin-bottom:.3rem}
+.date small{color:#d2dfed;font-variant-numeric:tabular-nums}
+.tools{gap:0;border:1px solid #53667c;border-radius:24px}
+.tools button{font-size:1.5rem;line-height:1}
+#working{padding:0;margin-top:.25rem;text-decoration:underline}
 button:disabled{color:var(--sub);cursor:default}
 .date button:disabled{opacity:.4}
 .entry span:first-child{color:var(--ink)}
-iframe{width:100%;border:0;display:block;border-radius:16px;height:315px}
+iframe{width:100%;border:0;display:block;border-radius:20px;height:315px}
 .row{display:grid;grid-template-columns:40% 1fr;gap:.65rem;padding:.8rem 0;border-top:1px solid var(--line)}
 .row small{margin-top:.15rem}
 .row b{font-weight:600}
@@ -33,22 +39,70 @@ h2+.row,.pair+.row{margin-top:.6rem}
 .entry{width:100%;border-bottom:1px solid var(--line);padding:.7rem 0;text-align:left}
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,34rem);background:var(--paper);border-top:1px solid var(--line);padding:.4rem .3rem calc(.5rem + env(safe-area-inset-bottom));gap:0;flex-wrap:wrap}
 nav button{flex:1 0 auto;white-space:nowrap;font-size:.86rem;color:var(--sub);border-radius:10px;padding:.4rem .2rem}
-[aria-current]{background:var(--tint);color:var(--blue);font-weight:bold}
+[aria-current]{color:var(--blue);font-weight:bold}
 dialog{background:var(--paper);color:var(--ink);border:0;width:min(92%,25rem);border-radius:18px;padding:1.2rem}
 dialog::backdrop{background:#07122780}
 dialog h2{margin:0}
 label{display:block;margin:1rem 0}
 input,select{width:100%;border:1px solid var(--line);border-radius:8px;margin-top:.4rem;color:var(--ink);background:var(--paper)}
 @media(max-width:350px){.row{grid-template-columns:1fr;gap:.3rem}.row small{display:inline;margin-left:.4rem}}
+
+nav button{font-size:.78rem}
+nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.split{align-items:stretch;gap:0;margin:1.15rem 0}
+.split section{width:50%;padding-right:.55rem}
+.split section+section{padding:0 0 0 1rem;border-left:1px solid var(--line)}
+.split h2,.pager h2{margin:0}
+.split small{margin:.12rem 0 .65rem;font-variant-numeric:tabular-nums}
+.person{display:flex;align-items:center;gap:.5rem;margin:.5rem 0;font-weight:500;line-height:1.25}
+.initial{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border-radius:50%;background:var(--wash);font-size:.76rem;font-weight:600;color:var(--sub)}
+:root{--wash:#edf1f6}
+:root[data-theme=dark]{--wash:#28313c}
+.pager,.block{border-top:1px solid var(--line);padding:.9rem 0}
+.people{justify-content:flex-start;gap:1.35rem;flex-wrap:wrap}
+.pager .pair{flex-wrap:wrap}
+#agree{font-weight:600;background:var(--tint);border-radius:22px;padding:0 1rem}
+.question{font-size:1.45rem;letter-spacing:-.035em;margin:.2rem 0}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.85rem}
+.choices label,.choices button{margin:0;padding:.8rem;border:1px solid var(--line);border-radius:12px;cursor:pointer;text-align:left}
+.choices label{display:flex;align-items:center;gap:.55rem;font-weight:600}
+.choices input{width:1.2rem;height:1.2rem;min-height:0;min-width:0;margin:0;accent-color:var(--blue)}
+.choices label:has(:checked){background:var(--tint);border-color:var(--blue)}
+.choices button{background:var(--wash);border:none;font-weight:600}
+.choices small{font-weight:400;margin-top:.4rem}
+.block{margin-top:1.25rem}
+.block h2{margin:0}
+.history{list-style:none;padding:0;margin:.9rem 0}
+.history li{display:grid;grid-template-columns:3.4rem 1fr;gap:1rem;position:relative}
+.history time{font-size:.875rem;color:var(--sub);font-variant-numeric:tabular-nums}
+.history span{position:relative;padding:0 0 1.1rem 1.25rem;border-left:1px solid var(--line)}
+.history li:last-child span{border-color:transparent}
+.history span:before{content:"";position:absolute;left:-5px;top:.35rem;width:9px;height:9px;background:var(--sub);border-radius:50%}
+.primary:disabled{background:var(--wash);color:var(--sub)}
+#outcome{margin:.75rem 0;color:var(--sub)}
+@media(max-width:23rem){
+ .date strong{font-size:1.22rem}
+ .mast{padding-inline:.8rem}
+ .initial{display:none}
+ .split h2{font-size:1rem}
+ .split section{padding-right:.25rem}
+ .split section+section{padding-left:.35rem}
+ .choices{grid-template-columns:1fr}
+
+}
 </style>
 <main>
+<div class="mast">
 <header><h1 tabindex="-1">Night</h1><button id="options">Preview</button></header>
 <div class="date">
+<div aria-live="polite"><strong id="dateLabel"></strong><small id="count"></small></div>
+<div class="tools">
 <button id="prev" aria-label="Previous roster night">‹</button>
-<div><strong id="dateLabel"></strong><small id="count"></small></div>
 <button id="next" aria-label="Next roster night">›</button>
 </div>
+</div>
 <button id="working" hidden>Return to working night</button>
+</div>
 <iframe title="Your Night assignment and timeline"></iframe>
 <section id="content"></section>
 </main>
@@ -66,6 +120,23 @@ let theme=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'
 const frame=$('iframe')
 const dialog=$('dialog')
 const tabs=['Night','Changes','Breaks','Chat','More']
+const icons={
+ Night:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z',
+ Changes:'M3 7H21L16 2M21 17H3L8 22',
+ Breaks:'M3 8H17V14Q17 20 11 20H9Q3 20 3 14ZM17 9H19A3 3 0 0 1 19 15H17M7 3V5M12 3V5',
+ Chat:'M3 12A9 9 0 1 1 8 20L3 21L4 16Q3 14 3 12ZM8 10H16M8 14H13',
+ More:'M4 12h1m6 0h1m6 0h1'
+}
+function person(name){
+  const initials=name.split(' ').slice(0,2).map(part=>part[0]).join('')
+  return '<div class="person"><span class="initial" aria-hidden="true">'+initials+'</span>'+name+'</div>'
+}
+function part(label,time,names){
+  return '<section><h2>'+label+'</h2><small>'+time+'</small>'+names.map(person).join('')+'</section>'
+}
+function activity(time,text){
+  return '<li><time>'+time+'</time><span>'+text+'</span></li>'
+}
 function row(label,value,detail=''){
   return '<div class="row"><b>'+label+'<small>'+detail+'</small></b><span>'+value+'</span></div>'
 }
@@ -85,39 +156,64 @@ function render(){
   const night=nights[index]
   const pending=night.busy&&!first
   const second=first==='Maya F.'?'Luca V.':'Maya F.'
-  const pager=night.busy?(pending?'Maya F. · Luca V.':first+' then '+second):'Maya F.'
   document.documentElement.dataset.theme=theme
   $('h1').textContent=view
   $('#prev').disabled=index===0
   $('#next').disabled=index===2
   $('#working').hidden=index===1
-  $('#dateLabel').textContent=night.label
+  $('#dateLabel').textContent=night.label.replace('December','Dec')
   $('#count').textContent='19:00–07:00 · '+night.count+' working'
   frame.style.display=view==='Night'&&!night.short?'block':'none'
   const source='hero.html?date='+night.date+'&theme='+theme
   if(frame.getAttribute('src')!==source)frame.src=source
-  $('nav').innerHTML=tabs.map(name=>'<button '+(view===name?'aria-current="page"':'')+'>'+name+'</button>').join('')
+  $('nav').innerHTML=tabs.map(name=>'<button '+(view===name?'aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[name]+'"/></svg>'+name+'</button>' ).join('')
   for(const button of document.querySelectorAll('nav button'))button.onclick=()=>navigate(button.textContent)
   const task=night.short?'Cover needed · 4 of 5 minimum':pending?'Pager order pending':'Assignments saved'
   const status='<p role="status" class="'+(pending||night.short?'pending':'saved')+'">'+task+'</p>'
-  const action=offline?'':night.short?'<button class="primary" data-entry="overtime">Add overtime</button>':pending?'<button class="primary" id="agree">Agree Pager parts</button>':''
   let html=offline?'<p role="status" class="pending">Offline · Read only</p>':''
   if(view==='Night'){
-    if(night.short)html+='<h2>Provisional night</h2><p>Assignments and breaks are on hold.</p>'
-    if(pending||night.short)html+=status+action
-    html+='<h2 id="team" tabindex="-1">Team</h2>'
-    html+=night.short?row('Present','Leah B., Priya M., Daniel C., Maya F.'):
-      row('First Part','Leah B. (you), Priya M.','00:00–03:30')+row('Second Part','Daniel C., Sam R.','03:30–07:00')+row('Pager',pager,night.busy?(pending?'':'First · Second'):'Full night')
+    if(night.short){
+      html+=status+'<p>Assignments and breaks are on hold.</p>'
+      if(!offline)html+='<button class="primary" data-entry="overtime">Add overtime</button>'
+      html+=row('Present','Leah B., Priya M., Daniel C., Maya F.')
+    }else{
+      html+='<div class="split" id="team" tabindex="-1">'
+      html+=part('First Part','00:00–03:30',['Leah B. (you)','Priya M.'])
+      html+=part('Second Part','03:30–07:00',['Daniel C.','Sam R.'])+'</div>'
+      html+='<section class="pager"><div class="pair"><h2>Pager</h2>'
+      if(pending&&!offline)html+='<button id="agree">Set Pager order ›</button>'
+      html+='</div>'
+      if(pending&&offline)html+='<small>Order pending</small>'
+      html+=night.busy&&!pending?row('First Part',first)+row('Second Part',second):
+        '<div class="people">'+person('Maya F.')+(night.busy?person('Luca V.'):'<small>Full night</small>')+'</div>'
+      html+='</section>'
+    }
   }else if(view==='Changes'){
-    html+=status+'<p class="meta">'+(night.busy?'1 absence · 2 overtime':night.short?'1 absence · Provisional':'No staffing changes')+'</p>'+action
-    html+='<h2>Staffing</h2>'
+    if(pending&&!offline){
+      html+='<p class="pending">Pager order pending</p><h2 class="question" id="question">Who takes First Part?</h2>'
+      html+='<div class="choices" role="radiogroup" aria-labelledby="question">'
+      for(const name of ['Maya F.','Luca V.']){
+        html+='<label><input type="radio" name="first" value="'+name+'">'+name+'</label>'
+      }
+      html+='</div><p id="outcome" role="status">First Part covers 00:00–03:30.</p>'
+      html+='<button class="primary" disabled id="save">Save Pager order</button>'
+    }else{
+      html+=status
+      if(night.busy&&first)html+=row('First Part',first)+row('Second Part',second)
+      if(night.short)html+='<p>Assignments and breaks are on hold.</p>'
+    }
+    html+='<section class="block"><h2>Staffing</h2><div class="choices">'
     for(const kind of ['absence','overtime']){
       const names=kind==='absence'?(night.busy?'Alex T.':night.short?'Sam R.':'None'):(night.busy?'Sam R., Luca V.':'None')
-      html+='<button class="entry pair" aria-label="Add '+kind+' for '+night.label+'" data-entry="'+kind+'" '+(offline?'disabled':'')+'><span>'+ (kind==='absence'?'Absence':'Overtime')+'<small>'+names+'</small></span><span>'+(kind==='overtime'&&night.short?'Review':'Add')+'</span></button>'
+      html+='<button data-entry="'+kind+'" '+(offline?'disabled':'')+'>'
+      html+=(offline?(kind==='absence'?'Absence':'Overtime'):'+ Add '+kind)+'<small>'+names+'</small></button>'
     }
-    html+='<h2>Activity</h2>'
-    if(night.busy&&first)html+=row('21:04',first+' takes Pager first')
-    html+=night.busy?row('19:05','Luca V. added for overtime')+row('18:55','Sam R. added for overtime')+row('18:40','Alex T. marked absent'):night.short?row('18:20','Sam R. marked absent'):'<p class="meta">No changes this night</p>'
+    html+='</div></section><h2>Activity</h2><ol class="history">'
+    if(night.busy&&first)html+=activity('21:04',first+' takes Pager first')
+    if(night.busy)html+=activity('19:05','Luca V. added for overtime')+activity('18:55','Sam R. added for overtime')+activity('18:40','Alex T. marked absent')
+    if(night.short)html+=activity('18:20','Sam R. marked absent')
+    html+='</ol>'
+    if(!night.busy&&!night.short)html+='<p class="meta">No changes this night</p>'
   }else if(view==='Breaks'){
     html+=night.short?status+'Breaks on hold':row('First break','Daniel C., Sam R.')+row('Second break','Leah B., Priya M.')+row('Pager',pending?'Order pending':night.busy?second+' takes First break. '+first+' takes Second break.':'Break when cover allows')
   }else if(view==='Chat'){
@@ -131,20 +227,32 @@ $('#content').onclick=event=>{
   if(button.dataset.index){index=Number(button.dataset.index);navigate('Night');return}
   if(offline)return
   if(button.id==='agree'){
-    if(view==='Night')navigate('Changes')
-    openSheet('Pager order','<p>Mon 14 December</p><label>First Part<select><option>Maya F.</option><option>Luca V.</option></select></label><p role="status"></p><button class="primary" id="save">Save order</button>')
-    $('#save').onclick=()=>{
-      if(fail){fail=false;$('#sheet [role=status]').textContent='Save failed. Your choice is retained.';$('#save').textContent='Retry';return}
-      first=$('select').value
-      dialog.close()
-      render()
-      $('.saved').tabIndex=-1
-      $('.saved').focus()
+    navigate('Changes')
+    $('input[name=first]').focus()
+  }else if(button.id==='save'){
+    const selected=$('input[name=first]:checked')
+    if(!selected||!nights[index].busy)return
+    if(fail){
+      fail=false
+      $('#outcome').textContent='Save failed. Your choice is retained.'
+      button.textContent='Retry'
+      return
     }
+    first=selected.value
+    render()
+    $('.saved').tabIndex=-1
+    $('.saved').focus()
   }else{
     const absence=button.dataset.entry==='absence'
     openSheet(absence?'Add absence':'Add overtime','<p>'+nights[index].label+'</p><label>Nurse'+(absence?'<select><option>Leah B.</option><option>Priya M.</option><option>Daniel C.</option><option>Maya F.</option></select>':'<input autocomplete="off">')+'</label><small>Entry preview only. Staffing changes are disabled.</small>')
   }
+}
+$('#content').onchange=event=>{
+  if(event.target.name!=='first')return
+  const other=event.target.value==='Maya F.'?'Luca V.':'Maya F.'
+  $('#outcome').textContent=other+' takes Second Part, 03:30–07:00.'
+  $('#save').disabled=false
+  $('#save').textContent='Save Pager order'
 }
 $('#options').onclick=()=>{
   openSheet('Preview','<p>Sample data · 21:04 Malta</p><button class="entry" id="theme">Switch to '+(theme==='light'?'dark':'light')+'</button><button class="entry" id="connection">'+(offline?'Reconnect':'Simulate offline')+'</button><button class="entry" id="retry">Try failed Pager save</button>')
