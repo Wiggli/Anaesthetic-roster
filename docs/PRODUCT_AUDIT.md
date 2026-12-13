@@ -621,3 +621,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 440px WebKit, an unconfirmed overtime save left keyboard focus on the document body. In the 320px enlarged case, focus stayed inside but the message extended below the visible sheet (y=758 in a 740px viewport). Keep feedback just above the relevant button, associate it with that action, and only restore focus if it was lost. Keep the existing draft and request identity.
 - Mock a rejected absence and an unconfirmed overtime request. Check the original fields, the visible explanation, keyboard retry, and successful closure without changing any save guard or roster rule. This checks [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), not physical-device or screen-reader verification.
+
+## Release 84.2, 13 December 2026
+
+- In 320px WebKit, a single accidental tap outside either staffing sheet discarded the chosen nurse or typed overtime name. Keep a changed draft open on backdrop taps. An empty form still closes with an outside tap; explicit close and cancel retain their existing behaviour.
+- Use [error prevention](https://www.nngroup.com/articles/ten-usability-heuristics/) and the existing modal controls. Check touch activation, selected date, name and reason, including a reason change to an existing absence. Nothing is saved or transmitted by these interactions.

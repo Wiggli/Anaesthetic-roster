@@ -1,10 +1,10 @@
 {
-  "version": "84.1",
+  "version": "84.2",
   "date": "13 December 2026",
-  "title": "Keep staffing drafts ready to retry",
-  "summary": "Failed absence and overtime saves keep the explanation next to the retry action.",
+  "title": "Keep staffing drafts after an outside tap",
+  "summary": "Accidentally tapping outside Changes won’t discard an edited form.",
   "changes": [
-    "If a staffing save fails, the draft stays put, the error appears by Save, and keyboard focus returns to the action if it was lost while saving."
+    "Changes keeps unfinished absence and overtime forms open if you tap outside. Empty forms still dismiss the same way, and Close still lets you leave on purpose."
   ],
   "update_policy": "normal"
 }

@@ -829,3 +829,49 @@ test('An absence save failure keeps the draft and retry reachable @iphone',async
  await page.evaluate(()=>window.finishAbsence({status:204,data:null,error:null}));
  await expect(sheet).toBeHidden();
 });
+
+for(const [width,theme,mode,title,field] of [[320,'dark','overtime','Add overtime nurse','#overtimeName'],[440,'light','absence','Add absence','#absentName']])test(`An outside tap cannot discard a staffing draft ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  window.staffingDraftCalls=[];supa.rpc=async name=>{if(/record_night_absence|add_night_overtime/.test(name))window.staffingDraftCalls.push(name);return{data:[],error:null}};
+ },theme);
+ await page.locator('.bottom [data-v=changes]').click();
+ const opener=page.getByRole('button',{name:mode==='overtime'?'Add overtime':'Add absence',exact:true});
+ const sheet=page.getByRole('dialog',{name:title,exact:true});
+ const draft=sheet.locator(field);
+ const tapOutside=async()=>{const box=await sheet.boundingBox();expect(box.y).toBeGreaterThan(10);await page.touchscreen.tap(Math.floor(width/2),Math.floor(box.y/2));};
+ await opener.click();await expect(sheet).toBeVisible();
+ await tapOutside();await expect(sheet).toBeHidden();
+ await opener.click();
+ const date=await page.evaluate(()=>cur().date);
+ if(mode==='overtime')await draft.fill('Fixture nurse');
+ else{await draft.selectOption({index:1});await sheet.locator('#changeReason').selectOption('Sick leave');}
+ const entered=await draft.inputValue();
+ await tapOutside();await expect(sheet).toBeVisible();await expect(draft).toHaveValue(entered);
+ if(mode==='absence')await expect(sheet.locator('#changeReason')).toHaveValue('Sick leave');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.screenshot({path:info.outputPath('staffing-draft-kept.png')});
+ await sheet.getByRole('button',{name:'Close '+title}).click();await expect(sheet).toBeHidden();
+ await opener.click();await expect(draft).toHaveValue('');
+ expect(await page.evaluate(()=>window.staffingDraftCalls)).toEqual([]);
+});
+
+test('A changed absence reason survives tapping outside the editor @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const name=await page.evaluate(()=>{
+  const nurse=activeNames(cur())[0];
+  nightChanges[cur().date]=[{id:'fixture-absence',absent_name:nurse,reason:'Leave',updated_at:'2026-10-12T10:00:00Z'}];render();return professionalName(nurse);
+ });
+ await page.locator('.bottom [data-v=changes]').click();
+ const more=page.getByRole('button',{name:'More actions for '+name});
+ await more.click();await page.getByRole('button',{name:'Edit absence',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true}),reason=sheet.locator('#changeReason');
+ await reason.selectOption('Sick leave');
+ const box=await sheet.boundingBox();expect(box.y).toBeGreaterThan(10);
+ await page.touchscreen.tap(155,Math.floor(box.y/2));
+ await expect(reason).toHaveValue('Sick leave');
+ await sheet.getByRole('button',{name:'Close Edit absence'}).click();await expect(sheet).toBeHidden();
+ await more.click();await page.getByRole('button',{name:'Edit absence',exact:true}).click();
+ await expect(reason).toHaveValue('Leave');
+});
