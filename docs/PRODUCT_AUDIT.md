@@ -506,3 +506,10 @@ Next: return to Changes for mobile workflow polish, including the Assignments sh
 - Verified the selected date, focus and unsaved Reason text through a simulated viewport shrink and recovery. No save is initiated by the layout change; Pager calculations and assignment write paths remain unchanged. The check applies [WCAG focus visibility guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html), not physical iPhone certification.
 
 Next: check keyboard reachability in the absence and overtime forms, then rotate to Account settings and notifications.
+
+## Release 79.9, 13 December 2026
+
+- The Add overtime sheet used to stay at the layout viewport's bottom when the phone keyboard reduced the visible area. At 320px with enlarged text in iPhone-emulated WebKit, the nurse-name field started at y=574, beyond the visible bottom at y=480. It now shares the Assignments keyboard anchor, keeps the selected night in its header and scrolls the form body instead of obscuring the field. This follows the [WCAG focus visibility guidance](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+- The regression checks the field and the Add overtime button's hit area at 320px dark/enlarged and 440px light, and preserves focus and draft text when the keyboard closes. Add absence still uses its native selects, and the existing synthetic save/retry and stale-absence checks cover the unchanged write paths. This does not claim verification on a physical iPhone.
+
+Next: in Account → Notifications, reproduce whether the normal device status overwrites a failed toggle or mute result before the user can read it. Check the narrow layout and keep changes isolated to feedback and controls.

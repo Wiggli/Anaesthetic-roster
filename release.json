@@ -1,10 +1,10 @@
 {
-  "version": "79.8",
+  "version": "79.9",
   "date": "13 December 2026",
-  "title": "Keep Assignments above the phone keyboard",
-  "summary": "Keep the field you’re editing in view.",
+  "title": "Keep Add overtime above the phone keyboard",
+  "summary": "See the nurse name, roster date and Add overtime button while typing.",
   "changes": [
-    "The Assignments sheet follows the space left by the keyboard and keeps the selected night visible."
+    "On smaller screens, Add overtime stays above the phone keyboard so you can see which night you are editing and finish adding the nurse."
   ],
   "update_policy": "normal"
 }
