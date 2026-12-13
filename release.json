@@ -1,10 +1,10 @@
 {
-  "version": "80.0",
+  "version": "81.0",
   "date": "13 December 2026",
-  "title": "Show whether Team chat muting worked",
-  "summary": "See when the Team chat setting is saving, saved or needs another try.",
+  "title": "Find your own nights in one tap",
+  "summary": "Use My nights in Full roster to see when you’re on the working team.",
   "changes": [
-    "Team chat mute controls show the result beside the buttons, including an error if your choice could not be saved."
+    "My nights shows the nights you are working, including recorded overtime and excluding nights when you are marked absent. It works alongside the month, search and staffing filters."
   ],
   "update_policy": "normal"
 }

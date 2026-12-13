@@ -851,7 +851,13 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 .rosterEmpty { padding:18px; border-radius:16px; background:var(--card); }
 .rosterEmpty .rosterScopeExpand { border-color:var(--border-subtle); background:var(--surface-elevated); color:var(--accent-strong); }
 .rosterOverviewSummary [role="status"]:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; border-radius:4px; }
-@media (max-width:560px) { #roster .toolbar { grid-template-columns:minmax(0,1fr); } }
+#roster .toolbar { grid-template-columns: minmax(0,1fr) minmax(0,15rem); }
+#roster .rosterFilterRow { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+#roster .rosterFilterRow select { flex: 1 1 0; }
+#roster .rosterMineButton { flex: none; min-height: 48px; padding: 8px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-elevated); color: var(--text-primary); font-size: var(--unified-type-caption); }
+#roster .rosterMineButton[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--unified-soft); color: var(--accent-strong); font-weight: 650; }
+#roster .rosterMineButton:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+@media (max-width:600px) { #roster .toolbar { grid-template-columns: minmax(0,1fr); } }
 
 /* Clock-change markers keep separate rows on narrow phone timelines. */
 #today .nightTimeline.hasClockChange .nightTimelineHandover b,

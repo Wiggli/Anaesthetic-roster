@@ -520,3 +520,10 @@ Next: in Account → Notifications, reproduce whether the normal device status o
 - The mute controls now have a separate inline status for saving, saved and failed. A failed mute still leaves Team chat on, with a clear retry; a confirmed mute names the duration. The device's own notification state remains separate. The inline status uses [WCAG status-message semantics](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) without taking focus. No live notification, account or roster data was used in testing.
 
 Next: check failure recovery for the other notification preferences, then look for one small, useful enhancement to roster navigation rather than adding another settings card.
+
+## Release 81.0, 13 December 2026
+
+- Full roster name search is intentionally broad: the test nurse's name returned both working nights and a night where the nurse was marked on leave. **My nights** adds a single-tap filter next to the staffing selector and uses the existing working-team list, not the general search text. It uses the chosen roster identity, includes overtime and omits recorded absences. It does not change any assignments.
+- Month, search and staffing choices stay put when the filter is toggled; Clear filters clears it too. Existing cached roster rows are reused, with canonical working-name keys. The selected state uses a stable button label and [programmatic pressed state](https://www.w3.org/WAI/ARIA/apg/patterns/button/). The Full roster guide now explains the filter and how to select a roster name.
+
+Next: restore the private-message, mention and roster-alert switches to their last saved states if a preference save fails. A mocked private-message failure left the switch visually off despite the rejection: reproduce a failed toggle, a successful retry and a background refresh, without sending live notifications.

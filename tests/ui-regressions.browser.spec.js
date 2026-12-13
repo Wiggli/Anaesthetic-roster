@@ -1217,3 +1217,61 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
    .toEqual([['push_preferences',true,true],['push_preferences',true,true],['push_preferences',true,false]]);
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`My nights includes overtime, excludes absences and preserves other filters (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  const fixture=await page.evaluate(dark=>{
+   applyTheme(dark);
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   rotationVersions=[...rotationVersions,{...rotationVersions[0],effective_from:'2026-10-12',second1:'Fixture Permanent Nurse'}];
+   rebuildCalculatedRoster();
+   const month=R.filter(candidate=>candidate.date.startsWith('2026-10'));
+   const works=base=>nightWorkingNames(base).some(name=>sameNurse(name,'Andre'));
+   const absent=month.find(works),regular=month.find(base=>base!==absent&&works(base)),overtime=month.find(base=>!works(base));
+   nightChanges[absent.date]=[{id:'fixture-absence',roster_date:absent.date,absent_name:'Andre',reason:'Leave'}];
+   nightOvertime[overtime.date]=[{id:'fixture-overtime',roster_date:overtime.date,nurse_name:'André Bartolo'}];
+   render();
+   const count=staffingPlan(overtime).count;
+   return {absent:absent.date,regular:regular.date,overtime:overtime.date,filter:count>=7?'7':String(count),shown:month.filter(works).map(n=>n.date)};
+  },dark);
+  await page.locator('#viewRosterBtn').press('Enter');
+  const mine=page.getByRole('button',{name:'My nights',exact:true});
+  const search=page.getByRole('textbox',{name:'Search roster by name or date'});
+  const staffing=page.getByLabel('Filter roster nights');
+  const month=page.getByLabel('Roster month',{exact:true});
+  const card=date=>page.locator(`[data-roster-date="${date}"]`);
+  await expect(mine).toHaveAttribute('aria-pressed','false');
+  await expect(card(fixture.absent)).toBeVisible();
+  expect(await mine.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await (width===320?mine.press('Enter'):mine.click());
+  await expect(mine).toHaveAttribute('aria-pressed','true');
+  await expect(card(fixture.absent)).toHaveCount(0);
+  await expect(card(fixture.regular)).toBeVisible();
+  await expect(card(fixture.overtime)).toBeVisible();
+  await expect.poll(()=>page.locator('.rosterExperienceCard').evaluateAll(cards=>cards.map(card=>card.dataset.rosterDate))).toEqual(fixture.shown);
+  expect(await page.locator('#roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('my-nights-active.png')});
+  await staffing.selectOption(fixture.filter);
+  await search.fill(fixture.overtime);
+  await expect(card(fixture.overtime)).toBeVisible();
+  await expect(page.locator('.rosterExperienceCard')).toHaveCount(1);
+  await mine.press('Enter');
+  await expect(mine).toHaveAttribute('aria-pressed','false');
+  await expect(staffing).toHaveValue(fixture.filter);
+  await expect(search).toHaveValue(fixture.overtime);
+  await expect(month).toHaveValue('2026-10');
+  await mine.press('Enter');
+  await page.getByRole('button',{name:'Clear filters',exact:true}).press('Enter');
+  await expect(mine).toHaveAttribute('aria-pressed','false');
+  await expect(staffing).toHaveValue('all');
+  await expect(search).toHaveValue('');
+  await expect(card(fixture.absent)).toBeVisible();
+  await mine.press('Enter');
+  await page.evaluate(()=>{localStorage.removeItem('anaes_my_name');render();});
+  await expect(mine).toBeHidden();
+  await expect(card(fixture.absent)).toBeVisible();
+ });
+}
