@@ -1904,7 +1904,7 @@ function refreshPagerOrderAvailability(base){
   var summary=byId('pagerBriefSummary');
   if(!summary)return;
   var help=offline?'Offline. Reconnect to save Pager order.':writeBlocked?sharedWriteNotice():'';
-  var status=[summary.dataset.pagerDraftStatus,help].filter(Boolean).join(' ');
+  var status=[summary.dataset.pagerDraftStatus,help].filter(Boolean).join(' · ');
   if(summary.textContent!==status)summary.textContent=status;
 }
 
