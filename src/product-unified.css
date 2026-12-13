@@ -462,6 +462,10 @@ html.nightCalmMode #today .teamOverviewGroup, html.nightCalmMode #today .activit
 .chatTeamMeta { display: block; margin: 2px 0; color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
 .chatInboxTeamPreview, .chatInboxRowCopy small { display: block; color: var(--liquid-secondary); font-size: var(--unified-type-body); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chatInboxSectionLabel { display: flex; justify-content: space-between; gap: 8px; margin: 24px 0 8px; font-size: var(--unified-type-body); font-weight: 650; }
+.chatInboxSectionLabel:has(.chatUnreadFilter:not(.hidden)) { flex-wrap: wrap; align-items: center; margin-top: 16px; }
+#chat .chatUnreadFilter { min-height: 44px; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-elevated); color: var(--text-primary); font-size: var(--unified-type-caption); text-transform: none; }
+#chat .chatUnreadFilter[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--unified-soft); color: var(--accent-strong); font-weight: 700; }
+#chat .chatUnreadFilter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .chatInboxSectionLabel small { font-size: var(--unified-type-caption); font-weight: 450; color: var(--liquid-secondary); }
 .chatConversationList, .reactConversationGroup { padding: 0; border: 0; border-radius: 16px; background: var(--unified-surface); overflow: hidden; box-shadow: none; }
 .chatInboxRow { border-radius: 0; }

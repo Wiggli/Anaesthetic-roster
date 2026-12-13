@@ -7,7 +7,8 @@ import { Avatar, Badge, EmptyState, GroupedList, ListRow, Pressable, Surface } f
 
 type Conversation = { id: string; title: string; initial: string; time: string; preview: string; unread: number; active: boolean };
 type Member = { personKey: string; displayName: string; initial: string; available: boolean };
-type ChatOverview = { conversations: Conversation[]; members: Member[] };
+type ChatInbox = { conversations: Conversation[]; unreadOnly?: boolean };
+type ChatOverview = ChatInbox & { members: Member[] };
 type Message = { id: string; sender: string; createdAt: string; time: string; body: string; own: boolean; failed: boolean; deleted: boolean; mentioned: boolean; dateLabel: string; unreadBefore: boolean; replySender: string; replyBody: string };
 type MessageExperience = { kind: 'team' | 'private'; items: Message[]; bottomOffset: number };
 type ChatStatusModel = { message: string; error: boolean };
@@ -27,10 +28,10 @@ function conversationPreview(item: Conversation) {
     : preview;
 }
 
-function ConversationList({ items }: { items: Conversation[] }) {
+function ConversationList({ items, unreadOnly }: { items: Conversation[]; unreadOnly?: boolean }) {
   useLayoutEffect(() => { document.getElementById('chatConversationList')?.setAttribute('data-react-ready', 'true'); }, []);
   if (!items.length) return <Surface>
-    <EmptyState title="No private chats yet" detail="Tap New private chat to message one colleague." />
+    <EmptyState title={unreadOnly ? "No unread private chats" : "No private chats yet"} detail={unreadOnly ? "Turn off Unread only to see all private chats." : "Tap New private chat to message one colleague."} />
   </Surface>;
 
   return <div className="reactConversationGroup chatInboxList">
@@ -201,19 +202,25 @@ function ChatComposer({ kind, initialValue }: { kind: 'team' | 'private'; initia
   </div>;
 }
 
-export function renderChatOverview(model: ChatOverview) {
+export function renderChatInbox(model: ChatInbox) {
+  const previous = document.activeElement;
+  const focusedRow = previous instanceof HTMLElement && previous.matches('#chatConversationList [data-chat-conversation]');
+  flushSync(() => rootFor('chatConversationList')?.render(<ConversationList items={model.conversations} unreadOnly={model.unreadOnly} />));
+  if (model.unreadOnly && focusedRow && !previous?.isConnected) document.getElementById('chatUnreadFilter')?.focus();
+}
+
+export function renderChatOverview(model: ChatOverview, includeInbox = true) {
   const teamDraft = (document.getElementById('chatTeamInput') as HTMLTextAreaElement | null)?.value ?? '';
   const privateDraft = (document.getElementById('chatMessageInput') as HTMLTextAreaElement | null)?.value ?? '';
   const teamRoot = rootFor('chatTeamComposer');
   const privateRoot = rootFor('chatComposer');
-  const conversationRoot = rootFor('chatConversationList');
   const memberRoot = rootFor('chatMemberPicker');
   flushSync(() => {
     teamRoot?.render(<ChatComposer kind="team" initialValue={teamDraft} />);
     privateRoot?.render(<ChatComposer kind="private" initialValue={privateDraft} />);
-    conversationRoot?.render(<ConversationList items={model.conversations} />);
     memberRoot?.render(<MemberPicker members={model.members} />);
   });
+  if (includeInbox) renderChatInbox(model);
 }
 
 export function renderChatMessages(model: MessageExperience) {

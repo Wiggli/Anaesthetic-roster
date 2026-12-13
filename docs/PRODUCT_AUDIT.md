@@ -546,3 +546,8 @@ Next: check Settings → Notifications for device-level feedback. A mocked unsub
 - The device badge still shows the current browser state. The action result is not erased by a normal refresh, and a failed optional device-list refresh does not turn a completed local action into a reported failure. Keyboard focus returns to the available control after retry or completion. Browser notifications and connections were mocked; no production notification calls were made in verification.
 
 Next: rotate to Chat rather than adding more Settings surfaces. Try an inbox with 12–20 synthetic private chats, mixed unread and read, and a private draft. Verify whether unread conversations are easy to find at 320px with large text before adding any shortcut or filter. Do not query or send live messages.
+
+## Release 82.0, 13 December 2026
+
+- In a 16-conversation fixture at 320px with enlarged text, the first unread private chat was twelfth (y=1911, below the dock at y=684). A single tap on **Unread only** brings it into view (y=456 in iPhone-emulated WebKit), while Team chat stays in place. The filter keeps recency order, does not send anything or mark messages read, and resets at sign-out.
+- Unread-only mode has an honest empty state and updates as private messages arrive. Returning from a conversation keeps the filter and draft; when a row disappears from this view, keyboard focus can return to the filter. The button follows [WAI toggle-button guidance](https://www.w3.org/WAI/ARIA/apg/patterns/button/), and the Chat guide explains the feature. Verified the React and fallback inboxes with synthetic chats, not live messages or physical iPhone notification delivery.

@@ -87,6 +87,7 @@ export type RosterEventMap = {
   'roster:passkeys': Record<string, unknown>;
   'roster:admin-accounts': Record<string, unknown>;
   'roster:chat-overview': Record<string, unknown>;
+  'roster:chat-inbox': Record<string, unknown>;
   'roster:chat-messages': Record<string, unknown>;
   'roster:chat-status': Record<string, unknown>;
   'roster:releasenotes': {
