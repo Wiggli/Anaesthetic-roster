@@ -155,7 +155,7 @@ export function SegmentedControl<T extends string>({
     aria-label={ariaLabel}
     onKeyDown={event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+      const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
       const index = buttons.findIndex(button => button === event.target);
       if (index < 0) return;
       const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
