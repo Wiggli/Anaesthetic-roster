@@ -1393,3 +1393,76 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(results).toBeFocused();
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Device notification actions retain failure, retry and confirmed state (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+   const serviceWorker=new EventTarget();
+   const fixture={active:false,subscribes:[],unsubscribes:[],calls:[],failDeviceRead:false};
+   const subscription={
+    endpoint:'https://example.test/fixture',toJSON:()=>({endpoint:'https://example.test/fixture',keys:{p256dh:'mock',auth:'mock'}}),
+    unsubscribe:()=>new Promise((resolve,reject)=>fixture.unsubscribes.push(success=>{
+     if(!success){reject(new Error('Simulated unsubscribe failure'));return}
+     fixture.active=false;resolve(true);
+    }))
+   };
+   serviceWorker.ready=Promise.resolve({pushManager:{
+    getSubscription:async()=>fixture.active?subscription:null,
+    subscribe:()=>new Promise((resolve,reject)=>fixture.subscribes.push(success=>{
+     if(!success){reject(new Error('Simulated subscription failure'));return}
+     fixture.active=true;resolve(subscription);
+    }))
+   }});
+   Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:serviceWorker});
+   Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
+   Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
+   Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+   currentUser={id:'notification-fixture',email:'review@example.test'};
+   currentUserProfile={user_role:'member'};
+   window.deviceFixture=fixture;
+   supa={rpc:async name=>{fixture.calls.push(name);return {data:null,error:null}},from:()=>({
+    select(){return this},eq(){return this},maybeSingle:async()=>({data:{team_enabled:true},error:null}),
+    order:async()=>{if(fixture.failDeviceRead)throw new Error('Simulated device list refresh failure');return {data:[],error:null}}
+   })};
+  },dark);
+  await page.locator('#accountBtn').press('Enter');
+  await page.locator('[data-account-shortcut="notifications"]').press('Enter');
+  const enable=page.getByRole('button',{name:'Enable',exact:true});
+  const disable=page.getByRole('button',{name:'Turn off on this device',exact:true});
+  const enableFeedback=page.locator('#pushEnableFeedback'),disableFeedback=page.locator('#pushDisableFeedback');
+  const badge=page.locator('#pushStateBadge');
+  await expect(badge).toHaveText('Off');
+  await enable.press('Enter');
+  await expect(enableFeedback).toHaveText('Turning on notifications…');
+  await page.evaluate(()=>window.deviceFixture.subscribes[0](false));
+  await expect(enableFeedback).toHaveText('Could not turn on notifications. Try again.');
+  await expect(badge).toHaveText('Off');
+  await expect(enable).toBeFocused();
+  await enable.press('Enter');
+  await expect(enableFeedback).toHaveText('Turning on notifications…');
+  await page.evaluate(()=>{window.deviceFixture.failDeviceRead=true;window.deviceFixture.subscribes[1](true)});
+  await expect(enableFeedback).toHaveText('Notifications turned on for this device.');
+  await expect(badge).toHaveText('On');
+  await disable.press('Enter');
+  await expect(disableFeedback).toHaveText('Turning off notifications…');
+  await expect.poll(()=>page.evaluate(()=>window.deviceFixture.unsubscribes.length)).toBe(1);
+  await page.evaluate(()=>window.deviceFixture.unsubscribes[0](false));
+  await expect(disableFeedback).toHaveText('Could not turn off notifications on this device. Try again.');
+  await expect(badge).toHaveText('On');
+  await expect(disable).toBeFocused();
+  await page.screenshot({path:testInfo.outputPath('device-turn-off-failure.png')});
+  await disable.press('Enter');
+  await expect(disableFeedback).toHaveText('Turning off notifications…');
+  await expect.poll(()=>page.evaluate(()=>window.deviceFixture.unsubscribes.length)).toBe(2);
+  await page.evaluate(()=>window.deviceFixture.unsubscribes[1](true));
+  await expect(enableFeedback).toHaveText('Notifications turned off on this device.');
+  await expect(badge).toHaveText('Off');
+  await expect(enable).toBeFocused();
+  expect(await page.evaluate(()=>window.deviceFixture.calls.filter(name=>name==='unregister_push_subscription').length)).toBe(2);
+ });
+}

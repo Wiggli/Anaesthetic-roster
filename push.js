@@ -226,38 +226,54 @@ async function pushRefreshState(){
   }catch(error){}
   pushRender();
 }
+function pushSetDeviceFeedback(action,text){
+  var feedback=pushEl(action==='disable'?'pushDisableFeedback':'pushEnableFeedback');
+  if(feedback)feedback.textContent=text;
+}
+function pushRestoreDeviceFocus(previous,next){
+  if(!previous||(document.activeElement!==document.body&&document.activeElement!==previous))return;
+  var target=pushEl(next);
+  if(!target||target.disabled||!target.getClientRects().length)return;
+  if(next==='pushStatusText')target.tabIndex=-1;
+  target.focus();
+}
 async function pushEnable(){
   if(!pushSupported())return pushRender();
+  if(pushState.busy)return;
+  pushSetDeviceFeedback('disable','');
   if(pushIsIos()&&!pushIsStandalone()){
-    pushSetStatus('On iPhone or iPad, add Night Roster to your Home Screen first, then enable notifications.',false);return;
+    pushSetDeviceFeedback('enable','Add Night Roster to your Home Screen first, then enable notifications.');return;
   }
-  pushSetBusy(true);
+  var previous=document.activeElement===pushEl('pushEnableBtn')?document.activeElement:null,enabled=false;
+  pushSetBusy(true);pushSetDeviceFeedback('enable','Turning on notifications…');
   try{
     var permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-    if(permission!=='granted'){pushRender();return}
+    if(permission!=='granted'){pushSetDeviceFeedback('enable','Notifications were not turned on.');return}
     var registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToUint8(VAPID_PUBLIC_KEY)});
     if(!await pushRegister(subscription))throw new Error('registration failed');
     pushState.subscription=subscription;
-    await Promise.all([pushLoadPreferences(),pushLoadDevices()]);
-    pushSetStatus('Notifications are active on this device.',false);
-  }catch(error){pushSetStatus('Notifications could not be enabled on this device.',true)}
-  finally{pushSetBusy(false);pushRender()}
+    try{await Promise.all([pushLoadPreferences(),pushLoadDevices()])}catch(error){}
+    enabled=true;pushSetDeviceFeedback('enable','Notifications turned on for this device.');
+  }catch(error){pushSetDeviceFeedback('enable','Could not turn on notifications. Try again.')}
+  finally{pushSetBusy(false);pushRender();pushRestoreDeviceFocus(previous,enabled?'pushStatusText':'pushEnableBtn')}
 }
 async function pushDisable(){
-  var subscription=pushState.subscription;if(!subscription)return;
-  pushSetBusy(true);
+  var subscription=pushState.subscription;if(!subscription||pushState.busy)return;
+  var previous=document.activeElement===pushEl('pushDisableBtn')?document.activeElement:null,disabled=false;
+  pushSetBusy(true);pushSetDeviceFeedback('enable','');pushSetDeviceFeedback('disable','Turning off notifications…');
   try{
     var json=subscription.toJSON(),client=pushClient();
     if(client&&json.endpoint)await client.rpc('unregister_push_subscription',{p_endpoint:json.endpoint});
     await subscription.unsubscribe();pushState.subscription=null;
-    await pushLoadDevices();pushSetStatus('Notifications are off on this device.',false);
-  }catch(error){pushSetStatus('Notifications could not be turned off. Try again.',true)}
-  finally{pushSetBusy(false);pushRender()}
+    try{await pushLoadDevices()}catch(error){}
+    disabled=true;pushSetDeviceFeedback('disable','');pushSetDeviceFeedback('enable','Notifications turned off on this device.');
+  }catch(error){pushSetDeviceFeedback('disable','Could not turn off notifications on this device. Try again.')}
+  finally{pushSetBusy(false);pushRender();pushRestoreDeviceFocus(previous,disabled?'pushEnableBtn':'pushDisableBtn')}
 }
 function pushResetPreferenceUi(){
   pushState.preferences=null;pushState.preferenceSaves={};pushState.preferenceRevision++;
-  pushSetMuteFeedback('',false);
+  pushSetMuteFeedback('',false);pushSetDeviceFeedback('enable','');pushSetDeviceFeedback('disable','');
   Array.prototype.forEach.call((pushEl('pushNotificationCard')||document).querySelectorAll('.pushPreferenceFeedback'),function(el){el.textContent=''});
 }
 function pushBindPreference(id,field){
