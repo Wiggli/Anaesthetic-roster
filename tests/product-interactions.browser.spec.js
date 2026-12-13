@@ -1249,3 +1249,48 @@ for(const fallback of [false,true])test(`Quick Actions does not review a differe
  await expect(sheet).toBeHidden();
  expect(await page.evaluate(()=>window.actionNavigationWrites)).toBe(0);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestions follow staffing and rejected names return focus ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const failures=[];page.on('pageerror',error=>failures.push(error.message));
+ const rostered=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,nurse=activeNames(cur())[0];
+  const absent=activeNames(cur())[1];
+  nightChanges[date]=[{id:'test-absence',absent_name:absent,reason:'Leave'}];
+  nightOvertime[date]=[{id:'fixture-ot',nurse_name:'Fixture Existing',allocation_key:'first1'}];
+  appStorage.setItem('anaes_recent_overtime_names',JSON.stringify([nurse,'Fixture Existing','Fixture Available','Fixture Alternative']));
+  window.overtimeMutationCount=0;supa.rpc=async name=>{if(/add_night_overtime/.test(name))window.overtimeMutationCount++;return{data:[],error:null}};
+  render();return nurse;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').click();
+ await page.getByRole('button',{name:'Add overtime',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Add overtime nurse',exact:true}),name=sheet.locator('#overtimeName'),options=sheet.locator('#overtimeSuggestions option');
+ const save=sheet.getByRole('button',{name:'Add overtime',exact:true}),feedback=sheet.locator('#overtimeFormMessage');
+ const listValues=()=>options.evaluateAll(items=>items.map(item=>item.value).sort());
+ await expect.poll(listValues).toEqual(['Fixture Alternative','Fixture Available']);
+ await name.fill(rostered);
+ await save.press('Enter');
+ await expect(feedback).toContainText('already rostered for this night');
+ await expect(name).toHaveAttribute('aria-invalid','true');
+ await expect(name).toHaveAccessibleDescription(/already rostered/);
+ await expect(name).toHaveValue(rostered);
+ await expect(name).toBeFocused();
+ await page.screenshot({path:info.outputPath('overtime-name-validation.png')});
+ await name.fill('Fixture Available');
+ await expect(name).not.toHaveAttribute('aria-invalid','true');
+ await expect(feedback).toHaveText('');
+ await page.evaluate(()=>{
+  const date=cur().date;
+  nightOvertime[date].push({id:'updated-ot',nurse_name:'Fixture Available',allocation_key:'second1'});render();
+ });
+ await expect.poll(listValues).toEqual(['Fixture Alternative']);
+ await expect(name).toHaveValue('Fixture Available');
+ await name.press('Enter');
+ await expect(feedback).toContainText('already on the overtime list');
+ await expect(name).toHaveAttribute('aria-invalid','true');
+ await expect(name).toBeFocused();
+ expect(await page.evaluate(()=>window.overtimeMutationCount)).toBe(0);
+ await expect(page.locator('#changes')).toBeVisible();
+ expect(failures).toEqual([]);
+});

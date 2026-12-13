@@ -1,11 +1,11 @@
 {
-  "version": "88.13",
+  "version": "88.14",
   "date": "13 December 2026",
-  "title": "Check the roster date before opening an Actions review",
-  "summary": "Actions stops and asks you to check the date if the selected night changes while opening a review.",
+  "title": "Make overtime entry easier to correct",
+  "summary": "Overtime suggestions omit nurses already on the selected night, and rejected entries return you to the name field.",
   "changes": [
-    "The review shortcut does not open Assignments for a different roster night without another tap.",
-    "If the date moves while Changes opens, Actions shows the new date and lets you choose again. Existing save and confirmation checks stay in place."
+    "Changes no longer suggests nurses already rostered or listed for overtime on that night.",
+    "If you type an existing name anyway, the form keeps your entry, explains why it cannot be added and takes you back to the name field."
   ],
   "update_policy": "normal"
 }
