@@ -1016,6 +1016,7 @@ for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`
  await expect(panel).toBeVisible();
  await expect(panel.locator('#nightActivityCount')).toHaveText(' · 6');
  if(review)await expect(panel.locator('#changedSinceChip')).toHaveText('6 new');
+ await expect(next).toHaveAccessibleName(review?'Night activity, 6 changes, 6 new. Opens in Changes.':'Night activity, 6 changes. Opens in Changes.');
  await next.scrollIntoViewIfNeeded();
  expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await page.screenshot({path:info.outputPath('night-activity-link.png')});
@@ -1083,4 +1084,30 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await page.locator('#changes').getByRole('button',{name:'Next roster night',exact:true}).press('Enter');
  await expect(logDate).toHaveAttribute('datetime','2026-10-12');
  await expect(list).toContainText('No staffing change history for this night');
+});
+
+test('Night activity leaves the original update unread if the selected date moves @iphone',async({page})=>{
+ await page.clock.setFixedTime(new Date('2026-10-08T22:00:00Z'));await openReview(page);
+ await page.evaluate(()=>{
+  const date=cur().date;
+  activityOpenedThisSession[date]={previous:Date.now()-3_600_000,opened:Date.now()};
+  overtimeHistory[date]=[{action:'added',nurse_name:'Fixture evening update',changed_by:'Fixture',changed_at:new Date().toISOString()}];
+  renderRecentActivity(date);
+  const onView=event=>{
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',onView);
+   idx++;render();
+  };
+  window.addEventListener('roster:viewchange',onView);
+ });
+ const origin=page.locator('#today .recentActivityPanel > summary');
+ await expect(origin).toBeVisible();
+ await expect(origin.locator('#changedSinceChip')).toHaveText('1 new');
+ const date=await page.locator('#datePick').inputValue();
+ const seenBefore=await page.evaluate(date=>activityOpenedThisSession[date].previous,date);
+ await origin.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).not.toHaveValue(date);
+ await expect(page.locator('#changesActivity > summary')).not.toBeFocused();
+ expect(await page.evaluate(date=>activityOpenedThisSession[date].previous,date)).toBe(seenBefore);
 });

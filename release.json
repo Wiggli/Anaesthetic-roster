@@ -1,11 +1,11 @@
 {
-  "version": "88.6",
+  "version": "88.7",
   "date": "13 December 2026",
-  "title": "Distinguish a Pager draft from a saved order",
-  "summary": "The two-nurse Pager chooser labels the order as not saved after you pick a nurse.",
+  "title": "Keep Night activity tied to the selected roster date",
+  "summary": "Night activity no longer marks updates as seen if the date changes before Changes opens.",
   "changes": [
-    "After selecting First Part in Changes, the Second Part preview says the order is not saved. Returning to the same night still labels an unfinished selection as a draft.",
-    "Save Pager order scrolls clear of the tab bar when reached by keyboard on a small screen. Choosing a nurse still does not publish the order."
+    "The Night shortcut only takes focus to Activity and clears its new-updates count when the same roster night opens.",
+    "The activity shortcut includes the total and new change counts in its spoken label."
   ],
   "update_policy": "normal"
 }
