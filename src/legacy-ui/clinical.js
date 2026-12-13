@@ -1438,6 +1438,7 @@ function formMessage(id,message,state){
     return;
   }
   el.textContent=message||'';el.className='formMessage'+(state?' '+state:'');
+  if(id==='nightRoleFeedback'&&state==='error')window.dispatchEvent(new CustomEvent('roster:role-feedback',{detail:{date:cur().date}}));
 }
 
 function showButtonConfirmation(button,restoredLabel){if(!button)return;setTimeout(function(){if(!button.isConnected)return;button.classList.add('saveConfirmed');button.textContent='✓ Saved';setTimeout(function(){if(!button.isConnected)return;button.classList.remove('saveConfirmed');button.textContent=restoredLabel},1100)},0)}

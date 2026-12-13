@@ -246,6 +246,14 @@ function focusStaffingRetry(dialog: HTMLDialogElement) {
   }
 }
 
+window.addEventListener('roster:role-feedback', (event: Event) => {
+  const date = (event as CustomEvent).detail?.date;
+  requestAnimationFrame(() => {
+    const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+    if (sheet && date && sheet.dataset.rosterNight === date && currentChangesModel?.date === date) focusStaffingRetry(sheet);
+  });
+});
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -461,7 +469,6 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
       {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present tonight · {model.present.length} nurses</strong><div className="fourNursePresentList">{model.present.map(name => <span key={name.value}>{name.label}</span>)}</div></div> : null}
       <p className="time">{model.guidance}</p>
       {model.stale && <p className="alert gold compactNotice" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>}
-      <p id="nightRoleFeedback" className="formMessage" role="status" aria-live="polite"></p>
       <div className="editGrid">
         {model.keys.map(row => <label key={row.key} className={row.fullWidth ? 'fullWidth' : ''}>
           <span>{row.label}</span>
@@ -490,14 +497,17 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
             onInput={event => dispatchAction({ action: 'role-reason', value: event.currentTarget.value })}
           />
         </label>
-        <button type="button" id="saveNightRolesBtn" className="primary wide" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={() => dispatchAction({ action: 'role-save' })}>
-          {model.saving ? 'Saving…' : 'Save assignments'}
-        </button>
       </>}
-      {(model.mode !== '4' || model.stale) && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>{model.stale ? 'Discard old draft' : 'Cancel editing'}</button>}
-      {model.stored && !model.stale && <button type="button" id="resetNightRolesBtn" className="soft wide" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
-        Restore rostered roles
-      </button>}
+      <div className="staffingRetryArea">
+        <p id="nightRoleFeedback" className="formMessage" role="status" aria-live="polite" tabIndex={-1}></p>
+        {model.dirty && <button type="button" id="saveNightRolesBtn" className="primary wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={() => dispatchAction({ action: 'role-save' })}>
+          {model.saving ? 'Saving…' : 'Save assignments'}
+        </button>}
+        {(model.mode !== '4' || model.stale) && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>{model.stale ? 'Discard old draft' : 'Cancel editing'}</button>}
+        {model.stored && !model.stale && <button type="button" id="resetNightRolesBtn" className="soft wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
+          Restore rostered roles
+        </button>}
+      </div>
     </div>
   </details>;
 }

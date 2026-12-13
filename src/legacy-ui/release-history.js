@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["85.1","13 December 2026","Make Night and Changes easier to read",["Restored contrast to the Night greeting in dark mode.","If a night-only assignment save fails in Changes, the explanation stays beside Save assignments and your selections and reason stay in place."],"normal"],
   ["85.0","13 December 2026","Return to the working night without leaving Focus",["After browsing another date, return to the current or next roster night without turning off Focus. The shortcut is beside the date on Night and Changes, so you don’t have to switch tabs."],"normal"],
   ["84.4","13 December 2026","Explain months with no published roster",["An unpublished month now says so and offers to show all published months without clearing your search or staffing filter."],"normal"],
   ["84.3","13 December 2026","Make Chat’s connection status clear",["Chat now distinguishes Connecting, Reconnecting, Offline and Live. The label and dot agree, and an old connection response no longer makes an offline Chat look live."],"normal"],

@@ -976,3 +976,21 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  await expect(changes.locator('#changesDatePick')).toHaveValue(expected.date);
  await expect(changes.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night greeting stays readable ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ const title=page.locator('#nightWelcomeText');
+ const contrast=()=>title.evaluate(el=>{
+  const style=getComputedStyle(el),color=style.webkitTextFillColor||style.color,bg=getComputedStyle(document.body).backgroundColor;
+  const parse=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);
+  const lum=v=>parse(v).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((sum,x,i)=>sum+x*[.2126,.7152,.0722][i],0);
+  const [a,b]=[lum(color),lum(bg)].sort((a,b)=>a-b);
+  return (b+.05)/(a+.05);
+ });
+ await expect(title).toContainText('Andre');
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+ console.log('Night greeting contrast',theme,(await contrast()).toFixed(2));
+ await page.screenshot({path:info.outputPath('night-greeting-readable.png')});
+});

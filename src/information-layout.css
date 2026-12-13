@@ -200,7 +200,7 @@
 #today .hospitalStrip { min-height: 44px; margin-bottom: 0; }
 #today .nightSectionIdentity { margin: 0 0 6px; }
 #today #nightWelcomeSubtitle { display: none; }
-#today .nightWelcomeTitle { font-size: calc(1.5rem * var(--unified-type-scale)); margin: 0; }
+#today .nightWelcomeTitle { color: var(--text-primary); font-size: calc(1.5rem * var(--unified-type-scale)); margin: 0; }
 #today .nightDateShell { margin-bottom: 0; }
 #today .selectedNightIdentity { padding-inline: 4px; }
 #today #personalNightCard > .personalHeroSurface { padding: 12px 14px; border: 0; box-shadow: none; }

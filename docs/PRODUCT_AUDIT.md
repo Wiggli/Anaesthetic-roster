@@ -641,3 +641,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - Andre prioritised Night and Changes because Full roster gets less traffic. In both phone fixtures, Focus hid the working-night return when an older date was selected. Move the existing shortcut out of Team assignments and beneath the date, showing it only when not already following the working night. Focus and staffing policy stay unchanged. Changes had the same return button in markup but old styles hid it; make it visible when browsing another date there as well.
 - Verify the date and [keyboard focus](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) on Night and Changes, enlarged 320px dark and 440px light, and both sides of 07:00 Malta. The Night and Changes guides point to the shortcut. Checks do not write roster data.
+
+## Release 85.1, 13 December 2026
+
+- Night’s settled dark greeting measured 1.11:1 against the page in 320px WebKit (RGB 28/28/30 on 17/17/19). Use the main text colour and check [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) in both themes and with enlarged text.
+- In Changes → Assignments, a rejected night-only role save put its message above the visible sheet (bottom y=−197; sheet top y=16). Move feedback just below the reason and ahead of Save; keep it in reach and do not steal focus from an active control. The role choices, reason, date and guarded retry are unchanged. Tested through synthetic requests with no production writes.
