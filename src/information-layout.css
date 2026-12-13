@@ -765,20 +765,39 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   overflow-wrap: anywhere;
 }
 #changes #changeHistory .historyItem {
+  --history-axis: 7px;
+  --history-marker-center: 1.55rem;
   position: relative;
-  border-inline-start: 1px solid var(--border-subtle);
-  padding-inline-start: 18px;
+  padding-inline-start: 20px;
 }
-#changes #changeHistory .historyItem::before {
+#changes #changeHistory .historyItem::before,
+#changes #changeHistory .historyItem::after {
   content: "";
   position: absolute;
-  inset-inline-start: -4px;
-  top: 1.3rem;
-  width: 8px;
-  height: 8px;
+  pointer-events: none;
+}
+#changes #changeHistory .historyItem::before {
+  z-index: 1;
+  inset-inline-start: calc(var(--history-axis) - 3px);
+  inset-block-start: calc(var(--history-marker-center) - 3px);
+  inline-size: 7px;
+  block-size: 7px;
   border-radius: 50%;
   background: var(--text-secondary);
 }
+#changes #changeHistory .historyItem::after {
+  inset-inline-start: var(--history-axis);
+  inset-block: 0;
+  inline-size: 1px;
+  background: var(--border-subtle);
+}
+#changes #changeHistory .historyItem:first-child::after {
+  inset-block-start: var(--history-marker-center);
+}
+#changes #changeHistory .historyItem:not(:has(+ .historyItem))::after {
+  inset-block-end: calc(100% - var(--history-marker-center));
+}
+#changesActivity[open] > summary .historySummaryChevron { transform: rotate(90deg); }
 @media (max-width: 24rem) {
   #changes #changesStaffingPane, #pagerBrief .pagerChoices { grid-template-columns: minmax(0, 1fr); }
 }

@@ -743,3 +743,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In 320px and 440px fixtures, Changes loaded the second page of Activity, but a failure on the third page made Retry activity request the newest page and replace the loaded rows. Preserve the existing cursor and show one specific loading or retry action for earlier pages, without replacing the read-only rows or moving keyboard focus to a new control.
 - Verify [error recovery and system status](https://www.nngroup.com/articles/ten-usability-heuristics/) through a simulated interrupted third page, a successful retry of the same cursor, no duplicate reads while waiting, and the original first-page Retry activity. Requests remain read-only and bound to the selected date. No shared data, permissions, roster calculations or guide change.
+
+## Release 88.9, 13 December 2026
+
+- In the 320px and 440px Changes fixture, the timeline dots sat partly outside the clipped list. Move the track and dots inside the rows and stop the line at the first and last entries. Rotate the Activity chevron with its disclosure state. Remove the fixed “Overtime staffing” detail when the title and badge already say overtime; keep actual reasons, recorded-by metadata and before/after details.
+- Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with enlarged dark and light phone layouts, visible markers, disclosure keyboard focus and the existing retry and date-switch paths. No change to activity records, staffing rules or user guides.
