@@ -424,6 +424,7 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
      }
      if(name==='finalise_night_plan_v49'){
        window.finalConfirm=args;
+       if(window.pauseConfirmation)await new Promise(resolve=>{window.finishConfirmation=resolve});
        if(window.verifyConfirmation)nightPlanStatuses[date]={published_at:'2026-11-25T22:02:00Z',revision:args.p_expected_revision+1};
        return{data:args.p_expected_revision+1,error:null};
      }
@@ -476,7 +477,26 @@ test('a saved seven-nurse Pager order leads to a reachable, verified plan confir
  await page.evaluate(theme=>setThemePreference(theme),info.project.name==='desktop-chromium'?'light':'dark');
  await confirm.scrollIntoViewIfNeeded();
  await sheet.screenshot({path:info.outputPath('confirm-night-plan.png')});
- await confirm.click();
+ await page.setViewportSize({width:320,height:500});
+ await page.evaluate(()=>{window.pauseConfirmation=true;document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ await confirm.scrollIntoViewIfNeeded();
+ await confirm.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishConfirmation))).toBe(true);
+ await page.evaluate(()=>window.finishConfirmation());
+ await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
+ await expect(confirm).toBeEnabled();
+ await expect(confirm).toHaveAccessibleDescription(/Confirmation could not be verified/);
+ await expect.poll(()=>sheet.evaluate(d=>{
+  const bounds=d.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const feedback=d.querySelector('#allocationFormMessage').getBoundingClientRect();
+  const action=d.querySelector('#saveAllocationsBtn').getBoundingClientRect();
+  return feedback.top>=bounds.top && action.bottom<=bounds.bottom;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('confirm-retry.png')});
+ await expect(confirm).toBeFocused();
+ await page.evaluate(()=>{window.pauseConfirmation=false;window.finalConfirm=null});
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.finalConfirm?.p_roster_date)).toBe(original);
  await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
  await expect(confirm).toBeEnabled();
 

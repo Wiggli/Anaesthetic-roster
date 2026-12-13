@@ -1,11 +1,11 @@
 {
-  "version": "86.3",
+  "version": "86.4",
   "date": "13 December 2026",
-  "title": "Keep Pager date and Close in view",
-  "summary": "Pager times keeps the night and Close visible while you scroll through the turns.",
+  "title": "Keep plan confirmation feedback in reach",
+  "summary": "Changes keeps the explanation and Confirm plan visible when confirmation fails.",
   "changes": [
-    "Keep the roster date and Close at the top even while the Pager options scroll.",
-    "Retain the same draw, manual entry and confirmation controls."
+    "Show the confirmation explanation immediately above Confirm plan.",
+    "If the confirmation does not go through, keep the same night in view and return keyboard focus to Confirm plan if it was lost."
   ],
   "update_policy": "normal"
 }

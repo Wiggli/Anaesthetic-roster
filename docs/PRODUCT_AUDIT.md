@@ -666,3 +666,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - On the 320×475 enlarged-text phone fixture, the top of Close reached y=−218 in Chromium and y=−164 in WebKit after reaching the manual Save button. The roster date was also out of sight. Keep the header outside the scrolling content so Close and the date remain visible without covering form fields or feedback.
 - Verify dark 320×475 and light 440×500 layouts, focus return to the Pager launcher, no write on dismissal, and that saving, failure, the random draw and redraw still work with synthetic data. This checks [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and does not change any staffing, timing or save guard.
+
+## Release 86.4, 13 December 2026
+
+- In the 320×500 enlarged-text Chromium fixture, a delayed plan confirmation without a verifiable saved revision left focus on the document body. The explanation extended down to y=570, outside the sheet at y=500. Keep the existing explanation with Confirm plan and return lost focus to the same-night button when it is safe to retry. Keep an existing active control focused, and do not make a disabled or different-night button actionable.
+- Verify [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) using the existing Pager-to-confirmation fixture, a delayed synthetic failure, and a verified retry. This does not change confirmation guardrails, revision checks, or any shared records.
