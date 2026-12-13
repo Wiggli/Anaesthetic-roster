@@ -1471,3 +1471,33 @@ for(const [width,theme,mode] of [[320,'dark','focus'],[440,'light','team']])test
  await expect(page.locator('#nightSelectedDateControl')).toBeFocused();
  await expect(page.locator('#toast')).toContainText('The selected night changed');
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night flags a saved roster beside the team ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';setSharedSyncState('live','Plan up to date')},theme);
+ const team=page.locator('#nightStatusRow'),signal=team.locator('.nightSignal'),status=team.locator('.nightSignalState');
+ await expect(signal).toContainText('6 present');await expect(status.locator('b')).toHaveText('Plan ready');
+ const date=await page.locator('#datePick').inputValue();
+ await page.evaluate(()=>setSharedSyncState('offline','Showing saved roster'));
+ await signal.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect(status.locator('b')).toHaveText('Offline · saved roster');
+ await expect(status).toHaveAttribute('role','status');
+ await page.screenshot({path:info.outputPath('night-saved-roster.png')});
+ await expect(status.locator('svg')).toHaveCount(0);
+ await expect.poll(()=>status.evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await expect(signal).toContainText('6 present');
+ await page.evaluate(()=>setSharedSyncState('stale','Waiting for fresh roster'));
+ await expect(status.locator('b')).toHaveText('Roster may be out of date');
+ await page.evaluate(()=>setSharedSyncState('error','Refresh failed'));
+ await expect(status.locator('b')).toHaveText('Roster sync not confirmed');
+ await page.evaluate(()=>{lastSuccessfulSyncAt=new Date().toISOString();setSharedSyncState('live','Plan up to date')});
+ await expect(status.locator('b')).toHaveText('Plan ready');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.evaluate(()=>{
+  nightChanges[cur().date]=activeNames(cur()).slice(0,2).map((absent_name,i)=>({id:'stale-'+i,absent_name,reason:'Leave'}));
+  render();setSharedSyncState('offline','Showing saved roster');
+ });
+ await expect(status).toContainText('Provisional cover');
+ await expect(signal.locator('.nightTeamConnection')).toHaveText('Offline · saved roster');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+});
