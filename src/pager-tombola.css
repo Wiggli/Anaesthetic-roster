@@ -32,6 +32,7 @@
 .pagerDrawSheet::backdrop { background: rgb(9 17 34 / .46); }
 .pagerDrawHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .pagerDrawHeader h2 { margin: 0; font-size: var(--unified-type-display); line-height: 1.2; }
+.pagerDrawDate { display: block; margin-top: 4px; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
 .pagerDrawSheet .pagerDrawClose {
   display: grid;
   place-items: center;
@@ -138,4 +139,4 @@
   font-size: var(--unified-type-caption);
 }
 .pagerDrawActions p, .pagerDrawError { margin: 4px 0 0; }
-.pagerDrawError { color: var(--text-primary); }
+.pagerDrawActions .pagerDrawError { width: 100%; margin: 0; color: var(--text-primary); text-align: start; }

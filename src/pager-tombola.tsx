@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { productHaptic, useProductReducedMotion } from './product-motion';
 import { Pressable } from './ui-system';
 import './pager-tombola.css';
@@ -18,6 +18,7 @@ type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
 
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 const frequencies = [466.16, 587.33, 698.46];
+const nightDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function playChime(context: AudioContext | undefined, frequency: number) {
   if (context?.state !== 'running') return;
@@ -37,6 +38,9 @@ function playChime(context: AudioContext | undefined, frequency: number) {
 export function PagerTombola({ model }: { model: PagerTombolaModel }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const retry = useRef<HTMLButtonElement>(null);
+  const feedback = useRef<HTMLParagraphElement>(null);
+  const feedbackId = useId();
   const tokens = useRef(new Map<string, HTMLSpanElement>());
   const results = useRef<(HTMLElement | null)[]>([]);
   const effects = useRef<HTMLDivElement>(null);
@@ -64,6 +68,20 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
       void audio.current?.close().catch(() => {});
     };
   }, []);
+
+  useLayoutEffect(() => {
+    const sheet = dialog.current;
+    const message = feedback.current;
+    const button = retry.current;
+    if (!error || !sheet?.open || !message || !button || button.disabled) return;
+    if (!sheet.contains(document.activeElement)) button.focus({ preventScroll: true });
+    const bounds = sheet.getBoundingClientRect();
+    const top = message.getBoundingClientRect().top;
+    const bottom = button.getBoundingClientRect().bottom;
+    const padding = 12;
+    if (bottom > bounds.bottom - padding) sheet.scrollTop += bottom - bounds.bottom + padding;
+    else if (top < bounds.top + padding) sheet.scrollTop -= bounds.top + padding - top;
+  }, [error]);
 
   function open() {
     setError('');
@@ -167,11 +185,15 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
       className="pagerDrawSheet"
       ref={dialog}
       aria-labelledby="pagerDrawTitle"
+      aria-describedby="pagerDrawNightDate"
       onCancel={event => { if (running.current) event.preventDefault(); }}
       onClose={() => launcher.current?.focus()}
     >
       <div className="pagerDrawHeader">
-        <h2 id="pagerDrawTitle">Pager times</h2>
+        <div>
+          <h2 id="pagerDrawTitle">Pager times</h2>
+          <time id="pagerDrawNightDate" className="pagerDrawDate" dateTime={model.date}>{nightDate.format(new Date(model.date + 'T12:00:00Z'))}</time>
+        </div>
         <Pressable type="button" className="pagerDrawClose" aria-label="Close Pager times" disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
       {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
@@ -210,10 +232,10 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
         })}
       </ol>
       <div ref={effects} className="pagerDrawEffects" aria-hidden="true" />
-      {error && <p className="pagerDrawError" role="alert">{error}</p>}
       <div className="pagerDrawActions">
+        {error && <p ref={feedback} id={feedbackId} className="pagerDrawError" role="alert">{error}</p>}
         {manualOrder ? <>
-          <Pressable type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
+          <Pressable ref={retry} aria-describedby={error ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
           <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { setManualOrder(null); setError(''); }}>Cancel</Pressable>
         </> : confirmRedraw ? <>
           <p>Redrawing will replace the saved Pager order for everyone.</p>
@@ -223,9 +245,9 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
           <div className="pagerDrawChoices">
             {phase === 'complete'
               ? <Pressable type="button" className="primary" onClick={() => dialog.current?.close()}>Done</Pressable>
-              : <Pressable type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
+              : <Pressable ref={retry} aria-describedby={error ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
             {!busy && <Pressable type="button" disabled={!canEdit} onClick={() => { setManualOrder(model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
-            {!busy && pool.saved && <Pressable type="button" className="pagerDrawQuiet" disabled={!canEdit} onClick={() => { setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
+            {!busy && pool.saved && <Pressable ref={retry} aria-describedby={error ? feedbackId : undefined} type="button" className="pagerDrawQuiet" disabled={!canEdit} onClick={() => { setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
           </div>
           {!model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
           {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}
