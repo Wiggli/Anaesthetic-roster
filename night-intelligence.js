@@ -51,12 +51,17 @@ function niPhase(){
   return{key:phase,label:(map[phase]||map.selected)[0],detail:(map[phase]||map.selected)[1]}
 }
 function niSyncAge(){var stamp=niSafe(function(){return lastSuccessfulSyncAt},'');var value=stamp?new Date(stamp).getTime():0;return value?Math.max(0,niNow()-value):null}
-function niFreshnessLabel(){
-  if(navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false))return'Offline · saved roster';
-  var status=niSafe(function(){return sharedSyncState},'live');if(status&&status!=='live')return status==='reconnecting'?'Reconnecting':status==='stale'?'Needs refresh':'Sync issue';
-  var age=niSyncAge();if(age===null)return'Checking freshness';
-  if(age<60000)return'Live · just refreshed';if(age<120000)return'Live · '+Math.max(1,Math.floor(age/60000))+' min ago';
-  return'Last refreshed '+Math.max(2,Math.floor(age/60000))+' min ago'
+function niFreshnessSignal(){
+  if(navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false))return{text:'Offline · saved roster',tone:'warning'};
+  var roster=niEl('nightStatusRow'),warning=roster&&roster.dataset.rosterWarning;
+  if(warning)return{text:warning,tone:'warning'};
+  var status=niSafe(function(){return sharedSyncState},'live');
+  if(status==='stale')return{text:'Roster may be out of date',tone:'warning'};
+  if(status==='reconnecting')return{text:'Reconnecting',tone:'neutral'};
+  if(status==='starting')return{text:niEl('syncText')?.textContent==='Refreshing roster'?'Refreshing roster':'Checking roster',tone:'neutral'};
+  if(status&&status!=='live')return{text:'Sync issue',tone:'warning'};
+  var age=niSyncAge(),text=age===null?'Checking freshness':age<60000?'Live · just refreshed':age<120000?'Live · '+Math.max(1,Math.floor(age/60000))+' min ago':'Last refreshed '+Math.max(2,Math.floor(age/60000))+' min ago';
+  return{text:text,tone:'neutral'};
 }
 function niChatUnread(){var badge=niEl('chatUnreadBadge');if(!badge||badge.classList.contains('hidden'))return 0;var value=parseInt(String(badge.textContent||'0').replace(/\D/g,''),10);return Number.isFinite(value)?value:0}
 function niWorkflowTasks(base,plan){return niSafe(function(){return typeof workflowTaskDetails==='function'?workflowTaskDetails(base,plan)||[]:[]},[])}
@@ -258,7 +263,7 @@ function niSyncBadge(){
 }
 function niWrapBadge(){if(typeof window.syncAppBadge!=='function'||window.syncAppBadge.__nightIntelligence)return;var original=window.syncAppBadge;function wrapped(){var result=original.apply(this,arguments);setTimeout(niSyncBadge,0);return result}wrapped.__nightIntelligence=true;window.syncAppBadge=wrapped}
 function niRenderCentre(){
-  niEnsureCentre();var phase=niPhase(),phaseEl=niEl('nightPhaseSignal'),fresh=niEl('nightFreshnessSignal'),presence=niEl('nightPresenceSignal');document.documentElement.setAttribute('data-night-phase',phase.key);if(phaseEl)phaseEl.textContent=phase.label;if(fresh)fresh.textContent=niFreshnessLabel();if(presence)presence.textContent=niPresenceLabel();
+  niEnsureCentre();var phase=niPhase(),phaseEl=niEl('nightPhaseSignal'),fresh=niEl('nightFreshnessSignal'),presence=niEl('nightPresenceSignal');document.documentElement.setAttribute('data-night-phase',phase.key);if(phaseEl)phaseEl.textContent=phase.label;if(fresh){var signal=niFreshnessSignal();if(fresh.textContent!==signal.text)fresh.textContent=signal.text;fresh.dataset.statusTone=signal.tone}if(presence)presence.textContent=niPresenceLabel();
   var summary=niEl('nightMyNightSummary');if(summary)summary.textContent=niPersonalSummary();var items=niAttentionItems(),important=items.filter(function(item){return item.severity==='critical'||item.severity==='warning'}),attentionSummary=niEl('nightAttentionSummary'),badge=niEl('nightAttentionBadge');if(attentionSummary)attentionSummary.textContent=important.length?important[0].title+(important.length>1?' · '+important.length+' items':''):'No unresolved roster decisions';if(badge){badge.textContent=String(important.length);badge.classList.toggle('hidden',!important.length)}
   var recommendation=niRecommendedAction(),title=niEl('nightRecommendedTitle'),detail=niEl('nightRecommendedDetail'),button=niEl('nightRecommendedAction');
   state.recommendedAction=recommendation;
@@ -296,6 +301,7 @@ function niObserve(){
 }
 function niBindLifecycle(){
   window.addEventListener('roster:sync-state',function(){niScheduleRender(20)});
+  window.addEventListener('roster:night-connection',function(){niScheduleRender(20)});
   window.addEventListener('roster:quick-actions',function(event){niEnhanceQuickActions(event&&event.detail||null)});window.addEventListener('online',function(){var intent=niReadSafeIntent();if(intent&&typeof toast==='function')toast('Connection restored. '+intent.label+' is ready to continue.',{label:'Continue',run:function(){niResumeSafeIntent(intent)}});niScheduleRender(20)});window.addEventListener('offline',function(){niScheduleRender(20)});document.addEventListener('visibilitychange',function(){niScheduleRender(40)});window.addEventListener('resize',function(){niApplyDensity()})
 }
 function niInstallPaletteLauncher(){

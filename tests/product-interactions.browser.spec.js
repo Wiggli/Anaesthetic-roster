@@ -1757,3 +1757,33 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) for(const mode of ['abs
  expect(ring.buttonWidth).toBeGreaterThanOrEqual(44);
  expect(ring.buttonHeight).toBeGreaterThanOrEqual(44);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Focus shows an old roster warning above the assignment (${width}px) @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  NightIntelligence.setCalmMode(true);
+  lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
+  setSharedSyncState('reconnecting','Reconnecting live updates…');
+ },theme);
+ const freshness=page.locator('#nightFreshnessSignal'),date=await page.locator('#datePick').inputValue();
+ await expect(page.locator('#today .teamOverviewGroup')).toBeHidden();
+ await expect(page.locator('#personalNightCard .personalHeroSurface')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.screenshot({path:info.outputPath('focus-reconnecting.png')});
+ await expect(freshness).toHaveText('Roster may be out of date');
+ await expect(freshness).toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>setSharedSyncState('starting','Refreshing roster'));
+ await expect(freshness).toHaveText('Roster may be out of date');
+ await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(freshness).toContainText('Offline');
+ await expect(freshness).toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(freshness).toHaveText('Reconnecting');
+ await expect(freshness).not.toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>setSharedSyncState('live','Plan up to date'));
+ await expect(freshness).toHaveText('Live · just refreshed');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(page.locator('#nightCalmToggle')).toBeVisible();
+ expect(await freshness.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});
