@@ -1049,6 +1049,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
     {source:'absence',payload:{action:'added',absent_name:'Fixture Nurse 7',reason:'Leave',changed_by:'Review Member',changed_at:'2026-10-08T20:05:00Z'}},
     {source:'overtime',payload:{action:'reallocated',nurse_name:'Fixture Nurse 8',previous_allocation_key:'first1',allocation_key:'second1',changed_by:'Review Member',changed_at:'2026-10-08T20:04:00Z'}},
     {source:'roles',payload:{action:'saved',reason:'Agreed cover swap → confirmed after handover',changed_by:'Review Member',changed_at:'2026-10-08T20:03:00Z'}},
+    {source:'overtime',payload:{action:'allocated',nurse_name:'Fixture Nurse 9',allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:02:00Z'}},
+    {source:'overtime',payload:{action:'unallocated',nurse_name:'Fixture Nurse 10',previous_allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:01:00Z'}},
+
    ];
    supa.rpc=async(name,args)=>({data:name==='night_history_page_v50'?{items:args.p_roster_date===date?items:[]}:[],error:null});
    invalidateNightHistory(date);await loadNightHistory(date);
@@ -1056,10 +1059,11 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  const origin=page.locator('#today .recentActivityPanel > summary');
  await expect(origin).toBeVisible();
- await origin.tap();
+ await origin.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
  const list=page.locator('#changesActivity'),rows=list.locator('.historyItem');
  await expect(list).toHaveAttribute('open','');
- await expect(rows).toHaveCount(4);
+ await expect(rows).toHaveCount(6);
  const logDate=list.locator('time');
  await expect(logDate).toHaveAttribute('datetime','2026-10-08');
  await expect(logDate).toHaveText('08 Oct 2026');
@@ -1068,11 +1072,18 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(rows.nth(1).locator('.historyDetail')).toHaveText('Leave');
  await expect(rows.nth(3).locator('.historyDetail')).toHaveText('Agreed cover swap → confirmed after handover');
  await expect(rows.nth(3).locator('.historyComparison')).toHaveCount(0);
+ await expect(rows.nth(2).locator('strong').first()).toHaveText('Moved Fixture Nurse 8');
  const allocation=rows.nth(2).locator('.historyComparison');
  await expect(allocation.locator('.historyComparisonLabel')).toHaveText(['Before','After']);
  await expect(allocation.locator('del')).toHaveText('First Part theatre · position 1');
  await expect(allocation.locator('ins')).toHaveText('Second Part theatre · position 1');
  await expect(rows.nth(2).locator('.historyMeta')).toContainText('Review Member');
+ await expect(rows.nth(4).locator('strong').first()).toHaveText('Allocated Fixture Nurse 9');
+ await expect(rows.nth(4).locator('del')).toHaveText('Awaiting allocation');
+ await expect(rows.nth(4).locator('ins')).toHaveText('First Part theatre · position 2');
+ await expect(rows.nth(5).locator('strong').first()).toHaveText('Unassigned Fixture Nurse 10');
+ await expect(rows.nth(5).locator('del')).toHaveText('First Part theatre · position 2');
+ await expect(rows.nth(5).locator('ins')).toHaveText('Awaiting allocation');
  await expect.poll(()=>rows.first().locator('strong').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(width===320?185:290);
  const sizes=await rows.evaluateAll(items=>items.map(el=>({
    height:Math.round(el.getBoundingClientRect().height),titleWidth:Math.round(el.querySelector('strong').getBoundingClientRect().width),
@@ -1081,7 +1092,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  })));
  expect(sizes.every(row=>row.fits && row.markerStart>=0)).toBe(true);
  expect(sizes[0].titleWidth).toBeGreaterThan(width===320?185:290);
- expect(sizes[2].height).toBeLessThan(width===320?520:370);
+ expect(sizes[2].height).toBeLessThan(width===320?400:315);
  console.log('Activity row heights with larger text',width,sizes.map(row=>row.height));
  await page.screenshot({path:info.outputPath('compact-history.png')});
  const summary=list.locator('summary'),chevron=summary.locator('.historySummaryChevron');

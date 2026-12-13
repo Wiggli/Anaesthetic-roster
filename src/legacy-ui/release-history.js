@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.20","13 December 2026","Make assignment changes quicker to scan",["Assignment entries no longer repeat the old and new positions in the headline.","Before and After still show the full positions, and the entry keeps who recorded it and when."],"normal"],
   ["88.19","13 December 2026","Make Night’s colleague shortcut land on the right row",["The menu names the roster date, including when you are looking back at a past night.","Show in Team assignments moves focus to the role on that same night, without leaving Focus mode. If the date moves, it points you to the date instead."],"normal"],
   ["88.18","13 December 2026","Keep staffing record actions tied to the selected night",["The more-actions menu shows the selected date before you edit or remove a staffing record.","If the date moves or the record changes, the menu explains why you need to close it and check the current list."],"normal"],
   ["88.17","13 December 2026","Go straight to staffing when cover is short",["Review staffing opens Changes on the same roster night, where you can check absences and overtime.","Four-person provisional cover and ordinary assignment reviews still open Assignments when that is the next step."],"normal"],

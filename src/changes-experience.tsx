@@ -15,6 +15,7 @@ type StaffingRecord = {
 };
 
 type HistoryRecord = {
+  comparison?: { before: string; after: string } | null;
   label: string;
   type: string;
   title: string;
@@ -143,7 +144,7 @@ function History({ model }: { model: ChangesExperience }) {
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     {model.history.length
       ? model.history.map((item, index) => {
-        const [before, ...after] = item.label === 'Allocation' ? item.detail.split(' → ') : [];
+        const comparison = item.comparison;
         const detail = item.type === 'overtime' && item.detail === 'Overtime staffing' ? '' : item.detail;
         return <ListRow
           key={`${item.type}-${item.title}-${item.meta}-${index}`}
@@ -154,10 +155,10 @@ function History({ model }: { model: ChangesExperience }) {
               <Badge tone={item.type === 'absence' ? 'danger' : item.type === 'overtime' ? 'warning' : 'accent'}>{item.label}</Badge>
               <span className="historyMeta">{item.meta}</span>
             </span>
-            {before && after.length > 0
+            {comparison
               ? <span className="historyComparison">
-                  <span><b className="historyComparisonLabel">Before</b><del>{before}</del></span>
-                  <span><b className="historyComparisonLabel">After</b><ins>{after.join(' → ')}</ins></span>
+                  <span><b className="historyComparisonLabel">Before</b><del>{comparison.before}</del></span>
+                  <span><b className="historyComparisonLabel">After</b><ins>{comparison.after}</ins></span>
                 </span>
               : detail && <span className="historyDetail">{detail}</span>}
           </>}
