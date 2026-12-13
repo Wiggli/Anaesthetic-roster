@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.22","13 December 2026","Keep Night shortcuts tappable above the hidden dock",["The navigation bar no longer jumps in front of a shortcut mid-tap while it is hidden.","The bar still returns when you switch screens or use the keyboard."],"normal"],
   ["88.21","13 December 2026","Distinguish a saved roster from a ready plan on Night",["With no current roster, Night puts the connection warning beside the names and staffing count.","Provisional cover still says so; the connection warning appears alongside it. The displayed night and team stay in place."],"normal"],
   ["88.20","13 December 2026","Make assignment changes quicker to scan",["Assignment entries no longer repeat the old and new positions in the headline.","Before and After still show the full positions, and the entry keeps who recorded it and when."],"normal"],
   ["88.19","13 December 2026","Make Night’s colleague shortcut land on the right row",["The menu names the roster date, including when you are looking back at a past night.","Show in Team assignments moves focus to the role on that same night, without leaving Focus mode. If the date moves, it points you to the date instead."],"normal"],

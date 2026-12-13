@@ -1501,3 +1501,43 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night flags a save
  await expect(signal.locator('.nightTeamConnection')).toHaveText('Offline · saved roster');
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity accepts a tap while the dock is hidden ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.locator('#datePick').inputValue();
+ await page.evaluate(({date,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const dateFixture=cur().date;
+  if(date!==dateFixture)throw new Error('Fixture selected night changed');
+  overtimeHistory[date]=[{action:'added',nurse_name:'Fixture evening update',changed_by:'Fixture',changed_at:'2026-10-08T20:00:00Z'}];
+  renderRecentActivity(date);
+ },{date,theme});
+ const activity=page.locator('#today .recentActivityPanel > summary'),dock=page.locator('.bottom');
+ await expect(activity).toBeVisible();
+ // Wait for the navigation enhancement before placing the shortcut low in the viewport.
+ await expect.poll(async()=>{
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.evaluate(()=>scrollTo({top:260,behavior:'instant'}));
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  return (await dock.getAttribute('class')).includes('dockScrollHidden');
+ }).toBe(true);
+ await activity.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  scrollTo({top:r.top+scrollY+r.height/2-dock.top-27,behavior:'instant'});
+ });
+ await expect(dock).toHaveClass(/dockScrollHidden/);
+ const point=await activity.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const x=r.left+r.width/2,y=r.top+r.height/2;
+  return {x,y,inDock:y>dock.top+15&&y<dock.bottom,clickable:el.contains(document.elementFromPoint(x,y))};
+ });
+ expect(point).toMatchObject({inDock:true,clickable:true});
+ await page.screenshot({path:info.outputPath('night-activity-before-tap.png')});
+ await page.touchscreen.tap(point.x,point.y);
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changesActivity > summary')).toBeFocused();
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ await page.screenshot({path:info.outputPath('night-activity-after-tap.png')});
+});

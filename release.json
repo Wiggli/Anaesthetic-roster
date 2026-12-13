@@ -1,11 +1,11 @@
 {
-  "version": "88.21",
+  "version": "88.22",
   "date": "13 December 2026",
-  "title": "Distinguish a saved roster from a ready plan on Night",
-  "summary": "The Night team list identifies a saved, stale or unconfirmed roster instead of showing the ready check.",
+  "title": "Keep Night shortcuts tappable above the hidden dock",
+  "summary": "A tap on Night Activity near the bottom of the screen opens the log instead of being interrupted by the navigation bar.",
   "changes": [
-    "With no current roster, Night puts the connection warning beside the names and staffing count.",
-    "Provisional cover still says so; the connection warning appears alongside it. The displayed night and team stay in place."
+    "The navigation bar no longer jumps in front of a shortcut mid-tap while it is hidden.",
+    "The bar still returns when you switch screens or use the keyboard."
   ],
   "update_policy": "normal"
 }

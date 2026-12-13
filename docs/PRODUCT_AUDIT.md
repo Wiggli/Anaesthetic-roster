@@ -809,3 +809,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - At 320px and 440px the Night team list still showed a ready check when the connection had dropped and only saved data was available. Surface the existing offline, stale and sync-error states at the point where nurses read the team. Retain the Provisional cover label when it applies and show the connection warning beside it. Keep the successful plan behaviour, names, date and staffing rules unchanged.
 - Verify [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) and narrow-phone reflow through live → offline → stale → error → live transitions without extra roster loads, plus the provisional-cover case. The Night hero, staffing rules and guide remain unchanged.
+
+## Release 88.22, 13 December 2026
+
+- At 320px and 440px with enlarged text, tapping a Night Activity shortcut in the space normally occupied by a hidden navigation bar focused the shortcut, revealed the bar before the click, and lost the tap. Keep the bar hidden during ordinary pointer focus. Retain its return on keyboard or dock focus, input and dialog focus, screen changes and normal scroll behaviour.
+- Verify the original failure with actual touch events in narrow and wider phone fixtures, then verify the exact same-date Activity landing, its focus, the returning bar, and neighbouring keyboard/scroll behaviour. Use [focus not obscured](https://www.w3.org/TR/WCAG22/#focus-not-obscured-minimum) as a keyboard regression criterion. No changes to roster data, rules, the Night hero or the user guide.
