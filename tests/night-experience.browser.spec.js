@@ -1294,3 +1294,38 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`compact Assignment
  await expect(entry).toBeFocused();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
 });
+
+test('inline Pager choice uses the selected night and keeps the original retry @iphone', async ({page}) => {
+  await openReview(page);
+  await page.evaluate(periods => {
+    rotationVersions = periods;
+    schemaVersion = EXPECTED_SCHEMA_VERSION;
+    rebuildCalculatedRoster();
+    idx = R.findIndex(r => r.date === '2026-11-21');
+    nightChanges = {};
+    nightRoleOverrides = {};
+    nightOvertime = {[cur().date]: [{id:'sixth', nurse_name:'Fixture Sixth Nurse', allocation_key:'reliever'}]};
+    window.coverSaveAttempts = 0;
+    runRosterMutation = async () => {
+      window.coverSaveAttempts++;
+      return {error:{code:'NETWORK_ERROR', message:'fixture connection unavailable'}};
+    };
+    render();
+    show('changes');
+  }, periods);
+  const choice = page.locator('#pagerBrief input').last();
+  const save = page.locator('#savePagerBrief');
+  await expect(save).toBeDisabled();
+  await choice.check();
+  const selected = await page.locator('#twoNursePagerFirst').inputValue();
+  expect(selected).toBeTruthy();
+  await expect(save).toBeEnabled();
+  await page.evaluate(() => { forcedOfflineSession = true; updateOfflineControls(); });
+  await expect(save).toBeDisabled();
+  await page.evaluate(() => { forcedOfflineSession = false; updateOfflineControls(); });
+  await save.click();
+  await expect(page.locator('#assignmentSheet')).toBeVisible();
+  await expect(page.locator('#coverAllocationFeedback')).toContainText('could not be saved');
+  await expect(page.locator('#twoNursePagerFirst')).toHaveValue(selected);
+  expect(await page.evaluate(() => window.coverSaveAttempts)).toBe(1);
+});

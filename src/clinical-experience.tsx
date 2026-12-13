@@ -545,6 +545,11 @@ function NightStatus({ model }: { model: NightSummary }) {
   </section>;
 }
 
+function pendingPagerRole(model: NightSummary) {
+  return model.labourPending && !model.firstTask && !model.pagerCoverPending &&
+    model.roles.some(role => role.pagerOrder);
+}
+
 function NightAlerts({ model }: { model: NightSummary }) {
   const needsReview = model.nurseCount < 5 || Boolean(model.decisionTasks || model.pagerCoverPending || model.labourPending);
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
@@ -556,7 +561,7 @@ function NightAlerts({ model }: { model: NightSummary }) {
       <span className="decisionTaskCopy"><small>Allocation decision</small><b>{model.firstTask}</b><strong>Assignments</strong></span>
       <i aria-hidden="true">›</i>
     </button>}
-    {model.labourPending && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation')}>
+    {model.labourPending && !model.firstTask && !pendingPagerRole(model) && <button type="button" className="decisionTaskCard" onClick={() => goToChanges('allocation')}>
       <span className="decisionTaskMark" aria-hidden="true">!</span>
       <span className="decisionTaskCopy"><small>Labour Ward</small><b>Choose the Labour Ward order</b><strong>Assignments</strong></span>
       <i aria-hidden="true">›</i>
@@ -897,7 +902,7 @@ function NightRoles({ model }: { model: NightSummary }) {
       {model.roles.map(role => {
         const liveState = roleLiveState(role, model.currentPart);
         const people = role.people || (role.tone === 'first' || role.tone === 'second' ? role.names.split(' + ').map(name => ({ name: name.replace(/^Allocation to decide.*$/, 'Awaiting cover'), period: undefined })) : []);
-        return <div className="rosterRoleLine" key={role.key}><div
+        return <div className="rosterRoleLine" data-part={role.tone} key={role.key}><div
           data-colleague-names={['Unassigned','Awaiting choice'].includes(role.names) ? '' : role.names}
           tabIndex={-1}
           role="group"
@@ -911,7 +916,9 @@ function NightRoles({ model }: { model: NightSummary }) {
                 ? people.map((person, index) => <span className="nightNurseLine" key={`${person.name}-${index}`}><span>{person.name}</span>{person.period && <small>{person.period}</small>}</span>)
                 : role.names}</span>
             </span>
-            {!people.some(person => person.period) && <span className="rosterRowMeta">{role.detail.replace(/^Works\s+/i, '')}</span>}
+            {role.pagerOrder && pendingPagerRole(model)
+              ? <Pressable type="button" className="pagerBriefLink" onClick={() => window.show?.('changes')}>Set Pager order</Pressable>
+              : !people.some(person => person.period) && <span className="rosterRowMeta">{role.detail.replace(/^Works\s+/i, '')}</span>}
           </span>
           {(role.mine || liveState) && <span className="rosterRowBadges">
             {role.mine && <Badge tone="accent" className="rosterYouBadge">You</Badge>}

@@ -579,3 +579,188 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 
 /* Keep the directory readable over the dimmed Chat inbox. */
 #chatNewConversationSheet[open] { background-color: var(--surface-secondary); background-image: none; }
+/* Night and Changes share a date rail. Keep the native input over its label. */
+:is(#today, #changes) .appNightContext .selectedNightContext {
+  padding: 10px 14px;
+  gap: 2px;
+  background: #142941;
+  color: #fff;
+  border-radius: 16px;
+  box-shadow: none;
+}
+:is(#today, #changes) .selectedNightContext :is(.selectedNightCount, .shiftIdentityCopy strong, .shiftIdentityCopy small, .dateResetBtn) {
+  color: #e2edf9;
+  background: transparent;
+}
+:is(#today, #changes) .selectedNightContext .appDateRail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 44px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+:is(#today, #changes) .appDateRail[data-coherent-date] > :is(input[type=date], .rosterDateText) {
+  grid-column: 1;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 1.18rem;
+  color: #fff;
+  padding: 0;
+}
+:is(#today, #changes) .appDateRail > button {
+  color: #fff;
+  background: #ffffff12;
+  border-radius: 0 24px 24px 0;
+}
+:is(#today, #changes) .appDateRail > button:first-child {
+  grid-column: 2;
+  border-radius: 24px 0 0 24px;
+}
+:is(#today, #changes) .appDateRail:focus-within { outline: 2px solid #99caff; }
+
+/* Pair only the two theatre groups. Keep shared Pager periods and extras full width. */
+#today #roles > .nightSituationTimeline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#today #roles .rosterRoleLine {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+#today #roles .rosterRoleLine:is([data-part="first"], [data-part="second"]) {
+  display: grid;
+  grid-column: auto;
+  align-content: start;
+  border-top: 0;
+  padding-bottom: 4px;
+}
+#today #roles [data-part="second"] { border-inline-start: 1px solid var(--border-subtle); }
+#today #roles .rosterRoleLine .rosterRow {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 10px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+#today #roles .rosterRoleLine .rosterRoleMark {
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-weight: 650;
+}
+#today #roles .rosterRoleLine .rosterRowBadges {
+  grid-area: auto;
+  flex-wrap: wrap;
+  justify-content: start;
+}
+#today #roles .rosterRowPeople { font-weight: 500; gap: 8px; }
+#today #roles .rosterRoleLine .roleShortcutButton { justify-self: start; margin: 0 4px; }
+#today #roles .pagerBriefLink {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 14px;
+  background: var(--unified-surface);
+  color: var(--accent-primary);
+  font-size: 1rem;
+  border-radius: 22px;
+}
+#changes #pagerBrief {
+  min-width: 0;
+  margin: 12px 0;
+  border: 0;
+  padding: 0;
+}
+#pagerBrief legend { font-weight: 650; font-size: 1.2rem; }
+#pagerBrief .pagerChoices, #changes #changesStaffingPane {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+#pagerBrief .pagerChoices { margin-top: 12px; }
+#pagerBrief label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+#pagerBrief label:has(:checked) { border-color: var(--accent-primary); }
+#pagerBrief label:focus-within { outline: 2px solid var(--accent-primary); }
+#pagerBrief input[type=radio] {
+  appearance: auto;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent-primary);
+}
+#pagerBriefSummary { margin: 10px 0; color: var(--text-secondary); }
+#changes #pagerBrief:not([hidden]) + .assignmentEntry .assignmentEntryButton {
+  min-height: 44px;
+  padding: 6px 0;
+  background: transparent;
+  box-shadow: none;
+}
+#changes #changesStaffingPane > .staffingSection {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 10px;
+  background: var(--unified-surface);
+  border: 0;
+  border-radius: 14px;
+}
+#changes #changesStaffingPane .staffingActionRow {
+  flex-wrap: wrap;
+  justify-content: start;
+}
+#changes #changesStaffingPane .staffingAddButton { padding-inline: 0; }
+#changes #changesStaffingPane :is(.changeItem, .overtimeItem) {
+  padding-inline: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#changes #changeHistory .historyItem {
+  position: relative;
+  border-inline-start: 1px solid var(--border-subtle);
+  padding-inline-start: 18px;
+}
+#changes #changeHistory .historyItem::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -4px;
+  top: 1.3rem;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+}
+@media (max-width: 24rem) {
+  #changes #changesStaffingPane, #pagerBrief .pagerChoices { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 21rem) {
+  #today #roles > .nightSituationTimeline { grid-template-columns: minmax(0, 1fr); }
+  #today #roles [data-part="second"] { border-inline-start: 0; border-top: 1px solid var(--border-subtle); }
+}
+#changes #pagerBrief:not([hidden]) + .assignmentEntry #changesWorkflowState {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#today #roles .rosterRoleLine .rosterRow::before { content: none; }

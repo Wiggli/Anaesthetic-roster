@@ -837,12 +837,53 @@ function pagerOrderForm(base,plan){
     second:draft?draft.second:saved?saved.second_part_name:'',needsSave:!saved||!!(draft&&!sameNurse(draft.first,saved.first_part_name))};
 }
 
+// Shortcuts only. The canonical select owns the draft and the sheet owns the
+// atomic save, verification, date guard and retry feedback.
+function renderPagerBrief(base,plan,model,select){
+  var brief=byId('pagerBrief');
+  if(!brief||!brief.querySelectorAll)return;
+  var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary');
+  if(radios.length!==2)return;
+  var owner=currentUser,session=startupAttempt;
+  brief.hidden=!model||!model.needsSave||!!model.saved||!plan.coreComplete||plan.unresolved.length>0||
+    !!nightRoleOverrideDrafts[base.date]||!!allocationDrafts[base.date]||coverDraftStale(base);
+  if(brief.hidden){
+    radios.forEach(function(radio){radio.checked=false;radio.onchange=null;radio.nextElementSibling.textContent=''});
+    save.onclick=null;
+    summary.textContent='';
+    return;
+  }
+  function editable(){
+    return !brief.hidden&&owner===currentUser&&session===startupAttempt&&cur().date===base.date&&
+      !byId('assignmentSheet').open&&!allocationSaveInFlight&&!coverDraftStale(base)&&
+      !select.disabled&&navigator.onLine&&!forcedOfflineSession&&!sharedWritesBlocked();
+  }
+  brief.disabled=select.disabled;
+  radios.forEach(function(radio,index){
+    radio.nextElementSibling.textContent=select.options[index+1].text;
+    radio.checked=select.selectedIndex===index+1;
+    radio.onchange=function(){
+      if(!editable()){radios.forEach(function(item,i){item.checked=select.selectedIndex===i+1});return}
+      select.selectedIndex=index+1;
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+  });
+  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'Choose the agreed order for this night.';
+  save.disabled=!model.first;
+  save.onclick=function(){
+    var original=byId('saveCoverAllocationsBtn');
+    if(!editable()||!model.first||select.value!==model.first||original.disabled||original.classList.contains('hidden'))return;
+    setChangesStep('allocation',true);
+    if(byId('assignmentSheet').open&&assignmentSheetAllows(base.date))original.click();
+  };
+}
+
 function renderPagerOrderForm(base,plan){
   var host=byId('twoNursePagerOrder');
   if(!host)return;
   var model=pagerOrderForm(base,plan);
   host.hidden=!model;
-  if(!model){host.replaceChildren();return}
+  if(!model){host.replaceChildren();renderPagerBrief(base,plan,null,null);return}
   if(!host.firstElementChild){
     host.innerHTML='<label for="twoNursePagerFirst"><strong>Shared Pager · First Part</strong></label><select id="twoNursePagerFirst"><option value="">Choose who takes First Part</option></select><p id="twoNursePagerSecond" class="time" aria-live="polite"></p>';
   }
@@ -855,6 +896,7 @@ function renderPagerOrderForm(base,plan){
   select.value=model.first;
   select.disabled=allocationSaveInFlight||coverDraftStale(base)||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
   second.textContent=model.second?'Second Part · '+professionalName(model.second):'Agree the order together, then choose who takes First Part.';
+  renderPagerBrief(base,plan,model,select);
   select.onchange=function(){
     if(!canEditCoverDraft(base)){select.value=model.first;return}
     var first=names.find(function(name){return name===select.value});
@@ -1284,6 +1326,8 @@ function renderChanges(base,nightPlan){
 var staffingSaveInFlight=false;
 function updateStaffingActionAvailability(){
   var absence=byId('saveChangeBtn'),absenceName=byId('absentName'),overtime=byId('addOvertimeBtn'),overtimeName=byId('overtimeName'),offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
+  var brief=byId('pagerBrief');
+  if(brief&&!brief.hidden)brief.disabled=offline||writeBlocked||allocationSaveInFlight;
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked;
 }
