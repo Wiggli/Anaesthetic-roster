@@ -1,10 +1,10 @@
 {
-  "version": "81.2",
+  "version": "81.3",
   "date": "13 December 2026",
-  "title": "Bring Full roster dates into view sooner",
-  "summary": "The Full roster filters take less room on smaller phones.",
+  "title": "Show whether device notifications turned on or off",
+  "summary": "Settings keeps the result visible beside the device controls.",
   "changes": [
-    "Compact month and staffing controls make it easier to reach the dates. Clear filters appears next to the results count only when a filter is active."
+    "Turning device notifications on or off now shows progress and the result, including a retry message if it could not finish."
   ],
   "update_policy": "normal"
 }

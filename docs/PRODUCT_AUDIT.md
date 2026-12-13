@@ -539,3 +539,10 @@ Next: restore the private-message, mention and roster-alert switches to their la
 - Clear filters sits by the count only when a filter is active. It resets the text, staffing and My nights choices, keeps the selected month and returns keyboard focus to the results count. The old staffing choices, workload and cross-month search remain available. 320px dark/enlarged and 440px light review checks [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and retains 44px button targets without claiming physical-device or full accessibility verification.
 
 Next: check Settings → Notifications for device-level feedback. A mocked unsubscribe failure currently disappears under the generic device status, similar to the previously fixed Team chat mute feedback. Keep that next change UI-only and use isolated subscription fixtures.
+
+## Release 81.3, 13 December 2026
+
+- A failed “Turn off on this device” immediately reverted to the normal On message without explaining the failed action. Confirmed in both phone browser engines with a mocked browser unsubscribe failure. Enable and turn off now report progress, failure with retry, or success in a separate inline [status message](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+- The device badge still shows the current browser state. The action result is not erased by a normal refresh, and a failed optional device-list refresh does not turn a completed local action into a reported failure. Keyboard focus returns to the available control after retry or completion. Browser notifications and connections were mocked; no production notification calls were made in verification.
+
+Next: rotate to Chat rather than adding more Settings surfaces. Try an inbox with 12–20 synthetic private chats, mixed unread and read, and a private draft. Verify whether unread conversations are easy to find at 320px with large text before adding any shortcut or filter. Do not query or send live messages.

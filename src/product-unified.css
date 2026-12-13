@@ -575,6 +575,9 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushPreferenceRows > label > span:first-child { display: grid; min-width: 0; gap: 4px; }
 .pushPreferenceFeedback { display: block; color: var(--text-primary); font-weight: 650; }
 .pushPreferenceFeedback:not(:empty) { margin-top: 4px; }
+.pushDeviceActionFeedback { margin: 0; color: var(--text-primary); font-size: var(--unified-type-caption); line-height: 1.4; }
+.pushDeviceActionFeedback:not(:empty) { margin-top: 8px; }
+#pushStatusText:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 3px; border-radius: 2px; }
 .settingsSwitchControl { display: flex; align-items: center; gap: 8px; }
 .settingsSwitchState { color: var(--liquid-secondary); font-size: var(--unified-type-caption); font-style: normal; }
 .settingsSwitchState.muted { color: var(--liquid-warning); }
