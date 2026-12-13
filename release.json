@@ -1,10 +1,10 @@
 {
-  "version": "82.0",
+  "version": "82.1",
   "date": "13 December 2026",
-  "title": "Find unread private chats in one tap",
-  "summary": "Use Unread only in Direct messages to catch up faster.",
+  "title": "Keep focus with the row you jump to",
+  "summary": "Night and Breaks shortcuts bring keyboard focus along as they scroll.",
   "changes": [
-    "Chat has an Unread only filter for private conversations. Team chat stays in place, and the filter does not mark any messages as read."
+    "The colleague shortcut on Night and Jump to me on Breaks now focus the row they reveal, instead of leaving keyboard focus on the original button."
   ],
   "update_policy": "normal"
 }

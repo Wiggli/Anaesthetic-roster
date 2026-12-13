@@ -380,6 +380,7 @@ function BreakScheduleSection({
               key={name}
               className={`breakPerson ${mine ? 'mine' : ''}`}
               title={name}
+              focusLabel={mine ? `${name}, you. ${title}, ${period}` : undefined}
               trailing={mine ? <Badge tone="accent" className="breakPersonYou">You</Badge> : undefined}
             />;
           })
@@ -402,12 +403,17 @@ function coverageRow(note: string) {
   return { label: 'Coverage note', value: note, detail: '' };
 }
 
-function jumpToBreak() {
+function focusRosterTarget(target?: HTMLElement | null) {
+  if (!target || !target.getClientRects().length) return;
   softHaptic();
-  const target = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
+  target.focus({ preventScroll: true });
   scrollToProductElement(target);
-  target?.classList.add('focusPulse');
-  window.setTimeout(() => target?.classList.remove('focusPulse'), 900);
+  target.classList.add('focusPulse');
+  window.setTimeout(() => target.classList.remove('focusPulse'), 900);
+}
+
+function jumpToBreak() {
+  focusRosterTarget(document.querySelector<HTMLElement>('#breakList .breakPerson.mine'));
 }
 
 function BreakPlan({ model }: { model: BreakSummary }) {
@@ -727,14 +733,11 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
 
   const openBreak = () => { softHaptic(); window.show?.('breaks'); };
   const openColleague = () => {
-    softHaptic();
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
     details?.setAttribute('open', '');
     const rows = Array.from(document.querySelectorAll<HTMLElement>('#roles .rosterRow'));
-    const target = rows.find(row => scanContext && row.textContent?.toLocaleLowerCase().includes(scanContext.toLocaleLowerCase())) || rows.find(row => row.classList.contains('mine')) || details;
-    scrollToProductElement(target);
-    target?.classList.add('focusPulse');
-    window.setTimeout(() => target?.classList.remove('focusPulse'), 900);
+    const target = rows.find(row => scanContext && row.textContent?.toLocaleLowerCase().includes(scanContext.toLocaleLowerCase())) || rows.find(row => row.classList.contains('mine'));
+    focusRosterTarget(target || details?.querySelector<HTMLElement>('summary'));
   };
   const openClockGuide = () => {
     softHaptic();
@@ -874,6 +877,9 @@ function NightRoles({ model }: { model: NightSummary }) {
         const people = role.people || (role.tone === 'first' || role.tone === 'second' ? role.names.split(' + ').map(name => ({ name: name.replace(/^Allocation to decide.*$/, 'Awaiting cover'), period: undefined })) : []);
         return <div className="rosterRoleLine" key={role.key}><div
           data-colleague-names={['Unassigned','Awaiting choice'].includes(role.names) ? '' : role.names}
+          tabIndex={-1}
+          role="group"
+          aria-label={`${role.label}: ${role.names}`}
           className={`rosterRow rosterRow-${role.tone} ${role.mine ? 'mine' : ''}`}
         >
           <span className="rosterRoleMark">{role.label}</span>

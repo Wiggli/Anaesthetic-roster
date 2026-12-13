@@ -109,7 +109,8 @@ export function ListRow({
   trailing,
   onClick,
   className = '',
-  ariaLabel
+  ariaLabel,
+  focusLabel
 }: {
   leading?: ReactNode;
   title: ReactNode;
@@ -118,6 +119,7 @@ export function ListRow({
   onClick?: () => void;
   className?: string;
   ariaLabel?: string;
+  focusLabel?: string;
 }) {
   const content = <>
     {leading ? <span className="tw:shrink-0">{leading}</span> : null}
@@ -130,7 +132,7 @@ export function ListRow({
   </>;
 
   const common = 'tw:flex tw:min-h-[60px] tw:w-full tw:items-center tw:gap-3.5 tw:px-4 tw:py-3.5 tw:text-left';
-  if (!onClick) return <div className={cx(common, className)}>{content}</div>;
+  if (!onClick) return <div className={cx(common, className)} tabIndex={focusLabel ? -1 : undefined} role={focusLabel ? "group" : undefined} aria-label={focusLabel}>{content}</div>;
   return <Pressable type="button" onClick={onClick} aria-label={ariaLabel} className={cx(common, 'tw:bg-transparent', className)}>{content}</Pressable>;
 }
 

@@ -551,3 +551,10 @@ Next: rotate to Chat rather than adding more Settings surfaces. Try an inbox wit
 
 - In a 16-conversation fixture at 320px with enlarged text, the first unread private chat was twelfth (y=1911, below the dock at y=684). A single tap on **Unread only** brings it into view (y=456 in iPhone-emulated WebKit), while Team chat stays in place. The filter keeps recency order, does not send anything or mark messages read, and resets at sign-out.
 - Unread-only mode has an honest empty state and updates as private messages arrive. Returning from a conversation keeps the filter and draft; when a row disappears from this view, keyboard focus can return to the filter. The button follows [WAI toggle-button guidance](https://www.w3.org/WAI/ARIA/apg/patterns/button/), and the Chat guide explains the feature. Verified the React and fallback inboxes with synthetic chats, not live messages or physical iPhone notification delivery.
+
+## Release 82.1, 13 December 2026
+
+- Night’s colleague shortcut opened the right team section but left keyboard focus on its original button above the visible area (y=−279 in the 320px WebKit fixture). Breaks → Jump to me likewise scrolled to the name while leaving focus on the shortcut. Both now focus the same named roster row they reveal, with a visible keyboard outline. Breaks includes the group and period in the focused row’s accessible name.
+- Jump targets are not additional Tab stops, the date stays the same, and selection, breaks, roles and shared data are not changed. The result is checked against [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) in phone browser fixtures, not a physical iPhone or VoiceOver test.
+
+Next: check what the Night colleague shortcut does when Focus mode has deliberately hidden the team. If the tap is a dead end, test a temporary reveal that doesn’t alter the saved Focus setting or show unrelated sections.
