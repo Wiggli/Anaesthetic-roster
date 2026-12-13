@@ -16,6 +16,7 @@ export function setupDockScroll() {
   if (!dock) return;
   let state: DockScrollState = { y: window.scrollY, travel: 0, hidden: false };
   let frame = 0;
+  let focusScroll = false;
   let view = document.body.dataset.view;
   const reveal = () => {
     state = { y: window.scrollY, travel: 0, hidden: false };
@@ -27,7 +28,8 @@ export function setupDockScroll() {
     // installed iPhone PWAs are sensitive to transformed fixed-element compositing;
     // phone CSS hides with opacity while preserving fixed geometry.
     const pinned = window.innerWidth >= 1024 || document.body.dataset.view === 'chat' || !!document.querySelector('dialog[open], input:focus, textarea:focus, select:focus') || document.body.classList.contains('authPending');
-    state = nextDockScroll(state, window.scrollY, document.documentElement.scrollHeight - window.innerHeight, pinned);
+    state = nextDockScroll(state, window.scrollY, document.documentElement.scrollHeight - window.innerHeight, pinned || focusScroll);
+    focusScroll = false;
     dock.classList.toggle('dockScrollHidden', state.hidden);
   };
   window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
@@ -38,14 +40,19 @@ export function setupDockScroll() {
     const target = event.target;
     if (!(target instanceof HTMLElement) || !target.matches('button, a[href], summary') || !target.closest('main > .view:not(.hidden)')) return;
     if (document.body.classList.contains('keyboardVisible') || document.querySelector('dialog[open]')) return;
-    requestAnimationFrame(() => {
-      if (document.activeElement !== target || !dock.getClientRects().length || dock.classList.contains('dockScrollHidden')) return;
+    const keepVisible = () => {
+      if (document.activeElement !== target || !target.getClientRects().length || !dock.getClientRects().length) return;
+      if (document.body.classList.contains('keyboardVisible') || document.querySelector('dialog[open]')) return;
       const rect = target.getBoundingClientRect(), bar = dock.getBoundingClientRect();
       if (bar.top >= window.innerHeight || rect.right <= bar.left || rect.left >= bar.right || rect.bottom <= bar.top - 8) return;
-      // WebKit can leave the originally focused control behind the dock after
-      // showing it again. Keep the actual target reachable without changing focus.
+      // A late Night render can move a focused shortcut after WebKit scrolled it.
+      // This corrective movement must not itself trigger the scroll-to-hide dock.
+      focusScroll = true;
       window.scrollBy({top: rect.bottom - bar.top + 12, behavior: 'instant'});
-    });
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    requestAnimationFrame(keepVisible);
+    window.setTimeout(keepVisible, 180);
   });
   document.addEventListener('keydown', event => { if (event.key === 'Tab') reveal(); });
   new MutationObserver(() => {

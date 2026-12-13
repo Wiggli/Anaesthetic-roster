@@ -132,6 +132,7 @@ for(const [width,height] of [[320,830],[844,390]])test(`Night shortcuts stay abo
  },width);
  const shortcut=page.locator('#viewRosterBtn'),dock=page.locator('.bottom');
  await expect(shortcut).toBeVisible();
+ await expect(page.locator('#today .nightSituationTimeline .rosterRow').first()).toBeVisible();
  await shortcut.evaluate(el=>{el.scrollIntoView({block:'end',behavior:'instant'});el.focus({preventScroll:true})});
  await expect(shortcut).toBeFocused();
  await expect(dock).not.toHaveClass(/dockScrollHidden/);
@@ -144,7 +145,8 @@ for(const dark of [false,true])test(`Night team names use readable contrast ${da
  await page.setViewportSize({width:dark?320:440,height:830});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(dark=>{applyTheme(dark);show('today');render()},dark);
  const people=page.locator('#today .nightSituationTimeline .rosterRowPeople');
- await expect(people.first()).toBeVisible();
+ const rows=page.locator('#today .nightSituationTimeline .rosterRow');
+ await expect(rows.first()).toBeVisible();
  const comparison=await people.evaluateAll(nodes=>{
   const swatch=document.createElement('span');swatch.style.color='var(--text-primary)';swatch.style.backgroundColor='var(--surface-primary)';document.body.append(swatch);
   const primary=getComputedStyle(swatch).color, surface=getComputedStyle(swatch).backgroundColor;
@@ -155,5 +157,5 @@ for(const dark of [false,true])test(`Night team names use readable contrast ${da
   return{count:values.length,allPrimary:values.every(color=>color===primary),minRatio:Math.min(...values.map(color=>{const foreground=luminance(color);return (Math.max(foreground,lum)+0.05)/(Math.min(foreground,lum)+0.05)}))};
  });
  expect(comparison.count).toBeGreaterThan(3);expect(comparison.allPrimary).toBe(true);expect(comparison.minRatio).toBeGreaterThanOrEqual(4.5);
- await people.last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('night-team-name-contrast.png')});
+ await rows.last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('night-team-name-contrast.png')});
 });
