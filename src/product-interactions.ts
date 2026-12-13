@@ -1,4 +1,4 @@
-import { motionIsReduced, productHaptic } from './product-motion';
+import { motionIsReduced, productHaptic, scrollToProductElement } from './product-motion';
 import { setupDockScroll } from './dock-scroll';
 
 type Member = { personKey: string; displayName: string; available: boolean };
@@ -26,12 +26,20 @@ function setupActionsDismissal() {
   });
 }
 
+function selectedTeamDate() { return document.querySelector<HTMLInputElement>('#datePick')?.value || ''; }
+
 function openColleagueMenu(names: string) {
   if (document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
   const dialog = document.createElement('dialog');
   dialog.className = 'productColleagueMenu';
   const title = document.createElement('h2'); title.id = 'productColleagueTitle'; title.textContent = names;
   dialog.setAttribute('aria-labelledby', title.id); dialog.append(title);
+  const rosterDate = selectedTeamDate();
+  if (rosterDate) {
+    const date = document.createElement('time'); date.id = 'productColleagueDate'; date.dateTime = rosterDate;
+    date.textContent = new Date(rosterDate + 'T12:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Malta' });
+    dialog.setAttribute('aria-describedby', date.id); dialog.append(date);
+  }
   const add = (label: string, run: () => void) => {
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
     button.addEventListener('click', run); dialog.append(button);
@@ -42,11 +50,29 @@ function openColleagueMenu(names: string) {
     dialog.close(); window.show?.('chat'); window.openChatView?.();
     window.dispatchEvent(new CustomEvent('roster:chat-action', { detail: { action: 'member', value: member.personKey } }));
   });
-  add('View tonight’s allocation', () => {
-    dialog.close(); window.show?.('today');
-    document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails')?.setAttribute('open', '');
-    const row = Array.from(document.querySelectorAll<HTMLElement>('[data-colleague-names]')).find(node => node.dataset.colleagueNames === names);
-    row?.scrollIntoView({ behavior: motionIsReduced() ? 'auto' : 'smooth', block: 'center' });
+  add('Show in Team assignments', () => {
+    dialog.close();
+    window.requestAnimationFrame(() => {
+      if (document.body.classList.contains('authPending') || document.body.dataset.view !== 'today' || document.querySelector('dialog[open]')) return;
+      const notify = (message: string) => window.dispatchEvent(new CustomEvent('roster:product-notice', { detail: { message } }));
+      if (!rosterDate || selectedTeamDate() !== rosterDate) {
+        const dateControl = document.getElementById('nightSelectedDateControl');
+        dateControl?.focus({ preventScroll: true });
+        scrollToProductElement(dateControl, 'nearest');
+        notify('The selected night changed. Check Team assignments for the new date.');
+        return;
+      }
+      const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
+      if (details) details.open = true;
+      const rows = Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
+      const row = rows.length === 1 ? rows[0] : undefined;
+      if (!row?.getClientRects().length) {
+        notify('That team assignment is no longer shown for this night.');
+        return;
+      }
+      row.focus({ preventScroll: true });
+      scrollToProductElement(row);
+    });
   });
   add('Copy name', () => {
     const copy = navigator.clipboard?.writeText(names) || Promise.reject(new Error('Clipboard unavailable'));

@@ -730,6 +730,8 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 .productColleagueMenu[open] { padding: 16px; width: min(380px,calc(100% - 24px)); border: 1px solid var(--border-subtle); border-radius: var(--unified-radius-card); background: var(--surface-secondary); color: var(--text-primary); }
 .productColleagueMenu::backdrop { background: var(--overlay-dim); }
 .productColleagueMenu h2 { margin: 0 0 12px; font-size: var(--unified-type-section); }
+.productColleagueMenu h2:has(+ time) { margin-bottom: 4px; }
+.productColleagueMenu time { display: block; margin-bottom: 8px; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 .productColleagueMenu button { width: 100%; margin: 4px 0; padding: 12px; border: 0; background: var(--surface-elevated); color: var(--accent-primary); text-align: left; }
 .productColleagueMenu p { font-size: var(--unified-type-body); color: var(--text-secondary); }
 .roleShortcutButton { background: transparent; border: 0; color: var(--accent-primary); min-width: 44px; min-height: 44px; padding: 8px; }
