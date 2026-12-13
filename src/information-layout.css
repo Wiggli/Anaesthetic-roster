@@ -258,7 +258,8 @@
 
 
 .staffingCalculation, .pagerDrawAvailability { margin: 8px 0 12px; color: var(--text-secondary); font-size: .9rem; line-height: 1.4; }
-#saveCoverAllocationsBtn { margin-top: 12px; }
+#coverRetryArea:not(:has(> .hidden)) { margin-top: 12px; }
+#coverRetryArea:has(> .hidden):has(> .formMessage:empty) { display: none; }
 #coverAllocationFeedback:empty { display: none; }
 
 #nightPagerAction { margin-bottom: 12px; }

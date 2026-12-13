@@ -275,6 +275,7 @@ function focusAssignmentRetry(event: Event, selector: string) {
 
 window.addEventListener('roster:role-feedback', event => focusAssignmentRetry(event, '#nightRoleOverrideStep .staffingRetryArea'));
 window.addEventListener('roster:confirmation-retry', event => focusAssignmentRetry(event, '#confirmationRetryArea'));
+window.addEventListener('roster:cover-retry', event => focusAssignmentRetry(event, '#coverRetryArea'));
 
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
