@@ -463,3 +463,10 @@ Next: continue the Night first-screen UI pass and check safe-area reachability a
 - Follow-up not shipped: the Night-to-Full-roster shortcut can land under the dock when scrolled while the Night layout is still settling in WebKit. CSS scroll clearance and a one-off focus correction did not consistently pass the narrow fixture. Prefer making the shortcut reachable above the late-rendering team list and verifying pointer, keyboard focus and layout stability before shipping.
 
 Next: make the wider-roster entry easier to reach on busy Nights, from both a tap and keyboard focus.
+
+## Release 79.3, 13 December 2026
+
+- Moved the existing View full roster and date-return shortcuts above the team names, without adding a tab or duplicating the route. The Full roster label follows reading size and the keyboard focus outline stays within the row. Updated the guide to use the current screen label.
+- In the same iPhone-emulated WebKit six-nurse fixture, the Full roster target moved from 602 to 41 CSS px below the Team assignments heading at 320px with large text in dark mode, and from 582 to 44 CSS px at 440px in light mode. Reviewed before/after screenshots. Chromium and WebKit fixtures verify a visible 44px-plus target above the roles, touch and Enter activation, and the Full roster month/search/focus round-trip. This addresses this route, not every dock obstruction across the app. See [WCAG focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). No roster rules, shared data or database settings changed.
+
+Next: audit the Night dark section heading while fully in view, then rotate to Breaks and check date context and first-screen scanability.

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["79.3","13 December 2026","Make Full roster easier to reach",["Move View full roster above the names in Team assignments, with a larger-text label and a visible keyboard focus outline."],"normal"],
   ["79.2","13 December 2026","Make team names readable in dark mode",["Restore contrast for team names in dark mode, including individual names within theatre pairs."],"normal"],
   ["79.1","13 December 2026","Keep Pager assignments available while Night updates",["Keep keyboard focus on Assignments when the Pager card refreshes in the background.","Give the Assignments action a distinct, comfortably sized target."],"normal"],
   ["79.0","13 December 2026","Find roster matches across months",["See when matching nights are in other months and search them without retyping.","Find This month and All published months together above the roster results."],"normal"],

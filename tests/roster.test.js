@@ -454,7 +454,7 @@ assert.match(ui, /confirmationChangedRows\(base,r,order\)[\s\S]*confirmationReas
 assert.match(ui, /selectedNightCopy\(base\.date\)[\s\S]*assignmentLabel:nightCopy\.assignment[\s\S]*period:assignment\.period,breakLabel:assignment\.breakLabel/, 'Your night must pass date-aware assignment wording, time and break separately');
 assert.doesNotMatch(ui, /<small>Tonight’s assignment<\/small>/, 'Your night must not hard-code Tonight for a future selected roster night');
 assert.doesNotMatch(clinicalExperience, /View full night/, 'Your night must not duplicate the Team allocation route with a second full-night CTA');
-assert.match(html, /class="nightTeamDetails" open[\s\S]*Theatre and Pager[\s\S]*id="viewRosterBtn"[\s\S]*View full roster/, 'Team allocation must remain the canonical current-night detail route with Full roster secondary inside it');
+assert.match(html, /class="nightTeamDetails" open[\s\S]*Theatre and Pager[\s\S]*id="viewRosterBtn"[\s\S]*View full roster[\s\S]*id="roles"/, 'Team allocation must keep the secondary Full roster shortcut before the growing role list');
 assert.match(clinicalExperience, /model\.action === 'choose'[\s\S]*Choose your name/, 'Your night must keep the account setup action when the user has not chosen a roster identity');
 assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*<small>Break<\/small>[\s\S]*scanContextLabel/, 'Your night must keep break and colleague next to the duty heading');
 assert.match(clinicalExperience, /personalClockException[\s\S]*Clock-change night · equal duty[\s\S]*model\.clockChange\.partHoursLabel/, 'clock-change nights must keep their equal-duty exception prominent in the personal hero');
