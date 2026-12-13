@@ -919,3 +919,31 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Chat connection in
  await page.evaluate(()=>{chatTeardownSession();window.chatFixtureSubscriptions[1]('SUBSCRIBED')});
  await state('Connecting','connecting','--status-info');
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster explains an unpublished month without clearing filters ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ await page.locator('#viewRosterBtn').click();
+ const month=page.getByRole('textbox',{name:'Roster month'}),search=page.locator('#search'),staffing=page.locator('#filter');
+ const empty=page.locator('.rosterEmpty'),results=page.locator('.rosterResultsLine [role=status]');
+ await month.fill('2030-01');
+ await expect(empty).toContainText('No nights published for this month');
+ await expect(empty).not.toContainText('No matches');
+ await expect(page.getByRole('button',{name:/short staffed/})).toHaveCount(0);
+ await search.fill('2026-10-08');await staffing.selectOption('6');
+ await expect(empty).toContainText('without changing your search or filters');
+ const all=empty.getByRole('button',{name:'Show all published months'});
+ expect((await all.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await all.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('unpublished-month-explained.png')});
+ await all.press('Enter');
+ await expect(search).toHaveValue('2026-10-08');await expect(staffing).toHaveValue('6');
+ await expect(results).toBeFocused();
+ await expect(page.locator('[data-roster-date="2026-10-08"]')).toBeVisible();
+ await month.fill('2026-10');await search.fill('No fixture person matches');
+ await expect(empty).toContainText('No nights match this view');
+ await expect(empty).not.toContainText('No nights published');
+ await page.evaluate(()=>{R=[];renderRoster()});
+ await expect(empty).toContainText('Nothing to browse yet');
+ await expect(empty.getByRole('button')).toHaveCount(0);
+});

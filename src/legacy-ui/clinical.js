@@ -1400,11 +1400,11 @@ function renderRoster(reuseSnapshot){
   var hasFilters=!!(onlyMine||q||f!=='all');
   if(!R.length){
     fullRosterSnapshot=null;byId('range').textContent='No published nights yet';
-    if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:[],selectedMonth:'',filter:f,hasFilters:hasFilters,periodTotals:{}}}));
+    if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:[],selectedMonth:'',filter:f,hasFilters:hasFilters,periodTotals:{},publishedMonths:[]}}));
     return;
   }
   if(reuseSnapshot!==true||!fullRosterSnapshot||fullRosterSnapshot.roster!==R){
-    fullRosterSnapshot={roster:R,rows:buildFullRosterRows()};
+    fullRosterSnapshot={roster:R,rows:buildFullRosterRows(),publishedMonths:Array.from(new Set(R.map(function(night){return night.date.slice(0,7)})))};
     byId('range').innerHTML='<b>'+R.length+'</b> published nights • '+fmt(R[0].date)+' to '+fmt(R[R.length-1].date);
   }
   var cards=[],periodTotals={};
@@ -1418,7 +1418,7 @@ function renderRoster(reuseSnapshot){
     recordTotal(card.isoDate.slice(0,7),card);recordTotal('all',card);
     if(f==='all'||f==='short'&&card.short||f==='review'&&card.needsReview||f==='absence'&&card.hasAbsence||f==='7'&&card.count>=7||String(card.count)===f)cards.push(card);
   });
-  if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),filter:f,hasFilters:hasFilters,periodTotals:periodTotals}}));
+  if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),filter:f,hasFilters:hasFilters,periodTotals:periodTotals,publishedMonths:fullRosterSnapshot.publishedMonths}}));
 }
 
 function requireOnline(){
