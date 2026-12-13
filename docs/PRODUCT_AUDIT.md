@@ -601,3 +601,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - Simulate the visual viewport shrinking and panning while editing Profile on mobile. Settings now follows the visible top and height, keeps its header in place, and scrolls the focused field into the usable body when necessary. Save stays reachable by scrolling. This tests [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and does not claim physical iPhone keyboard verification.
 - Cover enlarged dark/light layouts with a real route through Account, then reject and retry a mocked profile save and verify that the draft is unchanged. No production profile or roster data is written.
+
+## Release 83.4, 13 December 2026
+
+- In 320px WebKit, entering Andre hid an otherwise available André Bartolo, and the same no-results filter remained after closing and reopening New message. Match plain and accented spellings (including Maltese Ħ), keep original display names, and reset the search only when the picker closes. A refresh while searching keeps the query and focus.
+- Follows [error prevention and recovery](https://www.nngroup.com/articles/ten-usability-heuristics/). Verify the existing match count, search failure text, the clear state on reopening, and that only mock directory reads occur. No recipient is selected, no chat is created or sent, and visibility and account rules are unchanged.

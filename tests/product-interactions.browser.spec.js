@@ -677,3 +677,45 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,390],[440,92
  await expect(sheet.locator('#profileMessage')).toContainText(/saved/i);
  expect(await page.evaluate(()=>window.profileSaves.map(row=>row.profile_name))).toEqual(['Fixture nurse','Fixture nurse']);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Private recipient search matches plain and Maltese spellings ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};currentUserProfile.roster_name='Shaun';
+  TEAM.push('Ħal Test');
+  window.recipientSearchCalls=[];
+  supa.rpc=async name=>{
+   window.recipientSearchCalls.push(name);
+   return {error:null,data:name==='chat_overview_v2'?{directory:[
+    {person_key:'Andre',preferred_user_id:'staff-1',registered:true},
+    {person_key:'Ħal Test',preferred_user_id:'staff-2',registered:true}
+   ]}:[]};
+  };
+ },theme);
+ await page.locator('.bottom [data-v=chat]').click();
+ const compose=page.getByRole('button',{name:'Start a new private chat'});await compose.click();
+ const sheet=page.getByRole('dialog',{name:'New message',exact:true});
+ const search=sheet.getByRole('searchbox',{name:'Search roster members'});
+ const andre=sheet.getByRole('button',{name:'Start a private chat with André Bartolo'});
+ const maltese=sheet.getByRole('button',{name:'Start a private chat with Ħal Test'});
+ await expect(andre).toBeVisible();
+ for(const input of ['Andre',' André   Bartolo ']){
+  await search.fill(input);await expect(andre).toBeVisible();
+  await expect(sheet.locator('.chatPickerCount')).toHaveText('1 matching member');
+ }
+ await search.fill('hal test');await expect(maltese).toBeVisible();await expect(andre).toHaveCount(0);
+ await expect(search).toBeFocused();
+ await page.screenshot({path:info.outputPath('recipient-search-match.png')});
+ await page.evaluate(()=>window.openChatView({force:true}));
+ await expect(search).toHaveValue('hal test');await expect(maltese).toBeVisible();
+ await expect(search).toBeFocused();
+ await search.fill('nobody here');
+ await expect(sheet.locator('.chatPickerCount')).toHaveText('0 matching members');
+ const noMatch=sheet.getByText('No matching roster members',{exact:true});
+ await expect(noMatch).toHaveText('No matching roster members');
+ if(info.project.name==='mobile-webkit')await expect(noMatch).toBeVisible();
+ await sheet.getByRole('button',{name:'Done'}).click();await compose.click();
+ await expect(search).toHaveValue('');await expect(andre).toBeVisible();await expect(maltese).toBeVisible();
+ expect(await page.evaluate(()=>window.recipientSearchCalls)).toEqual(['chat_overview_v2','chat_overview_v2']);
+});

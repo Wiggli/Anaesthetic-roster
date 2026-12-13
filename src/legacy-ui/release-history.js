@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["83.4","13 December 2026","Find Chat recipients without typing accents",["You can type a name like Andre to find André. The picker also starts with a clear search whenever you reopen it."],"normal"],
   ["83.3","13 December 2026","Keep Profile editable with the keyboard open",["When the keyboard is open, scroll within Settings to reach Save without closing the editor. A failed save keeps the draft ready to retry."],"normal"],
   ["83.2","13 December 2026","Make Full roster workload easier to scan",["Open Staff workload to see the first counts without scrolling past the explanation. The counting rules are still available under How workload is counted."],"normal"],
   ["83.1","13 December 2026","Keep your place between Night and Full roster",["Open Full roster to land at its heading. Back to Night returns to the roster shortcut without clearing your search or filters."],"normal"],
