@@ -1,10 +1,10 @@
 {
-  "version": "88.30",
+  "version": "88.31",
   "date": "14 December 2026",
-  "title": "Keep staffing record focus visible",
-  "summary": "Changes shows the full keyboard focus ring on absence and overtime actions.",
+  "title": "Keep Night staffing details visible",
+  "summary": "When staffing changes, Night immediately shows the new absence and overtime breakdown.",
   "changes": [
-    "Focus remains visible when you close a staffing record menu or editor."
+    "The staffing breakdown stays visible as the number working changes."
   ],
   "update_policy": "normal"
 }

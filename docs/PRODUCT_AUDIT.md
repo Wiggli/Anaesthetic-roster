@@ -859,3 +859,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - At enlarged text, the Changes list cropped the outside of its keyboard focus ring on the trailing More actions buttons. Use one solid inset outline instead of an outer ring and shadow. This keeps the entire focus indicator inside the existing 44 CSS px target without moving the button or opening another layer.
 - Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) after dismissing the absence editor and the overtime record menu in 320px dark and 440px light layouts, with reduced motion. Assert the exact record and night remain selected, the ring fits, and no roster mutation is attempted.
+
+## Release 88.31, 14 December 2026
+
+- Night could briefly replace the full staffing calculation with “6 nurses → 7 nurses” after a same-date overtime update. Show and announce the updated breakdown immediately instead of running the 4.5-second count animation. Current/next dates, status and role actions still use the same underlying plan; role and phase announcements are unchanged when staffing headcount stays the same.
+- Check [status visibility](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) in the synthetic five-person base with one absence and a third overtime arrival at 320px dark and 440px light. Verify the total and its component counts immediately, keep unresolved roles distinct from a ready plan, and make zero writes during the refresh.

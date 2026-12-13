@@ -496,11 +496,15 @@ function NightStatus({ model }: { model: NightSummary }) {
   const feedbackTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const before = previous.current; previous.current = model;
-    if (before.date !== model.date) { setFeedback(''); clearTimeout(feedbackTimer.current); return; }
+    if (before.date !== model.date || before.nurseCount !== model.nurseCount) {
+      // The updated staffing breakdown already announces who is accounted for.
+      setFeedback('');
+      clearTimeout(feedbackTimer.current);
+      return;
+    }
     const changedRole = model.roles.find(role => before.roles.find(old => old.key === role.key)?.names !== role.names);
     const oldRole = changedRole && before.roles.find(role => role.key === changedRole.key);
-    const message = before.nurseCount !== model.nurseCount ? `${before.nurseCount} nurses → ${model.nurseCount} nurses`
-      : oldRole && changedRole ? `${oldRole.names} → ${changedRole.names}`
+    const message = oldRole && changedRole ? `${oldRole.names} → ${changedRole.names}`
       : before.currentPart && model.currentPart && before.currentPart !== model.currentPart ? 'First Part → Second Part'
       : before.overtimeCount < model.overtimeCount ? 'Overtime nurse added'
       : before.breakLabel && before.breakLabel !== model.breakLabel ? 'Break allocation updated' : '';
