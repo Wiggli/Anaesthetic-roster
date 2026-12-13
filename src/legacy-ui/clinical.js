@@ -874,7 +874,8 @@ function renderPagerBrief(base,plan,model,select){
       select.dispatchEvent(new Event('change',{bubbles:true}));
     };
   });
-  summary.textContent=model.second?byId('twoNursePagerSecond').textContent:'';
+  var draftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
+  if(summary.textContent!==draftStatus)summary.textContent=draftStatus;
   save.disabled=!model.first;
   save.onclick=function(){
     var original=byId('saveCoverAllocationsBtn');

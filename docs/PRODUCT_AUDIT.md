@@ -727,3 +727,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - At 320×600 the Changes header overlaid the top of the selected date after opening the inline Pager chooser from Night. At 440px the options had uneven heights when one name wrapped. Put the exact roster date below the First Part question, remove the generic pre-selection line, and align the option rows without shrinking tap targets. The existing Second Part preview, dated confirmation sheet and protected save path are unchanged.
 - Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and [input labels](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html) at 320px dark with increased text and 440px light, including keyboard order, date changes, no automatic writes, and the original offline and save-retry path. This is a label and layout improvement, not a workflow or guide change.
+
+## Release 88.6, 13 December 2026
+
+- In the inline six-nurse chooser, selecting a nurse changed the displayed Second Part but left no visible draft cue, even after leaving and returning to the night. The separate Assignments summary is intentionally visually collapsed when this chooser is open. Put “Not saved” in the existing inline preview rather than adding a second status or badge. Update the live region only when the text changes so periodic refreshes do not repeat it.
+- Validate [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), keyboard focus, date switching, retained drafts, no auto-save and the existing failure/retry path in narrow/dark and wider/light fixtures. Roster dates, confirmation, write guards and education flow stay unchanged.
