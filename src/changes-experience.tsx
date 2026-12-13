@@ -292,6 +292,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const open = Boolean(openFor);
   const sheet = useRef<HTMLDialogElement>(null);
   const returnButton = useRef<HTMLButtonElement>(null);
+  const addTrigger = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const wasAway = useRef(false);
   const editing = openFor?.editing;
@@ -364,11 +365,13 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const title = mode === 'absence' ? (editing ? 'Edit absence' : 'Add absence') : 'Add overtime nurse';
   const summary = records.length ? `${records.length} recorded` : '';
   const draftEdited = editing ? reason !== (editing.reason || 'Leave') : Boolean(name.trim() || (mode === 'absence' && reason !== 'Leave'));
+
   const close = () => {
     if (saving) return;
     sheet.current?.close();
     setOpenFor(null);
     if (editing) dispatchAction({ action: 'absence-cancel' });
+    else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
   };
 
   const form = mode === 'absence' ? <>
@@ -429,6 +432,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <Pressable
         type="button"
         className="staffingAddButton"
+        ref={addTrigger}
+        aria-controls={open ? mode + 'StaffingDialog' : undefined}
         data-staffing-open={mode}
         onClick={() => openForm(model.date, model.dateLabel)}
         aria-haspopup="dialog"
@@ -441,6 +446,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     {open && <>
       <motion.dialog
         key={editing?.id ?? mode}
+        id={mode + 'StaffingDialog'}
+        aria-describedby={mode + 'StaffingDate'}
         ref={sheet}
         onCancel={event => { event.preventDefault(); close(); }}
         onClick={event => {
@@ -462,7 +469,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       >
         <div className="staffingSheetHandle" aria-hidden="true" />
         <div className="staffingSheetHeader">
-          <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p className="staffingSheetDate">{openFor?.label}</p></div>
+          <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p id={mode + 'StaffingDate'} className="staffingSheetDate">{openFor?.label}</p></div>
           <button
             type="button"
             className="staffingSheetClose"

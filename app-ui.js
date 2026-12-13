@@ -2944,7 +2944,7 @@ function loadMoreNightHistory(date){if(historyPageState[date]&&historyPageState[
 function setSharedSyncState(state,message){
   sharedSyncState=state||'live';sharedSyncMessage=message||'';
   if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state){
-    var runtimeState=sharedSyncState==='reconnecting'?'reconnecting':sharedSyncState==='offline'?'offline':sharedSyncState==='stale'?'stale':sharedSyncState==='error'?'error':sharedSyncState==='access-lost'?'access-lost':sharedSyncState==='starting'?'starting':'live';
+    var runtimeState=['reconnecting','offline','stale','error','access-lost','starting'].includes(sharedSyncState)?sharedSyncState:'live';
     if(runtimeState==='starting'&&window.AnaestheticRuntime.state.sync.value!=='starting')runtimeState='reconnecting';
     window.AnaestheticRuntime.state.sync.set(runtimeState,{message:sharedSyncMessage});
   }
@@ -3107,7 +3107,9 @@ async function loadSharedData(options){
   if(!background)document.body.classList.add('dataRefreshing');
   sharedLoadPromise=(async function(){
     try{
-      sharedLoadFailureCode='';setSharedSyncState('starting','Opening shared roster');
+      sharedLoadFailureCode='';
+      var refreshing=background&&keepLoadedRoster&&navigator.onLine&&!forcedOfflineSession;
+      setSharedSyncState('starting',refreshing?'Refreshing roster':'Opening shared roster');
       sharedLoadFailureStage='snapshot';setLaunchState('Preparing your night','Opening the shared roster…');
       var snapshot;if(preferCompatibilityStartup()){
         try{sharedLoadFailureStage='snapshot';setLaunchState('Preparing your night','Opening the protected Android roster…');snapshot=await requestStartupWithSessionRecovery(requestStartupSnapshotXhr)}catch(androidTransportError){

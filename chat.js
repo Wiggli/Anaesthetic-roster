@@ -202,13 +202,26 @@ function chatDateSeparator(label){return chatCreate('div','chatDateSeparator',la
 function chatShouldInsertUnread(message,anchor,hadUnread,inserted){
   return !inserted&&hadUnread&&chatIsNumericId(message.id)&&Number(message.id)>Number(anchor||0);
 }
-function chatShowNewButton(kind,count){
+function chatShowNewButton(kind,count,showLatest){
+  var label=kind==='team'?'team':'private';
   var button=chatEl(kind==='team'?'chatTeamNewMessages':'chatPrivateNewMessages');if(!button)return;
-  if(!count&&document.activeElement===button&&chatVisible()&&chatState.activeThreadKind===kind){
+  if(!count&&!showLatest&&document.activeElement===button&&chatVisible()&&chatState.activeThreadKind===kind){
     var host=chatEl(kind==='team'?'chatTeamMessages':'chatMessages'),messages=host&&host.querySelectorAll('[tabindex="0"]');
     var latest=messages&&messages[messages.length-1];if(latest)latest.focus({preventScroll:true});
   }
-  button.textContent=count>1?count+' new messages':'New message ↓';button.classList.toggle('hidden',!count);
+  var copy=count>1?count+' new messages':count?'New message ↓':'Latest ↓';
+  if(button.textContent!==copy)button.textContent=copy;
+  button.setAttribute('aria-label','Jump to '+(count?'new ':'latest ')+label+' messages');
+  button.classList.toggle('hidden',!count&&!showLatest);
+}
+function chatUpdateJump(kind,host){
+  if(!host.clientHeight||chatState.activeThreadKind!==kind||!chatVisible())return;
+  var count=kind==='team'?chatState.teamNewBelow:chatState.privateNewBelow;
+  if(count)return;
+  var distance=host.scrollHeight-host.scrollTop-host.clientHeight;
+  var button=chatEl(kind==='team'?'chatTeamNewMessages':'chatPrivateNewMessages');
+  var show=distance>Math.max(120,host.clientHeight);
+  if(button&&button.classList.contains('hidden')===show)chatShowNewButton(kind,0,show);
 }
 function chatScrollToUnread(host){
   if(!host)return false;
@@ -844,8 +857,8 @@ function chatBindUi(){
   var older=chatEl('chatLoadOlder');if(older)older.onclick=chatLoadOlderPrivate;
   var teamOlder=chatEl('chatTeamLoadOlder');if(teamOlder)teamOlder.onclick=function(){chatLoadTeamMessages(true,true)};
   chatBindComposerUi();
-  var teamHost=chatEl('chatTeamMessages');if(teamHost)teamHost.addEventListener('scroll',function(){if(chatNearBottom(teamHost))chatReadTeamIfAtBottom()},{passive:true});
-  var privateHost=chatEl('chatMessages');if(privateHost)privateHost.addEventListener('scroll',function(){if(chatNearBottom(privateHost))chatReadPrivateIfAtBottom()},{passive:true});
+  var teamHost=chatEl('chatTeamMessages');if(teamHost)teamHost.addEventListener('scroll',function(){chatUpdateJump('team',teamHost);if(chatNearBottom(teamHost))chatReadTeamIfAtBottom()},{passive:true});
+  var privateHost=chatEl('chatMessages');if(privateHost)privateHost.addEventListener('scroll',function(){chatUpdateJump('private',privateHost);if(chatNearBottom(privateHost))chatReadPrivateIfAtBottom()},{passive:true});
   var teamNew=chatEl('chatTeamNewMessages');if(teamNew)teamNew.onclick=function(){chatScrollToBottom(teamHost);chatReadTeamIfAtBottom()};
   var privateNew=chatEl('chatPrivateNewMessages');if(privateNew)privateNew.onclick=function(){chatScrollToBottom(privateHost);chatReadPrivateIfAtBottom()};
   var replyAction=chatEl('chatMessageReplyBtn');if(replyAction)replyAction.onclick=chatReplyActionMessage;

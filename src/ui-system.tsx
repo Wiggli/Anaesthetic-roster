@@ -153,6 +153,18 @@ export function SegmentedControl<T extends string>({
   return <div
     role="group"
     aria-label={ariaLabel}
+    onKeyDown={event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const buttons = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)'));
+      const index = buttons.findIndex(button => button === event.target);
+      if (index < 0) return;
+      const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1
+        : event.key === 'ArrowRight' ? index + forward : event.key === 'ArrowLeft' ? index - forward : null;
+      if (next === null) return;
+      event.preventDefault();
+      buttons[(next + buttons.length) % buttons.length].focus();
+    }}
     className={cx('productSegmentedControl', compact && 'isCompact')}
     style={{ '--segment-count': options.length, '--segment-index': Math.max(0, selectedIndex) } as CSSProperties}
   >

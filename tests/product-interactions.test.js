@@ -62,3 +62,55 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  assert.equal(positions.at(-1),10);
  assert.equal(messages.some(message=>message.type==='failed'),false);
 }
+
+// A background refresh must never hide an offline or stale warning.
+{
+ const elements = {};
+ let status = 'live';
+ const env = {
+  byId: id => elements[id] ||= {dataset:{}},
+  lastSuccessfulSyncAt: new Date().toISOString(), appNowMs: Date.now,
+  navigator: {onLine:true}, window: {AnaestheticDomain: {
+   freshness: () => ({state:status, label:status, age:{label:'1 min ago'}})
+  }}
+ };
+ vm.runInNewContext(core.slice(core.indexOf('function setSync('),core.indexOf('function localCur(')),env);
+ env.setSync('starting','Refreshing roster');
+ assert.equal(elements.headerLiveText.textContent,'Refreshing roster');
+ assert.equal(elements.breakConnectionText.textContent,'Refreshing roster');
+ status = 'stale';
+ env.setSync('starting','Refreshing roster');
+ assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
+ assert.equal(elements.syncStatus.dataset.statusTone,'warning');
+ env.navigator.onLine = false;
+ status = 'offline';
+ env.setSync('starting','Refreshing roster');
+ assert.equal(elements.breakConnectionText.textContent,'offline');
+ assert.equal(elements.headerLiveText.textContent,'offline');
+}
+
+// Scrolling through history can offer a way back without manufacturing unread messages.
+{
+ const chatSource = fs.readFileSync('chat.js','utf8');
+ for (const kind of ['team','private']) {
+  let hidden = true;
+  const button = {
+   classList:{contains:()=>hidden,toggle:(_,value)=>{ hidden=value; }},
+   setAttribute(key,value){ this[key]=value; }
+  };
+  const host = {clientHeight:300,scrollHeight:1200,scrollTop:0};
+  const env = {document:{},chatEl:()=>button,chatState:{activeThreadKind:kind},chatVisible:()=>true};
+  vm.runInNewContext(chatSource.slice(chatSource.indexOf('function chatShowNewButton('),chatSource.indexOf('function chatScrollToUnread(')),env);
+  env.chatUpdateJump(kind,host);
+  assert.equal(hidden,false);
+  assert.equal(button['aria-label'],'Jump to latest '+kind+' messages');
+  host.scrollTop=900;
+  env.chatUpdateJump(kind,host);
+  assert.equal(hidden,true);
+  env.chatState[kind+'NewBelow']=2;
+  env.chatShowNewButton(kind,2);
+  env.chatUpdateJump(kind,host);
+  assert.equal(button.textContent,'2 new messages');
+  assert.equal(hidden,false);
+ }
+}
