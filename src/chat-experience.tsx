@@ -60,16 +60,27 @@ function ConversationList({ items, unreadOnly }: { items: Conversation[]; unread
   </div>;
 }
 
+function recipientSearchKey(value: string) {
+  return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ħ/g, 'h').replace(/\s+/g, ' ').trim();
+}
+
 function MemberPicker({ members }: { members: Member[] }) {
   const [query, setQuery] = useState('');
-  const visible = members.filter(member => member.displayName.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  useEffect(() => {
+    const sheet = document.getElementById('chatNewConversationSheet');
+    const reset = () => setQuery('');
+    sheet?.addEventListener('close', reset);
+    return () => sheet?.removeEventListener('close', reset);
+  }, []);
+  const needle = recipientSearchKey(query);
+  const visible = members.filter(member => recipientSearchKey(member.displayName).includes(needle));
   if (!members.length) return <Surface>
     <EmptyState title="No other nurses in this roster" detail="Private conversations will appear when another rostered nurse is registered." />
   </Surface>;
 
   return <div className="chatPickerExperience">
     <label className="chatPickerSearch"><span className="tw:sr-only">Search roster members</span><input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search roster members" aria-label="Search roster members" /></label>
-    {query && <div className="chatPickerCount" role="status">{visible.length} matching {visible.length === 1 ? 'member' : 'members'}</div>}
+    {needle && <div className="chatPickerCount" role="status">{visible.length} matching {visible.length === 1 ? 'member' : 'members'}</div>}
     {visible.length ? <GroupedList className="chatPickerList">{visible.map(member => <ListRow
       key={member.personKey}
       leading={<Avatar initial={member.initial} size="sm" />}
