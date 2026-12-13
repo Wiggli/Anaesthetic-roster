@@ -571,3 +571,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In the 320px dark, enlarged-text WebKit fixture, the Copy button scrolled into view but rejected clipboard feedback was entirely above the Share night plan dialog. The existing [live status](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) now sits between the reviewed message and its actions. The copy outcome and next step are visible without scrolling back through the plan.
 - Checks use Quick Actions, a mocked clipboard refusal and successful keyboard retry. They compare the full status and Copy button against the visible dialog bounds and check the same selected date and exact reviewed text. No external message or live roster write is involved.
+
+## Release 82.4, 13 December 2026
+
+- A delayed Chat directory opened through Quick Actions incorrectly labelled every nurse “Not registered”. The picker now reports a pending check and a recoverable failure as [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), without inventing account status. Retry stays in the same sheet, shares the ordinary in-flight overview request, and returns keyboard focus to Done when the list is ready.
+- On narrow phone fixtures, delay and reject the directory, use the inline retry, and verify a known nurse is then available. No conversation is opened, read, created or sent by the fixture.

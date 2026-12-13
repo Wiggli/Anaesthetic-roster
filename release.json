@@ -1,10 +1,10 @@
 {
-  "version": "82.3",
+  "version": "82.4",
   "date": "13 December 2026",
-  "title": "Keep sharing feedback next to Copy",
-  "summary": "Share night plan shows copy and refresh feedback where you act on it.",
+  "title": "Show when Chat is loading nurses",
+  "summary": "New private message distinguishes a slow connection from an unregistered nurse.",
   "changes": [
-    "Copy for Messenger now shows success or manual-copy instructions beside the sharing buttons, even after scrolling through a long plan."
+    "The nurse picker shows Loading nurses while it checks Chat, and offers Retry in the same sheet if the connection fails."
   ],
   "update_policy": "normal"
 }

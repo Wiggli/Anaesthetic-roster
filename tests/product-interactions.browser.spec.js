@@ -456,3 +456,58 @@ test('Saving Settings keeps edits made while the first save was pending @iphone'
   await expect(save).toBeHidden();
   expect(await page.evaluate(()=>window.profileSaves.map(item=>item.row.profile_name))).toEqual(['First draft','Newer draft','Newer draft']);
 });
+
+for(const fallback of [false,true])test(`New private message distinguishes a slow directory, failure and retry${fallback?' in fallback':''} @iphone`,async({page})=>{
+ if(fallback)await page.route('**/chat-experience-*.js',route=>route.abort());
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};window.directoryRequests=[];window.chatCalls=[];
+  supa.rpc=name=>{
+   window.chatCalls.push(name);
+   if(name==='chat_overview_v2')return new Promise(resolve=>window.directoryRequests.push(resolve));
+   return Promise.resolve({data:[],error:null});
+  };
+ });
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ await page.getByRole('button',{name:'New private message',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'New message',exact:true});
+ const status=dialog.getByRole('status'),retry=dialog.getByRole('button',{name:'Retry'});
+ await expect(status).toHaveText('Loading nurses…');
+ await expect(dialog.getByText('Not registered',{exact:true})).toHaveCount(0);
+ await expect.poll(()=>page.evaluate(()=>window.directoryRequests.length)).toBe(1);
+ await page.evaluate(()=>window.directoryRequests[0]({error:{message:'Offline fixture'}}));
+ await expect(status).toHaveText('Could not load nurses. Try again.');
+ await expect(retry).toBeVisible();
+ await retry.focus();await page.keyboard.press('Enter');await expect(status).toHaveText('Loading nurses…');
+ await expect(retry).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>window.directoryRequests.length)).toBe(2);
+ await page.evaluate(()=>window.directoryRequests[1]({error:null,data:{
+  directory:[{person_key:'James',display_name:'James Galea',preferred_user_id:'staff-2',registered:true}]
+ }}));
+ await expect(dialog.getByRole('button',{name:fallback?/James Galea.*Available for private chat/:'Start a private chat with James Galea'})).toBeEnabled();
+ await expect(dialog.getByRole('button',{name:'Done'})).toBeFocused();
+ await expect(status).toHaveText('Choose a nurse.');
+ await page.keyboard.press('Escape');
+ await expect(dialog).toBeHidden();
+ await expect(page.locator('#chatModuleFallback')).toBeHidden();
+ expect(await page.evaluate(()=>window.chatCalls)).toEqual(['chat_overview_v2','chat_overview_v2']);
+});
+
+test('A pending private directory is discarded on sign-out @iphone',async({page})=>{
+ await openReview(page);
+ await page.evaluate(()=>{
+  currentUser={id:'review',email:'review@example.test'};
+  supa.rpc=name=>name==='chat_overview_v2'?new Promise(resolve=>window.finishOldDirectory=resolve):Promise.resolve({data:[],error:null});
+  show('chat');
+ });
+ await page.getByRole('button',{name:'Start a new private chat'}).click();
+ const dialog=page.getByRole('dialog',{name:'New message',exact:true});
+ await expect(dialog.getByRole('status')).toHaveText('Loading nurses…');
+ await page.evaluate(()=>{
+  chatTeardownSession();currentUser=null;
+  window.finishOldDirectory({data:{directory:[{person_key:'James',preferred_user_id:'old-session',registered:true}]},error:null});
+ });
+ await expect(dialog).toBeHidden();
+ await expect(page.locator('#chatMemberPicker [data-chat-person]')).toHaveCount(0);
+});

@@ -20,6 +20,11 @@ var chatState={
   readStateByConversation:{},
   readRevision:0,
   overviewLoadedAt:0,
+  overviewRequest:null,
+  overviewSequence:0,
+  overviewApplied:0,
+  pickerRequest:null,
+  pickerFailed:false,
   overviewRefreshTimer:null,
   teamMessages:[],
   teamOldestMessageId:null,
@@ -397,7 +402,7 @@ function chatInboxItems(inbox){
 function chatDispatchOverview(inbox){
   if(!window.dispatchEvent||typeof CustomEvent!=='function')return;
   var conversations=chatInboxItems(inbox);
-  var members=chatRosterDirectory().map(function(entry){return{personKey:entry.person_key,displayName:entry.display_name,initial:chatInitial(entry.display_name),available:!!(entry.registered&&entry.preferred_user_id)}});
+  var members=(chatState.overviewLoadedAt?chatRosterDirectory():[]).map(function(entry){return{personKey:entry.person_key,displayName:entry.display_name,initial:chatInitial(entry.display_name),available:!!(entry.registered&&entry.preferred_user_id)}});
   window.dispatchEvent(new CustomEvent('roster:chat-overview',{detail:{conversations:conversations,members:members,unreadOnly:inbox.unreadOnly}}));
 }
 function chatRefreshInbox(){
@@ -425,8 +430,21 @@ function chatApplyOverview(data){
 }
 async function chatFetchOverview(force){
   if(!force&&chatState.overviewLoadedAt&&Date.now()-chatState.overviewLoadedAt<OVERVIEW_TTL)return true;
-  var client=chatClient();if(!client)throw new Error('Chat connection unavailable');
-  var revision=chatState.readRevision,result=await client.rpc('chat_overview_v2');if(result.error)throw result.error;if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return true}chatApplyOverview(result.data);return true;
+  var client=chatClient(),user=chatUser(),revision=chatState.readRevision;
+  if(!client)throw new Error('Chat connection unavailable');
+  var pending=chatState.overviewRequest;
+  if(!force&&pending&&pending.user===user&&pending.revision===revision)return pending.promise;
+  var request={user:user,revision:revision,sequence:++chatState.overviewSequence,promise:null};
+  request.promise=(async function(){
+    var result=await withTimeout(client.rpc('chat_overview_v2'),15000,'Chat did not respond');
+    if(chatUser()!==user)return false;
+    if(request.sequence<chatState.overviewApplied)return true;
+    if(result.error)throw result.error;
+    if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return false}
+    chatState.overviewApplied=request.sequence;chatApplyOverview(result.data);return true;
+  })();
+  chatState.overviewRequest=request;
+  try{return await request.promise}finally{if(chatState.overviewRequest===request)chatState.overviewRequest=null}
 }
 async function chatRefreshUnreadCounts(){
   var client=chatClient();if(!client||!chatProfile()||!chatOnline())return;
@@ -496,8 +514,19 @@ function chatRosterDirectory(){
   });
 }
 function chatRenderNewConversationMembers(){
-  var host=chatEl('chatMemberPicker');if(!host)return;host.textContent='';var entries=chatRosterDirectory();
-  if(!entries.length){host.appendChild(chatCreate('p','chatMemberPickerEmpty','No other nurses are currently in the roster.'));return}
+  var host=chatEl('chatMemberPicker'),status=chatEl('chatMemberPickerStatus'),retry=chatEl('chatMemberPickerRetry');
+  if(!host||!status||!retry)return;
+  var ready=!!chatState.overviewLoadedAt,waiting=!!chatState.pickerRequest&&!ready;
+  var entries=ready?chatRosterDirectory():[];
+  host.hidden=!entries.length;
+  var message=ready?(entries.length?'Choose a nurse.':'No other nurses are currently in the roster.'):waiting?'Loading nurses…':chatState.pickerFailed?'Could not load nurses. Try again.':'';
+  if(status.textContent!==message)status.textContent=message;
+  var keepRetry=!ready&&(chatState.pickerFailed||document.activeElement===retry);
+  if(!keepRetry&&document.activeElement===retry)chatEl('chatCloseNewConversation').focus();
+  retry.classList.toggle('hidden',!keepRetry);
+  retry.setAttribute('aria-disabled',String(waiting));
+  if(host.dataset.reactReady==='true')return;
+  host.textContent='';
   entries.forEach(function(entry){
     var available=!!(entry.registered&&entry.preferred_user_id),button=chatCreate('button','chatMemberChoice'+(available?'':' awaiting'));button.type='button';button.dataset.chatPerson=entry.person_key;
     button.appendChild(chatCreate('span','chatMemberAvatar',chatInitial(entry.display_name)));var text=chatCreate('span','chatMemberChoiceText');text.appendChild(chatCreate('b','',entry.display_name));text.appendChild(chatCreate('small','',available?'Available for private chat':'Has not registered in Night Roster yet'));button.appendChild(text);
@@ -670,9 +699,25 @@ function chatOpenSafetyInfo(){
   content.innerHTML='<section class="infoSheetItem"><h3>Keep patient information out of chat</h3><p>Do not share patient-identifiable details, clinical notes, images or other clinical information here.</p></section><section class="infoSheetItem"><h3>Short-lived messages</h3><p>Chat messages are automatically removed after 14 days. Use the roster workflow for staffing and allocation decisions that need to remain part of the shared night record.</p></section><section class="infoSheetItem"><h3>Notifications</h3><p>Notification previews do not include the message text. Notification preferences can be adjusted from the Chat inbox.</p></section>';
   if(!dialog.open)dialog.showModal();
 }
+async function chatLoadPickerDirectory(){
+  if(chatState.pickerRequest)return;
+  var request={user:chatUser()};
+  chatState.pickerRequest=request;chatState.pickerFailed=false;chatRenderNewConversationMembers();
+  try{
+    if(!chatOnline()||!request.user||!chatProfile())throw new Error('Chat is unavailable');
+    await chatFetchOverview(false);
+    if(!chatState.overviewLoadedAt)throw new Error('Directory is unavailable');
+    if(chatState.pickerRequest===request&&chatUser()===request.user&&chatVisible()){chatHideFallback();chatSetStatus('',false)}
+  }catch(error){if(chatState.pickerRequest===request)chatState.pickerFailed=true}
+  finally{
+    if(chatState.pickerRequest===request){chatState.pickerRequest=null;if(chatUser()===request.user)chatRenderNewConversationMembers()}
+  }
+}
 function chatOpenNewConversation(){
   if(!chatOnline()){chatSetStatus('Connect to the internet to start a private chat.',true);return}
-  chatRenderNewConversationMembers();var dialog=chatEl('chatNewConversationSheet');if(dialog&&dialog.showModal&&!dialog.open)dialog.showModal();
+  var dialog=chatEl('chatNewConversationSheet');if(!dialog||!dialog.showModal||dialog.open)return;
+  chatRenderNewConversationMembers();dialog.showModal();
+  if(!chatState.overviewLoadedAt)chatLoadPickerDirectory();
 }
 function chatCloseThread(){
   var conversation=chatState.activeConversationId;
@@ -750,7 +795,9 @@ function chatTeardownSession(){
   chatState.threadToken++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
   ['chatMessageInput','chatTeamInput'].forEach(function(id){var input=chatEl(id);if(input){input.disabled=false;chatClearComposerValue(input)}});
   var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
-  chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();
+  chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;
+  var picker=chatEl('chatNewConversationSheet');if(picker&&picker.open)picker.close();
+  chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderNewConversationMembers();chatDispatchOverview(chatInboxModel());chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();
 }
 window.chatTeardownSession=chatTeardownSession;
 async function chatStartSession(){
@@ -789,6 +836,7 @@ function chatBindUi(){
   var safety=chatEl('chatSafetyInfo');if(safety)safety.onclick=chatOpenSafetyInfo;
   var teamEntry=chatEl('chatTeamEntry');if(teamEntry)teamEntry.onclick=function(){chatOpenTeamConversation({force:false})};
   var desktopNewButton=chatEl('chatDesktopNewMessage');if(desktopNewButton)desktopNewButton.onclick=chatOpenNewConversation;
+  var retryPicker=chatEl('chatMemberPickerRetry');if(retryPicker)retryPicker.onclick=chatLoadPickerDirectory;
   var closePicker=chatEl('chatCloseNewConversation');if(closePicker)closePicker.onclick=function(){var dialog=chatEl('chatNewConversationSheet');if(dialog&&dialog.open)dialog.close()};
   var back=chatEl('chatBackBtn');if(back)back.onclick=chatCloseThread;var teamBack=chatEl('chatTeamBackBtn');if(teamBack)teamBack.onclick=chatCloseThread;
   var older=chatEl('chatLoadOlder');if(older)older.onclick=chatLoadOlderPrivate;
