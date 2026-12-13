@@ -370,7 +370,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const form = mode === 'absence' ? <>
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
       <FieldShell label="Nurse">
-        <select id="absentName" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
+        <select id="absentName" aria-describedby="absenceFormMessage" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           <option value="">{model.forms.names.length ? 'Choose a nurse' : 'Every rostered nurse is already absent'}</option>
           {editing && <option value={editing.absent_name}>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</option>}
           {!editing && model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
@@ -393,6 +393,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     <FieldShell label="Overtime nurse">
       <input
         id="overtimeName"
+        aria-describedby="overtimeFormMessage"
         disabled={saving}
         type="text"
         autoComplete="off"

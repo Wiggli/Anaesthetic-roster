@@ -769,3 +769,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the synthetic Actions review path, moving the selected night during the tab switch could open Assignments against the new date using the old date's chosen review step. Recheck the date, account session and destination immediately after navigation. If only the date moved, reopen Actions with its existing date-change notice and let the user choose again.
 - Verify [error prevention](https://www.nngroup.com/articles/ten-usability-heuristics/) and the existing notice's keyboard focus and visibility in React and fallback Actions, including normal review on the confirmed date and no automatic write. This change does not rewind the roster date or alter any assignment, save or confirmation rule.
+
+## Release 88.14, 13 December 2026
+
+- In the mobile Changes overtime editor, recent suggestions included people the existing checks reject: nurses already rostered or already added for that date. Use the same exact-name checks for both suggestions and validation. Let React own the option list so a staffing refresh can remove an unavailable suggestion without rewriting the editor's DOM or dropping the draft.
+- Mark rejected names as invalid and connect the inline explanation to the field, returning focus without clearing the name. Verify [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) with the actual Changes button, enlarged dark/light layouts, suggestions updating while the editor is open, both kinds of duplicate, and zero attempted writes for blocked entries. The edit rules, guarded saves and tutorial are unchanged.

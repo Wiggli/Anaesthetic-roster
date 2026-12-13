@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.14","13 December 2026","Make overtime entry easier to correct",["Changes no longer suggests nurses already rostered or listed for overtime on that night.","If you type an existing name anyway, the form keeps your entry, explains why it cannot be added and takes you back to the name field."],"normal"],
   ["88.13","13 December 2026","Check the roster date before opening an Actions review",["The review shortcut does not open Assignments for a different roster night without another tap.","If the date moves while Changes opens, Actions shows the new date and lets you choose again. Existing save and confirmation checks stay in place."],"normal"],
   ["88.12","13 December 2026","Make Changes help match the current roster workflow",["The help sheet no longer implies that the app always assigns the two Pager parts automatically.","It points to the existing staffing actions, Pager choices and plan confirmation. No staffing rules or settings changed."],"normal"],
   ["88.11","13 December 2026","Show the complete staffing count on Night",["Remove the old rounded clip from the now-flat Team assignments panel so the full number shows at all tested text sizes.","The staffing count, roster calculations and Night hero are unchanged."],"normal"],
