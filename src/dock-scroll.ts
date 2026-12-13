@@ -33,7 +33,13 @@ export function setupDockScroll() {
   window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', reveal, { passive: true });
   document.addEventListener('visibilitychange', reveal);
-  document.addEventListener('focusin', reveal);
+  document.addEventListener('focusin', event => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    // Touch moves focus before click. Revealing over the touched row here can
+    // intercept that click and leave the user on the same screen.
+    if (dock.contains(target) || target.matches(':focus-visible, input, textarea, select, [contenteditable="true"]') || target.closest('dialog[open]')) reveal();
+  });
   document.addEventListener('keydown', event => { if (event.key === 'Tab') reveal(); });
   new MutationObserver(() => {
     if (view !== document.body.dataset.view) { view = document.body.dataset.view; reveal(); }
