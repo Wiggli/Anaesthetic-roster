@@ -1,11 +1,11 @@
 {
-  "version": "85.1",
+  "version": "86.0",
   "date": "13 December 2026",
-  "title": "Make Night and Changes easier to read",
-  "summary": "The Night greeting is readable in dark mode, and role-save feedback stays by its button.",
+  "title": "Open the activity log straight from Night",
+  "summary": "Go from Night activity to the saved change log for the same date in one tap.",
   "changes": [
-    "Restored contrast to the Night greeting in dark mode.",
-    "If a night-only assignment save fails in Changes, the explanation stays beside Save assignments and your selections and reason stay in place."
+    "Night activity now opens the Activity section in Changes instead of stopping at the top of Staffing.",
+    "The shortcut keeps the night you were viewing and moves keyboard focus to the activity log."
   ],
   "update_policy": "normal"
 }

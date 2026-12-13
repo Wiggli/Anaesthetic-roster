@@ -646,3 +646,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - Night’s settled dark greeting measured 1.11:1 against the page in 320px WebKit (RGB 28/28/30 on 17/17/19). Use the main text colour and check [contrast](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) in both themes and with enlarged text.
 - In Changes → Assignments, a rejected night-only role save put its message above the visible sheet (bottom y=−197; sheet top y=16). Move feedback just below the reason and ahead of Save; keep it in reach and do not steal focus from an active control. The role choices, reason, date and guarded retry are unchanged. Tested through synthetic requests with no production writes.
+
+## Release 86.0, 13 December 2026
+
+- On Night, the existing Changes tonight row went to the top of Changes with the Activity section collapsed. It provided no direct access to the saved entries. Rename it Night activity so it also makes sense on earlier dates. The same row opens and focuses the selected night’s existing Activity panel in one activation, removing the scroll and second tap. Read tracking and all roster rules are unchanged. Updated the Night and Changes guides.
+- Exercise the old and new paths using a past night with six synthetic entries, a narrow dark view and larger light view with increased text. Check the original date, all six entries, visible keyboard focus on Activity above the dock, and a read-only request for the selected date. This checks [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) against both the compact header and dock, not physical-device behaviour or live records.

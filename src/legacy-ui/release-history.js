@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["86.0","13 December 2026","Open the activity log straight from Night",["Night activity now opens the Activity section in Changes instead of stopping at the top of Staffing.","The shortcut keeps the night you were viewing and moves keyboard focus to the activity log."],"normal"],
   ["85.1","13 December 2026","Make Night and Changes easier to read",["Restored contrast to the Night greeting in dark mode.","If a night-only assignment save fails in Changes, the explanation stays beside Save assignments and your selections and reason stay in place."],"normal"],
   ["85.0","13 December 2026","Return to the working night without leaving Focus",["After browsing another date, return to the current or next roster night without turning off Focus. The shortcut is beside the date on Night and Changes, so you don’t have to switch tabs."],"normal"],
   ["84.4","13 December 2026","Explain months with no published roster",["An unpublished month now says so and offers to show all published months without clearing your search or staffing filter."],"normal"],

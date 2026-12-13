@@ -3,6 +3,7 @@
 :root {
   /* Semantic materials. Personal accents never recolour clinical statuses. */
   --app-header-top: var(--app-safe-top);
+  --compact-header-height: 50px;
   --surface-primary: #f2f2f7;
   --surface-secondary: #ffffff;
   --surface-elevated: #e5e5ea;
@@ -808,6 +809,7 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 #today .recentActivityPanel[open] .nightActivityChevron { transform: rotate(90deg); }
 #today .recentActivityPanel .recentActivityList { padding: 0 0 12px; }
 #today .nightRecentLimit { display: block; color: var(--text-secondary); margin-bottom: 8px; }
+#changesActivity > summary { scroll-margin-top: calc(var(--app-header-top) + var(--compact-header-height) + 12px); }
 #nightAiBrief { width: min(520px,calc(100% - 32px)); max-height: calc(100dvh - var(--app-header-top) - var(--app-safe-bottom) - 32px); padding: 16px; overflow-y: auto; border: 1px solid var(--border-subtle); border-radius: var(--unified-radius-shell); background: var(--surface-secondary); color: var(--text-primary); box-shadow: var(--shadow-floating); }
 #nightAiBrief::backdrop { background: var(--overlay-dim); }
 #nightAiBrief .nightAiBriefHead { margin-bottom: 8px; }
@@ -931,7 +933,7 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #accountSheet :is(.accountProfileFields,.accountNameFields) { min-width:0; }
 
 /* One compact operating shell; detail belongs below the personal assignment. */
-.scrollGlassHeader.scrollGlassMode-compact{height:calc(50px + var(--app-header-top));min-height:calc(50px + var(--app-header-top));border-radius:0;overflow:hidden;background:var(--surface-primary)}
+.scrollGlassHeader.scrollGlassMode-compact{height:calc(var(--compact-header-height) + var(--app-header-top));min-height:calc(var(--compact-header-height) + var(--app-header-top));border-radius:0;overflow:hidden;background:var(--surface-primary)}
 .scrollGlassMode-compact .scrollGlassStack,.scrollGlassMode-compact .scrollGlassContent{min-height:50px;height:50px;padding-block:0}
 .scrollGlassMode-compact .scrollGlassMaterial{border-radius:0;background:var(--surface-primary);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .scrollGlassHeader::before{display:none}
