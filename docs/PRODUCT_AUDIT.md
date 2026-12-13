@@ -738,3 +738,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - Night activity marked the original night seen before switching tabs, then focused the new night's history if the selected date moved during entry to Changes. Capture the selected date and account session, and only focus, acknowledge and scroll when that route stays valid. On interruption, preserve the original unseen updates. No change to date selection or history fetching.
 - Include the visible total and new counts in the shortcut's accessible name without adding a card or a second button. Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), same-date past history, interruption, acknowledgement and reflow on phone-sized Chromium and WebKit fixtures. The existing Night and Changes guides still apply.
+
+## Release 88.8, 13 December 2026
+
+- In 320px and 440px fixtures, Changes loaded the second page of Activity, but a failure on the third page made Retry activity request the newest page and replace the loaded rows. Preserve the existing cursor and show one specific loading or retry action for earlier pages, without replacing the read-only rows or moving keyboard focus to a new control.
+- Verify [error recovery and system status](https://www.nngroup.com/articles/ten-usability-heuristics/) through a simulated interrupted third page, a successful retry of the same cursor, no duplicate reads while waiting, and the original first-page Retry activity. Requests remain read-only and bound to the selected date. No shared data, permissions, roster calculations or guide change.

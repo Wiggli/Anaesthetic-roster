@@ -1111,3 +1111,49 @@ test('Night activity leaves the original update unread if the selected date move
  await expect(page.locator('#changesActivity > summary')).not.toBeFocused();
  expect(await page.evaluate(date=>activityOpenedThisSession[date].previous,date)).toBe(seenBefore);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity retries the failed page without replacing loaded changes ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:760});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(async(theme)=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date;
+  let olderAttempts=0;
+  window.activityRetryCalls=[];
+  const row=(nurse,minute)=>({source:'overtime',payload:{action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'}});
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   const cursor=args.p_before_id;
+   window.activityRetryCalls.push({date:args.p_roster_date,cursor});
+   if(!cursor)return{data:{items:[row('Fixture Newest','33')],has_more:true,next_before_at:'2026-10-08T20:33:00Z',next_before_id:'page-2'},error:null};
+   if(cursor==='page-2')return{data:{items:[row('Fixture Earlier','22')],has_more:true,next_before_at:'2026-10-08T20:22:00Z',next_before_id:'page-3'},error:null};
+   if(++olderAttempts===1)return{data:null,error:{message:'Fixture connection interrupted'}};
+   return new Promise(resolve=>{window.finishOlderActivity=()=>resolve({data:{items:[row('Fixture Oldest','11')],has_more:false},error:null});});
+  };
+  invalidateNightHistory(date);await loadNightHistory(date);show('changes');
+ },theme);
+ const history=page.locator('#changesActivity'),date=await page.locator('#changesDatePick').inputValue();
+ await expect(history.locator('time')).toHaveAttribute('datetime',date);
+ await history.getByRole('button',{name:'Show history',exact:true}).click();
+ await history.getByRole('button',{name:'Load earlier changes',exact:true}).click();
+ await expect(history).toContainText('Fixture Earlier');
+ await history.getByRole('button',{name:'Load earlier changes',exact:true}).click();
+ const retry=history.getByRole('button',{name:'Retry earlier changes',exact:true});
+ await expect(retry).toBeVisible();
+ await expect(history.getByRole('status')).toHaveText('Earlier changes could not be loaded.');
+ await expect(history).toContainText('Fixture Newest');
+ await expect(history).toContainText('Fixture Earlier');
+ await retry.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('activity-retry-earlier.png')});
+ await retry.press('Enter');
+ const loading=history.getByRole('button',{name:'Loading earlier changes…',exact:true});
+ await expect(loading).toHaveAttribute('aria-disabled','true');
+ await expect(loading).toBeFocused();
+ await expect(history).toContainText('Fixture Earlier');
+ await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>window.activityRetryCalls)).toEqual([null,'page-2','page-3','page-3'].map(cursor=>({date,cursor})));
+ await page.evaluate(()=>window.finishOlderActivity());
+ await expect(history.locator('.historyItem')).toHaveCount(3);
+ await expect(history.getByRole('button',{name:'Show recent changes',exact:true})).toBeFocused();
+ await expect(history).toContainText('Fixture Oldest');
+ await page.screenshot({path:info.outputPath('activity-retry-complete.png')});
+});
