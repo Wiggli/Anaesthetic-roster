@@ -1,11 +1,11 @@
 {
   "version": "79.2",
   "date": "13 December 2026",
-  "title": "Keep Night shortcuts clear of the bottom bar",
-  "summary": "When the app scrolls a control into view, it leaves room for the bottom navigation.",
+  "title": "Make Night names and shortcuts easier to see",
+  "summary": "Improve dark-mode names and keep scrolled-to shortcuts above the bottom navigation.",
   "changes": [
     "Keep scrolled-to Night actions above the fixed bar in portrait and landscape.",
-    "Respect the bottom safe area without changing the height or layout of the navigation."
+    "Make team names readable in dark mode without changing the roster."
   ],
   "update_policy": "normal"
 }

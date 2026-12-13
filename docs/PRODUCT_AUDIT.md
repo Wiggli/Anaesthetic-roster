@@ -458,7 +458,8 @@ Next: continue the Night first-screen UI pass and check safe-area reachability a
 
 ## Release 79.2, 13 December 2026
 
-- Night's Full roster shortcut could land behind the fixed navigation when scrolled to the bottom of the viewport. The page now reserves scroll clearance for the dock and system inset without resizing the dock. This follows the [WCAG technique for sticky footers and focused controls](https://www.w3.org/WAI/WCAG22/Techniques/css/C43). Browser fixtures go through Night to Full roster at 320px with enlarged text and in an 844×390 landscape viewport.
+- Night's Full roster shortcut could land behind the fixed navigation when scrolled to the bottom of the viewport. The page now reserves scroll clearance for the dock and system inset without resizing the dock. This follows the [WCAG technique for sticky footers and focused controls](https://www.w3.org/WAI/WCAG22/Techniques/css/C43). Browser fixtures go through Night to Full roster at 320px with enlarged text and in an 844×390 landscape viewport. If WebKit still leaves a focused button behind the dock, the focus handler scrolls it clear without moving focus.
+- The dark Night fixture showed near-black names on the dark team panel despite light role labels. Team names now explicitly use the theme’s primary foreground. Checked light and dark against [WCAG contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
 - Updated the old dock geometry check to use the current dock size token and still verify the bottom inset, equal columns, labels and tap targets. This avoids treating the intentional 56px dock as if it still used the old 64px value. Existing assignments, roster data and settings are unaffected; physical iPhone and VoiceOver remain unverified.
 
 Next: make the wider-roster entry more discoverable on a busy Night without adding an extra navigation destination, and check other scroll/pointer paths if the dock still obstructs an action.

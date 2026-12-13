@@ -139,3 +139,21 @@ for(const [width,height] of [[320,830],[844,390]])test(`Night shortcuts stay abo
  await expect.poll(()=>shortcut.evaluate(el=>document.querySelector('.bottom').getBoundingClientRect().top-el.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(8);
  await page.keyboard.press('Enter');await expect(page.locator('#roster')).toBeVisible();
 });
+
+for(const dark of [false,true])test(`Night team names use readable contrast ${dark?'dark':'light'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:dark?320:440,height:830});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(dark=>{applyTheme(dark);show('today');render()},dark);
+ const people=page.locator('#today .nightSituationTimeline .rosterRowPeople');
+ await expect(people.first()).toBeVisible();
+ const comparison=await people.evaluateAll(nodes=>{
+  const swatch=document.createElement('span');swatch.style.color='var(--text-primary)';swatch.style.backgroundColor='var(--surface-primary)';document.body.append(swatch);
+  const primary=getComputedStyle(swatch).color, surface=getComputedStyle(swatch).backgroundColor;
+  swatch.remove();
+  const luminance=color=>color.match(/[0-9.]+/g).slice(0,3).map(Number).map(c=>c/255).map(c=>c<0.04045?c/12.92:((c+0.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[0.2126,0.7152,0.0722][i],0);
+  const values=nodes.flatMap(node=>[node,...node.querySelectorAll('.nightNurseLine > span')]).map(node=>getComputedStyle(node).color);
+  const lum=luminance(surface);
+  return{count:values.length,allPrimary:values.every(color=>color===primary),minRatio:Math.min(...values.map(color=>{const foreground=luminance(color);return (Math.max(foreground,lum)+0.05)/(Math.min(foreground,lum)+0.05)}))};
+ });
+ expect(comparison.count).toBeGreaterThan(3);expect(comparison.allPrimary).toBe(true);expect(comparison.minRatio).toBeGreaterThanOrEqual(4.5);
+ await people.last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('night-team-name-contrast.png')});
+});

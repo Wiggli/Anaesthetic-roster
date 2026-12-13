@@ -33,7 +33,20 @@ export function setupDockScroll() {
   window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', reveal, { passive: true });
   document.addEventListener('visibilitychange', reveal);
-  document.addEventListener('focusin', reveal);
+  document.addEventListener('focusin', event => {
+    reveal();
+    const target = event.target;
+    if (!(target instanceof HTMLElement) || !target.matches('button, a[href], summary') || !target.closest('main > .view:not(.hidden)')) return;
+    if (document.body.classList.contains('keyboardVisible') || document.querySelector('dialog[open]')) return;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target || !dock.getClientRects().length || dock.classList.contains('dockScrollHidden')) return;
+      const rect = target.getBoundingClientRect(), bar = dock.getBoundingClientRect();
+      if (bar.top >= window.innerHeight || rect.right <= bar.left || rect.left >= bar.right || rect.bottom <= bar.top - 8) return;
+      // WebKit can leave the originally focused control behind the dock after
+      // showing it again. Keep the actual target reachable without changing focus.
+      window.scrollBy({top: rect.bottom - bar.top + 12, behavior: 'instant'});
+    });
+  });
   document.addEventListener('keydown', event => { if (event.key === 'Tab') reveal(); });
   new MutationObserver(() => {
     if (view !== document.body.dataset.view) { view = document.body.dataset.view; reveal(); }

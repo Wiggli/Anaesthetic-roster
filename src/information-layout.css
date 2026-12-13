@@ -201,7 +201,7 @@
 #today .nightSituationTimeline .rosterRoleLine { padding: 0; min-height: 0; }
 #today .nightSituationTimeline .rosterRow { min-height: 52px; padding: 8px 12px; gap: 10px; }
 #today .nightSituationTimeline .rosterRoleMark { width: auto; min-width: 0; max-width: none; color: var(--text-secondary); border: 0; border-radius: 0; box-shadow: none; background: transparent; font-size: var(--unified-type-micro); }
-#today .nightSituationTimeline .rosterRowPeople { font-size: var(--unified-type-body); font-weight: 600; }
+#today .nightSituationTimeline .rosterRowPeople { color: var(--text-primary); font-size: var(--unified-type-body); font-weight: 600; }
 #today .nightSituationTimeline .rosterRowMeta { font-size: var(--unified-type-micro); }
 #today .nightSituationTimeline .roleShortcutButton { margin-inline-end: 4px; background: transparent; }
 #today .fiveNurseSurface { padding: 10px 12px; box-shadow: none; }
