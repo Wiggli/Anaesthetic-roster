@@ -9662,20 +9662,20 @@ html[data-theme="dark"] #today .nightOverviewBoard{
   font-weight:540;
   line-height:1.25;
 }
+#chat .primaryConnectionLine[data-chat-connection]{--chat-connection-tone:var(--status-info)}
+#chat .primaryConnectionLine[data-chat-connection="live"]{--chat-connection-tone:var(--status-success)}
+#chat .primaryConnectionLine[data-chat-connection="offline"]{--chat-connection-tone:var(--status-warning)}
 #chat .primaryConnectionLine .chatLiveDot{
   width:6px;
   height:6px;
   flex:0 0 6px;
   margin:0 1px 0 0;
-  background:var(--liquid-success);
-  box-shadow:0 0 0 3px color-mix(in srgb,var(--liquid-success) 10%,transparent);
+  background:var(--chat-connection-tone,var(--status-info));
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--chat-connection-tone,var(--status-info)) 10%,transparent);
 }
 #chat #chatLiveStatus{
-  color:color-mix(in srgb,var(--liquid-success) 76%,var(--liquid-label));
+  color:var(--chat-connection-tone,var(--status-info));
   font-weight:680;
-}
-#chat #chatLiveStatus.error{
-  color:var(--liquid-danger);
 }
 #chat .chatHeaderCompose{
   font-size:11px;

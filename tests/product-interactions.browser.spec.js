@@ -875,3 +875,44 @@ test('A changed absence reason survives tapping outside the editor @iphone',asyn
  await more.click();await page.getByRole('button',{name:'Edit absence',exact:true}).click();
  await expect(reason).toHaveValue('Leave');
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Chat connection indicator shows the actual state ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>setThemePreference(theme),theme);
+ await page.locator('.bottom [data-v=chat]').click();
+ const signal=page.locator('#chat [data-chat-connection]'),status=signal.locator('#chatLiveStatus');
+ const tone=(token)=>signal.evaluate((el,token)=>{
+  const probe=document.createElement('span');probe.style.color='var('+token+')';el.append(probe);
+  const target=getComputedStyle(probe).color;probe.remove();
+  return {text:getComputedStyle(el.querySelector('#chatLiveStatus')).color,dot:getComputedStyle(el.querySelector('.chatLiveDot')).backgroundColor,target};
+ },token);
+ async function state(label,key,token){
+  await expect(signal).toHaveAttribute('role','status');
+  await expect(signal).toHaveAttribute('data-chat-connection',key);
+  await expect(status).toHaveText(label);
+  await expect.poll(async()=>{const t=await tone(token);return t.text===t.target&&t.dot===t.target}).toBe(true);
+  return (await tone(token)).target;
+ }
+ const connecting=await state('Connecting','connecting','--status-info');
+ await page.evaluate(()=>{
+  currentUser={id:'fixture-chat-session'};window.fixtureOnline=true;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>window.fixtureOnline});
+  supa.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{user_id:'fixture-chat-session'},error:null})});
+  supa.channel=key=>({on(){return this},subscribe(handler){if(key.startsWith('anaesthetic-chat-'))window.chatFixtureSubscription=handler}});
+  supa.removeChannel=()=>{};
+  window.dispatchEvent(new Event('online'));
+ });
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.chatFixtureSubscription))).toBe(true);
+ expect(await state('Reconnecting','reconnecting','--status-info')).toBe(connecting);
+ await page.evaluate(()=>{window.fixtureOnline=false;window.dispatchEvent(new Event('offline'));window.chatFixtureSubscription('SUBSCRIBED')});
+ const offline=await state('Offline','offline','--status-warning');
+ await page.screenshot({path:info.outputPath('chat-offline-tone.png')});
+ await page.evaluate(()=>{window.fixtureOnline=true;window.dispatchEvent(new Event('online'))});
+ await state('Reconnecting','reconnecting','--status-info');
+ await page.evaluate(()=>window.chatFixtureSubscription('SUBSCRIBED'));
+ const live=await state('Live','live','--status-success');
+ expect(new Set([connecting,offline,live]).size).toBe(3);
+ await page.screenshot({path:info.outputPath('chat-live-tone.png')});
+ await page.evaluate(()=>{chatTeardownSession();window.chatFixtureSubscription('SUBSCRIBED')});
+ await state('Connecting','connecting','--status-info');
+});

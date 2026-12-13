@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["84.3","13 December 2026","Make Chat’s connection status clear",["Chat now distinguishes Connecting, Reconnecting, Offline and Live. The label and dot agree, and an old connection response no longer makes an offline Chat look live."],"normal"],
   ["84.2","13 December 2026","Keep staffing drafts after an outside tap",["Changes keeps unfinished absence and overtime forms open if you tap outside. Empty forms still dismiss the same way, and Close still lets you leave on purpose."],"normal"],
   ["84.1","13 December 2026","Keep staffing drafts ready to retry",["If a staffing save fails, the draft stays put, the error appears by Save, and keyboard focus returns to the action if it was lost while saving."],"normal"],
   ["84.0","13 December 2026","Open Full roster without turning off Focus",["Open Actions, then Full roster. You can browse dates and return to Night with Focus still on, and your roster search and filters stay in place."],"normal"],
