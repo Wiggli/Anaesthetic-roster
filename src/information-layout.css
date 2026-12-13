@@ -700,6 +700,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   padding: 0;
 }
 #pagerBrief legend { font-weight: 650; font-size: 1.2rem; }
+#pagerBriefDate { display: block; color: var(--text-secondary); font-size: 1rem; font-weight: 500; }
 #pagerBrief legend:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 3px; }
 #pagerBrief .pagerChoices, #changes #changesStaffingPane {
   display: grid;
@@ -707,7 +708,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   gap: 10px;
   align-items: start;
 }
-#pagerBrief .pagerChoices { margin-top: 12px; }
+#pagerBrief .pagerChoices { margin-top: 12px; align-items: stretch; }
 #pagerBrief label {
   display: flex;
   align-items: center;
@@ -733,7 +734,8 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   padding: 0;
   accent-color: var(--accent-primary);
 }
-#pagerBriefSummary { margin: 10px 0; color: var(--text-secondary); }
+#pagerBriefSummary { margin: 0; color: var(--text-secondary); }
+#pagerBriefSummary:not(:empty), #savePagerBrief { margin-top: 10px; }
 #changes #pagerBrief:not([hidden]) + .assignmentEntry .assignmentEntryButton {
   min-height: 44px;
   padding: 6px 0;

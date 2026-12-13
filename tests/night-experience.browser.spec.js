@@ -1417,19 +1417,23 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night colleague sh
 
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Pager shortcut lands on the two-nurse decision ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:600});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- await page.evaluate(({periods,theme})=>{
+ await page.evaluate(({periods,theme,width})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
   nightChanges={};nightRoleOverrides={};labourOrders={};nightOvertime={[cur().date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
-  appStorage.setItem('anaes_my_name',cur().first1);setThemePreference(theme);render();show('today');
+  appStorage.setItem('anaes_my_name',cur().first1);if(width===320){currentPrivateProfile={text_scale:'xlarge'};applyProfileIdentity()}setThemePreference(theme);render();show('today');
   window.testPagerWrites=0;runRosterMutation=async()=>{window.testPagerWrites++;return{error:{message:'Unexpected write in fixture'}}};
- },{periods,theme});
+ },{periods,theme,width});
  const button=page.getByRole('button',{name:'Set Pager order',exact:true});
  await expect(button).toBeVisible();
  await button.press('Enter');
  await expect(page.locator('#changes')).toBeVisible();
  const brief=page.locator('#pagerBrief'),label=brief.locator('legend');
  await expect(brief).toBeVisible();
- await expect(label).toHaveText('Who takes Pager First Part?');
+ const date=label.locator('time');
+ await expect(label).toContainText('Who takes Pager First Part?');
+ await expect(date).toHaveText('Night of 21 Nov 2026');
+ await expect(date).toHaveAttribute('datetime','2026-11-21');
+ await expect(brief).toHaveAccessibleName('Who takes Pager First Part? Night of 21 Nov 2026');
  await expect(page.locator('#changesDatePick')).toHaveValue('2026-11-21');
  const measurement=()=>label.evaluate(e=>{
   const r=e.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();return {top:r.top,bottom:r.bottom,dock:dock.top,active:document.activeElement?.outerHTML?.slice(0,100)};
@@ -1440,8 +1444,22 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Pager shortc
  await expect(brief.getByRole('radio').first()).toBeFocused();
  await expect(brief.locator('input:checked')).toHaveCount(0);
  await expect(page.locator('#savePagerBrief')).toBeDisabled();
+ const layout=await brief.evaluate(el=>{
+  const labels=[...el.querySelectorAll('label')].map(e=>e.getBoundingClientRect());
+  return {touch:Math.min(...labels.map(r=>r.height)),sameRow:Math.abs(labels[0].y-labels[1].y)<1,
+   heightDiff:Math.abs(labels[0].height-labels[1].height),actualWidth:document.documentElement.scrollWidth};
+ });
+ expect(layout.touch).toBeGreaterThanOrEqual(44);
+ if(layout.sameRow)expect(layout.heightDiff).toBeLessThan(1);
+ expect(layout.actualWidth).toBeLessThanOrEqual(width);
  expect(await page.evaluate(()=>window.testPagerWrites)).toBe(0);
  await page.screenshot({path:info.outputPath('pager-shortcut-position.png')});
+ await page.locator('#changesNextNightBtn').click();
+ await expect(date).not.toHaveAttribute('datetime','2026-11-21');
+ await expect(brief).toBeHidden();
+ await page.locator('#changesPrevNightBtn').click();
+ await expect(date).toHaveAttribute('datetime','2026-11-21');
+ expect(await page.evaluate(()=>window.testPagerWrites)).toBe(0);
 });
 
 test('Night Pager shortcut does not focus a different night during navigation @iphone',async({page})=>{

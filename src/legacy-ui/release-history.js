@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.5","13 December 2026","Keep the roster date beside the Pager decision",["The selected night appears with the First Part question in Changes, including when you jump there from Night.","The two options align when side by side. The Second Part preview still appears after you choose a nurse, and saving is unchanged."],"normal"],
   ["88.4","13 December 2026","Open the Pager decision directly from Night",["The Night shortcut takes you to the Pager choices in Changes instead of dropping you at the top of the tab.","If the same night now needs another assignment decision, the shortcut takes you to Assignments instead. It never picks or saves a nurse on your behalf."],"normal"],
   ["88.3","13 December 2026","Open the right team from the colleague shortcut",["The colleague shortcut no longer jumps to a different team when one nurse’s name is part of another’s.","The shortcut stays on the selected night and lets keyboard users continue from the correct team row."],"normal"],
   ["88.2","13 December 2026","Jump to your group from Your break",["Breaks puts Jump to me in the Your break card instead of on a separate row above the team list.","The shortcut still goes to your name on the selected night. It stays hidden if you have no group to jump to."],"normal"],

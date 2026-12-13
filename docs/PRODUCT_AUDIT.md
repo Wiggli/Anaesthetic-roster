@@ -722,3 +722,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the 320×600 six-nurse fixture, Night's Set Pager order opened Changes but left keyboard focus on the document body. The decision appeared low in the viewport. Focus and scroll to the existing Pager question, with an Assignments entry fallback only when that same night's inline choice is no longer available. If the date or tab changed while opening, do not focus another night. No new mutation or duplicate save point.
 - Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), selection not prefilled by navigation, the next tab stop, and narrow/wider phone layouts in Chromium and WebKit. Update Night guide wording. Existing role, save, revision and compatibility checks remain authoritative.
+
+## Release 88.5, 13 December 2026
+
+- At 320×600 the Changes header overlaid the top of the selected date after opening the inline Pager chooser from Night. At 440px the options had uneven heights when one name wrapped. Put the exact roster date below the First Part question, remove the generic pre-selection line, and align the option rows without shrinking tap targets. The existing Second Part preview, dated confirmation sheet and protected save path are unchanged.
+- Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and [input labels](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html) at 320px dark with increased text and 440px light, including keyboard order, date changes, no automatic writes, and the original offline and save-retry path. This is a label and layout improvement, not a workflow or guide change.
