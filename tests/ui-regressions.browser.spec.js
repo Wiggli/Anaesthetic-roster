@@ -808,3 +808,51 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expand
  await expect(expand).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Clear filters and show all nights'})).toBeVisible();
 });
+
+for(const [width,height,dark,enlarged] of [[320,740,true,true],[440,920,false,false]]){
+ test(`Night keeps Full roster before the team names (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(({dark,enlarged})=>{
+   applyTheme(dark);
+   if(enlarged){
+    currentPrivateProfile.text_scale='xlarge';
+    document.body.dataset.textScale='xlarge';
+    document.documentElement.style.fontSize='20px';
+   }
+   render();
+  },{dark,enlarged});
+  await expect(page.locator('#roles .rosterRow').first()).toBeVisible();
+  const shortcut=page.getByRole('button',{name:'View full roster',exact:true});
+  await expect(shortcut).toHaveCount(1);
+  await page.locator('#nightSummaryHeading').evaluate(el=>el.scrollIntoView({block:'start'}));
+  const measure=()=>shortcut.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   const heading=document.getElementById('nightSummaryHeading').getBoundingClientRect();
+   const roles=document.getElementById('roles').getBoundingClientRect();
+   const dock=document.querySelector('.bottom').getBoundingClientRect();
+   const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+   return {distance:Math.round(r.top-heading.bottom), beforeRoles:r.bottom<=roles.top+1,
+    reachable:r.top>=0&&r.bottom<=Math.min(dock.top,innerHeight)&&el.contains(hit),
+    height:r.height, noOverflow:el.scrollWidth<=el.clientWidth+1};
+  });
+  const result=await measure();
+  console.log('Night shortcut:',result);
+  await page.screenshot({path:testInfo.outputPath('team-navigation.png')});
+  expect(result).toMatchObject({beforeRoles:true,reachable:true,noOverflow:true});
+  expect(result.height).toBeGreaterThanOrEqual(44);
+  await shortcut.focus();
+  await expect(shortcut).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#roster')).toBeVisible();
+  await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
+  await page.getByRole('button',{name:'Night',exact:true}).click();
+  await expect(page.locator('#roles .rosterRow').first()).toBeVisible();
+  await page.locator('#nightSummaryHeading').evaluate(el=>el.scrollIntoView({block:'start'}));
+  await expect.poll(async()=>(await measure()).reachable).toBe(true);
+  const box=await shortcut.boundingBox();
+  await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
+  await expect(page.locator('#roster')).toBeVisible();
+ });
+}
