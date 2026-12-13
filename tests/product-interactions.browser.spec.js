@@ -1355,3 +1355,29 @@ for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])
  await expect(sheet).toBeHidden();
  expect(await page.evaluate(()=>window.shortcutFixtureWrites)).toBe(0);
 });
+
+for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])test(`Short staffed review goes to staffing, not Assignments ${source} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,names=activeNames(cur());nightChanges[date]=names.slice(0,names.length-3).map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}));
+  window.shortageWrites=0;runRosterMutation=async()=>{window.shortageWrites++;return{error:{message:'Unexpected write in fixture'}}};render();
+ },theme);
+ if(source==='breaks')await page.locator('.bottom [data-v=breaks]').click();
+ const panel=page.locator(source==='today'?'#nightStatusRow':'#breakDate');
+ await expect(panel).toBeVisible();
+ await panel.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('short-staffing.png')});
+ const button=panel.getByRole('button',{name:'Review staffing',exact:true});
+ const night=await page.locator(source==='today'?'#datePick':'#breakDatePick').inputValue();
+ await expect(button).toBeVisible();
+ await expect(button).toHaveCount(1);
+ await expect.poll(()=>button.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+ if(source==='breaks')await expect(button.locator('i')).toHaveCSS('display','inline');
+ await button.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(night);
+ await expect(page.locator('#assignmentSheet')).toBeHidden();
+ await expect(page.locator('#changesStaffingPane')).toBeFocused();
+ await expect(page.getByRole('button',{name:'Add overtime',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.shortageWrites)).toBe(0);
+});

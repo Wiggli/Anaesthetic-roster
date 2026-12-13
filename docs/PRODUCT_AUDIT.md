@@ -784,3 +784,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - A four-person Breaks fixture opened Assignments for the next roster date when the selected night changed during navigation. Route Night and Breaks shortcuts with the date from the originating screen; only reveal the requested Changes review when the date, destination and account still match. If the date moves, focus the date control in Changes and explain why the review did not open. Do not rewind the roster date.
 - Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and deliberate review on the new date at 320px and 440px, dark/light and enlarged, with no writes. No change to already-open Assignments guards, staffing rules, the Night hero, or guide.
+
+## Release 88.17, 13 December 2026
+
+- A three-person fixture showed an Assignments link on Night and Resolve now on Breaks. Both opened Assignments even though its instructions sent staff back to Changes to record cover. Match the existing Actions route: when fewer than four nurses are recorded, the same shortcut is labelled Review staffing and opens Staffing on the selected date. Breaks says extra cover is needed before theatre positions can be assigned. No automatic form opening, assignment or save.
+- Check [match between the system and the user's language](https://www.nngroup.com/articles/ten-usability-heuristics/) and keyboard focus at enlarged 320/440 layouts. Verify that three-person fixtures land at absences and overtime and four-person fixtures retain the existing review. Update the Night and Breaks guides without changing any staffing or break calculation.
