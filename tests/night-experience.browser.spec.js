@@ -1376,6 +1376,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
   expect(tab.prevX).toBeGreaterThan(tab.textX);
   expect(tab.previousWidth).toBeGreaterThanOrEqual(44);
  }
+ await expect(page.getByRole('region',{name:'Your break',exact:true})).toContainText('Coordinate your break');
+ await expect(page.getByRole('button',{name:'Jump to me',exact:true})).toHaveCount(0);
  await page.locator('#breakPrevNightBtn').click();
  const previousDate=await page.locator('#breakDatePick').inputValue();
  expect(previousDate).not.toBe('2026-11-21');

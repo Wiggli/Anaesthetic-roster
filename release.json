@@ -1,12 +1,11 @@
 {
-  "version": "88.1",
+  "version": "88.2",
   "date": "13 December 2026",
-  "title": "Make Night, Changes and Breaks feel consistent",
-  "summary": "Use the same date controls and profile initials across the shift screens, and reduce clutter when staffing is unchanged.",
+  "title": "Jump to your group from Your break",
+  "summary": "The existing Jump to me shortcut is now beside your break details.",
   "changes": [
-    "Breaks now uses the same date controls as Night and Changes. The return link is easier to read on all three screens.",
-    "The hospital heading and profile initials now match across tabs; the theatre shortcut menus line up when teams are side by side.",
-    "Empty absence and overtime panels are quieter while both add buttons stay visible."
+    "Breaks puts Jump to me in the Your break card instead of on a separate row above the team list.",
+    "The shortcut still goes to your name on the selected night. It stays hidden if you have no group to jump to."
   ],
   "update_policy": "normal"
 }

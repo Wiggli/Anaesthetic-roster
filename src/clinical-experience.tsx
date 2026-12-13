@@ -417,9 +417,7 @@ function jumpToBreak() {
 }
 
 function BreakPlan({ model }: { model: BreakSummary }) {
-  const hasMine = Boolean(model.highlightedName) && [...model.first, ...model.second].some(name => name.toLocaleLowerCase() === model.highlightedName.toLocaleLowerCase());
   return <>
-    {hasMine && <div className="breakPlanTools"><Pressable type="button" className="jumpToMeButton" onClick={jumpToBreak}>Jump to me <span aria-hidden="true">↓</span></Pressable></div>}
     <div className="breakGrid breakScheduleBoard">
       <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} />
       <BreakScheduleSection className="secondBreak" title="Second break" period={model.secondDutyPeriod} names={model.second} highlightedName={model.highlightedName} />
@@ -460,14 +458,18 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
         : null;
   const coordinated = duty === 'fullLW' || duty === 'sharedPagerThree' || duty === 'seventh';
   const assignment = notice?.title ?? (model.provisionalFour ? (first ? 'First break · provisional' : second ? 'Second break · provisional' : 'Coordinate your break') : model.pending ? 'Awaiting allocation' : first ? 'First break' : second ? 'Second break' : coordinated ? 'Coordinate your break' : 'No fixed break shown');
-  const regularGroup = !notice && !model.pending && (first || second);
+  const hasGroup = Boolean(mine) && (first || second);
+  const regularGroup = !notice && !model.pending && hasGroup;
   return <section className="personalBreakSummary" aria-label="Your break">
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">
       <div><h2>{assignment}</h2><p>{notice?.detail ?? (model.pending ? model.pendingReason : mine)}</p></div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
-    {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+    {hasGroup && <div className="personalBreakActions">
+      {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+      <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={jumpToBreak}>Jump to me <span aria-hidden="true">↓</span></Pressable>
+    </div>}
     {!notice && !model.pending && !first && !second && <small>{coordinated ? model.breakLabel : 'No fixed break is listed for this assignment.'}</small>}
   </section>;
 }

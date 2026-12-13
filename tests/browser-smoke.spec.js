@@ -972,7 +972,7 @@ test('typed clinical cards render Night and Breaks without legacy HTML strings',
   });
   expect(breakBoardStyle.borderWidth).toBe(0);
   expect(breakBoardStyle.gap).toBe(0);
-  await expect(page.locator('#breakList .jumpToMeButton')).toHaveText(/Jump to me/);
+  await expect(page.locator('#breakPersonalSummary .jumpToMeButton')).toHaveText(/Jump to me/);
   await expect(page.locator('#breakList .coverageRow')).toHaveCount(1);
   const mineStyle = await page.locator('#breakList .breakPerson.mine').evaluate(el => {
     const style = getComputedStyle(el);
