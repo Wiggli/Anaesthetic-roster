@@ -799,3 +799,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In 320px and 440px historical Night fixtures, the colleague menu said “View tonight’s allocation” and scrolled without moving keyboard focus to the row. Show the selected date in the menu and label the action “Show in Team assignments”. Focus and scroll to the matching role without reopening Night or turning off Focus. If the date moves while the menu is open, return to the date instead of targeting the wrong row.
 - Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) with the actual team-row More button, both themes at enlarged text, a past night, a changed date and keyboard continuation. Chat and copying are unchanged. No staffing, Night hero, or tutorial change.
+
+## Release 88.20, 13 December 2026
+
+- In the enlarged mobile Changes activity fixture, a single moved overtime nurse showed both full positions in the title and repeated them below in Before and After. Use a short action and name as the Activity title, with the old and new positions supplied separately. The moved row shortened from 439 to 356 CSS px at 320px and 333 to 250 at 440px in Chromium. Preserve writer, timestamp and free-text notes verbatim, and retain the full sentences used by Night and other history consumers.
+- Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) at 320px and 440px in light/dark, including allocated, moved and unassigned overtime, a literal arrow in a note, date switching, and earlier-page retry. Changes display only, no staffing change or guide update.
