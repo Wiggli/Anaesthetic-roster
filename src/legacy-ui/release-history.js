@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["82.3","13 December 2026","Keep sharing feedback next to Copy",["Copy for Messenger now shows success or manual-copy instructions beside the sharing buttons, even after scrolling through a long plan."],"normal"],
   ["82.2","13 December 2026","See your team without turning off Focus",["Tap your colleague to briefly reveal Team assignments, then choose Back to Focus. The Team assignments heading is easier to read in dark mode."],"normal"],
   ["82.1","13 December 2026","Keep focus with the row you jump to",["The colleague shortcut on Night and Jump to me on Breaks now focus the row they reveal, instead of leaving keyboard focus on the original button."],"normal"],
   ["82.0","13 December 2026","Find unread private chats in one tap",["Chat has an Unread only filter for private conversations. Team chat stays in place, and the filter does not mark any messages as read."],"normal"],

@@ -566,3 +566,8 @@ Next: check what the Night colleague shortcut does when Focus mode has deliberat
 - Tested keyboard and touch-style activation, closing even if the team disclosure has been collapsed, no extra sections, date changes, leaving and returning to Night, and unchanged Focus preference in synthetic phone layouts. No roster or notification data was modified.
 
 Next: rotate to Quick Actions and test slow or interrupted preparation of the existing share/copy path on small phones, including date changes and a clear way to retry. Use a mocked clipboard; never send a real roster.
+
+## Release 82.3, 13 December 2026
+
+- In the 320px dark, enlarged-text WebKit fixture, the Copy button scrolled into view but rejected clipboard feedback was entirely above the Share night plan dialog. The existing [live status](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) now sits between the reviewed message and its actions. The copy outcome and next step are visible without scrolling back through the plan.
+- Checks use Quick Actions, a mocked clipboard refusal and successful keyboard retry. They compare the full status and Copy button against the visible dialog bounds and check the same selected date and exact reviewed text. No external message or live roster write is involved.

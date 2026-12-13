@@ -1,10 +1,10 @@
 {
-  "version": "82.2",
+  "version": "82.3",
   "date": "13 December 2026",
-  "title": "See your team without turning off Focus",
-  "summary": "The Night colleague shortcut works in Focus mode without changing the saved setting.",
+  "title": "Keep sharing feedback next to Copy",
+  "summary": "Share night plan shows copy and refresh feedback where you act on it.",
   "changes": [
-    "Tap your colleague to briefly reveal Team assignments, then choose Back to Focus. The Team assignments heading is easier to read in dark mode."
+    "Copy for Messenger now shows success or manual-copy instructions beside the sharing buttons, even after scrolling through a long plan."
   ],
   "update_policy": "normal"
 }
