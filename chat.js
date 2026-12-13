@@ -778,7 +778,7 @@ function chatScheduleRealtimeReconnect(){
 }
 function chatSubscribeRealtime(){
   var client=chatClient(),user=chatUser();if(!client||!user||!chatOnline()){chatSetConnection('offline');return}
-  clearTimeout(chatState.reconnectTimer);if(chatState.channel){client.removeChannel(chatState.channel);chatState.channel=null}
+  clearTimeout(chatState.reconnectTimer);var previous=chatState.channel;chatState.channel=null;if(previous)client.removeChannel(previous);
   chatSetConnection('reconnecting');
   var channel=client.channel('anaesthetic-chat-v4-'+user.id)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},chatHandleIncomingMessage)
@@ -853,7 +853,12 @@ function chatBindUi(){
   var copy=chatEl('chatMessageCopyBtn');if(copy)copy.onclick=chatCopyActionMessage;
   var del=chatEl('chatMessageDeleteBtn');if(del)del.onclick=chatDeleteActionMessage;
   var cancel=chatEl('chatMessageCancelBtn');if(cancel)cancel.onclick=function(){var dialog=chatEl('chatMessageActionSheet');if(dialog&&dialog.open)dialog.close()};
-  window.addEventListener('online',function(){chatSetConnection('reconnecting');chatScheduleSessionStart();chatFetchOverview(true).catch(function(){});if(chatVisible())chatOpenView({force:true})});
+  window.addEventListener('online',function(){
+    chatSetConnection('reconnecting');
+    var user=chatUser();
+    if(chatState.channel&&user&&chatState.startedFor===user.id)chatSubscribeRealtime();else chatScheduleSessionStart();
+    chatFetchOverview(true).catch(function(){});if(chatVisible())chatOpenView({force:true})
+  });
   window.addEventListener('offline',function(){chatSetConnection('offline');if(chatVisible())chatShowFallback('Chat needs an internet connection. Night, Changes and Breaks continue to work normally.')});
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&chatUser()&&chatProfile()){
