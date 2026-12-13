@@ -719,3 +719,47 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Private recipient 
  await expect(search).toHaveValue('');await expect(andre).toBeVisible();await expect(maltese).toBeVisible();
  expect(await page.evaluate(()=>window.recipientSearchCalls)).toEqual(['chat_overview_v2','chat_overview_v2']);
 });
+
+for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,920,'light',36,460]])test(`Chat recipient search and result fit above the keyboard ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const v=new EventTarget();
+  Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});
+  Object.defineProperties(v,{pageTop:{get:()=>scrollY+v.offsetTop},pageLeft:{get:()=>scrollX}});
+  Object.defineProperty(window,'visualViewport',{get:()=>v});
+ });
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};currentUserProfile.roster_name='Shaun';
+  window.keyboardDirectoryReads=[];
+  supa.rpc=async name=>{window.keyboardDirectoryReads.push(name);return {error:null,data:name==='chat_overview_v2'?{directory:[{person_key:'James',preferred_user_id:'staff-1',registered:true}]}:[]}};
+ },theme);
+ await page.locator('.bottom [data-v=chat]').click();await page.getByRole('button',{name:'Start a new private chat'}).click();
+ const sheet=page.getByRole('dialog',{name:'New message',exact:true}),search=sheet.getByRole('searchbox',{name:'Search roster members'});
+ const match=sheet.getByRole('button',{name:'Start a private chat with James Galea'});
+ await search.fill('James');await expect(search).toBeFocused();
+ await page.evaluate(({top,available})=>{visualViewport.offsetTop=top;visualViewport.height=available;visualViewport.dispatchEvent(new Event('resize'))},{top,available});
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+ const geometry=()=>sheet.evaluate(el=>{
+  const bounds=node=>{const b=node.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom)]};
+  const match=el.querySelector('.chatPickerRow'),r=match.getBoundingClientRect();
+  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  ctx.fillStyle=getComputedStyle(el).backgroundColor;ctx.fillRect(0,0,1,1);
+  return {sheet:bounds(el),search:bounds(el.querySelector('input')),match:bounds(match),done:bounds(el.querySelector('#chatCloseNewConversation')),
+   opaque:ctx.getImageData(0,0,1,1).data[3]===255,target:match.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
+ });
+ await expect.poll(async()=>{const r=await geometry();
+  return r.sheet[0]>=top&&r.sheet[1]<=top+available+1&&r.search[0]>=top&&r.match[1]<=top+available+1&&r.done[1]-r.done[0]>=44&&r.target;
+ }).toBe(true);
+ await expect.poll(async()=>(await geometry()).opaque).toBe(true);
+ console.log('Recipient picker above keyboard:',width,await geometry());
+ await expect(match.getByText('›',{exact:true})).toHaveCount(1);
+ await expect(search).toBeFocused();await expect(search).toHaveValue('James');
+ await page.screenshot({path:info.outputPath('recipient-keyboard-visible.png')});
+ await page.evaluate(()=>{visualViewport.offsetTop=0;visualViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'))});
+ await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+ await expect(search).toHaveValue('James');await expect(match).toBeVisible();
+ await sheet.getByRole('button',{name:'Done'}).click();await expect(sheet).toBeHidden();
+ expect(await page.evaluate(()=>window.keyboardDirectoryReads)).toEqual(['chat_overview_v2']);
+});

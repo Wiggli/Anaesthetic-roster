@@ -606,3 +606,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit, entering Andre hid an otherwise available André Bartolo, and the same no-results filter remained after closing and reopening New message. Match plain and accented spellings (including Maltese Ħ), keep original display names, and reset the search only when the picker closes. A refresh while searching keeps the query and focus.
 - Follows [error prevention and recovery](https://www.nngroup.com/articles/ten-usability-heuristics/). Verify the existing match count, search failure text, the clear state on reopening, and that only mock directory reads occur. No recipient is selected, no chat is created or sent, and visibility and account rules are unchanged.
+
+## Release 83.5, 13 December 2026
+
+- In the 320px WebKit fixture the matching nurse started at y=615, below the simulated visible bottom y=420; at 440px the match started at y=804 below y=496. New message now anchors to the visible area and keeps the header, search and first match reachable. The results can still scroll, and closing the keyboard keeps the query.
+- Give the picker a solid background so text behind the modal no longer shows through, align its status, and remove the duplicated chevron on each selectable row. Check [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and hit targets at 320px dark and 440px light, enlarged text, with mocked viewport movement. The check never selects a recipient or sends a message.

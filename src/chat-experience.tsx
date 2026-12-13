@@ -86,7 +86,6 @@ function MemberPicker({ members }: { members: Member[] }) {
       leading={<Avatar initial={member.initial} size="sm" />}
       title={member.displayName}
       subtitle={member.available ? undefined : 'Not registered'}
-      trailing={member.available ? <span aria-hidden="true">›</span> : undefined}
       onClick={member.available ? () => act('member', member.personKey) : undefined}
       ariaLabel={member.available ? `Start a private chat with ${member.displayName}` : undefined}
       className={`chatPickerRow ${member.available ? '' : 'notRegistered'}`}
