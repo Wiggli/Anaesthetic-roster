@@ -779,3 +779,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In a 320px dark fixture with enlarged text and a 290px simulated keyboard viewport, overtime focused the rejected name but its explanation ended below the available sheet body. While the keyboard is visible, reclaim the decorative handle and spacing, use the standard scaled section text for the header, and keep the date and Close fixed above the scrollable form.
 - Compare [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and focus visibility at 320px and 440px with the rejected draft still present, plus the existing no-error keyboard entry and absence retry paths. No change to save rules, date selection or tutorial.
+
+## Release 88.16, 13 December 2026
+
+- A four-person Breaks fixture opened Assignments for the next roster date when the selected night changed during navigation. Route Night and Breaks shortcuts with the date from the originating screen; only reveal the requested Changes review when the date, destination and account still match. If the date moves, focus the date control in Changes and explain why the review did not open. Do not rewind the roster date.
+- Verify [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and deliberate review on the new date at 320px and 440px, dark/light and enlarged, with no writes. No change to already-open Assignments guards, staffing rules, the Night hero, or guide.

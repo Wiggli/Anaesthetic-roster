@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.15","date":"13 December 2026","title":"Make room for staffing messages above the keyboard","changes":["The staffing editor uses a shorter header and less empty space when the phone keyboard is open.","On a narrow phone with larger text, the overtime name and duplicate-name explanation can stay visible together. The date and Close remain above the form."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.15 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.16","date":"13 December 2026","title":"Keep Night and Breaks review shortcuts on the right date","changes":["Review shortcuts check the date again when Changes opens.","If the night moved, Changes highlights the date and waits for you to choose what to review. Nothing is saved."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.16 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.15" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.16" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1057,7 +1057,21 @@ function prepareChangesView(){
   window.addEventListener('roster:viewchange',function(event){var sheet=byId('assignmentSheet');if(sheet&&sheet.open&&event.detail.view!=='changes')sheet.close()});
   byId('changesInfoBtn').onclick=function(){openScreenInfo('changes')};
   byId('breaksInfoBtn').onclick=function(){openScreenInfo('breaks')};
-  window.addEventListener('roster:changes-step-request',function(event){var step=event&&event.detail&&event.detail.step;if(['staffing','allocation','confirm'].indexOf(step)>=0)setChangesStep(step,true)});
+  window.addEventListener('roster:changes-step-request',function(event){
+    var detail=event&&event.detail||{},step=detail.step,date=detail.date,view=document.body.dataset.view;
+    if(['staffing','allocation','confirm'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
+    if(cur().date!==date){toast('The selected night changed. Check the date before reviewing.');return}
+    var owner=currentUser,session=startupAttempt;
+    show('changes');
+    if(currentUser!==owner||startupAttempt!==session||document.body.dataset.view!=='changes'||document.body.classList.contains('authPending'))return;
+    if(cur().date!==date){
+      var control=byId('changesSelectedDateControl');
+      if(control)control.focus({preventScroll:true});
+      toast('Night changed to '+fmt(cur().date)+'. Check the date before reviewing.');
+      return;
+    }
+    setChangesStep(step,true);
+  });
   changesViewPrepared=true;renderDiagnostics();
 }
 function openScreenInfo(kind){
@@ -2068,7 +2082,7 @@ function renderRecentActivity(date){
   if(!activityOpenedThisSession[date]){var previous=Number(seenAt[date]||0),opened=typeof appNowMs==='function'?appNowMs():Date.now();activityOpenedThisSession[date]={previous:previous||opened,opened:opened};if(!previous)acknowledgeNightActivity(date)}
   var session=activityOpenedThisSession[date],all=staffingHistoryFor(date),items=all.slice(0,5),updatedItems=all.filter(function(item){return(new Date(item.changed_at).getTime()||0)>session.previous}),updatedCount=updatedItems.length,sinceLabel=new Date(session.previous).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Malta'});
   recentActivityItems=items;recentActivityDate=date;
-  var detail={totalCount:all.length,updated:updatedCount>0,updatedCount:updatedCount,sinceLabel:sinceLabel,summary:updatedItems.slice(0,3).map(function(item){return item.title}),items:items.map(function(item){return{label:item.label,type:item.type,title:item.title,detail:item.detail||'',meta:(item.changed_by||'Roster member')+' · '+shortTime(item.changed_at)}})};
+  var detail={date:date,totalCount:all.length,updated:updatedCount>0,updatedCount:updatedCount,sinceLabel:sinceLabel,summary:updatedItems.slice(0,3).map(function(item){return item.title}),items:items.map(function(item){return{label:item.label,type:item.type,title:item.title,detail:item.detail||'',meta:(item.changed_by||'Roster member')+' · '+shortTime(item.changed_at)}})};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:recent-activity',{detail:detail}));
 }
 

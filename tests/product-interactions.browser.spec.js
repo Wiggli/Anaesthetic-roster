@@ -1320,3 +1320,38 @@ for(const [width,height,kbd,theme] of [[320,740,290,'dark'],[440,880,340,'light'
  await expect(sheet.getByRole('button',{name:'Close Add overtime nurse'})).toBeVisible();
  await page.screenshot({path:info.outputPath('compact-overtime.png')});
 });
+
+for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])test(`Night and Breaks shortcuts do not open Assignments for a different date ${source} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:780});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({source,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightChanges[date]=activeNames(cur()).slice(0,2).map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}));
+  render();
+  window.shortcutFixtureWrites=0;runRosterMutation=async()=>{window.shortcutFixtureWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  const moveOnEntry=event=>{
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',moveOnEntry);idx++;render();
+  };
+  window.addEventListener('roster:viewchange',moveOnEntry);
+ },{source,theme});
+ if(source==='breaks')await page.locator('.bottom [data-v=breaks]').click();
+ const from=page.locator(source==='today'?'#datePick':'#breakDatePick'),origin=await from.inputValue();
+ const shortcut=page.locator(source==='today'?'#nightStatusRow .availablePartsAction':'#breaks .pendingShortcut');
+ await expect(shortcut).toBeVisible();
+ await shortcut.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ const to=page.locator('#changesDatePick');
+ await expect(to).not.toHaveValue(origin);
+ const newDate=await to.inputValue(),sheet=page.locator('#assignmentSheet');
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#changesSelectedDateControl')).toBeFocused();
+ await expect(page.locator('#toast')).toContainText('Check the date before reviewing');
+ await page.screenshot({path:info.outputPath('changes-date-moved.png')});
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',newDate);
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ expect(await page.evaluate(()=>window.shortcutFixtureWrites)).toBe(0);
+});
