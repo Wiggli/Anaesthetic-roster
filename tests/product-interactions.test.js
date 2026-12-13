@@ -82,11 +82,21 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('starting','Refreshing roster');
  assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
  assert.equal(elements.syncStatus.dataset.statusTone,'warning');
+ env.setSync('reconnecting','Reconnecting live updates…');
+ assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
+ assert.equal(elements.changesHeaderLive.textContent,'Roster may be out of date · reconnecting');
  env.navigator.onLine = false;
  status = 'offline';
  env.setSync('starting','Refreshing roster');
  assert.equal(elements.breakConnectionText.textContent,'offline');
  assert.equal(elements.headerLiveText.textContent,'offline');
+ env.setSync('reconnecting','Reconnecting live updates…');
+ assert.equal(elements.changesHeaderLive.textContent,'offline');
+ env.navigator.onLine = true;
+ status = 'live';
+ env.setSync('reconnecting','Reconnecting live updates…');
+ assert.equal(elements.nightStatusRow.dataset.rosterWarning,'');
+ assert.equal(elements.changesHeaderLive.textContent,'Reconnecting live updates…');
 }
 
 // Scrolling through history can offer a way back without manufacturing unread messages.

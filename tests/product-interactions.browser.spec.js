@@ -1682,3 +1682,38 @@ test('Full roster keeps filtered nights grouped across the new year @iphone', as
  await scope.uncheck();
  await expect(page.locator('.rosterMonthHeading')).toHaveCount(0);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the stale-roster warning while reconnecting ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
+  setSharedSyncState('stale','Roster may be out of date');
+ },theme);
+ const team=page.locator('#nightStatusRow .nightSignalState'),date=await page.locator('#datePick').inputValue();
+ await expect(team.locator('b')).toHaveText('Roster may be out of date');
+ await page.evaluate(()=>setSharedSyncState('reconnecting','Reconnecting live updates…'));
+ await expect(team.locator('b')).toHaveText('Roster may be out of date',{timeout:3500});
+ await expect(team.locator('svg')).toHaveCount(0);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
+ await expect(page.locator('#syncText')).toHaveText('Roster may be out of date · reconnecting');
+ await page.screenshot({path:info.outputPath('changes-stale-reconnect.png')});
+ await page.evaluate(()=>setSharedSyncState('starting','Refreshing roster'));
+ await expect(page.locator('#syncText')).toHaveText('Roster may be out of date · refreshing');
+ await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(page.locator('#syncText')).toContainText('Offline');
+ await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>{
+  forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  setSharedSyncState('reconnecting','Reconnecting live updates…');
+ });
+ await expect(page.locator('#syncText')).toHaveText('Reconnecting live updates…');
+ await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','info');
+ await page.evaluate(()=>setSharedSyncState('live','Plan up to date'));
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(team.locator('b')).toHaveText('Plan ready');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+});

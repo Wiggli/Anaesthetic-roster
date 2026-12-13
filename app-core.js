@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.28';
+var APP_VERSION = '88.29';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -114,12 +114,12 @@ function clearPrivateDeviceData(){if(typeof dismissNightPlanSummary==='function'
 var toastTimer=null;
 function toast(t,action){var el=byId('toast');if(!el)return;clearTimeout(toastTimer);el.innerHTML='';var text=document.createElement('span');text.textContent=t;el.appendChild(text);el.classList.toggle('hasAction',!!(action&&action.run));if(action&&action.run){var button=document.createElement('button');button.type='button';button.textContent=action.label||'Undo';button.onclick=function(){clearTimeout(toastTimer);el.style.display='none';el.classList.remove('presenting');Promise.resolve(action.run()).catch(function(){toast('That change could not be undone')})};el.appendChild(button)}el.style.display='flex';el.classList.remove('presenting');void el.offsetWidth;el.classList.add('presenting');toastTimer=setTimeout(function(){el.style.display='none';el.classList.remove('hasAction','presenting')},action&&action.run?6500:2600)}
 function setSync(state,text){var el=byId('syncStatus'),header=byId('headerLiveChip'),headerText=byId('headerLiveText'),changesLive=byId('changesHeaderLive'),online=navigator.onLine&&(typeof forcedOfflineSession==='undefined'||!forcedOfflineSession),fresh=window.AnaestheticDomain&&window.AnaestheticDomain.freshness?window.AnaestheticDomain.freshness(lastSuccessfulSyncAt,online,appNowMs()):null,stamp=lastSuccessfulSyncAt?new Date(lastSuccessfulSyncAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'',refreshing=state==='starting'&&text==='Refreshing roster',
-effectiveState=refreshing&&!online?'offline':(!state||refreshing)&&fresh&&fresh.state==='stale'?'stale':state||'',liveLabel=fresh&&fresh.label||(stamp?'Live · '+stamp:'Live');
-if(refreshing){
+checking=refreshing||state==='reconnecting',effectiveState=checking&&!online?'offline':(!state||checking)&&fresh&&fresh.state==='stale'?'stale':state||'',liveLabel=fresh&&fresh.label||(stamp?'Live · '+stamp:'Live');
+if(checking){
   if(effectiveState==='offline')text=fresh&&fresh.label||'Offline';
-  else if(effectiveState==='stale')text='Roster may be out of date · refreshing';
+  else if(effectiveState==='stale')text='Roster may be out of date · '+(refreshing?'refreshing':'reconnecting');
 }
-if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;byId('syncText').textContent=text||liveLabel}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=refreshing?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel;header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel;renderBreakConnection(effectiveState,fresh,online);renderNightConnection(effectiveState,fresh,online)}
+if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;byId('syncText').textContent=text||liveLabel}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel;header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel;renderBreakConnection(effectiveState,fresh,online);renderNightConnection(effectiveState,fresh,online)}
 function renderNightConnection(state,fresh,online){
   var host=byId('nightStatusRow');if(!host)return;
   var warning=!online||state==='offline'?(fresh&&fresh.state==='offline'?fresh.label:'Offline · saved roster'):state==='stale'?'Roster may be out of date':state==='error'?'Roster sync not confirmed':'';

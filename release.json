@@ -1,12 +1,11 @@
 {
-  "version": "88.28",
+  "version": "88.29",
   "date": "13 December 2026",
-  "title": "Roster and chat navigation",
-  "summary": "Browse nights by month and jump back to the latest messages after reading older conversations.",
+  "title": "Keep stale-roster warnings during reconnect",
+  "summary": "A reconnecting connection no longer makes an old roster look ready on Night.",
   "changes": [
-    "Browse by month in Full roster. Jump to Latest in Chat.",
-    "Breaks explains pending plans once. Refresh labels flag stale data.",
-    "Help rows are simpler. Keyboard focus returns after closing staffing forms."
+    "Night keeps its warning until the roster is fresh.",
+    "Changes distinguishes an old roster from a device that is offline."
   ],
   "update_policy": "normal"
 }
