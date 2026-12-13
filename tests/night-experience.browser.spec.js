@@ -1042,3 +1042,40 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,844,'light']])test(`Pag
   expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(1);
  }
 });
+
+for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`Pager keeps date and Close at Save ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ const open=page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/});await open.click();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).click();
+ const combos=sheet.getByRole('combobox');
+ const [first,second,third]=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw));
+ for(const [index,name] of [third,first,second].entries())await combos.nth(index).selectOption(name);
+ const submit=sheet.getByRole('button',{name:'Save Pager times',exact:true});await submit.scrollIntoViewIfNeeded();
+ await expect(submit).toBeEnabled();
+ const metrics=await sheet.evaluate(d=>{
+  const bounds=d.getBoundingClientRect();
+  const close=d.querySelector('.pagerDrawClose').getBoundingClientRect();
+  const date=d.querySelector('time').getBoundingClientRect();
+  const save=d.querySelector('.pagerDrawActions .primary').getBoundingClientRect();
+  const content=d.querySelector('.pagerDrawContent');
+  const clip=content.getBoundingClientRect();
+  return {sheet:[bounds.top,bounds.bottom],close:[close.top,close.bottom],date:[date.top,date.bottom],save:[save.top,save.bottom],clip:[clip.top,clip.bottom],scroll:content.scrollTop};
+ });
+ console.log('PAGER STICKY',width,JSON.stringify(metrics));
+ await page.screenshot({path:info.outputPath('pager-bottom.png')});
+ expect(metrics.close[0]).toBeGreaterThanOrEqual(metrics.sheet[0]);
+ expect(metrics.date[0]).toBeGreaterThanOrEqual(metrics.sheet[0]);
+ expect(metrics.scroll).toBeGreaterThan(0);
+ expect(metrics.save[0]).toBeGreaterThanOrEqual(metrics.clip[0]);
+ expect(metrics.save[1]).toBeLessThanOrEqual(metrics.clip[1]+1);
+ await sheet.getByRole('button',{name:'Close Pager times'}).click();
+ await expect(sheet).not.toBeVisible();
+ await expect(open).toBeFocused();
+ await open.click();
+ await expect(sheet.getByRole('button',{name:'Random draw',exact:true})).toBeEnabled();
+ expect(await sheet.locator('.pagerDrawContent').evaluate(el=>el.scrollTop)).toBe(0);
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(0);
+});

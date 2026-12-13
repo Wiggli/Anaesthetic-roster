@@ -1,11 +1,11 @@
 {
-  "version": "86.2",
+  "version": "86.3",
   "date": "13 December 2026",
-  "title": "Keep Pager saves easy to retry",
-  "summary": "Pager times shows which night you’re editing and keeps failed saves within reach.",
+  "title": "Keep Pager date and Close in view",
+  "summary": "Pager times keeps the night and Close visible while you scroll through the turns.",
   "changes": [
-    "Show the selected roster date in the Pager times sheet.",
-    "If saving does not go through, keep the explanation and retry control visible and retain your manual choices."
+    "Keep the roster date and Close at the top even while the Pager options scroll.",
+    "Retain the same draw, manual entry and confirmation controls."
   ],
   "update_policy": "normal"
 }

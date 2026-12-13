@@ -661,3 +661,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In a 320×475 enlarged-text Chromium fixture, a delayed rejection left focus on the document body and the Save button ended at y=472 below the sheet’s y=463 edge. WebKit also lost focus at both phone sizes. Keep the error beside the available retry action; restore focus only if the sheet lost it, and scroll enough to show both. Do not lose manual choices or bypass the confirmation for a redraw.
 - Show the roster date inside the Pager sheet instead of relying on the underlying screen. Verify [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) with mock failed saves and keyboard retry, enlarged dark and light phone layouts. The existing draw, roster dates, timing rules and save checks are unchanged.
+
+## Release 86.3, 13 December 2026
+
+- On the 320×475 enlarged-text phone fixture, the top of Close reached y=−218 in Chromium and y=−164 in WebKit after reaching the manual Save button. The roster date was also out of sight. Keep the header outside the scrolling content so Close and the date remain visible without covering form fields or feedback.
+- Verify dark 320×475 and light 440×500 layouts, focus return to the Pager launcher, no write on dismissal, and that saving, failure, the random draw and redraw still work with synthetic data. This checks [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and does not change any staffing, timing or save guard.
