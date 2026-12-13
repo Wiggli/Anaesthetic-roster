@@ -832,3 +832,14 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   font-weight: 500;
   line-height: 1.2;
 }
+
+/* Help text reflows without shrinking the Close label into the edge. */
+#screenInfoSheet .dialogHead > div { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+#screenInfoSheet #closeScreenInfoSheet {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  white-space: nowrap;
+}

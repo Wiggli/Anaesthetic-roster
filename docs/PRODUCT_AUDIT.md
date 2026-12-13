@@ -758,3 +758,9 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - Reproduced Andre’s reported clipped staffing number in full-screen 320px and 440px Night Chromium fixtures with enlarged text. The text node and its bounds were correct, but the now-flat Team assignments container still had a rounded clipping edge. Removing only its border radius restored the leading digit in the same screenshot, font and scroll position. Keep the existing overflow behavior and do not touch the count or hero.
 - Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with the five- and six-nurse fixtures in light/dark Chromium and WebKit, selected-date persistence, and adjacent Night layout. This is not a physical-iPhone test.
+
+## Release 88.12, 13 December 2026
+
+- Changes help said Pager always took First Part and Reliever Second Part with six nurses. The same six-nurse fixture showed the current agreed-order chooser. Explain the existing controls conditionally: check the roster date, use Assignments for missing cover, save the agreed two-person Pager order, and use Set Pager times when offered for three. Distinguish saving the order from confirming the entire plan.
+- At 320px with enlarged text, the Close label needed 66px but its button was squeezed to 44px, giving the sheet 5px of horizontal scroll. Let Close size to the label while the heading wraps.
+- Check [match between the system and the user's language](https://www.nngroup.com/articles/ten-usability-heuristics/) through the actual help button, no horizontal overflow at enlarged phone widths, closing and focus return, the unchanged selected date, and no mutations. Check normal and fallback help rendering. This corrects guidance only; the tutorial and roster policy are unchanged.
