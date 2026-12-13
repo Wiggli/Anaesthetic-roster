@@ -16,14 +16,15 @@ export type QuickActionsModel = {
 
 let root: Root | undefined;
 
-function act(action: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'private-chat' | 'share' | 'night-plan') {
+function act(action: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'private-chat' | 'share' | 'night-plan' | 'full-roster') {
   window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action } }));
 }
 
-function Icon({ kind }: { kind: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'chat' | 'share' }) {
+function Icon({ kind }: { kind: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'chat' | 'share' | 'calendar' }) {
   if (kind === 'absence') return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M4.5 18c.6-3 2.2-4.5 4.5-4.5 1.1 0 2 .3 2.8.8M15 14l5 5M20 14l-5 5"/></svg>;
   if (kind === 'overtime') return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M4.5 18c.7-3 2.2-4.5 4.5-4.5S13 15 13.5 18M18 8v6M15 11h6"/></svg>;
   if (kind === 'review') return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h5"/><path d="m14.5 16 1.5 1.5 3-3"/></svg>;
+  if (kind === 'calendar') return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M4 11h16m-12 4h3m2 0h3"/></svg>;
   if (kind === 'chat') return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v6M9 11h6"/></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 12v7h14v-7"/></svg>;
 }
@@ -47,8 +48,8 @@ function PrimaryAction({ action, icon, title, disabled }: {
 }
 
 function CompactAction({ action, icon, title }: {
-  action: 'private-chat' | 'share' | 'night-plan';
-  icon: 'chat' | 'share';
+  action: 'private-chat' | 'share' | 'night-plan' | 'full-roster';
+  icon: 'chat' | 'share' | 'calendar';
   title: string;
 }) {
   return <Pressable type="button" className="quickCompactAction" onClick={() => act(action)} aria-label={title}>
@@ -91,7 +92,8 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
       <CompactAction action="night-plan" icon="share" title="Share night plan" />
     </section>
 
-    <div className="quickCommunicationGrid" aria-label="Communication">
+    <div className="quickCommunicationGrid" role="group" aria-label="Roster and communication">
+      <CompactAction action="full-roster" icon="calendar" title="Full roster" />
       <CompactAction action="private-chat" icon="chat" title="New private message" />
       <CompactAction action="share" icon="share" title="Share the app" />
     </div>

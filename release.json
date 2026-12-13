@@ -1,10 +1,10 @@
 {
-  "version": "83.5",
+  "version": "84.0",
   "date": "13 December 2026",
-  "title": "Keep Chat search results above the keyboard",
-  "summary": "New private message stays in view while you type on a phone.",
+  "title": "Open Full roster without turning off Focus",
+  "summary": "Actions now opens the wider roster from any tab.",
   "changes": [
-    "The recipient sheet keeps the search and matching names above the keyboard. A solid background and a single arrow per name make the list easier to read."
+    "Open Actions, then Full roster. You can browse dates and return to Night with Focus still on, and your roster search and filters stay in place."
   ],
   "update_policy": "normal"
 }

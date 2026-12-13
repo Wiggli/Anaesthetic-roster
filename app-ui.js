@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"83.5","date":"13 December 2026","title":"Keep Chat search results above the keyboard","changes":["The recipient sheet keeps the search and matching names above the keyboard. A solid background and a single arrow per name make the list easier to read."],"policy":"normal"}];
-/* Anaesthetic Night Roster V83.5 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"84.0","date":"13 December 2026","title":"Open Full roster without turning off Focus","changes":["Open Actions, then Full roster. You can browse dates and return to Night with Focus still on, and your roster search and filters stay in place."],"policy":"normal"}];
+/* Anaesthetic Night Roster V84.0 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=83.5" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=84.0" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1001,17 +1001,18 @@ async function removeShiftPhoto(){
 }
 
 var rosterReturnDate='';
+function openFullRosterOverview(){
+  show('roster');
+  var title=byId('fullRosterTitle');
+  if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+}
 function prepareChangesView(){
   if(changesViewPrepared)return;
   var required=['today','changes','breaks','roster','changesStaffingPane','changesAllocationPane','changesConfirmPane','assignmentSheet','closeAssignmentSheet','personalNightCard','nightStatusRow'];
   if(required.some(function(id){return !byId(id)}))return;
   document.body.setAttribute('data-view','today');
   ['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
-  byId('viewRosterBtn').onclick=function(){
-    show('roster');
-    var title=byId('fullRosterTitle');
-    if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
-  };
+  byId('viewRosterBtn').onclick=openFullRosterOverview;
   byId('closeRosterBtn').onclick=function(){
     show('today');
     var entry=byId('viewRosterBtn'),target=entry&&entry.getClientRects().length?entry:byId('nightSectionTitle');
@@ -1161,7 +1162,7 @@ function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur();
   if(cancelQuickStaffing)cancelQuickStaffing();
   if(dialog&&dialog.open){
-    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'){
+    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'&&action!=='full-roster'){
       showQuickActions();
       var notice=byId('quickNightNotice');
       if(notice){notice.textContent='Night changed to '+fmt(base.date)+'. Check the date, then choose the action again.';notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'})}
@@ -1170,6 +1171,7 @@ function performQuickAction(action){
     dialog.close();
   }
   if(action==='breaks'){show('breaks');return}
+  if(action==='full-roster'){openFullRosterOverview();return}
   if(action==='review'){
     var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));
     if(route.target==='pager'){openPagerDrawForNight(base.date);return}
@@ -3295,7 +3297,7 @@ function setupPWA(){
 
 /* Education, onboarding and reusable feature-guide ownership. */
 function educationVersions(){
-  return{main:18,night:20,changes:18,actions:9,breaks:9,chat:6,roster:10,account:12}
+  return{main:18,night:20,changes:18,actions:10,breaks:9,chat:6,roster:11,account:12}
 }
 function educationVersion(key){return Number(educationVersions()[key]||1)}
 function educationState(){
@@ -3327,10 +3329,10 @@ function featureEducationPage(key){
     var pager=date<SHARED_PAGER_START_DATE?'':'<div class="onboardingCallout"><b>Pager with seven nurses</b><span>Three equal turns by elapsed time, from 23:30 to 07:00. The draw assigns the nurses to these turns.</span>'+threeWayPagerPeriods(date).map(function(period){return'<span>'+esc(period)+'</span>'}).join('')+'</div>';
     return'<div class="onboardingProductPreview clockChangeOnboardingPreview" aria-hidden="true"><div class="clockChangePreviewClock"><span>'+(timing.direction==='back'?'03':'02')+'</span><i>→</i><span>'+(timing.direction==='back'?'02':'03')+'</span></div><div class="clockChangePreviewSplit"><span><small>FIRST PART</small><b>'+esc(timing.firstPeriodDisplay)+'</b><em>'+esc(detail.partHoursLabel)+' actual</em></span><i></i><span><small>SECOND PART</small><b>'+esc(timing.secondPeriod)+'</b><em>'+esc(detail.partHoursLabel)+' actual</em></span></div></div><span class="onboardingEyebrow">Clock change night</span><h2 id="onboardingTitle">The app keeps both parts equal.</h2><p>'+esc(detail.transitionLabel)+'. Night Roster automatically moves the handover to <b>'+esc(detail.handoverDisplay)+'</b> so First Part and Second Part each work <b>'+esc(detail.partHoursLabel)+'</b> of real elapsed duty.</p><div class="onboardingCallout"><b>No manual adjustment needed</b><span>Theatre duty and break groups use the adjusted handover.</span></div>'+pager}
   if(key==='night')return onboardingMiniNight(myName())+'<span class="onboardingEyebrow">Night</span><h2 id="onboardingTitle">Find your part and the team.</h2><p>Your assignment, break and colleague appear above the team list. In Focus mode, tap the colleague to see the team briefly, then tap Back to Focus to close it. Tap Break to see the break groups, and check Shift timeline for duty timings. Use Changes to see what still needs cover.</p><p>With six nurses, the two Pager nurses agree their parts. Open Changes and choose who takes First Part, then save. For seven nurses, use Set Pager times in Changes to draw or assign the order. Reopen saved times to make changes.</p><p>Night shows a clock-change notice one rostered shift ahead. Open Timing details to see the theatre handover and Pager turns.</p>';
-  if(key==='actions')return onboardingActionsPreview()+'<span class="onboardingEyebrow">Actions</span><h2 id="onboardingTitle">The centre + is your shortcut.</h2><p>Actions opens a focused sheet for the selected night. Absence and overtime open their entry forms directly. The first action opens the next step: review assignments, set Pager times or confirm the plan. Tap Done to return to your screen.</p><div class="onboardingFeatureList"><div><b>Staffing</b><span>Report an absence or add overtime cover</span></div><div><b>Next step</b><span>Open the remaining decision directly, or view assignments when the plan is ready</span></div><div><b>Communication</b><span>Share night plan refreshes the selected roster for Messenger or email; app-link sharing remains separate</span></div></div>';
+  if(key==='actions')return onboardingActionsPreview()+'<span class="onboardingEyebrow">Actions</span><h2 id="onboardingTitle">The centre + is your shortcut.</h2><p>Actions opens a focused sheet for the selected night. Absence and overtime open their entry forms directly. The first action opens the next step: review assignments, set Pager times or confirm the plan. Open Full roster here without turning off Focus. Tap Done to return to your screen.</p><div class="onboardingFeatureList"><div><b>Staffing</b><span>Report an absence or add overtime cover</span></div><div><b>Next step</b><span>Open the remaining decision directly, or view assignments when the plan is ready</span></div><div><b>Communication</b><span>Share night plan refreshes the selected roster for Messenger or email; app-link sharing remains separate</span></div></div>';
   if(key==='account')return'<span class="onboardingEyebrow">Settings</span><h2 id="onboardingTitle">Settings live under your avatar.</h2><p>Tap your profile card to edit your name, photo and roster highlight. Your Google photo appears automatically when you have no uploaded photo and the Photo avatar is selected.</p><div class="onboardingFeatureList"><div><b>Appearance</b><span>Theme, text size, accent colour and motion in one place. System motion uses short transitions; Reduced keeps the controls still.</span></div><div><b>Notifications &amp; security</b><span>Manage alerts and your sign-in options</span></div><div><b>Our shift</b><span>The name, picture and colour shared with the team</span></div><div><b>Help &amp; app information</b><span>Guides, installation, sharing and updates</span></div></div><p>Save my personalisation saves your profile and appearance preferences. Save for everyone updates the shared shift identity.</p><p class="onboardingFootnote">Your approved email controls access. Use profile photos without patient information.</p>';
 
-  if(key==='roster')return'<span class="onboardingEyebrow">Full roster</span><h2 id="onboardingTitle">See the wider roster.</h2><p>In Team assignments, tap View full roster, then choose a month or All published months. Each compact night row shows its staffing count and status. Expand it to see the assigned names and times, then choose Open night for the live plan. Back to Full roster returns to your list without clearing the filters.</p><div class="onboardingFeatureList"><div><b>Find a night</b><span>Tap My nights to show only nights where you are on the working team, including overtime and excluding recorded absences. Choose your roster name in your profile if this filter is not shown. You can still search names and filter shortages, absences and nights needing review. If a match is outside the chosen month, tap Search all months to keep your search and staffing filter. Tap an active count again to clear that staffing filter.</span></div><div><b>Open the plan</b><span>Expand a date for its assignments, then choose Open night for roles and breaks</span></div><div><b>Workload</b><span>Expand the workload section for effective nights and Saturday/Sunday totals</span></div></div><p class="onboardingFootnote">Totals include overtime and exclude absences; they do not rebalance the rotation. Administrators manage future permanent team changes in Roster Management, with preview and confirmation before saving.</p>';
+  if(key==='roster')return'<span class="onboardingEyebrow">Full roster</span><h2 id="onboardingTitle">See the wider roster.</h2><p>Open Full roster from Actions or Team assignments, then choose a month or All published months. Actions keeps Focus on if you use it. Each compact night row shows its staffing count and status. Expand it to see the assigned names and times, then choose Open night for the live plan. Back to Full roster returns to your list without clearing the filters.</p><div class="onboardingFeatureList"><div><b>Find a night</b><span>Tap My nights to show only nights where you are on the working team, including overtime and excluding recorded absences. Choose your roster name in your profile if this filter is not shown. You can still search names and filter shortages, absences and nights needing review. If a match is outside the chosen month, tap Search all months to keep your search and staffing filter. Tap an active count again to clear that staffing filter.</span></div><div><b>Open the plan</b><span>Expand a date for its assignments, then choose Open night for roles and breaks</span></div><div><b>Workload</b><span>Expand the workload section for effective nights and Saturday/Sunday totals</span></div></div><p class="onboardingFootnote">Totals include overtime and exclude absences; they do not rebalance the rotation. Administrators manage future permanent team changes in Roster Management, with preview and confirmation before saving.</p>';
   if(key==='chat')return'<div class="onboardingProductPreview featureChatPreview" aria-hidden="true"><span>'+interfaceIcon('chat')+'</span><div><i></i><i></i><i></i></div></div><span class="onboardingEyebrow">Team Chat</span><h2 id="onboardingTitle">Team chat, when you need it.</h2><p>Team chat reaches everyone on tonight’s roster. In Direct messages, tap Unread only to find private chats you haven’t caught up on. Private drafts stay with the person you were writing to.</p><div class="onboardingFeatureList"><div><b>Team</b><span>Coordinate with tonight’s whole roster</span></div><div><b>Private</b><span>Message one registered team member</span></div><div><b>Alerts</b><span>Notifications are optional and can be changed in Account</span></div><div><b>Safety</b><span>Roster coordination only, never patient-identifiable or clinical information</span></div></div><p class="onboardingFootnote">Chat never changes the roster. Record an agreed staffing or role change separately in Changes.</p>';
   if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Add an absence or overtime and check the selected date before saving. If the roster moves while you are editing, Return to draft night keeps your entry on its original date. Assignments also stays with its original night if the date moves. The staffing list shows who is working; each more button is for correcting or removing that record.</p><p>The normal calculated roster is automatic. Open Assignments for every cover and role choice. Fill any vacancies and save the team. Optional night-only changes live under Edit assignments once the required cover is saved, with a reason and a separate save.</p><p>With six nurses, record which Pager nurse agreed to First Part; the other takes Second Part. With seven nurses, save the team, then use Set Pager times to draw or assign the turns.</p><p>Closing the sheet keeps your selections on this device, but unsaved choices are not shared. Activity keeps the record of saved changes.</p>';
 

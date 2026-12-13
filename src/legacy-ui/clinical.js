@@ -1,15 +1,16 @@
 var rosterReturnDate='';
+function openFullRosterOverview(){
+  show('roster');
+  var title=byId('fullRosterTitle');
+  if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
+}
 function prepareChangesView(){
   if(changesViewPrepared)return;
   var required=['today','changes','breaks','roster','changesStaffingPane','changesAllocationPane','changesConfirmPane','assignmentSheet','closeAssignmentSheet','personalNightCard','nightStatusRow'];
   if(required.some(function(id){return !byId(id)}))return;
   document.body.setAttribute('data-view','today');
   ['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
-  byId('viewRosterBtn').onclick=function(){
-    show('roster');
-    var title=byId('fullRosterTitle');
-    if(title){title.focus({preventScroll:true});title.scrollIntoView({block:'start'})}
-  };
+  byId('viewRosterBtn').onclick=openFullRosterOverview;
   byId('closeRosterBtn').onclick=function(){
     show('today');
     var entry=byId('viewRosterBtn'),target=entry&&entry.getClientRects().length?entry:byId('nightSectionTitle');
@@ -159,7 +160,7 @@ function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur();
   if(cancelQuickStaffing)cancelQuickStaffing();
   if(dialog&&dialog.open){
-    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'){
+    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'&&action!=='full-roster'){
       showQuickActions();
       var notice=byId('quickNightNotice');
       if(notice){notice.textContent='Night changed to '+fmt(base.date)+'. Check the date, then choose the action again.';notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'})}
@@ -168,6 +169,7 @@ function performQuickAction(action){
     dialog.close();
   }
   if(action==='breaks'){show('breaks');return}
+  if(action==='full-roster'){openFullRosterOverview();return}
   if(action==='review'){
     var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));
     if(route.target==='pager'){openPagerDrawForNight(base.date);return}
