@@ -138,10 +138,10 @@ function chatSetTeamStatus(message,error){
   var el=chatEl('chatTeamComposerStatus');if(!el)return;el.textContent=message||'';el.classList.toggle('error',!!error);
 }
 function chatSetConnection(state){
-  var live=chatEl('chatLiveStatus'),dot=document.querySelector('.chatLiveDot');if(!live)return;live.dataset.statusTone=state==='live'?'neutral':state==='offline'?'warning':'info';if(dot)dot.dataset.statusTone=live.dataset.statusTone;
-  if(state==='live'){live.textContent='Live';live.classList.remove('error');if(dot)dot.classList.remove('error')}
-  else if(state==='offline'){live.textContent='Offline';live.classList.add('error');if(dot)dot.classList.add('error')}
-  else{live.textContent='Reconnecting';live.classList.add('error');if(dot)dot.classList.add('error')}
+  var live=chatEl('chatLiveStatus');if(!live)return;
+  var label=state==='live'?'Live':state==='offline'?'Offline':state==='connecting'?'Connecting':'Reconnecting';
+  live.parentElement.dataset.chatConnection=state;
+  if(live.textContent!==label)live.textContent=label;
   chatRenderTeamHeader();
 }
 function chatShowFallback(message){
@@ -778,7 +778,7 @@ function chatScheduleRealtimeReconnect(){
 }
 function chatSubscribeRealtime(){
   var client=chatClient(),user=chatUser();if(!client||!user||!chatOnline()){chatSetConnection('offline');return}
-  clearTimeout(chatState.reconnectTimer);if(chatState.channel){client.removeChannel(chatState.channel);chatState.channel=null}
+  clearTimeout(chatState.reconnectTimer);var previous=chatState.channel;chatState.channel=null;if(previous)client.removeChannel(previous);
   chatSetConnection('reconnecting');
   var channel=client.channel('anaesthetic-chat-v4-'+user.id)
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},chatHandleIncomingMessage)
@@ -787,6 +787,8 @@ function chatSubscribeRealtime(){
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_members'},chatHandleDirectoryChange)
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_directory'},chatHandleDirectoryChange);
   chatState.channel=channel;channel.subscribe(function(status){
+    if(chatState.channel!==channel||!chatUser()||chatUser().id!==user.id)return;
+    if(!chatOnline()){chatSetConnection('offline');return;}
     if(status==='SUBSCRIBED'){chatState.reconnectAttempt=0;chatSetConnection('live');chatRefreshUnreadCounts();return}
     if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){chatDiagnostic('realtime',status);chatSetConnection(chatOnline()?'reconnecting':'offline');chatScheduleRealtimeReconnect()}
   });
@@ -797,7 +799,7 @@ function chatTeardownSession(){
   var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
   chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;
   var picker=chatEl('chatNewConversationSheet');if(picker&&picker.open)picker.close();
-  chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderNewConversationMembers();chatDispatchOverview(chatInboxModel());chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();
+  chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderNewConversationMembers();chatDispatchOverview(chatInboxModel());chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();chatSetConnection(chatOnline()?'connecting':'offline');
 }
 window.chatTeardownSession=chatTeardownSession;
 async function chatStartSession(){
@@ -851,7 +853,12 @@ function chatBindUi(){
   var copy=chatEl('chatMessageCopyBtn');if(copy)copy.onclick=chatCopyActionMessage;
   var del=chatEl('chatMessageDeleteBtn');if(del)del.onclick=chatDeleteActionMessage;
   var cancel=chatEl('chatMessageCancelBtn');if(cancel)cancel.onclick=function(){var dialog=chatEl('chatMessageActionSheet');if(dialog&&dialog.open)dialog.close()};
-  window.addEventListener('online',function(){chatSetConnection('reconnecting');chatScheduleSessionStart();chatFetchOverview(true).catch(function(){});if(chatVisible())chatOpenView({force:true})});
+  window.addEventListener('online',function(){
+    chatSetConnection('reconnecting');
+    var user=chatUser();
+    if(chatState.channel&&user&&chatState.startedFor===user.id)chatSubscribeRealtime();else chatScheduleSessionStart();
+    chatFetchOverview(true).catch(function(){});if(chatVisible())chatOpenView({force:true})
+  });
   window.addEventListener('offline',function(){chatSetConnection('offline');if(chatVisible())chatShowFallback('Chat needs an internet connection. Night, Changes and Breaks continue to work normally.')});
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='visible'&&chatUser()&&chatProfile()){
@@ -861,7 +868,7 @@ function chatBindUi(){
   });
 }
 function chatInit(){
-  if(chatState.started)return;chatState.started=true;chatBindUi();chatHideFallback();var client=chatClient();
+  if(chatState.started)return;chatState.started=true;chatBindUi();chatHideFallback();if(!chatOnline())chatSetConnection('offline');var client=chatClient();
   if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function'){
     var subscription=client.auth.onAuthStateChange(function(event){if(event==='SIGNED_OUT'){chatTeardownSession();return}if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')chatScheduleSessionStart()});chatState.authSubscription=subscription&&subscription.data&&subscription.data.subscription||null;
   }

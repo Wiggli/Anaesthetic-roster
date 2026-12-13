@@ -1,10 +1,10 @@
 {
-  "version": "84.2",
+  "version": "84.3",
   "date": "13 December 2026",
-  "title": "Keep staffing drafts after an outside tap",
-  "summary": "Accidentally tapping outside Changes won’t discard an edited form.",
+  "title": "Make Chat’s connection status clear",
+  "summary": "Chat reserves green for a confirmed live connection.",
   "changes": [
-    "Changes keeps unfinished absence and overtime forms open if you tap outside. Empty forms still dismiss the same way, and Close still lets you leave on purpose."
+    "Chat now distinguishes Connecting, Reconnecting, Offline and Live. The label and dot agree, and an old connection response no longer makes an offline Chat look live."
   ],
   "update_policy": "normal"
 }

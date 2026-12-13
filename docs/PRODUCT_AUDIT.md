@@ -626,3 +626,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit, a single accidental tap outside either staffing sheet discarded the chosen nurse or typed overtime name. Keep a changed draft open on backdrop taps. An empty form still closes with an outside tap; explicit close and cancel retain their existing behaviour.
 - Use [error prevention](https://www.nngroup.com/articles/ten-usability-heuristics/) and the existing modal controls. Check touch activation, selected date, name and reason, including a reason change to an existing absence. Nothing is saved or transmitted by these interactions.
+
+## Release 84.3, 13 December 2026
+
+- In 320px WebKit, Connecting, Offline and Reconnecting all showed the same green dot (RGB 48, 209, 88). Use one indicator state for the dot and text. Green now requires the current subscription to confirm while online; an offline or obsolete callback cannot show Live. When the network returns, replace the previous subscription so Live requires a fresh confirmation. Reset this indicator at sign-out.
+- Use [text as well as colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) and expose the existing label as a [status message](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Verify theme tokens, waiting/offline/live states and session teardown in synthetic dark and light fixtures. No live chat or roster data is read or changed.
