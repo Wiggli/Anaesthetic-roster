@@ -586,6 +586,7 @@ function updateChangesWorkflow(base,plan){
   var four=plan.count===4,taskDetails=workflowTaskDetails(base,plan),tasks=taskDetails.length;
   var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
+  var pagerEdited=!!(pagerForm&&pagerForm.saved&&pagerForm.needsSave);
   var needsShare=pagerRequired||workflowNeedsConfirmation(base,tasks),coverPending=plan.unresolved.length>0,canShare=needsShare&&!tasks&&!coverPending&&!pagerRequired;
   var sevenReview=sevenNurseAssignmentReview(base,plan),sevenNext=!!(sevenReview&&!sevenReview.drawSaved),draft=!!nightRoleOverrideDrafts[base.date];
   canShare=canShare&&!sevenNext&&!draft;
@@ -596,7 +597,8 @@ function updateChangesWorkflow(base,plan){
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;
   byId('changesWorkflowExperience').hidden=false;
-  byId('changesWorkflowState').textContent=nightRoleOverrideDrafts[base.date]?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':'Current team · edit for this night';
+  var workflowState=byId('changesWorkflowState'),workflowLabel=draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':shared?'Plan confirmed':'Current team · edit for this night';
+  if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
   byId('continueToAllocationBtn').hidden=false;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
   var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||sevenNext?1:0);
@@ -604,7 +606,7 @@ function updateChangesWorkflow(base,plan){
   var quickAttention=byId('quickActionAttention');if(quickAttention)quickAttention.classList.add('hidden');
   var allocationSection=document.querySelector('#changes .allocationSection');
   if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);
-  byId('coverAssignmentsHeading').textContent=sevenReview?'Tonight’s team':coverPending||tasks?'Choose cover':pagerForm?'Agree Pager parts':'Assignments';
+  byId('coverAssignmentsHeading').textContent=sevenReview?'Tonight’s team':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';
   if(!allocationSaveInFlight)byId('saveCoverAllocationsBtn').textContent='Save assignments';
   byId('allocationSummary').hidden=four;
   var reason=byId('continueToConfirmReason');

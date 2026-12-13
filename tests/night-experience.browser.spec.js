@@ -284,8 +284,11 @@ test('agreed Pager turns and confirmed redraw share the same saved roster', asyn
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(3);
 });
 
-test('one absence and two overtime save the agreed six-nurse Pager order with cover',async({page},info)=>{
- await openReview(page);
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`one absence and two overtime save the agreed six-nurse Pager order with cover ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await openReview(page);
+ await page.evaluate(theme=>setThemePreference(theme),theme);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.addStyleTag({content:'body{--unified-type-scale:1.2}'});
  await page.evaluate(periods=>{
    rotationVersions=periods; schemaVersion=EXPECTED_SCHEMA_VERSION; rebuildCalculatedRoster();
    idx=R.findIndex(r=>r.date==='2026-11-21');
@@ -299,9 +302,11 @@ test('one absence and two overtime save the agreed six-nurse Pager order with co
      mode:'7',first1:'Overtime B',first2:base.first2,second1:base.second1,second2:base.second2,
      pager:'Departed Pager',reliever:'Overtime A',seventh:base.pager
    }};
+   window.savedPagerFixtureWrites=0;
    runRosterMutation=(_key,commit)=>commit('fixture-operation',0);
    supa.rpc=async (name,args)=>{
      if(name!=='finalise_night_plan_v49')return{data:[],error:null};
+     window.savedPagerFixtureWrites++;
      nightOvertime[base.date].forEach(record=>{
        record.allocation_key=Object.keys(args.p_assignments).find(key=>args.p_assignments[key]===record.id)||null;
      });
@@ -326,6 +331,7 @@ test('one absence and two overtime save the agreed six-nurse Pager order with co
  await expect(save).toBeDisabled();
  await expect(page.locator('#changesAvailableParts')).not.toContainText('Labour Ward / Reliever');
  const pagerFirst=page.getByLabel('Shared Pager · First Part');
+ const confirmPlan=page.getByRole('button',{name:'Confirm plan',exact:true});
  await expect(pagerFirst).toHaveValue('');
  expect(await pagerFirst.evaluate(node=>node.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
@@ -333,11 +339,29 @@ test('one absence and two overtime save the agreed six-nurse Pager order with co
  await pagerFirst.selectOption('Overtime B');
  await expect(page.locator('#twoNursePagerSecond')).toContainText('Second Part');
  await expect(save).toBeEnabled();
- await expect(page.getByRole('button',{name:'Review and share',exact:true})).toBeHidden();
+ await expect(confirmPlan).toBeHidden();
  await save.click();
  await expect(save).toBeHidden();
- await expect(page.locator('#coverAssignmentsHeading')).toHaveText('Agree Pager parts');
+ const heading=page.locator('#coverAssignmentsHeading'),status=page.locator('#changesWorkflowState');
+ await expect(heading).toHaveText('Pager parts saved');
+ await heading.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('six-pager-saved.png')});
  await expect(pagerFirst).toHaveValue('Overtime B');
+ const otherPager=await pagerFirst.locator('option').evaluateAll(options=>options.find(option=>option.value&&option.value!=='Overtime B')?.value);
+ expect(otherPager).toBeTruthy();
+ await pagerFirst.selectOption(otherPager);
+ await expect(heading).toHaveText('Pager changes not saved');
+ await expect(save).toBeEnabled();
+ await page.getByRole('button',{name:'Close assignments',exact:true}).click();
+ await expect(status).toHaveText('Unsaved Pager changes');
+ await page.locator('#continueToAllocationBtn').click();
+ await expect(pagerFirst).toHaveValue(otherPager);
+ await pagerFirst.selectOption('Overtime B');
+ await expect(heading).toHaveText('Pager parts saved');
+ await expect(save).toBeHidden();
+ await page.getByRole('button',{name:'Close assignments',exact:true}).click();
+ await expect(status).toHaveText('Plan confirmed');
+ expect(await page.evaluate(()=>window.savedPagerFixtureWrites)).toBe(1);
  expect(await page.evaluate(()=>labourOrders[cur().date].first_part_name)).toBe('Overtime B');
  await page.evaluate(()=>{render();show('today')});
  await expect(page.locator('#roles')).toContainText('Overtime B');

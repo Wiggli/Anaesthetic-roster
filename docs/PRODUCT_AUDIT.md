@@ -681,3 +681,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In the 320×300 enlarged-text Chromium fixture, reaching Save absence scrolled Close above the screen (y=−84) and the date off the sheet. Add overtime also partly obscured Close. Make only the form body scroll on all viewport sizes; keep the dated header and its 44px Close control outside that scroll area. Retain the existing keyboard offset and keep retry scrolling scoped to the form.
 - Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and reflow at 320px dark, 440px light and a wider layout, including five- and six-nurse fixtures, earlier dates, keyboard return, failed saves and draft recovery. No staffing policy, mutation or backend changes. Browser emulation is not a physical iPhone test.
+
+## Release 87.2, 13 December 2026
+
+- In the six-nurse Changes flow with one absence and two overtime entries, the agreed Pager order was verified and Save disappeared, but the heading still asked staff to agree the parts. Show Pager parts saved when the matching pair and order are saved. If the order is edited but not saved, label it as such both inside the sheet and on the Changes entry. Show Plan confirmed on the entry only when the existing state says the plan is shared and no higher-priority action remains.
+- Follow [visibility of system status](https://www.nngroup.com/articles/visibility-system-status/). Verify the save, draft, reopen and revert states, and adjacent Night and Breaks visibility, with isolated 320px dark and 440px light fixtures and enlarged text. No allocation, staffing, database, save-path or tutorial workflow changes.
