@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["83.0","13 December 2026","Return to the working night from Breaks",["After viewing another date in Breaks, one tap returns to the current working night or the next roster night. The shortcut stays out of the way when automatic night selection is already active."],"normal"],
   ["82.5","13 December 2026","Show changed nights inside Actions",["If the night changes while Actions is open, the sheet shows the new date and asks you to choose again. Sharing the app and starting a private message do not depend on the night."],"normal"],
   ["82.4","13 December 2026","Show when Chat is loading nurses",["The nurse picker shows Loading nurses while it checks Chat, and offers Retry in the same sheet if the connection fails."],"normal"],
   ["82.3","13 December 2026","Keep sharing feedback next to Copy",["Copy for Messenger now shows success or manual-copy instructions beside the sharing buttons, even after scrolling through a long plan."],"normal"],

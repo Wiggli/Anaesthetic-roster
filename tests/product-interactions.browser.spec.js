@@ -547,3 +547,31 @@ for(const fallback of [false,true])test(`Quick Actions asks to check a changed d
  await expect(actions).toBeHidden();
  await expect(page.getByRole('dialog',{name:'New message',exact:true})).toBeVisible();
 });
+
+for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[440,'light',6,'Return to next roster night']])test(`Breaks returns directly to the working night ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,hour})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const time=new Date(Date.UTC(2026,10,2,hour,30));appNow=()=>time;initialNightChosen=true;goToAutomaticNight();
+ },{theme,hour});
+ const expected=await page.evaluate(()=>({date:cur().date,label:fmt(cur().date)}));
+ const screen=page.locator('#breaks'),date=screen.locator('#breakDatePick');
+ await page.locator('.bottom [data-v=breaks]').click();
+ await expect(date).toHaveValue(expected.date);
+ const reset=screen.getByRole('button',{name:copy,exact:true});
+ await expect(reset).toHaveCount(0);
+ await screen.getByRole('button',{name:'Previous roster night'}).click();
+ await expect(date).not.toHaveValue(expected.date);
+ await expect(reset).toBeVisible();
+ expect((await reset.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ expect(await reset.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.bottom').getBoundingClientRect().top)).toBe(true);
+ await page.screenshot({path:info.outputPath('breaks-return-shortcut.png')});
+ await reset.press('Enter');
+ await expect(date).toHaveValue(expected.date);
+ await expect(screen).toBeVisible();
+ await expect(screen.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
+ await expect(reset).toHaveCount(0);
+ expect(await page.evaluate(()=>nightSelectionMode)).toBe('automatic');
+ await page.locator('.bottom [data-v=today]').click();
+ await expect(page.locator('#datePick')).toHaveValue(expected.date);
+});
