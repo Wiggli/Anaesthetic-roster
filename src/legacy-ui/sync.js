@@ -1,9 +1,10 @@
 function setSharedSyncState(state,message){
   sharedSyncState=state||'live';sharedSyncMessage=message||'';
-  if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state){
+  var runtime=window.AnaestheticRuntime;
+  if(runtime&&runtime.state){
     var runtimeState=['reconnecting','offline','stale','error','access-lost','starting'].includes(sharedSyncState)?sharedSyncState:'live';
-    if(runtimeState==='starting'&&window.AnaestheticRuntime.state.sync.value!=='starting')runtimeState='reconnecting';
-    window.AnaestheticRuntime.state.sync.set(runtimeState,{message:sharedSyncMessage});
+    if(runtimeState==='starting'&&runtime.state.sync.value!=='starting')runtimeState='reconnecting';
+    runtime.state.sync.set(runtimeState,{message:sharedSyncMessage});
   }
   setSync(state==='live'?'':state,message||'');renderDiagnostics();
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:sync-state',{detail:{state:sharedSyncState}}));

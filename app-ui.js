@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.27","date":"13 December 2026","title":"Show when Pager is the only item left","changes":["The badge matches the selected night and clears when no staffing items remain.","Screen readers can announce the count from the Changes tab."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.27 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.28","date":"13 December 2026","title":"Roster and chat navigation","changes":["Browse by month in Full roster. Jump to Latest in Chat.","Breaks explains pending plans once. Refresh labels flag stale data.","Help rows are simpler. Keyboard focus returns after closing staffing forms."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.28 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.27" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.28" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2943,10 +2943,11 @@ function loadMoreNightHistory(date){if(historyPageState[date]&&historyPageState[
 
 function setSharedSyncState(state,message){
   sharedSyncState=state||'live';sharedSyncMessage=message||'';
-  if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state){
+  var runtime=window.AnaestheticRuntime;
+  if(runtime&&runtime.state){
     var runtimeState=['reconnecting','offline','stale','error','access-lost','starting'].includes(sharedSyncState)?sharedSyncState:'live';
-    if(runtimeState==='starting'&&window.AnaestheticRuntime.state.sync.value!=='starting')runtimeState='reconnecting';
-    window.AnaestheticRuntime.state.sync.set(runtimeState,{message:sharedSyncMessage});
+    if(runtimeState==='starting'&&runtime.state.sync.value!=='starting')runtimeState='reconnecting';
+    runtime.state.sync.set(runtimeState,{message:sharedSyncMessage});
   }
   setSync(state==='live'?'':state,message||'');renderDiagnostics();
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:sync-state',{detail:{state:sharedSyncState}}));
