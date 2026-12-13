@@ -813,3 +813,22 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   overflow: hidden;
 }
 #today #roles .rosterRoleLine .rosterRow::before { content: none; }
+
+/* Keep the selected night in view once the main date is covered. */
+.scrollGlassRosterDate { display: none; }
+.scrollGlassHeader[data-roster-date-visible] .scrollGlassCompactTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+}
+.scrollGlassHeader[data-roster-date-visible] .scrollGlassRosterDate {
+  display: inline-block;
+  flex: none;
+  border-inline-start: 1px solid var(--border-subtle);
+  padding-inline-start: 8px;
+  color: var(--text-secondary);
+  font-size: var(--unified-type-caption);
+  font-weight: 500;
+  line-height: 1.2;
+}

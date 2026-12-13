@@ -1168,3 +1168,37 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity retries t
  await expect(history).toContainText('Fixture Oldest');
  await page.screenshot({path:info.outputPath('activity-retry-complete.png')});
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster headers retain the selected date after scrolling ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  for(const id of ['today','changes','breaks'])document.getElementById(id).style.paddingBottom='700px';
+ },theme);
+ const bar=page.locator('.scrollGlassHeader'),date=bar.locator('time');
+ const expected='2026-10-04';
+ await page.locator('#today').getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
+ for(const [view,input,label] of [['today','datePick','Night'],['changes','changesDatePick','Changes'],['breaks','breakDatePick','Breaks']]){
+  await page.locator(`.bottom [data-v="${view}"]`).click();
+  await expect(page.locator('#'+input)).toHaveValue(expected);
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(date).toBeHidden();
+  await page.evaluate(id=>window.scrollBy(0,document.getElementById(id).getBoundingClientRect().bottom+60),input);
+  await expect(bar).toBeVisible();
+  await expect(date).toBeVisible();
+  await expect(bar.locator('.scrollGlassCompactTitle > span')).toHaveText(label);
+  await expect(date).toHaveAttribute('datetime',expected);
+  await expect(date).toHaveText('04 Oct 2026');
+  await expect(bar).toHaveAttribute('aria-hidden','true');
+  await expect.poll(()=>date.evaluate(el=>{
+    const bar=el.closest('.scrollGlassHeader').getBoundingClientRect(),r=el.getBoundingClientRect();
+    return r.left>=bar.left && r.right<=bar.right && r.top>=bar.top && r.bottom<=bar.bottom && el.scrollWidth<=el.clientWidth+1;
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath(view+'-compact-date.png')});
+ }
+ await page.locator('#breaks').getByRole('button',{name:'Next roster night',exact:true}).press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue('2026-10-08');
+ await page.evaluate(()=>window.scrollBy(0,document.getElementById('breakDatePick').getBoundingClientRect().bottom+60));
+ await expect(date).toHaveAttribute('datetime','2026-10-08');
+ await expect(date).toHaveText('08 Oct 2026');
+});

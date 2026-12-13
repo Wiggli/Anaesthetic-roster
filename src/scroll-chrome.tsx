@@ -21,6 +21,7 @@ type ChromeModel = {
   view: string;
   title: string;
   subtitle?: string;
+  rosterDate?: string;
   mode: ChromeMode;
   rail?: ChromeRail;
 };
@@ -41,6 +42,13 @@ function readAdminRail(): ChromeRail | undefined {
   return { ariaLabel: 'Roster management sections', items };
 }
 
+const rosterDateControls: Record<string, string> = { today: 'datePick', changes: 'changesDatePick', breaks: 'breakDatePick' };
+const compactDateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+function rosterDateControl(view: string) {
+  return document.getElementById(rosterDateControls[view] || '') as HTMLInputElement | null;
+}
+
 function readModel(): ChromeModel {
   const view = document.body.getAttribute('data-view') || 'today';
   const count = (id: string) => {
@@ -49,12 +57,13 @@ function readModel(): ChromeModel {
     const value = Number(clean(element.textContent));
     return Number.isFinite(value) ? value : 0;
   };
-  if (view === 'today') return { view, title: 'Night', mode: 'compact' };
+  const rosterDate = rosterDateControl(view)?.value;
+  if (view === 'today') return { view, title: 'Night', rosterDate, mode: 'compact' };
   if (view === 'changes') {
     const tasks = count('changesTaskBadge');
-    return { view, title: 'Changes', subtitle: tasks ? `${tasks} ${tasks === 1 ? 'item' : 'items'} need attention` : 'Staffing and allocation', mode: 'compact' };
+    return { view, title: 'Changes', rosterDate, subtitle: tasks ? `${tasks} ${tasks === 1 ? 'item' : 'items'} need attention` : 'Staffing and allocation', mode: 'compact' };
   }
-  if (view === 'breaks') return { view, title: 'Breaks', subtitle: 'Your break and the team plan', mode: 'compact' };
+  if (view === 'breaks') return { view, title: 'Breaks', rosterDate, subtitle: 'Your break and the team plan', mode: 'compact' };
   if (view === 'chat') {
     if (document.body.classList.contains('chatThreadMode')) return { view, title: 'Chat', mode: 'off' };
     const unread = count('chatUnreadBadge');
@@ -112,7 +121,7 @@ function ScrollGlassChrome() {
   const [visible, setVisible] = useState(false);
   const [model, setModel] = useState<ChromeModel>(() => readModel());
   const modelKey = useMemo(
-    () => model.view + ':' + model.mode + ':' + model.title + ':' + (model.subtitle || '') + ':' +
+    () => model.view + ':' + model.mode + ':' + model.title + ':' + (model.subtitle || '') + ':' + (model.rosterDate || '') + ':' +
       (model.rail?.items.map(item => item.key + (item.active ? '*' : '')).join(',') || ''),
     [model]
   );
@@ -150,6 +159,10 @@ function ScrollGlassChrome() {
       }
       root.toggleAttribute('data-visible', shown);
       root.toggleAttribute('data-collapsed', progress > 0.72);
+      const dateControl = shown && model.rosterDate ? rosterDateControl(model.view) : null;
+      const dateCovered = Boolean(dateControl && dateControl.value === model.rosterDate &&
+        dateControl.getBoundingClientRect().top < root.getBoundingClientRect().bottom);
+      root.toggleAttribute('data-roster-date-visible', dateCovered);
       root.setAttribute('data-mode', model.mode);
 
       const rail = root.querySelector<HTMLElement>('.scrollGlassRail');
@@ -204,7 +217,7 @@ function ScrollGlassChrome() {
       document.documentElement.style.removeProperty('--scroll-glass-progress');
       document.documentElement.style.removeProperty('--scroll-glass-offset');
     };
-  }, [reducedMotion, model.view, model.mode, model.rail?.items.map(item => item.key + item.active).join('|')]);
+  }, [reducedMotion, model.view, model.mode, model.rosterDate, model.rail?.items.map(item => item.key + item.active).join('|')]);
 
   const setRailTouch = (event: ReactPointerEvent<HTMLElement>) => {
     const root = barRef.current;
@@ -234,6 +247,7 @@ function ScrollGlassChrome() {
           transition={{ duration: reducedMotion ? 0 : 0.14 }}
         >
           <span>{model.title}</span>
+          {model.rosterDate && <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>}
         </motion.span>
       </div>}
       {model.mode === 'rail' && model.rail && <LayoutGroup id="scroll-glass-rail-admin">
