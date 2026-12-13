@@ -21,17 +21,20 @@
   width: min(calc(100% - 24px), 440px);
   max-height: calc(100dvh - max(24px, env(safe-area-inset-top)) - env(safe-area-inset-bottom));
   margin: auto;
-  padding: 16px;
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
   border: 1px solid var(--border-subtle);
   border-radius: 22px;
   background: var(--surface-secondary);
   color: var(--text-primary);
   box-shadow: 0 16px 48px rgb(0 0 0 / .24);
 }
+.pagerDrawSheet[open] { display: flex; flex-direction: column; }
+.pagerDrawContent { min-height: 0; padding: 10px 16px 16px; overflow: auto; overscroll-behavior: contain; }
 .pagerDrawSheet::backdrop { background: rgb(9 17 34 / .46); }
-.pagerDrawHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.pagerDrawHeader h2 { margin: 0; font-size: var(--unified-type-display); line-height: 1.2; }
+.pagerDrawHeader { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-subtle); }
+.pagerDrawHeader > div { min-width: 0; overflow-wrap: anywhere; }
+.pagerDrawHeader h2 { margin: 0; font-size: var(--unified-type-title); line-height: 1.2; }
 .pagerDrawDate { display: block; margin-top: 4px; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
 .pagerDrawSheet .pagerDrawClose {
   display: grid;
