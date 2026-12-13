@@ -138,6 +138,8 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
   </GroupedList>;
 }
 
+const noActivity = 'No staffing change history for this night';
+
 function History({ model }: { model: ChangesExperience }) {
   const earlierLoading = model.historyStatus === 'earlier-loading';
   const earlierFailed = model.historyStatus === 'earlier-error';
@@ -164,7 +166,8 @@ function History({ model }: { model: ChangesExperience }) {
           </>}
         />;
       })
-      : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : 'No staffing change history for this night'} />}
+      : model.historyStatus === 'loaded' ? <p className="emptyActivity">{noActivity}</p>
+      : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : noActivity} />}
     {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>}
     {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
       <p className={earlierFailed ? 'time' : 'tw:sr-only'} role="status">{earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : ''}</p>
