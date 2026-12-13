@@ -630,3 +630,50 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster worklo
  if(info.project.name==='mobile-webkit')await expect(help).toBeVisible();
  await summary.press('Enter');await expect(table).toHaveCount(0);
 });
+
+for(const [width,height,theme,top,available] of [[320,740,'dark',60,390],[440,920,'light',36,490]])test(`Settings profile can reach Save with the keyboard open ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const v=new EventTarget();
+  Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});
+  Object.defineProperties(v,{pageTop:{get:()=>scrollY+v.offsetTop},pageLeft:{get:()=>scrollX}});
+  Object.defineProperty(window,'visualViewport',{get:()=>v});
+ });
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'fixture-profile'};window.profileSaves=[];
+  supa.from=()=>({upsert(row){window.profileSaves.push(row);return{select(){return{single:async()=>window.profileSaves.length===1?{error:{message:'Offline fixture'}}:{data:row,error:null}}}}}});
+ },theme);
+ await page.locator('#accountBtn').click();
+ await page.locator('[data-account-section="profile"]').click();
+ const sheet=page.locator('#accountSheet'),name=sheet.locator('#profileName'),save=sheet.locator('#saveProfileBtn');
+ await name.fill('Fixture nurse');
+ await expect(name).toBeFocused();
+ await expect(save).toBeVisible();
+ await page.screenshot({path:info.outputPath('profile-before-keyboard.png')});
+ await page.evaluate(({top,available})=>{
+  visualViewport.offsetTop=top;visualViewport.height=available;visualViewport.dispatchEvent(new Event('resize'));
+ },{top,available});
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+ const geometry=()=>sheet.evaluate(el=>{
+  const bounds=node=>{const b=node.getBoundingClientRect();return [Math.round(b.top),Math.round(b.bottom)]};
+  return {sheet:bounds(el),scroller:bounds(el.querySelector('.accountSheetScroll')),name:bounds(el.querySelector('#profileName')),save:bounds(el.querySelector('#saveProfileBtn'))};
+ });
+ await expect.poll(async()=>{const r=await geometry();
+  return r.sheet[0]>=top&&r.sheet[1]<=top+available+1&&r.name[0]>=r.scroller[0]&&r.name[1]<=r.scroller[1];
+ }).toBe(true);
+ await expect(name).toBeFocused();
+ await page.screenshot({path:info.outputPath('profile-keyboard-field.png')});
+ await sheet.locator('.accountSheetScroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+ await expect.poll(async()=>{const r=await geometry();return r.save[0]>=r.scroller[0]&&r.save[1]<=top+available+1;}).toBe(true);
+ await page.screenshot({path:info.outputPath('profile-keyboard-save.png')});
+ await save.click();
+ await page.evaluate(()=>{visualViewport.offsetTop=0;visualViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'))});
+ await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+ await expect(sheet.locator('#profileMessage')).toContainText(/could not save|could not be saved|try again/i);
+ await expect(name).toHaveValue('Fixture nurse');
+ await save.click();
+ await expect(sheet.locator('#profileMessage')).toContainText(/saved/i);
+ expect(await page.evaluate(()=>window.profileSaves.map(row=>row.profile_name))).toEqual(['Fixture nurse','Fixture nurse']);
+});

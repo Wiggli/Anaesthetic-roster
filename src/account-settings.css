@@ -69,7 +69,15 @@
 .accountLoginIdentity strong { font-size: var(--unified-type-body); overflow-wrap: anywhere; }
 #accountSheet .securityGroup .accountSectionHeading > svg { display: none; }
 #accountSheet .accountActions .accountActionIcon { background: transparent; color: var(--text-secondary); }
-@media (max-width: 600px) { .accountSheet[open] { width: 100%; max-width: none; border-radius: 0; } }
+@media (max-width: 600px) {
+  .accountSheet[open] { width: 100%; max-width: none; border-radius: 0; }
+  body.keyboardVisible #accountSheet[open] {
+    inset: var(--app-viewport-offset-top,0px) 0 auto;
+    height: var(--app-viewport-height,100dvh);
+    max-height: var(--app-viewport-height,100dvh);
+  }
+  body.keyboardVisible #accountSheet .accountSheetHeader { flex: none; }
+}
 @media (prefers-reduced-motion: reduce) { .accountSheet[open] { animation: none; } }
 
 .accountHomeAvatar > span { display: grid; place-items: center; width: 100%; height: 100%; }

@@ -596,3 +596,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - At 320px with enlarged text in WebKit, opening Staff workload left the first count below the dock (y=860 versus dock top y=684); at 440px the first count was at y=776. Put the existing totals into a small labelled table with aligned numbers, avoid leading with a long explanation, and scroll only enough to expose the first row when needed. The method is still available below the list.
 - Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) in both phone widths, visibility above the dock, stable keyboard focus, sort direction and an unchanged known pair of totals. The workload and counting help still start collapsed. The table does not change any staffing, weekend calculations, effective team rules or data.
+
+## Release 83.3, 13 December 2026
+
+- Simulate the visual viewport shrinking and panning while editing Profile on mobile. Settings now follows the visible top and height, keeps its header in place, and scrolls the focused field into the usable body when necessary. Save stays reachable by scrolling. This tests [focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) and does not claim physical iPhone keyboard verification.
+- Cover enlarged dark/light layouts with a real route through Account, then reject and retry a mocked profile save and verify that the draft is unchanged. No production profile or roster data is written.
