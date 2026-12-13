@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"84.3","date":"13 December 2026","title":"Make Chat’s connection status clear","changes":["Chat now distinguishes Connecting, Reconnecting, Offline and Live. The label and dot agree, and an old connection response no longer makes an offline Chat look live."],"policy":"normal"}];
-/* Anaesthetic Night Roster V84.3 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"84.4","date":"13 December 2026","title":"Explain months with no published roster","changes":["An unpublished month now says so and offers to show all published months without clearing your search or staffing filter."],"policy":"normal"}];
+/* Anaesthetic Night Roster V84.4 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=84.3" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=84.4" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2402,11 +2402,11 @@ function renderRoster(reuseSnapshot){
   var hasFilters=!!(onlyMine||q||f!=='all');
   if(!R.length){
     fullRosterSnapshot=null;byId('range').textContent='No published nights yet';
-    if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:[],selectedMonth:'',filter:f,hasFilters:hasFilters,periodTotals:{}}}));
+    if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:[],selectedMonth:'',filter:f,hasFilters:hasFilters,periodTotals:{},publishedMonths:[]}}));
     return;
   }
   if(reuseSnapshot!==true||!fullRosterSnapshot||fullRosterSnapshot.roster!==R){
-    fullRosterSnapshot={roster:R,rows:buildFullRosterRows()};
+    fullRosterSnapshot={roster:R,rows:buildFullRosterRows(),publishedMonths:Array.from(new Set(R.map(function(night){return night.date.slice(0,7)})))};
     byId('range').innerHTML='<b>'+R.length+'</b> published nights • '+fmt(R[0].date)+' to '+fmt(R[R.length-1].date);
   }
   var cards=[],periodTotals={};
@@ -2420,7 +2420,7 @@ function renderRoster(reuseSnapshot){
     recordTotal(card.isoDate.slice(0,7),card);recordTotal('all',card);
     if(f==='all'||f==='short'&&card.short||f==='review'&&card.needsReview||f==='absence'&&card.hasAbsence||f==='7'&&card.count>=7||String(card.count)===f)cards.push(card);
   });
-  if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),filter:f,hasFilters:hasFilters,periodTotals:periodTotals}}));
+  if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),filter:f,hasFilters:hasFilters,periodTotals:periodTotals,publishedMonths:fullRosterSnapshot.publishedMonths}}));
 }
 
 function requireOnline(){

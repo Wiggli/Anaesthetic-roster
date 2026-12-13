@@ -5,7 +5,7 @@ type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second'
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
 
 type PeriodCounts = { nights: number; short: number; review: number };
-type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; hasFilters?: boolean; periodTotals?: Record<string, PeriodCounts> };
+type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; hasFilters?: boolean; periodTotals?: Record<string, PeriodCounts>; publishedMonths?: string[] };
 
 let root: Root | undefined;
 function currentMonth() {
@@ -53,7 +53,7 @@ function RosterNightCard({ card }: { card: RosterCard }) {
     </details>;
 }
 
-function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, periodTotals }: RosterOverview) {
+function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, periodTotals, publishedMonths }: RosterOverview) {
   const [month, setMonth] = useState(selectedMonth || currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
@@ -90,6 +90,8 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
     filterBy('all');
   }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
+  const noPublishedRoster = publishedMonths?.length === 0;
+  const monthNotPublished = !allMonths && Boolean(publishedMonths && !publishedMonths.includes(month));
   const period = periodTotals ? periodTotals[allMonths ? 'all' : month] ?? { nights: 0, short: 0, review: 0 } : { nights: shown.length, short: shown.filter(card => card.short).length, review: shown.filter(card => card.needsReview).length };
   const totals = new Map<string, { nights: number; weekends: number }>();
   if (workloadOpen) shown.forEach(card => {
@@ -117,7 +119,14 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
       </div>
     </div>
     {!shown.length && <div className="rosterEmpty">
-      {!allMonths && cards.length > 0 ? <>
+      {noPublishedRoster ? <>
+        <strong>Nothing to browse yet</strong>
+        <p>Roster nights will appear here after publication.</p>
+      </> : monthNotPublished ? <>
+        <strong>No nights published for this month</strong>
+        <p>{hasFilters ? 'Show published months without changing your search or filters.' : 'Choose another month or browse all published nights.'}</p>
+        <button className="rosterScopeExpand" type="button" onClick={expandSearchScope}>Show all published months</button>
+      </> : !allMonths && cards.length > 0 ? <>
         <strong>No matches in this month</strong>
         <p>{cards.length === 1 ? '1 matching night is in another month.' : `${cards.length} matching nights are in other months.`}</p>
         <button className="rosterScopeExpand" type="button" onClick={expandSearchScope}>Search all months</button>
@@ -131,8 +140,10 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
         <span role="status" ref={resultsStatus} tabIndex={-1}><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> {shown.length === 1 && period.nights === 1 ? 'night shown' : 'nights shown'}</span>
         {hasFilters && <button type="button" className="rosterClearFilters" onClick={() => { clearFilters(); resultsStatus.current?.focus(); }}>Clear filters</button>}
       </div>
-      <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
-      <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
+      {!monthNotPublished && !noPublishedRoster && <>
+        <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
+        <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
+      </>}
     </div>
     {!!shown.length && <details className="rosterWorkload" ref={workload} open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}>
       <summary>Staff workload on shown nights</summary>

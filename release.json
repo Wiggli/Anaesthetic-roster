@@ -1,10 +1,10 @@
 {
-  "version": "84.3",
+  "version": "84.4",
   "date": "13 December 2026",
-  "title": "Make Chat’s connection status clear",
-  "summary": "Chat reserves green for a confirmed live connection.",
+  "title": "Explain months with no published roster",
+  "summary": "Full roster distinguishes an unpublished month from a search with no results.",
   "changes": [
-    "Chat now distinguishes Connecting, Reconnecting, Offline and Live. The label and dot agree, and an old connection response no longer makes an offline Chat look live."
+    "An unpublished month now says so and offers to show all published months without clearing your search or staffing filter."
   ],
   "update_policy": "normal"
 }

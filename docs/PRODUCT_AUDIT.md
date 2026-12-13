@@ -631,3 +631,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In 320px WebKit, Connecting, Offline and Reconnecting all showed the same green dot (RGB 48, 209, 88). Use one indicator state for the dot and text. Green now requires the current subscription to confirm while online; an offline or obsolete callback cannot show Live. When the network returns, replace the previous subscription so Live requires a fresh confirmation. Reset this indicator at sign-out.
 - Use [text as well as colour](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) and expose the existing label as a [status message](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Verify theme tokens, waiting/offline/live states and session teardown in synthetic dark and light fixtures. No live chat or roster data is read or changed.
+
+## Release 84.4, 13 December 2026
+
+- In 320px and 440px WebKit, browsing January 2030 showed “No matches” and called all 138 published nights “matching” even with no search. Distinguish a month that has no published dates from a month with no filtered results. Keep search and staffing choices when widening to published months, and do not show shortage or review counts for periods without a roster.
+- Keep the existing cross-month search and [recovery path](https://www.nngroup.com/articles/ten-usability-heuristics/) for genuinely empty searches. Verify dark/light enlarged layouts, the action target and results focus, and distinction between published and unpublished months. Month coverage is cached with the existing roster snapshot; staffing and publication rules are unchanged.
