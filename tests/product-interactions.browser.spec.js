@@ -1624,3 +1624,61 @@ test('Night ignores a second copy tap and late success after closing the menu @i
  expect(await page.evaluate(()=>fixtureCopyNotices)).toEqual([]);
  await expect(button).toBeFocused();
 });
+
+for (const [width, theme] of [[320, 'dark'], [390, 'light']]) {
+ test(`Staffing sheet returns to the same visual state and keyboard target at ${width}px @iphone`, async ({page}, info) => {
+  await page.setViewportSize({width, height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await openReview(page);
+  await page.evaluate(theme => {
+   applyTheme(theme === 'dark');
+   show('changes');
+   setSharedSyncState('starting','Refreshing roster');
+  }, theme);
+  await expect(page.locator('#changesHeaderLive')).toHaveText('Refreshing roster');
+  const pane = page.locator('#changesStaffingPane');
+  const trigger = pane.getByRole('button', {name:'Add absence', exact:true});
+  await trigger.focus();
+  const capture = () => pane.screenshot({animations:'disabled', caret:'hide'});
+  const before = await capture();
+  await page.keyboard.press('Enter');
+  const sheet = page.locator('#absenceFormExperience .staffingSheet');
+  await expect(sheet).toHaveAttribute('aria-describedby','absenceStaffingDate');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+  const after = await capture();
+  if (!before.equals(after)) {
+   await info.attach('before', {body:before, contentType:'image/png'});
+   await info.attach('after', {body:after, contentType:'image/png'});
+  }
+  expect(after.equals(before)).toBe(true);
+  await page.evaluate(() => { showAccountSheet(); showAccountSection('preferences'); });
+  const choices = page.locator('#appearanceExperience .productSegmentedControl button');
+  await choices.first().focus();
+  await page.keyboard.press('End');
+  await expect(choices.last()).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(choices.nth(1)).toBeFocused();
+  await page.keyboard.press('Home');
+  await expect(choices.first()).toBeFocused();
+ });
+}
+
+test('Full roster keeps filtered nights grouped across the new year @iphone', async ({page}) => {
+ await openReview(page);
+ await page.evaluate(() => {
+  show('roster');
+  const cards = ['2026-12-27','2026-12-31','2027-01-04'].map((isoDate,index) => ({
+   isoDate, index, date:isoDate, count:5, status:'Standard calculated rotation',
+   short:false, needsReview:false, hasAbsence:false, members:[], details:[]
+  }));
+  window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards,hasFilters:true}}));
+ });
+ const scope = page.getByLabel('All published months');
+ await scope.check();
+ await expect(page.locator('.rosterMonthHeading')).toHaveText(['December 2026','January 2027']);
+ await expect(page.locator('#cards .rosterExperienceCard')).toHaveCount(3);
+ await scope.uncheck();
+ await expect(page.locator('.rosterMonthHeading')).toHaveCount(0);
+});

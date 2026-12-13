@@ -9,7 +9,7 @@
   padding: calc(8px + var(--app-safe-top)) max(18px,var(--app-safe-right)) 8px max(18px,var(--app-safe-left));
   background: var(--surface-primary);
 }
-.accountSheetHeader h2 { font-size: clamp(22px, 5vw, 28px); letter-spacing: -.025em; }
+.accountSheetHeader h2 { font-size: clamp(20px, 5vw, 28px); letter-spacing: -.025em; white-space: normal; overflow-wrap: anywhere; }
 .accountSheetHeader .accountBackBtn { width: 44px; padding: 0; font-size: 34px; }
 .accountSheetScroll {
   padding: 12px max(18px,var(--app-safe-right)) calc(28px + var(--app-safe-bottom)) max(18px,var(--app-safe-left));
@@ -68,7 +68,21 @@
 .accountLoginIdentity span { font-size: var(--unified-type-caption); color: var(--text-secondary); }
 .accountLoginIdentity strong { font-size: var(--unified-type-body); overflow-wrap: anywhere; }
 #accountSheet .securityGroup .accountSectionHeading > svg { display: none; }
-#accountSheet .accountActions .accountActionIcon { background: transparent; color: var(--text-secondary); }
+#accountSheet #accountActionsExperience .accountActionRow {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  min-height: 52px;
+  padding: 10px 16px;
+  gap: 8px;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+#accountSheet #accountActionsExperience .accountActionRow + .accountActionRow {
+  border-top: 1px solid var(--border-subtle);
+}
 @media (max-width: 600px) {
   .accountSheet[open] { width: 100%; max-width: none; border-radius: 0; }
   body.keyboardVisible #accountSheet[open] {
@@ -83,3 +97,14 @@
 .accountHomeAvatar > span { display: grid; place-items: center; width: 100%; height: 100%; }
 #accountSheet .accountPhotoButton { width: 72px; height: 72px; min-width: 72px; border-radius: 50%; }
 #profilePhotoInitial { display: grid; place-items: center; width: 100%; height: 100%; }
+#accountSheet #accountActionsExperience .accountActionRow > span:first-child {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#accountSheet #accountActionsExperience .accountActionRow small {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: var(--unified-type-caption);
+}

@@ -936,3 +936,16 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #breaks .personalBreakSummary .breakTogether { margin: 4px 0; }
 #breaks .personalBreakSummary .personalBreakActions { justify-content: space-between; }
 #breaks .personalBreakSummary .personalBreakPeriod { font-variant-numeric: tabular-nums; }
+
+.rosterMonthHeading {
+  grid-column: 1 / -1;
+  margin: 12px 0 0;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--unified-type-section);
+  color: var(--text-primary);
+}
+:is(.productSegmentedControl, #accountActionsExperience, #assignmentSheet, .staffingSheet) button:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -3px;
+}

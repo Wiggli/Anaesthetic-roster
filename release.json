@@ -1,11 +1,12 @@
 {
-  "version": "88.27",
+  "version": "88.28",
   "date": "13 December 2026",
-  "title": "Show when Pager is the only item left",
-  "summary": "The Changes tab now shows a badge when the Pager order is the only outstanding item.",
+  "title": "Roster and chat navigation",
+  "summary": "Browse nights by month and jump back to the latest messages after reading older conversations.",
   "changes": [
-    "The badge matches the selected night and clears when no staffing items remain.",
-    "Screen readers can announce the count from the Changes tab."
+    "Browse by month in Full roster. Jump to Latest in Chat.",
+    "Breaks explains pending plans once. Refresh labels flag stale data.",
+    "Help rows are simpler. Keyboard focus returns after closing staffing forms."
   ],
   "update_policy": "normal"
 }

@@ -1,5 +1,5 @@
 import { createRoot, type Root } from 'react-dom/client';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 
 type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second' | 'pager' | 'reliever' | 'warning' };
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
@@ -164,7 +164,16 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
     </details>}
 
     <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
-    {shown.map(card => <RosterNightCard key={card.isoDate} card={card} />)}
+      {shown.map((card, index) => {
+        const key = card.isoDate.slice(0, 7);
+        const startsMonth = allMonths && key !== shown[index - 1]?.isoDate.slice(0, 7);
+        return <Fragment key={card.isoDate}>
+          {startsMonth && <h3 className="rosterMonthHeading">
+            <time dateTime={key}>{new Date(key + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
+          </h3>}
+          <RosterNightCard card={card} />
+        </Fragment>;
+      })}
     </div>
   </div>;
 }

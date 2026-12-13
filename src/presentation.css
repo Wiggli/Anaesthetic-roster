@@ -2261,17 +2261,6 @@ html[data-theme="dark"] #today .nightSignal.needsReview .nightSignalGlyph{
 }
 .accountGroupDescription{line-height:1.5;
 }
-.accountActionIcon{
-  display:grid;
-  width:36px;
-  height:36px;
-  place-items:center;
-  border-radius:11px;
-  background:var(--account-accent-soft);
-  color:var(--account-accent-strong);
-  font-size:14px;
-  font-weight:760;
-}
 
 @media(max-width:520px){
   .accountProfileHeroPro{

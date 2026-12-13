@@ -461,7 +461,7 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   return <section className="personalBreakSummary" aria-label="Your break">
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">
-      <div><h2>{assignment}</h2><p>{notice?.detail ?? (model.pending ? model.pendingReason : mine)}</p></div>
+      <div><h2>{assignment}</h2><p>{notice?.detail ?? mine}</p></div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {hasGroup && <div className="personalBreakActions">
