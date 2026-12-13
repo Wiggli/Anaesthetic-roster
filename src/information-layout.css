@@ -517,3 +517,18 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #assignmentNightNotice button { min-height: 44px; margin-block-start: 8px; }
 
 #reviewLatestCoverBtn { min-height: 44px; }
+
+
+#chat .chatNewMessagesBtn {
+  min-height: 44px;
+  max-width: calc(100% - 32px);
+  font-size: var(--unified-type-caption);
+  line-height: 1.3;
+}
+#chat .chatNewMessagesBtn:focus-visible,
+#chat .chatPrivateBubble:focus-visible,
+#chat .chatBubble:focus-visible,
+#chat .chatTeamLine:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}
