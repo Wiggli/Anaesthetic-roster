@@ -748,3 +748,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the 320px and 440px Changes fixture, the timeline dots sat partly outside the clipped list. Move the track and dots inside the rows and stop the line at the first and last entries. Rotate the Activity chevron with its disclosure state. Remove the fixed “Overtime staffing” detail when the title and badge already say overtime; keep actual reasons, recorded-by metadata and before/after details.
 - Check [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with enlarged dark and light phone layouts, visible markers, disclosure keyboard focus and the existing retry and date-switch paths. No change to activity records, staffing rules or user guides.
+
+## Release 88.10, 13 December 2026
+
+- At phone widths, scrolling down past the date left only Night, Changes or Breaks in the compact header, making earlier and later dates indistinguishable away from the top. Show the exact selected date in the existing bar only after its full-size control is covered; keep the compact bar non-interactive and hidden from assistive technology to avoid duplicating the primary date.
+- Verify [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) with enlarged dark and light phone layouts, date changes, tab transitions, header clearance and the existing Night activity/Pager shortcuts. This is display context only. The Night hero, DST calculations, date controls, staffing and guides stay unchanged.
