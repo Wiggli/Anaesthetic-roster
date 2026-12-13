@@ -1073,6 +1073,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(allocation.locator('del')).toHaveText('First Part theatre · position 1');
  await expect(allocation.locator('ins')).toHaveText('Second Part theatre · position 1');
  await expect(rows.nth(2).locator('.historyMeta')).toContainText('Review Member');
+ await expect.poll(()=>rows.first().locator('strong').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(width===320?185:290);
  const sizes=await rows.evaluateAll(items=>items.map(el=>({
    height:Math.round(el.getBoundingClientRect().height),titleWidth:Math.round(el.querySelector('strong').getBoundingClientRect().width),
    fits:el.scrollWidth<=el.clientWidth+1,
