@@ -1585,7 +1585,11 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(page.getByRole('region',{name:'Your break',exact:true})).toContainText(title);
   const own=page.locator('#breakList .breakPerson.mine');
   await expect(own).toContainText(dark?'Shaun Galea':'André Bartolo');
-  await page.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
+  const jump=page.getByRole('region',{name:'Your break',exact:true}).getByRole('button',{name:'Jump to me',exact:true});
+  await expect(jump).toHaveAttribute('aria-controls','breakList');
+  expect((await jump.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator('#breakList .jumpToMeButton')).toHaveCount(0);
+  await jump.press('Enter');
   await visibleFocus(own);
   await expect(own).toHaveAttribute('aria-label',new RegExp(title+', '));
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
