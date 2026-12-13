@@ -1,11 +1,11 @@
 {
-  "version": "88.24",
+  "version": "88.25",
   "date": "13 December 2026",
-  "title": "Make empty staffing rows easy to tap",
-  "summary": "In Changes, the whole Add absence or Add overtime row opens its form when no records are listed.",
+  "title": "Keep names available when copying is blocked",
+  "summary": "Night’s colleague menu gives you selectable text if the clipboard is unavailable.",
   "changes": [
-    "Tap anywhere across an empty staffing action row, including its new plus sign.",
-    "The form still shows the selected night. Existing records and their More menus stay where they were."
+    "If copying fails, the same menu keeps the names and roster date and selects one field for manual copying.",
+    "The action says Copy names when it includes more than one person. Repeated attempts no longer add duplicate text."
   ],
   "update_policy": "normal"
 }

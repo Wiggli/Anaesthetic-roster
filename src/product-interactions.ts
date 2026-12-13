@@ -40,9 +40,9 @@ function openColleagueMenu(names: string) {
     date.textContent = new Date(rosterDate + 'T12:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Malta' });
     dialog.setAttribute('aria-describedby', date.id); dialog.append(date);
   }
-  const add = (label: string, run: () => void) => {
+  const add = (label: string, run: (button: HTMLButtonElement) => void) => {
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
-    button.addEventListener('click', run); dialog.append(button);
+    button.addEventListener('click', () => run(button)); dialog.append(button);
   };
   const colleagues = names.split(' + ').map(name => name.trim());
   const available = members.filter(member => member.available && colleagues.includes(member.displayName) && members.filter(candidate => candidate.displayName === member.displayName).length === 1);
@@ -74,12 +74,39 @@ function openColleagueMenu(names: string) {
       scrollToProductElement(row);
     });
   });
-  add('Copy name', () => {
-    const copy = navigator.clipboard?.writeText(names) || Promise.reject(new Error('Clipboard unavailable'));
-    copy.then(() => { dialog.close(); window.dispatchEvent(new CustomEvent('roster:product-notice', { detail: { message: 'Name copied' } })); }).catch(() => {
-      title.textContent = 'Select the name to copy it';
-      const text = document.createElement('p'); text.textContent = names; dialog.append(text);
-    });
+  const plural = colleagues.length > 1;
+  let copyPending = false;
+  let copyField: HTMLTextAreaElement | undefined;
+  let copyStatus: HTMLParagraphElement | undefined;
+  add(plural ? 'Copy names' : 'Copy name', async button => {
+    if (copyPending) return;
+    copyPending = true;
+    button.setAttribute('aria-disabled', 'true');
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
+      await navigator.clipboard.writeText(names);
+      if (!dialog.open) return;
+      dialog.close();
+      window.dispatchEvent(new CustomEvent('roster:product-notice', { detail: { message: plural ? 'Names copied' : 'Name copied' } }));
+    } catch {
+      if (!dialog.open) return;
+      if (!copyField) {
+        const panel = document.createElement('div'); panel.className = 'colleagueCopyFallback';
+        const label = document.createElement('label');
+        label.htmlFor = 'colleagueCopyField'; label.textContent = plural ? 'Names to copy' : 'Name to copy';
+        copyField = document.createElement('textarea'); copyField.id = label.htmlFor;
+        copyField.value = names; copyField.readOnly = true; copyField.rows = 2;
+        copyStatus = document.createElement('p'); copyStatus.id = 'colleagueCopyStatus'; copyStatus.setAttribute('role', 'status');
+        copyField.setAttribute('aria-describedby', copyStatus.id);
+        panel.append(copyStatus, label, copyField); button.after(panel);
+      }
+      if (copyStatus && !copyStatus.textContent) copyStatus.textContent = 'Copy didn’t work. Select and copy the text below.';
+      copyField.focus();
+      copyField.select();
+    } finally {
+      copyPending = false;
+      button.removeAttribute('aria-disabled');
+    }
   });
   add('Done', () => dialog.close());
   dialog.addEventListener('close', () => dialog.remove(), { once: true });

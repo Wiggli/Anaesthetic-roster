@@ -734,6 +734,12 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 .productColleagueMenu time { display: block; margin-bottom: 8px; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 .productColleagueMenu button { width: 100%; margin: 4px 0; padding: 12px; border: 0; background: var(--surface-elevated); color: var(--accent-primary); text-align: left; }
 .productColleagueMenu p { font-size: var(--unified-type-body); color: var(--text-secondary); }
+.productColleagueMenu:has(.colleagueCopyFallback) { max-height: calc(var(--app-viewport-height, 100dvh) - 24px); overflow-y: auto; }
+.colleagueCopyFallback { display: grid; gap: 6px; padding-block: 4px; }
+.colleagueCopyFallback p { margin: 0; font-size: var(--unified-type-caption); }
+.colleagueCopyFallback label { font-size: var(--unified-type-caption); font-weight: 600; }
+.colleagueCopyFallback textarea { box-sizing: border-box; display: block; width: 100%; min-width: 0; min-height: 44px; resize: none; user-select: text; -webkit-user-select: text; font-size: var(--unified-type-body); }
+
 .roleShortcutButton { background: transparent; border: 0; color: var(--accent-primary); min-width: 44px; min-height: 44px; padding: 8px; }
 .rosterRoleLine { display: flex; align-items: center; border-bottom: 1px solid var(--border-subtle); }
 .rosterRoleLine .rosterRow { flex: 1; min-width: 0; border-bottom: 0; }
