@@ -1341,6 +1341,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  const count=page.locator('#nightStatusRow .nightTeamStaffing');
  await expect(count).toHaveText('5 present');
+ await expect(page.locator("#today .teamOverviewGroup .nightOverviewBoard")).toHaveCSS("border-top-left-radius","0px");
  await count.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  const nightGeometry=await page.evaluate(()=>{
   const count=document.querySelector('#nightStatusRow .nightTeamStaffing');

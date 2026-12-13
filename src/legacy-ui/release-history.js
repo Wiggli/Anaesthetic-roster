@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.11","13 December 2026","Show the complete staffing count on Night",["Remove the old rounded clip from the now-flat Team assignments panel so the full number shows at all tested text sizes.","The staffing count, roster calculations and Night hero are unchanged."],"normal"],
   ["88.10","13 December 2026","Keep the roster date in view as you scroll",["A past or future roster stays dated when you scroll down to staffing, Activity or break details.","The compact header follows date changes and leaves the existing Night hero and date controls untouched."],"normal"],
   ["88.9","13 December 2026","Make Changes activity easier to scan",["Timeline markers are fully visible and the Activity arrow shows whether the list is open.","Routine overtime entries no longer repeat the same detail. Staff names, who logged the change, times, reasons and before-and-after assignments remain visible."],"normal"],
   ["88.8","13 December 2026","Retry older activity without losing your place",["If earlier changes fail to load, Retry earlier changes keeps the entries already on screen and retries the same page.","The same control shows loading progress while you wait and blocks duplicate requests."],"normal"],

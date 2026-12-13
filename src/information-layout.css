@@ -323,7 +323,7 @@
 .selectedNightContext .rosterDateControl { min-height: 44px; }
 .selectedNightContext .rosterDateControl button { min-width: 44px; min-height: 44px; }
 
-#today .teamOverviewGroup .nightOverviewBoard { padding: 0; border: 0; box-shadow: none; background: transparent; }
+#today .teamOverviewGroup .nightOverviewBoard { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 #today .nightTeamStatusLine { align-items: flex-start; gap: 8px; }
 #today .nightTeamStaffing { font-size: var(--unified-type-caption); line-height: 1.45; }
 #today .nightTeamStatusLine > [role="status"] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }

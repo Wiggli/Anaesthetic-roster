@@ -1196,6 +1196,12 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
     const bar=el.closest('.scrollGlassHeader').getBoundingClientRect(),r=el.getBoundingClientRect();
     return r.left>=bar.left && r.right<=bar.right && r.top>=bar.top && r.bottom<=bar.bottom && el.scrollWidth<=el.clientWidth+1;
   })).toBe(true);
+  if(view==='today'){
+   const staffing=page.locator('#nightStatusRow .nightTeamStaffing');
+   await expect(staffing).toHaveText('6 present');
+   await expect(page.locator('#today .teamOverviewGroup .nightOverviewBoard')).toHaveCSS('border-top-left-radius','0px');
+   await staffing.screenshot({path:info.outputPath('six-present-count.png')});
+  }
   await page.screenshot({path:info.outputPath(view+'-compact-date.png')});
  }
  await page.locator('#breaks').getByRole('button',{name:'Next roster night',exact:true}).press('Enter');
