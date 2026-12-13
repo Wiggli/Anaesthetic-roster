@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"82.4","date":"13 December 2026","title":"Show when Chat is loading nurses","changes":["The nurse picker shows Loading nurses while it checks Chat, and offers Retry in the same sheet if the connection fails."],"policy":"normal"}];
-/* Anaesthetic Night Roster V82.4 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"82.5","date":"13 December 2026","title":"Show changed nights inside Actions","changes":["If the night changes while Actions is open, the sheet shows the new date and asks you to choose again. Sharing the app and starting a private message do not depend on the night."],"policy":"normal"}];
+/* Anaesthetic Night Roster V82.5 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=82.4" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=82.5" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1125,6 +1125,7 @@ function renderQuickActionsFallback(model){
 var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(){
   var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
+  var notice=byId('quickNightNotice');if(notice){notice.hidden=true;notice.textContent=''}
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
@@ -1145,7 +1146,15 @@ function openQuickStaffing(action,date){
 function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur();
   if(cancelQuickStaffing)cancelQuickStaffing();
-  if(dialog&&dialog.open){if(quickActionDate!==base.date){showQuickActions();toast('The selected night changed. Check the date and choose again.');return}dialog.close()}
+  if(dialog&&dialog.open){
+    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'){
+      showQuickActions();
+      var notice=byId('quickNightNotice');
+      if(notice){notice.textContent='Night changed to '+fmt(base.date)+'. Check the date, then choose the action again.';notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'})}
+      return;
+    }
+    dialog.close();
+  }
   if(action==='breaks'){show('breaks');return}
   if(action==='review'){
     var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));

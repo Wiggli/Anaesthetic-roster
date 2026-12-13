@@ -576,3 +576,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - A delayed Chat directory opened through Quick Actions incorrectly labelled every nurse “Not registered”. The picker now reports a pending check and a recoverable failure as [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html), without inventing account status. Retry stays in the same sheet, shares the ordinary in-flight overview request, and returns keyboard focus to Done when the list is ready.
 - On narrow phone fixtures, delay and reject the directory, use the inline retry, and verify a known nurse is then available. No conversation is opened, read, created or sent by the fixture.
+
+## Release 82.5, 13 December 2026
+
+- In 320px WebKit, changing the selected night while Quick Actions was open put the warning outside the [active modal](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/). The original action still looked focused, and even Share the app was blocked. The warning now gives the new date inside Actions and receives keyboard focus. Night-specific actions still require a fresh choice; private messages and sharing the app do not depend on the roster date.
+- Tested the typed and fallback sheets with synthetic date changes. The first tap does not open a night action, the next tap opens the updated date, and communication shortcuts do not require a needless date check. No roster or notification data is changed.

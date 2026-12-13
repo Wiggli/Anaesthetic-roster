@@ -511,3 +511,39 @@ test('A pending private directory is discarded on sign-out @iphone',async({page}
  await expect(dialog).toBeHidden();
  await expect(page.locator('#chatMemberPicker [data-chat-person]')).toHaveCount(0);
 });
+
+for(const fallback of [false,true])test(`Quick Actions asks to check a changed date in the sheet${fallback?' in fallback':''} @iphone`,async({page},info)=>{
+ if(fallback)await page.route('**/quick-actions-*.js',route=>route.abort());
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ const open=page.getByRole('button',{name:'Quick actions'}),actions=page.getByRole('dialog',{name:'Actions',exact:true});
+ await open.click();
+ const oldDate=await page.evaluate(()=>cur().date);
+ const changed=await page.evaluate(()=>{idx++;render();return {iso:cur().date,label:fmt(cur().date)}});
+ expect(changed.iso).not.toBe(oldDate);
+ const breaks=actions.getByRole('button',{name:/^View breaks/}),notice=actions.locator('#quickNightNotice');
+ await breaks.click();
+ await expect(actions).toBeVisible();
+ await expect(page.locator('#breaks')).toBeHidden();
+ await expect(notice).toHaveText('Night changed to '+changed.label+'. Check the date, then choose the action again.');
+ await expect(notice).toBeFocused();
+ await expect.poll(()=>notice.evaluate(el=>{
+  const r=el.getBoundingClientRect(),d=el.closest('dialog').getBoundingClientRect();
+  return r.top>=d.top&&r.bottom<=Math.min(d.bottom,innerHeight);
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('quick-actions-night-changed.png')});
+ await breaks.click();await expect(actions).toBeHidden();await expect(page.locator('#breaks')).toBeVisible();
+ expect(await page.evaluate(()=>cur().date)).toBe(changed.iso);
+ await open.click();
+ await expect(notice).toBeHidden();
+ await page.evaluate(()=>{idx++;render()});
+ await actions.getByRole('button',{name:/^Share the app/}).click();
+ await expect(actions).toBeHidden();
+ await expect(page.locator('#shareAppDialog')).toBeVisible();
+ await page.locator('#closeShareAppDialog').click();
+ await open.click();
+ await page.evaluate(()=>{idx++;render()});
+ await actions.getByRole('button',{name:/^New private message/}).click();
+ await expect(actions).toBeHidden();
+ await expect(page.getByRole('dialog',{name:'New message',exact:true})).toBeVisible();
+});

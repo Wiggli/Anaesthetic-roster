@@ -123,6 +123,7 @@ function renderQuickActionsFallback(model){
 var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(){
   var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
+  var notice=byId('quickNightNotice');if(notice){notice.hidden=true;notice.textContent=''}
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
@@ -143,7 +144,15 @@ function openQuickStaffing(action,date){
 function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur();
   if(cancelQuickStaffing)cancelQuickStaffing();
-  if(dialog&&dialog.open){if(quickActionDate!==base.date){showQuickActions();toast('The selected night changed. Check the date and choose again.');return}dialog.close()}
+  if(dialog&&dialog.open){
+    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'){
+      showQuickActions();
+      var notice=byId('quickNightNotice');
+      if(notice){notice.textContent='Night changed to '+fmt(base.date)+'. Check the date, then choose the action again.';notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'})}
+      return;
+    }
+    dialog.close();
+  }
   if(action==='breaks'){show('breaks');return}
   if(action==='review'){
     var plan=staffingPlan(base),r=applyChanges(base),route=quickReviewRoute(base,plan,r,savedNightReviewLabel(base,plan,r));
