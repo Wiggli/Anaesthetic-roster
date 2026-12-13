@@ -1585,3 +1585,68 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await page.screenshot({path:testInfo.outputPath('your-break-focus.png')});
  });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Night reveals team assignments on request without turning Focus off (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+  },dark);
+  const title=page.locator('#nightSummaryHeading');
+  const contrast=()=>title.evaluate(el=>{
+   const parse=color=>color.match(/[\d.]+/g).slice(0,3).map(Number);
+   const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
+    .reduce((sum,value,i)=>sum+value*[0.2126,0.7152,0.0722][i],0);
+   const fg=luminance(parse(getComputedStyle(el).color)),bg=luminance(parse(getComputedStyle(document.body).backgroundColor));
+   return (Math.max(fg,bg)+0.05)/(Math.min(fg,bg)+0.05);
+  });
+  const mode=page.locator('#nightCalmToggle'),team=page.locator('#today .teamOverviewGroup');
+  await expect(team).toBeVisible();
+  await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+  const opener=page.locator('.personalColleagueJump'),back=page.getByRole('button',{name:'Back to Focus',exact:true});
+  const date=page.locator('#datePick');
+  const original=await date.inputValue();
+  const colleague=await opener.locator('b').textContent();
+  await expect(back).toHaveCount(0);
+  await mode.press('Enter');
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(team).toBeHidden();
+  const savedFocus=await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'));
+  expect(JSON.parse(savedFocus).calm).toBe(true);
+  await (width===320?opener.press('Enter'):opener.click());
+  const row=page.locator('#roles .rosterRow').filter({hasText:colleague}).first();
+  await expect(team).toBeVisible();
+  await expect(row).toBeFocused();
+  await expect(page.locator('#nightStatusRow')).toBeHidden();
+  await expect(page.locator('#viewRosterBtn')).toBeHidden();
+  await expect(page.locator('#nightTeamInfoBtn')).toBeHidden();
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(date).toHaveValue(original);
+  await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
+  console.log('Team title contrast',width,(await contrast()).toFixed(2));
+  expect(await back.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.screenshot({path:testInfo.outputPath('focus-mode-team-reveal.png')});
+  await page.locator('#today .nightTeamDetails').evaluate(el=>{el.open=false});
+  await expect(back).toBeVisible();
+  await back.press('Enter');
+  await expect(team).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(savedFocus);
+  await opener.press('Enter');
+  await expect(team).toBeVisible();
+  await page.locator('#nextNightBtn').press('Enter');
+  await expect(date).not.toHaveValue(original);
+  await expect(team).toBeHidden();
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await opener.press('Enter');
+  await expect(team).toBeVisible();
+  await page.locator('.bottom [data-v=breaks]').press('Enter');
+  await page.locator('.bottom [data-v=today]').press('Enter');
+  await expect(team).toBeHidden();
+  await expect(mode).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(savedFocus);
+ });
+}
