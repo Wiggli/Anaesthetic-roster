@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.25","date":"13 December 2026","title":"Keep names available when copying is blocked","changes":["If copying fails, the same menu keeps the names and roster date and selects one field for manual copying.","The action says Copy names when it includes more than one person. Repeated attempts no longer add duplicate text."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.25 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.26","date":"13 December 2026","title":"Recover Pager Save after reconnecting","changes":["The Pager form explains when it is offline or shared editing is paused.","When editing returns, the same draft can be saved without leaving Changes. Nothing is sent automatically."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.26 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.25" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.26" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1891,13 +1891,30 @@ function pagerOrderForm(base,plan){
     second:draft?draft.second:saved?saved.second_part_name:'',needsSave:!saved||!!(draft&&!sameNurse(draft.first,saved.first_part_name))};
 }
 
+// Both entry points must change together, including on a connection or
+// permissions update that doesn't rerender the roster.
+function refreshPagerOrderAvailability(base){
+  var select=byId('twoNursePagerFirst');
+  if(!select)return;
+  var offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
+  select.disabled=allocationSaveInFlight||offline||writeBlocked||coverDraftStale(base||cur());
+  var brief=byId('pagerBrief');
+  if(!brief||brief.hidden)return;
+  brief.disabled=select.disabled;
+  var summary=byId('pagerBriefSummary');
+  if(!summary)return;
+  var help=offline?'Offline. Reconnect to save Pager order.':writeBlocked?sharedWriteNotice():'';
+  var status=[summary.dataset.pagerDraftStatus,help].filter(Boolean).join(' · ');
+  if(summary.textContent!==status)summary.textContent=status;
+}
+
 // Shortcuts only. The canonical select owns the draft and the sheet owns the
 // atomic save, verification, date guard and retry feedback.
 function renderPagerBrief(base,plan,model,select){
   var brief=byId('pagerBrief');
-  if(!brief||!brief.querySelectorAll)return;
+  if(!brief||!brief.querySelectorAll){refreshPagerOrderAvailability(base);return;}
   var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary'),date=byId('pagerBriefDate');
-  if(radios.length!==2)return;
+  if(radios.length!==2){refreshPagerOrderAvailability(base);return;}
   var owner=currentUser,session=startupAttempt;
   brief.hidden=!model||!model.needsSave||!!model.saved||!plan.coreComplete||plan.unresolved.length>0||
     !!nightRoleOverrideDrafts[base.date]||!!allocationDrafts[base.date]||coverDraftStale(base);
@@ -1910,15 +1927,14 @@ function renderPagerBrief(base,plan,model,select){
   if(brief.hidden){
     radios.forEach(function(radio){radio.checked=false;radio.onchange=null;radio.nextElementSibling.textContent=''});
     save.onclick=null;
-    summary.textContent='';
-    return;
+    summary.textContent='';delete summary.dataset.pagerDraftStatus;
+    refreshPagerOrderAvailability(base);return;
   }
   function editable(){
     return !brief.hidden&&owner===currentUser&&session===startupAttempt&&cur().date===base.date&&
       !byId('assignmentSheet').open&&!allocationSaveInFlight&&!coverDraftStale(base)&&
       !select.disabled&&navigator.onLine&&!forcedOfflineSession&&!sharedWritesBlocked();
   }
-  brief.disabled=select.disabled;
   radios.forEach(function(radio,index){
     radio.nextElementSibling.textContent=select.options[index+1].text;
     radio.checked=select.selectedIndex===index+1;
@@ -1928,8 +1944,8 @@ function renderPagerBrief(base,plan,model,select){
       select.dispatchEvent(new Event('change',{bubbles:true}));
     };
   });
-  var draftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
-  if(summary.textContent!==draftStatus)summary.textContent=draftStatus;
+  summary.dataset.pagerDraftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
+  refreshPagerOrderAvailability(base);
   save.disabled=!model.first;
   save.onfocus=function(){
     if(!save.matches(':focus-visible'))return;
@@ -1961,7 +1977,6 @@ function renderPagerOrderForm(base,plan){
     names.forEach(function(name){select.add(new Option(professionalName(name),name))});
   }
   select.value=model.first;
-  select.disabled=allocationSaveInFlight||coverDraftStale(base)||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
   second.textContent=model.second?'Second Part · '+professionalName(model.second):'Agree the order together, then choose who takes First Part.';
   renderPagerBrief(base,plan,model,select);
   select.onchange=function(){
@@ -2398,8 +2413,7 @@ function renderChanges(base,nightPlan){
 var staffingSaveInFlight=false;
 function updateStaffingActionAvailability(){
   var absence=byId('saveChangeBtn'),absenceName=byId('absentName'),overtime=byId('addOvertimeBtn'),overtimeName=byId('overtimeName'),offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
-  var brief=byId('pagerBrief');
-  if(brief&&!brief.hidden)brief.disabled=offline||writeBlocked||allocationSaveInFlight;
+  refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked;
 }

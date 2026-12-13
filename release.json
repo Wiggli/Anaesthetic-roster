@@ -1,11 +1,11 @@
 {
-  "version": "88.25",
+  "version": "88.26",
   "date": "13 December 2026",
-  "title": "Keep names available when copying is blocked",
-  "summary": "Night’s colleague menu gives you selectable text if the clipboard is unavailable.",
+  "title": "Recover Pager Save after reconnecting",
+  "summary": "Changes keeps your Pager draft and makes Save usable again when editing returns.",
   "changes": [
-    "If copying fails, the same menu keeps the names and roster date and selects one field for manual copying.",
-    "The action says Copy names when it includes more than one person. Repeated attempts no longer add duplicate text."
+    "The Pager form explains when it is offline or shared editing is paused.",
+    "When editing returns, the same draft can be saved without leaving Changes. Nothing is sent automatically."
   ],
   "update_policy": "normal"
 }

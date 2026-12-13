@@ -859,13 +859,30 @@ function pagerOrderForm(base,plan){
     second:draft?draft.second:saved?saved.second_part_name:'',needsSave:!saved||!!(draft&&!sameNurse(draft.first,saved.first_part_name))};
 }
 
+// Both entry points must change together, including on a connection or
+// permissions update that doesn't rerender the roster.
+function refreshPagerOrderAvailability(base){
+  var select=byId('twoNursePagerFirst');
+  if(!select)return;
+  var offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
+  select.disabled=allocationSaveInFlight||offline||writeBlocked||coverDraftStale(base||cur());
+  var brief=byId('pagerBrief');
+  if(!brief||brief.hidden)return;
+  brief.disabled=select.disabled;
+  var summary=byId('pagerBriefSummary');
+  if(!summary)return;
+  var help=offline?'Offline. Reconnect to save Pager order.':writeBlocked?sharedWriteNotice():'';
+  var status=[summary.dataset.pagerDraftStatus,help].filter(Boolean).join(' · ');
+  if(summary.textContent!==status)summary.textContent=status;
+}
+
 // Shortcuts only. The canonical select owns the draft and the sheet owns the
 // atomic save, verification, date guard and retry feedback.
 function renderPagerBrief(base,plan,model,select){
   var brief=byId('pagerBrief');
-  if(!brief||!brief.querySelectorAll)return;
+  if(!brief||!brief.querySelectorAll){refreshPagerOrderAvailability(base);return;}
   var radios=brief.querySelectorAll('input'),save=byId('savePagerBrief'),summary=byId('pagerBriefSummary'),date=byId('pagerBriefDate');
-  if(radios.length!==2)return;
+  if(radios.length!==2){refreshPagerOrderAvailability(base);return;}
   var owner=currentUser,session=startupAttempt;
   brief.hidden=!model||!model.needsSave||!!model.saved||!plan.coreComplete||plan.unresolved.length>0||
     !!nightRoleOverrideDrafts[base.date]||!!allocationDrafts[base.date]||coverDraftStale(base);
@@ -878,15 +895,14 @@ function renderPagerBrief(base,plan,model,select){
   if(brief.hidden){
     radios.forEach(function(radio){radio.checked=false;radio.onchange=null;radio.nextElementSibling.textContent=''});
     save.onclick=null;
-    summary.textContent='';
-    return;
+    summary.textContent='';delete summary.dataset.pagerDraftStatus;
+    refreshPagerOrderAvailability(base);return;
   }
   function editable(){
     return !brief.hidden&&owner===currentUser&&session===startupAttempt&&cur().date===base.date&&
       !byId('assignmentSheet').open&&!allocationSaveInFlight&&!coverDraftStale(base)&&
       !select.disabled&&navigator.onLine&&!forcedOfflineSession&&!sharedWritesBlocked();
   }
-  brief.disabled=select.disabled;
   radios.forEach(function(radio,index){
     radio.nextElementSibling.textContent=select.options[index+1].text;
     radio.checked=select.selectedIndex===index+1;
@@ -896,8 +912,8 @@ function renderPagerBrief(base,plan,model,select){
       select.dispatchEvent(new Event('change',{bubbles:true}));
     };
   });
-  var draftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
-  if(summary.textContent!==draftStatus)summary.textContent=draftStatus;
+  summary.dataset.pagerDraftStatus=model.second?'Not saved. Second Part: '+professionalName(model.second):'';
+  refreshPagerOrderAvailability(base);
   save.disabled=!model.first;
   save.onfocus=function(){
     if(!save.matches(':focus-visible'))return;
@@ -929,7 +945,6 @@ function renderPagerOrderForm(base,plan){
     names.forEach(function(name){select.add(new Option(professionalName(name),name))});
   }
   select.value=model.first;
-  select.disabled=allocationSaveInFlight||coverDraftStale(base)||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
   second.textContent=model.second?'Second Part · '+professionalName(model.second):'Agree the order together, then choose who takes First Part.';
   renderPagerBrief(base,plan,model,select);
   select.onchange=function(){
@@ -1366,8 +1381,7 @@ function renderChanges(base,nightPlan){
 var staffingSaveInFlight=false;
 function updateStaffingActionAvailability(){
   var absence=byId('saveChangeBtn'),absenceName=byId('absentName'),overtime=byId('addOvertimeBtn'),overtimeName=byId('overtimeName'),offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
-  var brief=byId('pagerBrief');
-  if(brief&&!brief.hidden)brief.disabled=offline||writeBlocked||allocationSaveInFlight;
+  refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked;
 }
