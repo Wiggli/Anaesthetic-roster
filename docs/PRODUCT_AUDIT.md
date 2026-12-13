@@ -836,3 +836,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In the six-nurse Pager chooser, entering an offline or maintenance state and rerendering disabled the canonical order field. Returning online re-enabled the visible Save button but left that field disabled, so tapping Save did nothing until a new full render. Keep inline and sheet availability in sync using the existing lock, offline, compatibility and stale-draft rules. Present the existing reason beside the chooser without replacing the unsaved Second Part preview.
 - Check [visibility of system status and error recovery](https://www.nngroup.com/articles/ten-usability-heuristics/) through offline → online and maintenance → available at 320px and 440px with enlarged text. Keep the date and draft selection, make zero automatic writes, and verify one explicit tap takes the existing guarded save/retry route. No new save path, staffing policy, backend or guide changes.
+
+## Release 88.27, 13 December 2026
+
+- In a six-nurse fixture with cover already allocated, Changes said Agree Pager parts but the dock had no badge. Include the already-calculated Pager decision in the existing one-item indicator. Expose the same count in the Changes button's accessible name and keep it through navigation enhancement; there is no new notification or staffing rule.
+- Check [status visibility](https://www.nngroup.com/articles/ten-usability-heuristics/) and the [accessible name](https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html) on the normal and fallback docks, then mock a confirmed order and verify the badge clears when no other item is pending. No new saves, permissions or guide change.

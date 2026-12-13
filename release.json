@@ -1,11 +1,11 @@
 {
-  "version": "88.26",
+  "version": "88.27",
   "date": "13 December 2026",
-  "title": "Recover Pager Save after reconnecting",
-  "summary": "Changes keeps your Pager draft and makes Save usable again when editing returns.",
+  "title": "Show when Pager is the only item left",
+  "summary": "The Changes tab now shows a badge when the Pager order is the only outstanding item.",
   "changes": [
-    "The Pager form explains when it is offline or shared editing is paused.",
-    "When editing returns, the same draft can be saved without leaving Changes. Nothing is sent automatically."
+    "The badge matches the selected night and clears when no staffing items remain.",
+    "Screen readers can announce the count from the Changes tab."
   ],
   "update_policy": "normal"
 }

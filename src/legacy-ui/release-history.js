@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.27","13 December 2026","Show when Pager is the only item left",["The badge matches the selected night and clears when no staffing items remain.","Screen readers can announce the count from the Changes tab."],"normal"],
   ["88.26","13 December 2026","Recover Pager Save after reconnecting",["The Pager form explains when it is offline or shared editing is paused.","When editing returns, the same draft can be saved without leaving Changes. Nothing is sent automatically."],"normal"],
   ["88.25","13 December 2026","Keep names available when copying is blocked",["If copying fails, the same menu keeps the names and roster date and selects one field for manual copying.","The action says Copy names when it includes more than one person. Repeated attempts no longer add duplicate text."],"normal"],
   ["88.24","13 December 2026","Make empty staffing rows easy to tap",["Tap anywhere across an empty staffing action row, including its new plus sign.","The form still shows the selected night. Existing records and their More menus stay where they were."],"normal"],
