@@ -1,11 +1,11 @@
 {
-  "version": "86.4",
+  "version": "87.0",
   "date": "13 December 2026",
-  "title": "Keep plan confirmation feedback in reach",
-  "summary": "Changes keeps the explanation and Confirm plan visible when confirmation fails.",
+  "title": "Check uncertain confirmations without leaving Changes",
+  "summary": "Refresh the roster from Assignments to see whether a confirmation went through.",
   "changes": [
-    "Show the confirmation explanation immediately above Confirm plan.",
-    "If the confirmation does not go through, keep the same night in view and return keyboard focus to Confirm plan if it was lost."
+    "After an unverified confirmation, Refresh roster checks the saved plan without submitting it again.",
+    "Stay on the same roster night and see whether the plan is already confirmed, still needs review, or could not be refreshed."
   ],
   "update_policy": "normal"
 }

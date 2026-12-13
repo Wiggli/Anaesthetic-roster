@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["87.0","13 December 2026","Check uncertain confirmations without leaving Changes",["After an unverified confirmation, Refresh roster checks the saved plan without submitting it again.","Stay on the same roster night and see whether the plan is already confirmed, still needs review, or could not be refreshed."],"normal"],
   ["86.4","13 December 2026","Keep plan confirmation feedback in reach",["Show the confirmation explanation immediately above Confirm plan.","If the confirmation does not go through, keep the same night in view and return keyboard focus to Confirm plan if it was lost."],"normal"],
   ["86.3","13 December 2026","Keep Pager date and Close in view",["Keep the roster date and Close at the top even while the Pager options scroll.","Retain the same draw, manual entry and confirmation controls."],"normal"],
   ["86.2","13 December 2026","Keep Pager saves easy to retry",["Show the selected roster date in the Pager times sheet.","If saving does not go through, keep the explanation and retry control visible and retain your manual choices."],"normal"],

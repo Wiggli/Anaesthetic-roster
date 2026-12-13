@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"86.4","date":"13 December 2026","title":"Keep plan confirmation feedback in reach","changes":["Show the confirmation explanation immediately above Confirm plan.","If the confirmation does not go through, keep the same night in view and return keyboard focus to Confirm plan if it was lost."],"policy":"normal"}];
-/* Anaesthetic Night Roster V86.4 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"87.0","date":"13 December 2026","title":"Check uncertain confirmations without leaving Changes","changes":["After an unverified confirmation, Refresh roster checks the saved plan without submitting it again.","Stay on the same roster night and see whether the plan is already confirmed, still needs review, or could not be refreshed."],"policy":"normal"}];
+/* Anaesthetic Night Roster V87.0 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -502,7 +502,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=86.4" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=87.0" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1040,6 +1040,7 @@ function prepareChangesView(){
   byId('closeNamePickerBtn').onclick=function(){byId('personalNamePicker').classList.add('hidden')};
   byId('continueToAllocationBtn').onclick=function(){setChangesStep(byId('changesConfirmPane').classList.contains('readyToConfirm')?'confirm':'allocation',true)};
   byId('saveCoverAllocationsBtn').onclick=saveFinalAllocationsV2510;
+  byId('refreshConfirmationBtn').onclick=refreshAfterUnverifiedConfirmation;
   byId('closeAssignmentSheet').onclick=function(){byId('assignmentSheet').close()};
   byId('assignmentReturnNight').onclick=function(){
     if(selectPublishedDraftNight(byId('assignmentSheet').dataset.rosterNight))setChangesStep('allocation',true);
@@ -1582,6 +1583,8 @@ function workflowNeedsConfirmation(base,decisionTasks){
 
 function updateChangesWorkflow(base,plan){
   if(!changesViewPrepared)return;
+  var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton&&refreshButton.dataset&&refreshButton.dataset.rosterNight;
+  if(refreshDate&&refreshDate!==base.date)formMessage('allocationFormMessage','');
   var four=plan.count===4,taskDetails=workflowTaskDetails(base,plan),tasks=taskDetails.length;
   var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
   var pagerForm=pagerOrderForm(base,plan),pagerRequired=usesAgreedPagerOrder(base.date,plan.count)&&(!pagerForm||pagerForm.needsSave);
@@ -2195,13 +2198,18 @@ async function undoNightRoleChange(date,previous){
   if(!requireOnline())return;setSync('saving','Undoing role change');var expected=previous&&previous.assignments?JSON.parse(JSON.stringify(previous.assignments)):null,result=await runRosterMutation('roles:undo:'+date,function(commandId,expectedSyncRevision){return supa.rpc('apply_night_role_override_v57',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_action:previous?'save':'reset',p_assignments:expected,p_override_reason:previous&&previous.reason||'Previous night-only arrangement',p_history_reason:'Undid the latest role change'})},function(){var current=nightRoleOverrides[date]&&nightRoleOverrides[date].assignments;return expected?!!(current&&JSON.stringify(current)===JSON.stringify(expected)):!current});if(missingRpc(result)){setSync('error','Database update required');toast('Undo requires database schema 36. Nothing was changed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('roles',date);toast('Role change undone')
 }
 
+var confirmationRosterRefresh=null;
+function confirmationRefreshPending(){
+  return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt);
+}
+
 function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked,staleDraft){
   var review=byId('allocationDraftReview');if(review)review.hidden=!staleDraft;
   var reviewButton=byId('reviewLatestCoverBtn');if(reviewButton)reviewButton.disabled=allocationSaveInFlight;
   var button=byId('saveAllocationsBtn');
   if(button){
     button.classList.toggle('hidden',!confirmNeeded);
-    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||staleDraft?'true':'false';
+    button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending()||staleDraft?'true':'false';
     button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
     if(!allocationSaveInFlight)button.textContent='Confirm plan';
   }
@@ -2431,6 +2439,7 @@ function formMessage(id,message,state){
   var el=byId(id);if(!el)return;
   if(id==='allocationFormMessage'){
     delete el.dataset.confirmationRetryDate;
+    setConfirmationRefreshAction('');
     var mirror=byId('coverAllocationFeedback');
     if(mirror){mirror.textContent=message||'';mirror.className='formMessage'+(state?' '+state:'');}
   }
@@ -2623,9 +2632,49 @@ async function readStoredAllocations(date,chosen){
   return{error:null,matches:selectedIds.every(function(id){return rows.some(function(row){return row.id===id})})&&rows.every(function(row){return(row.allocation_key||null)===(desired[row.id]||null)})};
 }
 
+function setConfirmationRefreshAction(date,busy){
+  var button=byId('refreshConfirmationBtn');
+  if(!button)return;
+  button.hidden=!date;
+  button.dataset.rosterNight=date;
+  button.textContent=busy?'Refreshing roster…':'Refresh roster';
+  button.setAttribute('aria-disabled',busy?'true':'false');
+}
+async function refreshAfterUnverifiedConfirmation(event){
+  var button=event.currentTarget,date=button.dataset.rosterNight,sheet=byId('assignmentSheet');
+  if(!sheet||!sheet.open||!date||button.hidden||date!==cur().date||sheet.dataset.rosterNight!==date||
+     !currentUserProfile||allocationSaveInFlight||confirmationRefreshPending()||Object.keys(rosterCommandInFlight).length)return;
+  var request={user:currentUser,session:startupAttempt},fresh=false;
+  confirmationRosterRefresh=request;
+  formMessage('allocationFormMessage','Refreshing the roster for this night…','');
+  setConfirmationRefreshAction(date,true);
+  updateAllocationSaveControl(cur());
+  try{fresh=navigator.onLine&&!!(await loadSharedData({background:true}))&&!forcedOfflineSession}catch(error){}
+  finally{if(confirmationRosterRefresh===request)confirmationRosterRefresh=null}
+  if(currentUser!==request.user||startupAttempt!==request.session||!currentUserProfile)return;
+  updateAllocationSaveControl(cur());
+  if(!sheet.open||sheet.dataset.rosterNight!==date||cur().date!==date)return;
+  var active=document.activeElement,restoreFocus=active===button||active===document.body||active===sheet;
+  var confirm=byId('saveAllocationsBtn'),status=byId('confirmationStatus');
+  if(!fresh){
+    formMessage('allocationFormMessage','The roster could not be refreshed. Reconnect and use Refresh roster again.','error');
+    setConfirmationRefreshAction(date);
+    if(restoreFocus)button.focus({preventScroll:true});
+  }else if(status&&!status.classList.contains('hidden')){
+    formMessage('allocationFormMessage','');
+    if(restoreFocus)status.focus();
+  }else if(confirm&&!confirm.disabled&&!confirm.classList.contains('hidden')){
+    formMessage('allocationFormMessage','Roster refreshed. Review this night’s plan before confirming again.','');
+    if(restoreFocus)confirm.focus();
+  }else{
+    formMessage('allocationFormMessage','');
+    if(restoreFocus)setChangesStep('allocation',true);
+  }
+}
+
 async function saveFinalAllocationsV2510(event){
   if(event&&event.preventDefault)event.preventDefault();
-  if(allocationSaveInFlight||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
+  if(allocationSaveInFlight||confirmationRefreshPending()||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
   var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
   var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
   formMessage('allocationFormMessage','Preparing your allocations…','');
@@ -2671,7 +2720,8 @@ async function saveFinalAllocationsV2510(event){
     if(!pagerOrder)clearCoverDraft(base.date);
     var refreshed=await loadSharedData();
     if(confirmationOnly&&(!refreshed||Number((nightPlanStatuses[base.date]||{}).revision||0)<=expectedRevision)){
-      formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster and try again.','error');
+      formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster to check whether the plan was shared.','error');
+      if(cur().date===base.date&&assignmentSheetAllows(base.date)&&currentUser===owner&&startupAttempt===session)setConfirmationRefreshAction(base.date);
       return false;
     }
     if(pagerOrder){
@@ -2696,7 +2746,8 @@ async function saveFinalAllocationsV2510(event){
     if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
     updateOfflineControls();
     var feedback=byId('allocationFormMessage');
-    if(button&&button.id==='saveAllocationsBtn'&&!button.disabled&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
+    var refreshButton=byId('refreshConfirmationBtn');
+    if(button&&button.id==='saveAllocationsBtn'&&(!button.disabled||refreshButton&&!refreshButton.hidden)&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
       // The typed feedback restores focus after the error content has rendered.
       feedback.dataset.confirmationRetryDate=base.date;
       if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:base.date}}));
@@ -3307,7 +3358,7 @@ function setupPWA(){
 
 /* Education, onboarding and reusable feature-guide ownership. */
 function educationVersions(){
-  return{main:18,night:22,changes:20,actions:10,breaks:9,chat:6,roster:11,account:12}
+  return{main:18,night:22,changes:21,actions:10,breaks:9,chat:6,roster:11,account:12}
 }
 function educationVersion(key){return Number(educationVersions()[key]||1)}
 function educationState(){
@@ -3344,7 +3395,7 @@ function featureEducationPage(key){
 
   if(key==='roster')return'<span class="onboardingEyebrow">Full roster</span><h2 id="onboardingTitle">See the wider roster.</h2><p>Open Full roster from Actions or Team assignments, then choose a month or All published months. Actions keeps Focus on if you use it. Each compact night row shows its staffing count and status. Expand it to see the assigned names and times, then choose Open night for the live plan. Back to Full roster returns to your list without clearing the filters.</p><div class="onboardingFeatureList"><div><b>Find a night</b><span>Tap My nights to show only nights where you are on the working team, including overtime and excluding recorded absences. Choose your roster name in your profile if this filter is not shown. You can still search names and filter shortages, absences and nights needing review. If a match is outside the chosen month, tap Search all months to keep your search and staffing filter. Tap an active count again to clear that staffing filter.</span></div><div><b>Open the plan</b><span>Expand a date for its assignments, then choose Open night for roles and breaks</span></div><div><b>Workload</b><span>Expand the workload section for effective nights and Saturday/Sunday totals</span></div></div><p class="onboardingFootnote">Totals include overtime and exclude absences; they do not rebalance the rotation. Administrators manage future permanent team changes in Roster Management, with preview and confirmation before saving.</p>';
   if(key==='chat')return'<div class="onboardingProductPreview featureChatPreview" aria-hidden="true"><span>'+interfaceIcon('chat')+'</span><div><i></i><i></i><i></i></div></div><span class="onboardingEyebrow">Team Chat</span><h2 id="onboardingTitle">Team chat, when you need it.</h2><p>Team chat reaches everyone on tonight’s roster. In Direct messages, tap Unread only to find private chats you haven’t caught up on. Private drafts stay with the person you were writing to.</p><div class="onboardingFeatureList"><div><b>Team</b><span>Coordinate with tonight’s whole roster</span></div><div><b>Private</b><span>Message one registered team member</span></div><div><b>Alerts</b><span>Notifications are optional and can be changed in Account</span></div><div><b>Safety</b><span>Roster coordination only, never patient-identifiable or clinical information</span></div></div><p class="onboardingFootnote">Chat never changes the roster. Record an agreed staffing or role change separately in Changes.</p>';
-  if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Add an absence or overtime and check the selected date before saving. The return shortcut beneath the date opens the current or next roster night. If the roster moves while you are editing, Return to draft night keeps your entry on its original date. Assignments also stays with its original night if the date moves. The staffing list shows who is working; each more button is for correcting or removing that record.</p><p>The normal calculated roster is automatic. Open Assignments for every cover and role choice. Fill any vacancies and save the team. Optional night-only changes live under Edit assignments once the required cover is saved, with a reason and a separate save.</p><p>With six nurses, record which Pager nurse agreed to First Part; the other takes Second Part. With seven nurses, save the team, then use Set Pager times to draw or assign the turns.</p><p>Closing the sheet keeps your selections on this device, but unsaved choices are not shared. Activity keeps the record of saved changes. You can also open it straight from Night activity.</p>';
+  if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Add an absence or overtime and check the selected date before saving. The return shortcut beneath the date opens the current or next roster night. If the roster moves while you are editing, Return to draft night keeps your entry on its original date. Assignments also stays with its original night if the date moves. The staffing list shows who is working; each more button is for correcting or removing that record.</p><p>The normal calculated roster is automatic. Open Assignments for every cover and role choice. Fill any vacancies and save the team. Optional night-only changes live under Edit assignments once the required cover is saved, with a reason and a separate save.</p><p>With six nurses, record which Pager nurse agreed to First Part; the other takes Second Part. With seven nurses, save the team, then use Set Pager times to draw or assign the turns.</p><p>Closing the sheet keeps your selections on this device, but unsaved choices are not shared. If confirmation cannot be verified, tap Refresh roster inside Assignments to check whether the plan was shared, without sending it again. Activity keeps the record of saved changes. You can also open it straight from Night activity.</p>';
 
   return'<span class="onboardingEyebrow">Breaks</span><h2 id="onboardingTitle">Your break, then the groups.</h2><p>Your card shows your break or why none is listed. First break and Second break list their times beside the names, using the same saved allocation as Night. If you browse another date, the return button under the date brings you back to the current or next roster night without leaving Breaks.</p><div class="onboardingFeatureList"><div><b>Theatre parts</b><span>First Part takes Second break; Second Part takes First break</span></div><div><b>Labour Ward / Pager</b><span>At five nurses, full-night cover coordinates a break when clinical cover allows. At seven, Pager turns start at 23:30 and the three nurses coordinate their breaks around cover.</span></div><div><b>Clock changes</b><span>Duty and break periods follow the equal real-time handover automatically</span></div></div>'
 }

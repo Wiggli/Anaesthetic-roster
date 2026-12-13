@@ -671,3 +671,8 @@ Next: rotate to Quick Actions and test slow or interrupted preparation of the ex
 
 - In the 320×500 enlarged-text Chromium fixture, a delayed plan confirmation without a verifiable saved revision left focus on the document body. The explanation extended down to y=570, outside the sheet at y=500. Keep the existing explanation with Confirm plan and return lost focus to the same-night button when it is safe to retry. Keep an existing active control focused, and do not make a disabled or different-night button actionable.
 - Verify [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html) and [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) using the existing Pager-to-confirmation fixture, a delayed synthetic failure, and a verified retry. This does not change confirmation guardrails, revision checks, or any shared records.
+
+## Release 87.0, 13 December 2026
+
+- The confirmation error asked nurses to refresh but showed no refresh control inside Assignments. Add Refresh roster only for that same-night recovery state. It reads shared data without resubmitting the confirmation, and labels a saved offline fallback as a failed refresh, not a new verification.
+- Cover the already-shared, still-to-confirm and offline fallback outcomes at 320px dark and 440px light, with increased text and keyboard focus. A delayed refresh cannot submit twice or move the pending action to another date. Follow [error recovery and system status](https://www.nngroup.com/articles/ten-usability-heuristics/) and keep the Changes guide current. No timing rules, data model or backend settings change.

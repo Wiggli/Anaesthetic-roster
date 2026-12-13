@@ -245,7 +245,7 @@ window.addEventListener('roster:allocation-review', event => {
 function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetryArea') {
   const footer = dialog.querySelector<HTMLElement>(selector);
   const feedback = footer?.querySelector<HTMLElement>('.formMessage.error');
-  const retry = footer?.querySelector<HTMLButtonElement>('button:not(:disabled)');
+  const retry = footer?.querySelector<HTMLButtonElement>('button:not(:disabled):not([hidden])');
   if (!footer || !feedback?.textContent?.trim()) return;
   const active = document.activeElement;
   const lostFocus = active === document.body || active === dialog;
