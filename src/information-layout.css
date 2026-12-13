@@ -433,6 +433,11 @@
 #changes :is(.changesRecordGroup,.changesAllocationGroup) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 #changes :is(.changeItem,.overtimeItem) { min-height: 52px; padding-inline: 0; }
 #changes :is(.changeItem,.overtimeItem) .recordMoreButton { width: 44px; height: 44px; padding: 0; background: transparent; }
+#changes .changesRecordGroup .recordMoreButton:focus-visible {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: -3px;
+  box-shadow: none;
+}
 #changes .allocationSection { padding: 14px; border-radius: var(--unified-radius-card); background: var(--surface-secondary); }
 #changes .allocationRow { padding: 12px 0; }
 #changes .allocationRowCopy strong { font-size: var(--unified-type-body); }

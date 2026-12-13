@@ -854,3 +854,8 @@ Checked release generation, layout contracts, night logic, property invariants a
 
 - In 320px and 440px fixtures, an old saved roster went from “Roster may be out of date” to the green “Plan ready” indicator on Night when live updates began reconnecting, without a new roster. Apply the same existing age and offline precedence to reconnecting as to background refresh. Changes says when the saved information still may be out of date. No changes to transport, timestamps, roster logic or save conditions.
 - Verify [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) for stale reconnecting, stale background refresh, forced offline, and a fresh roster reconnecting. Confirm the selected date and team are unchanged, the old ready check is absent when stale, and the normal status returns when the roster is fresh.
+
+## Release 88.30, 14 December 2026
+
+- At enlarged text, the Changes list cropped the outside of its keyboard focus ring on the trailing More actions buttons. Use one solid inset outline instead of an outer ring and shadow. This keeps the entire focus indicator inside the existing 44 CSS px target without moving the button or opening another layer.
+- Check [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) after dismissing the absence editor and the overtime record menu in 320px dark and 440px light layouts, with reduced motion. Assert the exact record and night remain selected, the ring fits, and no roster mutation is attempted.
