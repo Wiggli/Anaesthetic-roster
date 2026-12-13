@@ -1454,11 +1454,29 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Pager shortc
  expect(layout.actualWidth).toBeLessThanOrEqual(width);
  expect(await page.evaluate(()=>window.testPagerWrites)).toBe(0);
  await page.screenshot({path:info.outputPath('pager-shortcut-position.png')});
+ const preview=brief.getByRole('status');
+ await expect(preview).toBeEmpty();
+ const candidate=brief.getByRole('radio').first();
+ await candidate.press('Space');
+ await expect(candidate).toBeFocused();
+ await expect(candidate).toBeChecked();
+ await expect(preview).toHaveText('Not saved. Second Part: Fixture Sixth Nurse');
+ const save=page.locator('#savePagerBrief');
+ await expect(save).toBeEnabled();
+ await page.keyboard.press('Tab');
+ await expect(save).toBeFocused();
+ await expect.poll(()=>save.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  return r.top>=0&&r.bottom<=dock.top;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('pager-unsaved-status.png')});
  await page.locator('#changesNextNightBtn').click();
  await expect(date).not.toHaveAttribute('datetime','2026-11-21');
  await expect(brief).toBeHidden();
  await page.locator('#changesPrevNightBtn').click();
  await expect(date).toHaveAttribute('datetime','2026-11-21');
+ await expect(candidate).toBeChecked();
+ await expect(preview).toHaveText('Not saved. Second Part: Fixture Sixth Nurse');
  expect(await page.evaluate(()=>window.testPagerWrites)).toBe(0);
 });
 

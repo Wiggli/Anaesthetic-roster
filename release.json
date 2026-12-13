@@ -1,11 +1,11 @@
 {
-  "version": "88.5",
+  "version": "88.6",
   "date": "13 December 2026",
-  "title": "Keep the roster date beside the Pager decision",
-  "summary": "The two-nurse Pager chooser shows which night you are editing without scrolling back.",
+  "title": "Distinguish a Pager draft from a saved order",
+  "summary": "The two-nurse Pager chooser labels the order as not saved after you pick a nurse.",
   "changes": [
-    "The selected night appears with the First Part question in Changes, including when you jump there from Night.",
-    "The two options align when side by side. The Second Part preview still appears after you choose a nurse, and saving is unchanged."
+    "After selecting First Part in Changes, the Second Part preview says the order is not saved. Returning to the same night still labels an unfinished selection as a draft.",
+    "Save Pager order scrolls clear of the tab bar when reached by keyboard on a small screen. Choosing a nurse still does not publish the order."
   ],
   "update_policy": "normal"
 }
