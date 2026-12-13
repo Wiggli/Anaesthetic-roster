@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.1","date":"13 December 2026","title":"Make Night, Changes and Breaks feel consistent","changes":["Breaks now uses the same date controls as Night and Changes. The return link is easier to read on all three screens.","Profile initials stay the same between tabs, and the two theatre shortcut menus line up when teams are side by side.","Empty absence and overtime panels are quieter while both add buttons stay visible."],"policy":"normal"}];
+var RELEASE_HISTORY=[{"version":"88.1","date":"13 December 2026","title":"Make Night, Changes and Breaks feel consistent","changes":["Breaks now uses the same date controls as Night and Changes. The return link is easier to read on all three screens.","The hospital heading and profile initials now match across tabs; the theatre shortcut menus line up when teams are side by side.","Empty absence and overtime panels are quieter while both add buttons stay visible."],"policy":"normal"}];
 /* Anaesthetic Night Roster V88.1 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};

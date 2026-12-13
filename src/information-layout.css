@@ -286,6 +286,16 @@
   font-size: var(--unified-type-micro);
   line-height: 1.3;
 }
+/* Cancel the old Night-only uppercase and fixed width on the shared masthead. */
+:is(#today #appHeader, #changes, #breaks, #chat) .appInstitutionRow .primaryInstitutionBrand > span {
+  max-width: none;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-weight: 650;
+  letter-spacing: .025em;
+  text-align: start;
+  text-transform: none;
+}
 #today .hospitalStrip { min-height: 36px; }
 #today .nightSectionIdentity { margin-bottom: 8px; }
 #changes .primaryScreenTitleRow h1,

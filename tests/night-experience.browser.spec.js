@@ -1359,7 +1359,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
     return {textX:text.x,prevX:prev.x,previousWidth:prev.width,color:getComputedStyle(context).backgroundColor,returnColor:getComputedStyle(context.querySelector('.dateResetBtn')).color};
   });
   const initials=await page.locator(`#${view} ${view==='today'?'#accountInitial':'.primaryHeaderAccountInitial'}`).textContent();
-  tabs[view]={...rail,initials};
+  const masthead=await page.locator(`#${view} .appInstitutionRow .primaryInstitutionBrand > span`).evaluate(el=>{
+    const css=getComputedStyle(el);return [css.textTransform,css.textAlign,css.maxWidth,css.fontWeight];
+  });
+  tabs[view]={...rail,initials,masthead};
   await page.screenshot({path:info.outputPath(view+'.png'),fullPage:true});
  }
  expect(nightGeometry.number[0]).toBeGreaterThanOrEqual(nightGeometry.wrapper[0]-1);
@@ -1367,6 +1370,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
  if(width>336)expect(Math.abs(nightGeometry.menuY[0]-nightGeometry.menuY[1])).toBeLessThanOrEqual(1);
  for(const tab of Object.values(tabs)){
   expect(tab.initials).toBe('RN');
+  expect(tab.masthead).toEqual(['none','start','none','650']);
   expect(tab.color).toBe(tabs.today.color);
   expect(tab.returnColor).toBe('rgb(226, 237, 249)');
   expect(tab.prevX).toBeGreaterThan(tab.textX);

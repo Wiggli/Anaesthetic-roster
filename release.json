@@ -5,7 +5,7 @@
   "summary": "Use the same date controls and profile initials across the shift screens, and reduce clutter when staffing is unchanged.",
   "changes": [
     "Breaks now uses the same date controls as Night and Changes. The return link is easier to read on all three screens.",
-    "Profile initials stay the same between tabs, and the two theatre shortcut menus line up when teams are side by side.",
+    "The hospital heading and profile initials now match across tabs; the theatre shortcut menus line up when teams are side by side.",
     "Empty absence and overtime panels are quieter while both add buttons stay visible."
   ],
   "update_policy": "normal"
