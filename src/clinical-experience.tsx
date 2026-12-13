@@ -987,7 +987,10 @@ export function renderNightExperience(model: NightSummary) {
   rootFor('nightPagerAction')?.render(model.pagerTombola
     ? <PagerTombola key={model.pagerTombola.date} model={model.pagerTombola} />
     : model.pagerDrawFlow && model.pagerCoverPending
-      ? <Pressable type="button" className="pagerDrawLauncher" onClick={() => goToChanges('allocation', model.date)}><span><strong>Assignments</strong><small>Check theatre cover and the three Pager nurses</small></span><span aria-hidden="true">›</span></Pressable>
+      ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} onClick={() => goToChanges('allocation', model.date)}>
+          <span><strong>{model.firstTask || 'Assignments'}</strong><small>{model.firstTask ? 'Open Assignments to review cover and Pager' : 'Check theatre cover and the three Pager nurses'}</small></span>
+          <span aria-hidden="true">›</span>
+        </Pressable>
       : null);
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);

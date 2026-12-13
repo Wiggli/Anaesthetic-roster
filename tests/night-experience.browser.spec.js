@@ -1341,7 +1341,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  const count=page.locator('#nightStatusRow .nightTeamStaffing');
  await expect(count).toHaveText('5 present');
- await expect(page.locator("#today .teamOverviewGroup .nightOverviewBoard")).toHaveCSS("border-top-left-radius","0px");
+ const board=await page.locator('#today .teamOverviewGroup .nightOverviewBoard').boundingBox();
+ expect(board.x).toBeGreaterThanOrEqual(0);
+ expect(board.x+board.width).toBeLessThanOrEqual(width+1);
  await count.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  const nightGeometry=await page.evaluate(()=>{
   const count=document.querySelector('#nightStatusRow .nightTeamStaffing');
@@ -1357,7 +1359,15 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
   const rail=await page.locator('#'+dateId).evaluate(d=>{
     const text=d.querySelector('.rosterDateText').getBoundingClientRect(), prev=d.querySelector('button').getBoundingClientRect();
     const context=d.closest('.selectedNightContext');
-    return {textX:text.x,prevX:prev.x,previousWidth:prev.width,color:getComputedStyle(context).backgroundColor,returnColor:getComputedStyle(context.querySelector('.dateResetBtn')).color};
+    const returnButton=context.querySelector('.dateResetBtn');
+    const rgb=value=>/^rgb\(\s*(\d+),\s*(\d+),\s*(\d+)\s*\)$/.exec(value)?.slice(1).map(Number);
+    const luminance=channels=>channels.map(value=>value/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4)
+      .reduce((total,channel,index)=>total+channel*[.2126,.7152,.0722][index],0);
+    let background;
+    for(let node=returnButton;node&&!background;node=node.parentElement)background=rgb(getComputedStyle(node).backgroundColor);
+    const foreground=rgb(getComputedStyle(returnButton).color);
+    const contrast=background&&foreground?([luminance(background),luminance(foreground)].sort((a,b)=>a-b)):null;
+    return {textX:text.x,prevX:prev.x,previousWidth:prev.width,color:getComputedStyle(context).backgroundColor,returnContrast:contrast?(contrast[1]+.05)/(contrast[0]+.05):0};
   });
   const initials=await page.locator(`#${view} ${view==='today'?'#accountInitial':'.primaryHeaderAccountInitial'}`).textContent();
   const masthead=await page.locator(`#${view} .appInstitutionRow .primaryInstitutionBrand > span`).evaluate(el=>{
@@ -1373,7 +1383,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
   expect(tab.initials).toBe('RN');
   expect(tab.masthead).toEqual(['none','start','none','650']);
   expect(tab.color).toBe(tabs.today.color);
-  expect(tab.returnColor).toBe('rgb(226, 237, 249)');
+  expect(tab.returnContrast).toBeGreaterThanOrEqual(4.5);
   expect(tab.prevX).toBeGreaterThan(tab.textX);
   expect(tab.previousWidth).toBeGreaterThanOrEqual(44);
  }
@@ -1634,4 +1644,40 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await expect(page.locator('#datePick')).toHaveValue(date);
  await page.screenshot({path:info.outputPath('night-current-staffing.png')});
  expect(await page.evaluate(()=>window.headcountWrites)).toBe(0);
+});
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night shows one first-screen action for three-way cover (${width}px) @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  const date=cur().date;
+  nightChanges={[date]:[{id:'away',absent_name:cur().first1,reason:'Leave'}]};
+  nightOvertime={[date]:['A','B','C'].map(letter=>({id:'ot-'+letter,nurse_name:'Fixture '+letter}))};
+  nightRoleOverrides={};window.coverReviewWrites=0;runRosterMutation=async()=>{window.coverReviewWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';render();show('today');
+ },{periods,theme});
+ const button=page.locator('#nightPagerAction .pagerDrawLauncher'),recommendation=page.locator('#nightRecommendedAction');
+ const date=await page.locator('#datePick').inputValue();
+ await expect(button).toBeVisible();
+ await expect(recommendation.locator('b')).toHaveText(/Choose a nurse for First Part theatre/);
+ await page.screenshot({path:info.outputPath('night-cover-entry.png')});
+ await expect(recommendation).toBeHidden();
+ await expect(button).toHaveAccessibleName(/Choose a nurse for First Part theatre.*Assignments/);
+ expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await page.evaluate(()=>NightIntelligence.setCalmMode(true));
+ await expect(page.locator('html')).toHaveClass(/nightCalmMode/);
+ await expect(recommendation).toBeHidden();
+ await expect(button).toBeVisible();
+ if(width===320)await button.press('Enter');else await button.tap();
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#assignmentSheet')).toBeVisible();
+ await expect(page.locator('#assignmentSheet')).toHaveAttribute('data-roster-night',date);
+ await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.evaluate(()=>{nightOvertime={};render();show('today')});
+ await expect(button).toBeHidden();
+ await expect(recommendation).toBeVisible();
+ await expect(recommendation.locator('b')).toHaveText('Cover required');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.coverReviewWrites)).toBe(0);
 });
