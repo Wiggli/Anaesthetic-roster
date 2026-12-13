@@ -73,7 +73,12 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
     } else setAllMonths(true);
   }
   function filterBy(value: string) { const control = document.getElementById('filter') as HTMLSelectElement; if (control) { control.value = value; control.dispatchEvent(new Event('change', { bubbles: true })); } }
-  function clearFilters() { const search = document.getElementById('search') as HTMLInputElement; if (search) search.value = ''; filterBy('all'); }
+  function clearFilters() {
+    const search = document.getElementById('search') as HTMLInputElement;
+    if (search) search.value = '';
+    document.getElementById('rosterMineBtn')?.setAttribute('aria-pressed', 'false');
+    filterBy('all');
+  }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
   const period = periodTotals ? periodTotals[allMonths ? 'all' : month] ?? { nights: 0, short: 0, review: 0 } : { nights: shown.length, short: shown.filter(card => card.short).length, review: shown.filter(card => card.needsReview).length };
   const totals = new Map<string, { nights: number; weekends: number }>();
@@ -107,7 +112,7 @@ function Cards({ cards, selectedMonth, filter = 'all', periodTotals }: RosterOve
         <p>{cards.length === 1 ? '1 matching night is in another month.' : `${cards.length} matching nights are in other months.`}</p>
         <button className="rosterScopeExpand" type="button" onClick={expandSearchScope}>Search all months</button>
       </> : <>
-        <strong>No nights match this view</strong><p>Try another month or clear the search and staffing filter.</p>
+        <strong>No nights match this view</strong><p>Try another month or clear the filters.</p>
         <button type="button" onClick={() => { clearFilters(); expandSearchScope(); }}>Clear filters and show all nights</button>
       </>}
     </div>}

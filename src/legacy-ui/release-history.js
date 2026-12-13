@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["81.0","13 December 2026","Find your own nights in one tap",["My nights shows the nights you are working, including recorded overtime and excluding nights when you are marked absent. It works alongside the month, search and staffing filters."],"normal"],
   ["80.0","13 December 2026","Show whether Team chat muting worked",["Team chat mute controls show the result beside the buttons, including an error if your choice could not be saved."],"normal"],
   ["79.9","13 December 2026","Keep Add overtime above the phone keyboard",["On smaller screens, Add overtime stays above the phone keyboard so you can see which night you are editing and finish adding the nurse."],"normal"],
   ["79.8","13 December 2026","Keep Assignments above the phone keyboard",["The Assignments sheet follows the space left by the keyboard and keeps the selected night visible."],"normal"],
