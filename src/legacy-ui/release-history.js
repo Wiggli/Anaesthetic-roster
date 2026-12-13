@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.29","13 December 2026","Keep stale-roster warnings during reconnect",["Night keeps its warning until the roster is fresh.","Changes distinguishes an old roster from a device that is offline."],"normal"],
   ["88.28","13 December 2026","Roster and chat navigation",["Browse by month in Full roster. Jump to Latest in Chat.","Breaks explains pending plans once. Refresh labels flag stale data.","Help rows are simpler. Keyboard focus returns after closing staffing forms."],"normal"],
   ["88.27","13 December 2026","Show when Pager is the only item left",["The badge matches the selected night and clears when no staffing items remain.","Screen readers can announce the count from the Changes tab."],"normal"],
   ["88.26","13 December 2026","Recover Pager Save after reconnecting",["The Pager form explains when it is offline or shared editing is paused.","When editing returns, the same draft can be saved without leaving Changes. Nothing is sent automatically."],"normal"],
