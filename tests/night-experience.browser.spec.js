@@ -858,3 +858,55 @@ test('a same-night staffing update pauses an open cover draft until it is review
  await sheet.getByRole('button',{name:'Save assignments',exact:true}).click();
  await expect.poll(()=>page.evaluate(()=>window.assignmentWrites)).toBe(1);
 });
+
+for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,false,36,490]]){
+ test(`Assignments keeps the selected night and focused field above the keyboard (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});
+  await page.addInitScript(()=>{
+   const viewport=new EventTarget();
+   viewport.height=innerHeight;viewport.width=innerWidth;viewport.offsetTop=0;viewport.offsetLeft=0;viewport.scale=1;
+   Object.defineProperties(viewport,{pageTop:{get:()=>scrollY+viewport.offsetTop},pageLeft:{get:()=>scrollX}});
+   Object.defineProperty(window,'visualViewport',{get:()=>viewport});
+  });
+  await fourNight(page,'James',false);
+  await page.evaluate(dark=>{
+   applyTheme(dark);
+   if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
+  },dark);
+  const sheet=page.locator('#assignmentSheet'),close=sheet.getByRole('button',{name:'Close assignments'});
+  await close.press('Enter');
+  await expect(sheet).toBeHidden();
+  await page.locator('#continueToAllocationBtn').press('Enter');
+  await expect(sheet).toBeVisible();
+  const date=sheet.locator('#assignmentSheetDate');
+  await expect(date).toContainText('24 October');
+  const selected=await date.textContent();
+  await sheet.locator('[data-night-role="first1"]').selectOption('Shaun');
+  const reason=sheet.locator('#nightRoleReason');
+  await reason.fill('Agreed cover');
+  await expect(reason).toBeFocused();
+  await page.evaluate(({top,available})=>{
+   visualViewport.offsetTop=top;visualViewport.height=available;visualViewport.dispatchEvent(new Event('resize'));
+  },{top,available});
+  await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+  const measure=()=>reason.evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=el.closest('dialog').getBoundingClientRect();
+   const h=el.closest('dialog').querySelector('.assignmentSheetHeader').getBoundingClientRect();
+   return {dialog:[s.top,s.bottom],header:[h.top,h.bottom],field:[r.top,r.bottom]};
+  });
+  const result=await measure();
+  console.log('Assignment keyboard geometry:',result);
+  await page.screenshot({path:testInfo.outputPath('assignments-keyboard.png')});
+  await expect.poll(async()=>{const r=await measure();return r.dialog[0]>=top&&r.dialog[1]<=top+available+1&&r.field[0]>=r.header[1]&&r.field[1]<=top+available+1}).toBe(true);
+  await expect(date).toHaveText(selected);
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveValue('Agreed cover');
+  expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(0);
+  await page.evaluate(()=>{
+   visualViewport.offsetTop=0;visualViewport.height=innerHeight;visualViewport.dispatchEvent(new Event('resize'));
+  });
+  await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+  await expect(reason).toHaveValue('Agreed cover');
+  await expect(close).toBeVisible();
+ });
+}
