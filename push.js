@@ -263,10 +263,14 @@ async function pushSavePreference(field,value){
 function pushTonightUntil(){
   var date=new Date();date.setHours(7,0,0,0);if(date.getTime()<=Date.now())date.setDate(date.getDate()+1);return date;
 }
+function pushSetMuteFeedback(text,error){
+  var feedback=pushEl('pushMuteFeedback');
+  if(feedback){feedback.textContent=text;feedback.classList.toggle('error',!!error)}
+}
 async function pushMuteTeam(mode){
-  if(pushState.busy)return;pushSetBusy(true);
+  if(pushState.busy)return;pushSetBusy(true);pushSetMuteFeedback('Saving Team chat setting…',false);
   try{
-    var client=pushClient(),user=pushUser();if(!client||!user)return;
+    var client=pushClient(),user=pushUser();if(!client||!user)throw new Error('Sign-in required');
     var patch={};
     if(mode==='hour'){patch.team_enabled=true;patch.team_muted_until=new Date(Date.now()+60*60*1000).toISOString()}
     else if(mode==='tonight'){patch.team_enabled=true;patch.team_muted_until=pushTonightUntil().toISOString()}
@@ -276,8 +280,9 @@ async function pushMuteTeam(mode){
     if(result.error)throw result.error;
     if(!pushState.preferences)pushState.preferences=pushPreferenceDefaults();
     Object.keys(patch).forEach(function(key){pushState.preferences[key]=patch[key]});
-    pushSetStatus(mode==='off'?'Anaesthetic Team notifications are back on.':'Anaesthetic Team notification setting saved.',false);
-  }catch(error){pushSetStatus('Group notification setting could not be saved.',true)}
+    var messages={hour:'Team chat muted for 1 hour.',tonight:'Team chat muted for tonight.',until_on:'Team chat muted until you turn alerts back on.',off:'Team chat alerts are back on.'};
+    pushSetMuteFeedback(messages[mode]||'Team chat setting saved.',false);
+  }catch(error){pushSetMuteFeedback('Could not save the Team chat setting. Try again.',true)}
   finally{pushSetBusy(false);pushRender()}
 }
 async function pushRemoveDevice(id,endpoint){
@@ -303,7 +308,7 @@ function pushScheduleStart(){
 async function pushStartSession(){
   var user=pushUser();if(!user)return;
   if(pushState.startedFor!==user.id){
-    pushState.startedFor=user.id;pushState.subscription=null;pushState.preferences=null;pushState.devices=[];
+    pushState.startedFor=user.id;pushState.subscription=null;pushState.preferences=null;pushState.devices=[];pushSetMuteFeedback('',false);
   }
   await pushRefreshState();
   pushOpenFromUrl();
