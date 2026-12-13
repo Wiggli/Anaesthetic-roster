@@ -328,7 +328,9 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
     <button type="button" className={`breakSummaryItem ${model.absenceCount ? 'absence' : 'ready'}`} onClick={() => goToChanges('staffing', model.date)}>
       <b>{model.absenceCount || 'No'}</b><small>{model.absenceCount === 1 ? 'Absence' : 'Absences'}</small>
     </button>
-    {model.labourPending
+    {model.nurseCount < 4
+      ? <div className="breakSummaryItem labour informational"><b>Pending</b><small>Labour Ward</small></div>
+      : model.labourPending
       ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges('allocation', model.date)}>
           <b>Action needed</b><small>Review allocation</small>
         </button>
@@ -340,10 +342,11 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
 
 function PendingBreakPlan({ model }: { model: BreakSummary }) {
   if (!model.pending) return null;
+  const needsStaffing = model.nurseCount < 4;
   return <>
     <b>Break plan pending</b>
     <span>{model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" onClick={() => goToChanges('allocation', model.date)}>Resolve now ›</Pressable>
+    <Pressable type="button" className="pendingShortcut" onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
   </>;
 }
 
@@ -971,7 +974,7 @@ export function renderNightExperience(model: NightSummary) {
     : model.pagerDrawFlow && model.pagerCoverPending
       ? <Pressable type="button" className="pagerDrawLauncher" onClick={() => goToChanges('allocation', model.date)}><span><strong>Assignments</strong><small>Check theatre cover and the three Pager nurses</small></span><span aria-hidden="true">›</span></Pressable>
       : null);
-  rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} />}</>);
+  rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   rootFor('roles')?.render(<NightRoles model={model} />);
   rootFor('fiveArrangement')?.render(<FivePersonArrangement model={model} />);

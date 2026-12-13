@@ -1,11 +1,11 @@
 {
-  "version": "88.16",
+  "version": "88.17",
   "date": "13 December 2026",
-  "title": "Keep Night and Breaks review shortcuts on the right date",
-  "summary": "Night and Breaks no longer open Assignments for a different date if the roster moves while the shortcut is opening.",
+  "title": "Go straight to staffing when cover is short",
+  "summary": "When fewer than four nurses are recorded, Night and Breaks take you to staffing rather than Assignments.",
   "changes": [
-    "Review shortcuts check the date again when Changes opens.",
-    "If the night moved, Changes highlights the date and waits for you to choose what to review. Nothing is saved."
+    "Review staffing opens Changes on the same roster night, where you can check absences and overtime.",
+    "Four-person provisional cover and ordinary assignment reviews still open Assignments when that is the next step."
   ],
   "update_policy": "normal"
 }

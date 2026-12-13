@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.17","13 December 2026","Go straight to staffing when cover is short",["Review staffing opens Changes on the same roster night, where you can check absences and overtime.","Four-person provisional cover and ordinary assignment reviews still open Assignments when that is the next step."],"normal"],
   ["88.16","13 December 2026","Keep Night and Breaks review shortcuts on the right date",["Review shortcuts check the date again when Changes opens.","If the night moved, Changes highlights the date and waits for you to choose what to review. Nothing is saved."],"normal"],
   ["88.15","13 December 2026","Make room for staffing messages above the keyboard",["The staffing editor uses a shorter header and less empty space when the phone keyboard is open.","On a narrow phone with larger text, the overtime name and duplicate-name explanation can stay visible together. The date and Close remain above the form."],"normal"],
   ["88.14","13 December 2026","Make overtime entry easier to correct",["Changes no longer suggests nurses already rostered or listed for overtime on that night.","If you type an existing name anyway, the form keeps your entry, explains why it cannot be added and takes you back to the name field."],"normal"],
