@@ -1541,3 +1541,32 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity acc
  await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.screenshot({path:info.outputPath('night-activity-after-tap.png')});
 });
+for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']])test(`Empty staffing row accepts a tap away from its label ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;nightChanges[date]=[];nightOvertime[date]=[];window.fixtureWrites=0;
+  runRosterMutation=async()=>{fixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').tap();
+ const section=page.locator(mode==='absence'?'.absenceSection':'.overtimeSection');
+ const button=section.getByRole('button',{name:mode==='absence'?'Add absence':'Add overtime',exact:true});
+ const row=section.locator('.staffingActionRow');
+ await expect(button).toBeVisible();
+ await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const geo=await row.evaluate(el=>{
+  const r=el.getBoundingClientRect(),b=el.querySelector('button').getBoundingClientRect();
+  const x=r.right-18,y=r.top+r.height/2;
+  return {x,y,row:r.width,button:b.width,tapHeight:b.height};
+ });
+ console.log('Staffing row and button',JSON.stringify(geo));
+ await page.screenshot({path:info.outputPath('staffing-action-before-tap.png')});
+ await page.touchscreen.tap(geo.x,geo.y);
+ const sheet=page.locator('.staffingSheet[open]');
+ await expect(sheet).toBeVisible({timeout:3500});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(geo.tapHeight).toBeGreaterThanOrEqual(44);
+ expect(geo.button).toBeGreaterThanOrEqual(geo.row-1);
+ await expect(sheet.locator(mode==='absence'?'#absentName':'#overtimeName')).toBeVisible();
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});

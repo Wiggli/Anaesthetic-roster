@@ -1,12 +1,11 @@
 {
-  "version": "88.23",
+  "version": "88.24",
   "date": "13 December 2026",
-  "title": "A clearer layout for Night, Changes and Breaks",
-  "summary": "The date controls take up less space and team assignments are easier to scan on a phone.",
+  "title": "Make empty staffing rows easy to tap",
+  "summary": "In Changes, the whole Add absence or Add overtime row opens its form when no records are listed.",
   "changes": [
-    "Night groups theatre teams and Pager cover together, with actions beside each theatre heading.",
-    "Changes puts Assignments, Add absence and Add overtime in one list, with Activity below.",
-    "Breaks keeps the break time and Jump to me together when space allows."
+    "Tap anywhere across an empty staffing action row, including its new plus sign.",
+    "The form still shows the selected night. Existing records and their More menus stay where they were."
   ],
   "update_policy": "normal"
 }
