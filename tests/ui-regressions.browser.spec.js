@@ -907,3 +907,41 @@ test(`Breaks shows roster freshness without implying the break plan is confirmed
  await expectState('Roster synced','success');
 });
 }
+
+for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+ test(`Your break keeps full-night Pager advice off unassigned and absent cards (${width}px) @iphone`,async({page},testInfo)=>{
+ await page.setViewportSize({width,height});
+ await ready(page);
+ await page.evaluate(dark=>{
+  applyTheme(dark);
+  if(dark){
+   document.body.dataset.textScale='xlarge';
+   document.documentElement.style.fontSize='20px';
+  }
+ },dark);
+ await page.getByRole('button',{name:'Breaks',exact:true}).click();
+ const card=page.getByRole('region',{name:'Your break',exact:true});
+ await expect(card).toContainText('First break');
+ await page.evaluate(()=>{appStorage.removeItem('anaes_my_name');render()});
+ await expect(card).toContainText('Choose your name');
+ await expect(card).not.toContainText(/clinical cover|coordinate your break/i);
+ await page.evaluate(()=>{appStorage.setItem('anaes_my_name','Fixture Float Nurse');render()});
+ await expect(card).toContainText('Not listed for this night');
+ await expect(card).not.toContainText(/clinical cover|coordinate your break/i);
+ expect(await card.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:testInfo.outputPath('breaks-not-listed.png')});
+ await page.evaluate(()=>{
+  appStorage.setItem('anaes_my_name','Andre');
+  nightChanges[cur().date]=[{id:'test-absence',absent_name:'Andre',reason:'Leave'}];render();
+ });
+ await expect(card).toContainText('Absence recorded');
+ await expect(card).not.toContainText(/clinical cover|coordinate your break/i);
+ await page.evaluate(()=>{
+  nightChanges[cur().date]=[];
+  R=[{...cur(),mode:'5',fullLW:'Andre',first1:'Fixture One',first2:'Fixture Two',second1:'Fixture Three',second2:'Fixture Four',pager:'Andre',reliever:''}];
+  idx=0; baseEstablishmentSize=()=>5;render();
+ });
+ await expect(card).toContainText('Coordinate your break');
+ await expect(card).toContainText('When clinical cover allows');
+});
+}

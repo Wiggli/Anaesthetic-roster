@@ -478,3 +478,10 @@ Next: audit the Night dark section heading while fully in view, then rotate to B
 - Browser fixtures exercise checking, synced, offline, reconnecting, stale and back to synced without changing the selected date or clearing the displayed break groups. The underlying freshness policy, break calculations and shared data are unchanged.
 
 Next: check Breaks at shift rollover and when returning from Actions; continue useful small additions only where the existing flow has an avoidable step.
+
+## Release 79.5, 13 December 2026
+
+- In Breaks, no selected name or a nurse not listed for the selected night could see the full-night Labour Ward advice as if it applied to them. The personal card now distinguishes an unselected roster name, recorded absence and not being listed. Nurses with recorded cover see their own existing coordination guidance. The shared break groups and calculations are unchanged.
+- Browser checks cover group members, no name, an unlisted name, recorded absence and the actual full-night Pager, plus provisional four-nurse and normal five-, six- and seven-nurse fixture flows. Only fixture data was used.
+
+Next: rotate into Changes and Chat for the next mobile flow pass. Retain the Breaks rollover check in the broader audit.
