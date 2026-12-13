@@ -1381,3 +1381,53 @@ for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])
  await expect(page.getByRole('button',{name:'Add overtime',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>window.shortageWrites)).toBe(0);
 });
+
+for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']])test(`Staffing record menus keep their date and block stale actions ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:760});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const origin=await page.evaluate(({theme,mode})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  if(mode==='absence')nightChanges[date]=[{id:'test-record',absent_name:activeNames(cur())[0],reason:'Leave',updated_at:'2026-10-08T19:00:00Z'}];
+  else nightOvertime[date]=[{id:'test-record',nurse_name:'Fixture Cover Nurse',updated_at:'2026-10-08T19:00:00Z'}];
+  window.recordFixtureWrites=0;runRosterMutation=async()=>{window.recordFixtureWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  window.recordFixtureConfirmations=0;window.confirm=()=>{window.recordFixtureConfirmations++;return false};
+  render();return date;
+ },{theme,mode});
+ await page.locator('.bottom [data-v=changes]').click();
+ const more=page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton');
+ await more.press('Enter');
+ const menu=page.locator('#recordActionSheet'),date=menu.locator('time');
+ await expect(menu).toBeVisible();
+ await expect(date).toHaveAttribute('datetime',origin);
+ await expect(date).toContainText('08 Oct 2026');
+ await page.evaluate(mode=>{
+  if(mode==='absence'){const row=nightChanges[cur().date][0];row.reason='Sick leave';row.updated_at='2026-10-08T19:15:00Z';}
+  else {idx++;}
+  render();
+ },mode);
+ const action=menu.getByRole('button',{name:mode==='absence'?'Edit absence':'Remove overtime nurse',exact:true});
+ await action.press('Enter');
+ const feedback=menu.getByRole('status');
+ await expect(menu).toBeVisible();
+ await expect(feedback).toContainText(mode==='absence'?'This staffing record changed':'The selected night changed');
+ await expect(feedback).toBeFocused();
+ await expect(date).toHaveAttribute('datetime',origin);
+ await expect(action).toBeHidden();
+ await expect(page.locator('.staffingSheet[open]')).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('stale-staffing-menu.png')});
+ await menu.getByRole('button',{name:'Close',exact:true}).press('Enter');
+ await expect(menu).toBeHidden();
+ if(mode==='absence'){
+  await more.press('Enter');await menu.getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
+  const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true});
+  await expect(sheet).toBeVisible();await expect(sheet.locator('#changeReason')).toHaveValue('Sick leave');
+ } else {
+  expect(await page.evaluate(()=>window.recordFixtureConfirmations)).toBe(0);
+  await expect(page.locator('#changesSelectedDateControl')).toBeFocused();
+  await page.locator('#changesPrevNightBtn').press('Enter');
+  await expect(page.locator('#changesDatePick')).toHaveValue(origin);
+  await more.press('Enter');await menu.getByRole('button',{name:'Remove overtime nurse',exact:true}).press('Enter');
+  await expect(menu).toBeHidden();
+ }
+ expect(await page.evaluate(()=>[window.recordFixtureWrites,window.recordFixtureConfirmations])).toEqual([0,mode==='overtime'?1:0]);
+});
