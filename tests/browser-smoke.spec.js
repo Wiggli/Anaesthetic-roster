@@ -714,7 +714,7 @@ test('screen help opens as lazy React content and remains readable in dark and r
     document.body.classList.add('dark');
     window.openScreenInfo('changes');
   });
-  await expect(dialog).toContainText('Allocation is usually automatic');
+  await expect(dialog).toContainText('Set Pager order when prompted');
   await expect(dialog.locator('.infoSheetItem')).toHaveCount(3);
   const sizes = await dialog.evaluate(el => ({ width: el.clientWidth, scrollWidth: el.scrollWidth }));
   expect(sizes.scrollWidth).toBeLessThanOrEqual(sizes.width + 1);
@@ -725,7 +725,7 @@ test('screen help keeps escaped content when its optional React chunk fails', as
   await openShell(page);
   await page.evaluate(() => window.openScreenInfo('changes'));
   await expect(page.locator('#screenInfoSheet .infoSheetItem')).toHaveCount(3);
-  await expect(page.locator('#screenInfoSheet')).toContainText('Record only confirmed absences');
+  await expect(page.locator('#screenInfoSheet')).toContainText('Check the roster date, then use Add absence or Add overtime.');
 });
 
 test('mobile header controls stay circular and dark mode stays readable', async ({ page }) => {

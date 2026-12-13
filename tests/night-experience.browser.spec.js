@@ -1500,3 +1500,30 @@ test('Night Pager shortcut does not focus a different night during navigation @i
  await expect(page.locator('#continueToAllocationBtn')).not.toBeFocused();
  await expect(page.locator('#assignmentSheet')).toBeHidden();
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes help matches the live Pager choice ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightRoleOverrides={};labourOrders={};nightOvertime={[cur().date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  document.documentElement.style.fontSize='20px';setThemePreference(theme);render();show('changes');
+  window.helpFixtureWrites=0;runRosterMutation=async()=>{window.helpFixtureWrites++;return{error:{message:'Unexpected write in fixture'}}};
+ },{periods,theme});
+ const button=page.getByRole('button',{name:'Staffing changes information',exact:true});
+ await expect(page.locator('#pagerBrief legend')).toContainText('Who takes Pager First Part?');
+ await button.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'About Staffing changes'});
+ await expect(sheet).toBeVisible();
+ await expect(sheet).not.toContainText('Pager works First Part and Reliever works Second Part');
+ await expect(sheet).toContainText('Save Pager order');
+ await expect(sheet).toContainText('Set Pager times');
+ await expect(sheet).toContainText('Review and confirm plan');
+ await expect.poll(()=>sheet.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('changes-help-pager.png')});
+ await sheet.getByRole('button',{name:'Close information'}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(button).toBeFocused();
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-11-21');
+ await expect(page.locator('#pagerBrief input:checked')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.helpFixtureWrites)).toBe(0);
+});
