@@ -1,8 +1,8 @@
 {
-  "version": "88.103",
+  "version": "88.104",
   "date": "14 December 2026",
-  "title": "Pager from Breaks",
-  "summary": "Stay on Breaks for Pager.",
-  "changes": ["Set Pager times without leaving Breaks."],
+  "title": "Share retry",
+  "summary": "Keep refresh in reach.",
+  "changes": ["Keep focus when refreshing a share preview."],
   "update_policy": "normal"
 }

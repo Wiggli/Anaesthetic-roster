@@ -361,20 +361,21 @@ function showNightPlanSummary(){
     return true;
   }
   async function reload(){
-    clearPreview();refresh.disabled=true;status.textContent='Refreshing live roster…';
+    if(refresh.ariaDisabled==='true')return;
+    clearPreview();refresh.ariaDisabled='true';status.textContent='Refreshing live roster…';
     try{
       var ok=navigator.onLine&&await loadSharedData({background:true});
       if(!active())return;
       if(!ok||!authorised())throw new Error('Roster unavailable');
-      if(!nightExists()){status.textContent='This night is no longer available. Close the preview and select another night.';return}
+      if(!nightExists()){status.textContent='Night unavailable. Close and choose another night.';return}
       if(staffingPlan(baseForDate(date)).count===4){
         var pagerReady=window.refreshSharedPagerForSummary&&await window.refreshSharedPagerForSummary(date);
         if(!active())return;
         if(!pagerReady||!authorised()||!nightExists())throw new Error('Pager order unavailable');
       }
       renderPreview();enable(true);status.textContent='Live roster refreshed. Review before sharing.';
-    }catch(error){if(active())status.textContent='Could not refresh the live roster. Reconnect and try again.'}
-    finally{refresh.disabled=false}
+    }catch(error){if(active())status.textContent='Could not refresh. Try again.'}
+    finally{refresh.ariaDisabled=null}
   }
   dialog.invalidatePreview=clearPreview;
   find('close').onclick=dismissNightPlanSummary;
