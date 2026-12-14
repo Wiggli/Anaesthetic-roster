@@ -1,8 +1,8 @@
 {
-  "version": "88.94",
+  "version": "88.95",
   "date": "14 December 2026",
-  "title": "Staffing retry",
-  "summary": "Keep the staffing error and retry visible on short phones.",
-  "changes": ["Keep the entry and retry in view."],
+  "title": "Pager save result",
+  "summary": "Bring the verified Pager result into view after saving.",
+  "changes": ["Show the verified Pager result."],
   "update_policy": "normal"
 }

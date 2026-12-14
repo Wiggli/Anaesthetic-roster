@@ -3084,10 +3084,10 @@ for(const [width,theme,mode,event,draft] of [[320,'dark','automatic','pageshow',
 
 test.describe('A complete staffing and Pager walk',()=>{
  test.use({serviceWorkers:'block'});
- for(const [width,height,font,theme] of [[320,568,24,'dark'],[440,850,20,'light']])test(`Changes completes a six-nurse plan after a failed staffing save ${width} @iphone`,async({page},info)=>{
+ for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440,850,20,'light',false],[440,650,20,'dark',true]])test(`Changes completes a six-nurse plan after a failed staffing save ${width}${moveFocus ? " with focus moved" : ""} @iphone`,async({page},info)=>{
   test.setTimeout(50000);
   await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
-  const target=await page.evaluate(({periods,theme})=>{
+  const target=await page.evaluate(({periods,theme,moveFocus})=>{
    rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
    idx=R.findIndex(r=>r.date==='2026-11-21');nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
    const base=cur(),date=base.date;
@@ -3110,6 +3110,7 @@ test.describe('A complete staffing and Pager walk',()=>{
     }else if(name==='finalise_night_plan_v49'){
      window.workflowCalls.push([name,target,args.p_labour_first]);
      window.lastWorkflowPlan=args;
+     if(moveFocus)await new Promise(resolve=>{window.finishWorkflowPlan=resolve});
      nightOvertime[target].forEach(record=>{record.allocation_key=Object.keys(args.p_assignments).find(key=>args.p_assignments[key]===record.id)||null});
      labourOrders[target]={first_part_name:args.p_labour_first,second_part_name:args.p_labour_second};
      nightPlanStatuses[target]={published_at:new Date().toISOString(),revision:args.p_expected_revision+1};
@@ -3117,7 +3118,7 @@ test.describe('A complete staffing and Pager walk',()=>{
     return {data:{},error:null};
    };
    setSharedSyncState('live','');render();show('today');return {date,absent:base.first1};
-  },{periods,theme});
+  },{periods,theme,moveFocus});
   await page.addStyleTag({content:`:root {font-size:${font}px!important}`});
   await page.locator('.bottom [data-v=changes]').press('Enter');
   const current=page.locator('#changesDatePick');
@@ -3173,8 +3174,29 @@ test.describe('A complete staffing and Pager walk',()=>{
   const order=assignments.getByLabel('Shared Pager · First Part');
   await order.selectOption('Fixture Cover B');
   await assignments.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
-  await expect(assignments.locator('#coverAssignmentsHeading')).toHaveText('Pager parts saved');
+  const close=assignments.getByRole('button',{name:'Close assignments',exact:true});
+  if(moveFocus){
+   await expect.poll(()=>page.evaluate(()=>Boolean(window.finishWorkflowPlan))).toBe(true);
+   await close.focus();
+   await page.evaluate(()=>window.finishWorkflowPlan());
+  }
+  const receipt=assignments.locator('#coverAssignmentsHeading');
+  await expect(receipt).toHaveText('Pager parts saved');
   await page.screenshot({path:info.outputPath('cover-and-pager-verified.png')});
+  if(moveFocus){
+   await expect(close).toBeFocused();
+  }else{
+   await expect(receipt).toBeFocused();
+   expect(await receipt.evaluate(heading=>{
+    const scroller=heading.closest('.assignmentSheetBody').getBoundingClientRect();
+    const rect=heading.getBoundingClientRect();
+    return rect.top>=scroller.top-1&&rect.bottom<=scroller.bottom+1;
+   })).toBe(true);
+  }
+  expect(await assignments.locator('.assignmentSheetHeader h2').evaluate(title=>{
+   const range=document.createRange();range.selectNodeContents(title);
+   return range.getClientRects().length;
+  })).toBe(1);
   await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
   await expect(current).toHaveValue(target.date);
   await expect(page.locator('#changesWorkflowState')).toHaveText('Plan confirmed');

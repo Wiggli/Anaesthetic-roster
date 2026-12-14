@@ -79,6 +79,31 @@ window.addEventListener('roster:plan-confirmed', event => {
   else status.closest('.confirmationResult')?.scrollIntoView({ block: 'nearest' });
 });
 
+const coverSave = document.getElementById('saveCoverAllocationsBtn');
+let pagerSaveDate = '';
+coverSave?.addEventListener('click', () => {
+  pagerSaveDate = assignmentSheet?.open ? assignmentSheet.dataset.rosterNight ?? '' : '';
+}, { capture: true });
+assignmentSheet?.addEventListener('close', () => { pagerSaveDate = ''; });
+
+window.addEventListener('roster:pager-order-saved', event => {
+  const { date, trigger } = (event as CustomEvent<{ date: string; trigger: HTMLElement }>).detail;
+  if (!date || date !== pagerSaveDate || trigger !== coverSave) return;
+  pagerSaveDate = '';
+  requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (active !== coverSave && active !== document.body && active !== assignmentSheet) return;
+    if (!assignmentSheet?.open || assignmentSheet.dataset.rosterNight !== date
+      || document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date
+      || document.body.dataset.view !== 'changes') return;
+    const heading = assignmentSheet.querySelector<HTMLElement>('#coverAssignmentsHeading');
+    if (heading?.textContent !== 'Pager parts saved' || !heading.getClientRects().length) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
+});
+
 export function renderChangesConfirmation(model: ConfirmationModel) {
   const host = document.getElementById('confirmationPreview');
   if (!host) return;
