@@ -1,8 +1,8 @@
 {
-  "version": "88.109",
+  "version": "88.110",
   "date": "14 December 2026",
-  "title": "Changes roster refresh",
-  "summary": "Refresh from Changes.",
-  "changes": ["Retry without leaving Changes."],
+  "title": "Saved assignments label",
+  "summary": "Label saved teams clearly.",
+  "changes": ["Don’t suggest editing a saved roster."],
   "update_policy": "normal"
 }

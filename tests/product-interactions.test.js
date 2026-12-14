@@ -85,6 +85,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
  assert.equal(elements.changesHeaderLive.textContent,'Roster may be out of date · reconnecting');
+ elements.changesWorkflowState={textContent:'Current team · edit for this night'};
  env.navigator.onLine = false;
  status = 'offline';
  env.setSync('starting','Refreshing roster');
@@ -92,6 +93,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  assert.equal(elements.headerLiveText.textContent,'offline');
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.changesHeaderLive.textContent,'offline');
+ assert.equal(elements.changesWorkflowState.textContent,'Review saved assignments');
  env.navigator.onLine = true;
  env.forcedOfflineSession = true;
  env.setSync('starting','Opening shared roster');
@@ -105,6 +107,10 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'');
  assert.equal(elements.changesHeaderLive.textContent,'Reconnecting live updates…');
+ assert.equal(elements.changesWorkflowState.textContent,'Current team · edit for this night');
+ elements.changesWorkflowState.textContent='Unsaved Pager changes';
+ env.navigator.onLine=false;env.setSync('offline','');
+ assert.equal(elements.changesWorkflowState.textContent,'Unsaved Pager changes');
 }
 
 // Scrolling through history can offer a way back without manufacturing unread messages.

@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.109';
+var APP_VERSION = '88.110';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -122,7 +122,16 @@ if(checking){
 if(effectiveState==='stale'&&!checking&&!text)text='Roster may be out of date';
 var savedCopy=navigator.onLine&&!online&&!['access-lost','error','saving'].includes(state)?'Saved roster · read-only':'';
 if(savedCopy){effectiveState='offline';text=savedCopy}
-if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;var statusText=byId('syncText'),label=text||liveLabel;if(statusText.textContent!==label)statusText.textContent=label}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=savedCopy||(effectiveState==='stale'||refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel);header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=savedCopy||(state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel);renderBreakConnection(effectiveState,fresh,online,savedCopy);renderNightConnection(effectiveState,fresh,online,savedCopy)}
+if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;var statusText=byId('syncText'),label=text||liveLabel;if(statusText.textContent!==label)statusText.textContent=label}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=savedCopy||(effectiveState==='stale'||refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel);header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=savedCopy||(state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel);renderBreakConnection(effectiveState,fresh,online,savedCopy);renderNightConnection(effectiveState,fresh,online,savedCopy);syncChangesIdleCopy(online)}
+function changesIdleCopy(online){
+  if(online===undefined)online=navigator.onLine&&!(typeof forcedOfflineSession!=='undefined'&&forcedOfflineSession);
+  return online?'Current team · edit for this night':'Review saved assignments';
+}
+function syncChangesIdleCopy(online){
+  var status=byId('changesWorkflowState');if(!status)return;
+  var before=status.textContent,after=changesIdleCopy(online);
+  if(before!==after&&(before===changesIdleCopy(true)||before===changesIdleCopy(false)))status.textContent=after;
+}
 function renderNightConnection(state,fresh,online,savedCopy){
   var host=byId('nightStatusRow');if(!host)return;
   var warning=savedCopy||(!online||state==='offline'?(fresh&&fresh.state==='offline'?fresh.label:'Offline · saved roster'):state==='stale'?'Roster may be out of date':state==='error'?'Roster sync not confirmed':'');

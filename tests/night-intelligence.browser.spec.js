@@ -481,3 +481,31 @@ for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`C
  await expect(screen.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>changesRecoveryWrites)).toEqual([]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Assignments describes saved teams without suggesting editing ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+  window.fixtureOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  window.assignmentLabelWrites=[];runRosterMutation=async(key)=>{assignmentLabelWrites.push(key);return{error:{message:'Unexpected write in fixture'}}};
+  return cur().date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const entry=page.locator('#continueToAllocationBtn'),workflow=page.locator('#changesWorkflowState');
+ await expect(workflow).toHaveText('Current team · edit for this night');
+ await page.evaluate(()=>{fixtureOnline=false;setSharedSyncState('offline','')});
+ await page.screenshot({path:info.outputPath('assignments-read-only-context.png')});
+ await expect(workflow).toHaveText('Review saved assignments',{timeout:1500});
+ await expect(entry).toHaveAccessibleDescription('Review saved assignments');
+ await page.evaluate(()=>{fixtureOnline=true;forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');render()});
+ await expect(workflow).toHaveText('Review saved assignments');
+ await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','')});
+ await expect(workflow).toHaveText('Current team · edit for this night');
+ await page.evaluate(()=>{nightOvertime[cur().date]=[{id:'awaiting',nurse_name:'Fixture Relief Nurse'}];render()});
+ const task=await workflow.textContent();expect(task).not.toMatch(/Current team|Review saved assignments/);
+ await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')});
+ await expect(workflow).toHaveText(task);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>assignmentLabelWrites)).toEqual([]);
+});

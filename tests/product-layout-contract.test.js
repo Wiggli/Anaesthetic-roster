@@ -66,6 +66,7 @@ assert.equal(advance(dockState,80,80,false).hidden,false,'short screens need no 
 
 // The staffing list stays available through every plan state and four-person cover cannot be shared.
 const clinical=read('src/legacy-ui/clinical.js');
+const idleCopy=read('app-core.js').match(/function changesIdleCopy\(online\)\{[\s\S]*?\n\}/)[0];
 const workflow=clinical.match(/function updateChangesWorkflow\(base,plan\)\{[\s\S]*?\n\}/)[0];
 const node=()=>{const classes=new Set();return{hidden:false,disabled:false,textContent:'',classes,classList:{toggle(name,force){if(force)classes.add(name);else classes.delete(name)},add(name){classes.add(name)}}}};
 const controls=new Map();
@@ -79,16 +80,20 @@ const base={date:'2026-11-14'};
 const plan={count:6,availableKeys:[],unresolved:[]};
 let tasks=[],needsShare=false,manual=false,pagerSaved=false,staleDraft=false,blockedForReview=false;
 const workflowContext={
- changesViewPrepared:true,byId:control,document:{querySelector:control},
+ navigator:{onLine:true},changesViewPrepared:true,byId:control,document:{querySelector:control},
  sevenNurseAssignmentReview:()=>null,refreshSevenNurseAssignmentReview(){},canGroupPagerCover:()=>false,staffingCalculation:()=>'',workflowTaskDetails:()=>tasks,workflowNeedsConfirmation:()=>needsShare,workflowHasManualPlan:()=>manual,
  fourNurseTheatreRoles:()=>true,window:{sharedPagerStatus:()=>({saved:pagerSaved})},
  nightPlanStatuses:{},nightRoleOverrideDrafts:{},allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},coverDraftStale:()=>staleDraft,updateConfirmationControls(_confirm,_tasks,_cover,_pager,stale){blockedForReview=stale},
  pagerOrderForm:()=>null,usesAgreedPagerOrder:()=>false,renderPagerOrderForm(){}
 };
-vm.runInNewContext(workflow,workflowContext);
+vm.runInNewContext(idleCopy+'\n'+workflow,workflowContext);
 const update=()=>workflowContext.updateChangesWorkflow(base,plan);
 update();
 assert.equal(control('changesWorkflowExperience').hidden,false);
+assert.equal(control('changesWorkflowState').textContent,'Current team · edit for this night');
+workflowContext.navigator.onLine=false;update();
+assert.equal(control('changesWorkflowState').textContent,'Review saved assignments');
+workflowContext.navigator.onLine=true;
 staleDraft=true;update();assert.equal(blockedForReview,true);staleDraft=false;
 tasks=['Assign First Part'];needsShare=true;plan.complete=false;plan.availableKeys=['first1'];plan.unresolved=['first1'];update();
 assert.equal(control('continueToAllocationBtn').hidden,false);
