@@ -254,30 +254,50 @@ function niGuidance(check){
   return'Close and reopen Night Roster, then run the health check again.'
 }
 function niRenderHealthChecks(host){
-  host.textContent='';var checks=niHealthChecks(),failed=checks.filter(function(check){return !check.ok});
+  var checks=niHealthChecks(),key=JSON.stringify(checks);if(host.dataset.healthChecks===key)return;
+  host.dataset.healthChecks=key;host.textContent='';var failed=checks.filter(function(check){return !check.ok});
   checks.forEach(function(check){var row=niMake('div','nightHealthRow '+(check.ok?'ok':'problem')),icon=niMake('span','nightHealthIcon',check.ok?'✓':'!'),copy=niMake('span','');copy.appendChild(niMake('b','',check.label));copy.appendChild(niMake('small','',check.detail));row.appendChild(icon);row.appendChild(copy);host.appendChild(row)});
   if(failed.length){var guide=niMake('div','nightTroubleshoot'),seen=new Set();guide.appendChild(niMake('h3','','Guided troubleshooting'));failed.forEach(function(check){var advice=niGuidance(check);if(seen.has(advice))return;seen.add(advice);var item=niMake('div','nightTroubleshootItem');item.appendChild(niMake('b','',check.label));item.appendChild(niMake('p','',advice));guide.appendChild(item)});host.appendChild(guide)}else host.appendChild(niMake('p','nightHealthGood','Everything needed for a safe shared roster session looks healthy.'));
 }
 function niOpenHealth(){
-  var dialog=niDialog('nightHealthDialog','App health'),host=niEl('nightHealthBody');if(!host||!dialog.contains(host)){host=niMake('div','nightIntelligenceDialogBody');host.id='nightHealthBody';dialog.appendChild(host)}host.textContent='';
+  var dialog=niDialog('nightHealthDialog','App health'),host=niEl('nightHealthBody');if(!host||!dialog.contains(host)){host=niMake('div','nightIntelligenceDialogBody');host.id='nightHealthBody';dialog.appendChild(host)}
   dialog.querySelector('.nightHealthFooter')?.remove();
   var status=niMake('p','nightHealthRefreshStatus'),footer=niMake('div','nightHealthFooter');
   status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
   var refresh=niMake('button','primary','Refresh latest roster');
-  refresh.type='button';refresh.disabled=navigator.onLine===false;
+  refresh.type='button';
+  var refreshing=false,connectionLost=false;
+  function setStatus(message){if(status.textContent!==message)status.textContent=message}
+  function update(){
+    var offline=navigator.onLine===false,starting=niSafe(function(){return !!sharedLoadPromise||sharedSyncState==='starting'},false);
+    var saved=niSafe(function(){return !!forcedOfflineSession},false);
+    if(offline){connectionLost=true;setStatus('Offline. Reconnect to refresh.')}
+    else if(refreshing)setStatus('Refreshing roster…');
+    else if(connectionLost){
+      if(starting||niSafe(function(){return sharedSyncState==='reconnecting'},false))setStatus('Reconnected. Checking the live roster…');
+      else{
+        var live=!saved&&niSafe(function(){return sharedSyncState==='live'&&!!lastSuccessfulSyncAt},false)&&niFreshnessSignal().tone!=='warning';
+        setStatus(live?'Live roster available.':'Reconnected. Refresh to check the latest roster.');
+        if(live)connectionLost=false;
+      }
+    }
+    refresh.setAttribute('aria-disabled',String(offline||starting||refreshing));
+    niRenderHealthChecks(host);
+  }
+  dialog.updateHealth=update;
   refresh.onclick=async function(){
-    if(refresh.getAttribute('aria-disabled')==='true'||navigator.onLine===false||typeof loadSharedData!=='function')return;
+    if(refresh.getAttribute('aria-disabled')==='true'||navigator.onLine===false||niSafe(function(){return !!sharedLoadPromise},false)||typeof loadSharedData!=='function')return;
     var user=niSafe(function(){return currentUser},null),attempt=niSafe(function(){return startupAttempt},null),loaded=false;
-    refresh.setAttribute('aria-disabled','true');status.textContent='Refreshing roster…';
+    refreshing=true;update();
     try{loaded=await loadSharedData({background:false})}catch(error){}
     if(!dialog.open||!dialog.contains(status)||user!==niSafe(function(){return currentUser},null)||attempt!==niSafe(function(){return startupAttempt},null))return;
     var saved=navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false);
     var live=loaded&&!saved&&niSafe(function(){return sharedSyncState==='live'},false);
-    niRenderHealthChecks(host);
-    status.textContent=live?'Live roster refreshed.':saved?'Could not refresh. Still showing the saved roster.':'Could not refresh the live roster. Try again.';
-    refresh.removeAttribute('aria-disabled');refresh.disabled=navigator.onLine===false;
+    refreshing=false;connectionLost=false;
+    setStatus(live?'Live roster refreshed.':saved?'Could not refresh. Still showing the saved roster.':'Could not refresh the live roster. Try again.');
+    update();
   };
-  footer.append(status,refresh);dialog.appendChild(footer);niRenderHealthChecks(host);niOpenDialog(dialog)
+  footer.append(status,refresh);dialog.appendChild(footer);update();niOpenDialog(dialog)
 }
 function niSyncBadge(){
   var count=niAttentionCount()+niChatUnread();if(!navigator.setAppBadge&&!navigator.clearAppBadge)return;try{if(count&&navigator.setAppBadge)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(error){}
@@ -321,8 +341,16 @@ function niObserve(){
  state.observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-view','aria-hidden']})
 }
 function niBindLifecycle(){
-  window.addEventListener('roster:sync-state',function(){niScheduleRender(20)});
-  window.addEventListener('roster:night-connection',function(){niScheduleRender(20)});
+  var healthTimer;
+  function refreshHealth(){
+    if(!niEl('nightHealthDialog')?.open)return;
+    clearTimeout(healthTimer);
+    healthTimer=setTimeout(function(){var health=niEl('nightHealthDialog');if(health?.open)health.updateHealth?.()},20)
+  }
+  window.addEventListener('roster:sync-state',function(){niScheduleRender(20);refreshHealth()});
+  window.addEventListener('roster:night-connection',function(){niScheduleRender(20);refreshHealth()});
+  window.addEventListener('online',refreshHealth);
+  window.addEventListener('offline',refreshHealth);
   window.addEventListener('roster:quick-actions',function(event){niEnhanceQuickActions(event&&event.detail||null)});window.addEventListener('online',function(){var intent=niReadSafeIntent();if(intent&&typeof toast==='function')toast('Connection restored. '+intent.label+' is ready to continue.',{label:'Continue',run:function(){niResumeSafeIntent(intent)}});niScheduleRender(20)});window.addEventListener('offline',function(){niScheduleRender(20)});document.addEventListener('visibilitychange',function(){niScheduleRender(40)});window.addEventListener('resize',function(){niApplyDensity()})
 }
 function niInstallPaletteLauncher(){

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.58","14 December 2026","Reconnect",["Show connection changes."],"normal"],
   ["88.57","14 December 2026","Text size",["Larger roster labels."],"normal"],
   ["88.56","14 December 2026","Roster health",["Clear retry and status."],"normal"],
   ["88.55","14 December 2026","Review staffing",["Stale drafts blocked."],"normal"],

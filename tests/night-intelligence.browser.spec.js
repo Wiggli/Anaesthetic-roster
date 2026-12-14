@@ -171,3 +171,76 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
     expect(await page.evaluate(()=>[window.healthReads,window.healthWrites])).toEqual([1,[]]);
   });
 }
+
+for(const [width,theme] of [[320,'dark'],[440,'light']]) {
+  test(`Open App health follows connection loss and recovery at ${width}px @iphone`,async({page,context},info)=>{
+    await page.setViewportSize({width,height:720});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await openReview(page);
+    const date=await page.locator('#datePick').inputValue();
+    await page.evaluate(({date,theme})=>{
+      setThemePreference(theme);document.documentElement.style.fontSize='20px';
+      currentUser={id:'review',email:'review@example.test'};nightSelectionMode='manual';
+      window.healthReads=[];window.healthWrites=[];
+      supa.rpc=async(name)=>{if(!['night_history_page_v50','chat_overview_v2','app_server_clock_v47'].includes(name))window.healthWrites.push(name);return{data:[],error:null}};
+      // Exercise the real network events and lifecycle with an isolated, held roster read.
+      window.addEventListener('offline',()=>{forcedOfflineSession=true},{once:true,capture:true});
+      startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+      loadSharedData=({background})=>{
+        window.healthReads.push(background);
+        setSharedSyncState('starting','Opening shared roster');
+        sharedLoadPromise=new Promise(resolve=>{
+          window.finishHealthReconnect=(ok=true)=>{
+            sharedLoadPromise=null;
+            if(!ok){setSharedSyncState('offline','Showing the last loaded roster');resolve(true);return}
+            nightOvertime[date]=[{id:902,nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];
+            forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();render();setSharedSyncState('live','');
+            resolve(true);
+          };
+        });
+        return sharedLoadPromise;
+      };
+      lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','');
+    },{date,theme});
+    await page.locator('#nightFreshnessSignal').tap();
+    const sheet=page.getByRole('dialog',{name:'App health'});
+    const refresh=sheet.getByRole('button',{name:'Refresh latest roster'});
+    const status=sheet.getByRole('status');
+    await expect(sheet).toBeVisible();
+    await refresh.focus();
+    await context.setOffline(true);
+    await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
+    await expect(sheet.locator('.nightHealthRow').filter({hasText:'Connection'})).toContainText('Using saved read-only roster',{timeout:3000});
+    await expect(refresh).toBeDisabled();
+    await expect(refresh).toBeFocused();
+    await expect(status).toHaveText('Offline. Reconnect to refresh.');
+    await page.screenshot({path:info.outputPath('health-disconnected.png')});
+    await refresh.press('Enter');
+    expect(await page.evaluate(()=>window.healthReads)).toEqual([]);
+    await context.setOffline(false);
+    await expect.poll(()=>page.evaluate(()=>window.healthReads)).toEqual([true]);
+    await expect(refresh).toBeDisabled();
+    await expect(status).toHaveText('Reconnected. Checking the live roster…');
+    await refresh.press('Enter');
+    expect(await page.evaluate(()=>window.healthReads)).toEqual([true]);
+    if(width===440){
+      await page.evaluate(()=>window.finishHealthReconnect(false));
+      await expect(status).toHaveText('Reconnected. Refresh to check the latest roster.');
+      await expect(refresh).toBeEnabled();
+      await refresh.press('Enter');
+      await expect(status).toHaveText('Refreshing roster…');
+    }
+    await page.evaluate(()=>window.finishHealthReconnect());
+    await expect(sheet.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Live · just refreshed');
+    await expect(status).toHaveText(width===440?'Live roster refreshed.':'Live roster available.');
+    await expect(refresh).toBeEnabled();
+    await expect(refresh).toBeFocused();
+    await page.screenshot({path:info.outputPath('health-reconnected.png')});
+    await sheet.getByRole('button',{name:'Close',exact:true}).first().tap();
+    await expect(page.locator('#datePick')).toHaveValue(date);
+    await page.locator('.bottom [data-v=changes]').press('Enter');
+    await expect(page.locator('#changesDatePick')).toHaveValue(date);
+    await expect(page.locator('#changes')).toContainText('Fixture Relief Nurse');
+    expect(await page.evaluate(()=>[window.healthReads,window.healthWrites])).toEqual([width===440?[true,false]:[true],[]]);
+  });
+}
