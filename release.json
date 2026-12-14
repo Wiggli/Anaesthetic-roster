@@ -1,8 +1,8 @@
 {
-  "version": "88.105",
+  "version": "88.106",
   "date": "14 December 2026",
-  "title": "Night staffing",
-  "summary": "Keep the staffing count.",
-  "changes": ["Keep absences and cover visible on Night."],
+  "title": "Compact Share retry",
+  "summary": "Show Share recovery first.",
+  "changes": ["Keep the retry in view on short phones."],
   "update_policy": "normal"
 }
