@@ -110,9 +110,9 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
   }
   return <div className="rosterExperienceShell tw:grid tw:gap-3" aria-label={`${shown.length} roster nights`}>
     <div className="rosterPeriodControls" role="group" aria-label="Roster period">
-      <button type="button" aria-label="Previous roster month" onClick={() => moveMonth(-1)}>‹</button>
+      <button type="button" aria-label="Previous roster month" onClick={() => moveMonth(-1)}>‹<span className="rosterStepLabel"> Previous</span></button>
       <input type="month" aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
-      <button type="button" aria-label="Next roster month" onClick={() => moveMonth(1)}>›</button>
+      <button type="button" aria-label="Next roster month" onClick={() => moveMonth(1)}><span className="rosterStepLabel">Next </span>›</button>
       <div className="rosterPeriodScope">
         <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
         <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>

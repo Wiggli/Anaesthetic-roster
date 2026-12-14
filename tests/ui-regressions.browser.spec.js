@@ -801,6 +801,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expand
  const expand=page.getByRole('button',{name:'Search all months'});
  await expect(expand).toBeVisible();
  expect((await expand.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(width===320){
+  const field=await month.boundingBox();
+  const controls=await page.getByRole('group',{name:'Roster period'}).boundingBox();
+  expect(field.width).toBeGreaterThanOrEqual(controls.width-2);
+  for(const name of ['Previous roster month','Next roster month']){
+   const step=await page.getByRole('button',{name}).boundingBox();
+   expect(step.y).toBeGreaterThanOrEqual(field.y+field.height);
+   expect(step.height).toBeGreaterThanOrEqual(44);
+  }
+ }
  const scope=page.locator('.rosterPeriodScope');
  expect(await scope.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
  expect(await page.locator('#roster').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
@@ -1591,6 +1601,8 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(page.locator('#breakList .jumpToMeButton')).toHaveCount(0);
   await jump.press('Enter');
   await visibleFocus(own);
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await page.locator('.bottom [data-quick-rudder]').click({trial:true});
   await expect(own).toHaveAttribute('aria-label',new RegExp(title+', '));
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
   await expect(page.locator('#breakList .breakPerson[tabindex="0"]')).toHaveCount(0);
