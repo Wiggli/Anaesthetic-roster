@@ -1779,3 +1779,90 @@ for(const [width,height,theme,source] of [[320,600,'dark','changes'],[440,820,'l
  await close.click();await expect(dialog).toHaveCount(0);await expect(actions).toBeFocused();
  await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
 });
+
+async function openRosterNotificationFixture(page,{width,theme,scenario,dateKind='published'}){
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('**/push.js?*',route=>route.fulfill({contentType:'text/javascript',body:''}));
+ await openReview(page);
+ const fixture=await page.evaluate(({theme,scenario,dateKind})=>{
+  setThemePreference(theme);show('breaks');currentUser={id:'notification-fixture',email:'review@example.test'};
+  initialNightChosen=scenario!=='initial';
+  document.body.classList.toggle('authPending',scenario==='initial');
+  document.body.classList.toggle('dataRefreshing',scenario==='initial');
+  const current=cur().date;
+  const target=dateKind==='missing'?'1900-01-01':R[idx+2].date;
+  const worker=new EventTarget();
+  worker.ready=new Promise(resolve=>window.releasePushReady=()=>resolve({pushManager:{getSubscription:async()=>null}}));
+  Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:worker});
+  Object.defineProperty(navigator,'standalone',{configurable:true,value:true});
+  Object.defineProperty(window,'Notification',{configurable:true,value:{permission:'granted'}});
+  Object.defineProperty(window,'PushManager',{configurable:true,value:function(){}});
+  loadSharedData=async()=>{window.rosterReads++;return true};window.rosterReads=0;window.pushWrites=[];window.historyReads=[];
+  supa={rpc:async (name,args)=>{
+   if(name==='night_history_page_v50'){window.historyReads.push(args.p_roster_date);return {data:[],error:null}}
+   window.pushWrites.push(name);return {data:null,error:null};
+  },from:()=>({
+   select(){return this},eq(){return this},maybeSingle:async()=>({data:null,error:null}),order:async()=>({data:[],error:null})
+  })};
+  if(scenario!=='warm')history.replaceState(null,'','?view=night&date='+target+'&fixture=kept');
+  window.simulateRosterTap=()=>worker.dispatchEvent(new MessageEvent('message',{data:{type:'OPEN_APP_NOTIFICATION',notificationType:'roster',rosterDate:target}}));
+  return {current,target};
+ },{theme,scenario,dateKind});
+ await page.addScriptTag({url:'/push.js'});
+ return fixture;
+}
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`roster alert opens its exact night while device notifications load ${width} @iphone`,async({page})=>{
+ const {target}=await openRosterNotificationFixture(page,{width,theme,scenario:'cold'});
+ await expect(page.locator('#datePick')).toHaveValue(target,{timeout:3500});
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page).toHaveURL(/\?fixture=kept$/);
+ await page.getByRole('button',{name:'Staffing changes',exact:true}).click();
+ await expect(page.locator('#changesDatePick')).toHaveValue(target);
+ await page.evaluate(()=>window.releasePushReady());
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(target);
+ expect(await page.evaluate(()=>window.historyReads)).toEqual([target]);
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});
+
+for(const scenario of ['cold','warm'])test(`an unavailable roster alert never selects a different night (${scenario}) @iphone`,async({page})=>{
+ const {current}=await openRosterNotificationFixture(page,{width:320,theme:'dark',scenario,dateKind:'missing'});
+ if(scenario==='warm')await page.evaluate(()=>window.simulateRosterTap());
+ else await page.evaluate(()=>window.releasePushReady());
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(current);
+ await expect(page.locator('#toast')).toContainText('The night in this alert is not available');
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});
+
+test('a cold roster alert is retained until the authorised roster is ready @iphone',async({page})=>{
+ const {target,current}=await openRosterNotificationFixture(page,{width:440,theme:'light',scenario:'initial'});
+ await page.evaluate(()=>window.releasePushReady());
+ await page.waitForTimeout(700); // Let the first notification-start debounce run while the roster is unavailable.
+ await expect(page.locator('#datePick')).toHaveValue(current);
+ await expect(page).toHaveURL(/[?&]view=night/);
+ await page.evaluate(()=>{
+  document.body.classList.remove('authPending');
+  initialNightChosen=true;
+ });
+ await page.waitForTimeout(600);
+ await expect(page).toHaveURL(/[?&]view=night/);
+ await page.evaluate(()=>document.body.classList.remove('dataRefreshing'));
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(target);
+ await expect(page).toHaveURL(/\?fixture=kept$/);
+});
+
+test('an installed roster alert opens the exact published night from another tab @iphone',async({page})=>{
+ const {target}=await openRosterNotificationFixture(page,{width:440,theme:'light',scenario:'warm'});
+ await expect(page.locator('#breaks')).toBeVisible();
+ await page.evaluate(()=>window.simulateRosterTap());
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(target);
+ expect(await page.evaluate(()=>window.rosterReads)).toBe(1);
+ await page.getByRole('button',{name:'Staffing changes',exact:true}).click();
+ await expect(page.locator('#changesDatePick')).toHaveValue(target);
+ expect(await page.evaluate(()=>window.historyReads)).toEqual([target]);
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});

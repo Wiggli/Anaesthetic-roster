@@ -98,7 +98,10 @@ assert.match(push, /access_request_enabled/, 'administrator access-request notif
 assert.match(push, /dispatchRosterPush/, 'roster mutations must dispatch through a non-blocking notification helper');
 assert.match(push, /queue_roster_push_event/, 'roster push dispatch must first claim the current server revision');
 assert.match(push, /dispatchAccessRequestPush/, 'new access requests must have a privacy-safe administrator push helper');
-assert.match(push, /view==='night'[\s\S]*chooseDate/, 'roster notification taps must open the affected night');
+assert.match(push, /view==='night'\)\{\s*pushOpenRosterNight\(date\)/, 'cold roster alerts must open the linked night');
+assert.match(push, /if\(notificationType==='roster'\)\{\s*if\(!pushRosterReady\(\)\)return;\s*pushOpenRosterNight\(data\.rosterDate\)/, 'warm roster alerts must use the same exact-night route');
+assert.match(push, /!R\.some\(function\(night\)\{return night\.date===date\}\)[\s\S]*input\.value=date;chooseDate\('datePick'\)/, 'an unavailable alert must not move to a different roster night');
+assert.match(push, /pushOpenFromUrl\(\);\s*await pushRefreshState\(\);/, 'a launch link must not wait for notification device settings');
 assert.match(push, /view==='admin'[\s\S]*switchAdminTab\(tab,false\)/, 'administrator notification taps must open the requested admin tab');
 assert.match(operationalMigration, /add column if not exists roster_enabled boolean not null default true/, 'roster notifications must be optional per user');
 assert.match(operationalMigration, /add column if not exists mentions_enabled boolean not null default true/, 'mention notifications must be optional per user');
