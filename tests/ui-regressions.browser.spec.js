@@ -1783,17 +1783,20 @@ for(const [width,mode,refreshed] of [[320,'absence',false],[440,'overtime',false
   };
   render();show('today');return {date,promptDate:fmt(date),name};
  },{mode,refreshed});
- await page.locator('.bottom [data-v=changes]').tap();
+ await page.locator('.bottom [data-v=changes]').press('Enter');
  const record=page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton');
- await record.tap();
+ await record.press('Enter');
  const menu=page.locator('#recordActionSheet');
  await expect(menu.locator('time')).toHaveAttribute('datetime',info.date);
- await menu.getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).tap();
+ await menu.getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).press('Enter');
  const toast=page.locator('#toast');
  await expect.poll(()=>page.evaluate(()=>window.removeCalls.length)).toBe(1);
  if(refreshed){
   await expect(toast.getByRole('button',{name:'Undo',exact:true})).toBeVisible();
   await expect(record).toHaveCount(0);
+  const next=page.locator('[data-staffing-open="'+mode+'"]');
+  await expect(next).toBeFocused();
+  await expect(next).toBeInViewport();
  }else{
   await expect(toast).toContainText('Removal saved. The roster list hasn’t refreshed yet.');
   await expect(toast.getByRole('button',{name:'Undo',exact:true})).toBeHidden();

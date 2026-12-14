@@ -272,6 +272,12 @@
   scroll-padding-block: 4px;
   padding: 4px;
 }
+#changes .staffingSheetBody > button.primary {
+  height: auto;
+  padding: 10px 12px;
+  line-height: 1.25;
+  white-space: normal;
+}
 #changes .staffingSheetBody label > span,
 #changes .staffingRetryArea :is(.formMessage, .staffingConnection):not(:empty),
 #changes .staffingConflict:not(:empty) {

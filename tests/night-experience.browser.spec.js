@@ -2870,7 +2870,13 @@ for(const [width,theme,removed,keepClose] of [[320,'dark',false,false],[390,'dar
  expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
  if(!removed){
   const latest=sheet.getByRole('button',{name:'Load latest absence'});
-  await page.keyboard.press('Tab');await expect(latest).toBeFocused();await latest.press('Enter');
+  await page.keyboard.press('Tab');await expect(latest).toBeFocused();
+  if(width===320)expect(await latest.evaluate(button=>{
+   const range=document.createRange();range.selectNodeContents(button);
+   const buttonBox=button.getBoundingClientRect(),textBox=range.getBoundingClientRect();
+   return textBox.top>=buttonBox.top+3&&textBox.bottom<=buttonBox.bottom-3;
+  })).toBe(true);
+  await latest.press('Enter');
   await expect(reason).toHaveValue('Other absence');
   expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
   await reason.selectOption('Reassigned elsewhere');
@@ -2883,4 +2889,44 @@ for(const [width,theme,removed,keepClose] of [[320,'dark',false,false],[390,'dar
   expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
  }
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+});
+
+for(const [width,theme,stepAway] of [[320,'dark',false],[440,'light',true]])test(`removing one overtime row preserves focus on the intended control ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:620});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  window.removalWrites=[];window.confirm=()=>true;
+  const previous=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_overtime_v49'){window.removalWrites.push(args.p_overtime_id);return{data:null,error:null}}
+   return previous(name,args);
+  };
+  loadSharedData=async()=>{
+   await new Promise(resolve=>{window.finishOvertimeRemoval=resolve});
+   nightOvertime[date]=nightOvertime[date].filter(record=>record.id!=='two');
+   render();return true;
+  };
+  render();show('today');return date;
+ },theme);
+ await expect(page.locator('#nightStatusRow')).toContainText('5 rostered − 1 absent + 3 overtime = 7 working');
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const list=page.locator('#overtimeList');
+ const removing=list.getByRole('button',{name:'More actions for Andre Seychell'});
+ const next=list.getByRole('button',{name:'More actions for Third Cover Nurse'});
+ await removing.press('Enter');
+ const menu=page.locator('#recordActionSheet');
+ await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+ await menu.getByRole('button',{name:'Remove overtime nurse',exact:true}).press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishOvertimeRemoval))).toBe(true);
+ const other=page.locator('#continueToAllocationBtn');
+ if(stepAway)await other.focus();
+ await page.evaluate(()=>window.finishOvertimeRemoval());
+ await expect(removing).toHaveCount(0);
+ await expect(stepAway?other:next).toBeFocused();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.removalWrites)).toEqual(['two']);
+ await page.screenshot({path:info.outputPath('overtime-after-removal.png')});
 });
