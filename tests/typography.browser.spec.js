@@ -183,3 +183,64 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  await expect(page.locator('#quickActionsSheet')).toBeHidden();
  await expect(actions).toBeFocused();
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Saved text size changes Night and Changes labels on ${width}px @iphone`,async({page},info)=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height:820});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await openReview(page);
+  await page.evaluate(theme=>{
+    setThemePreference(theme);currentUser={id:'text-size-fixture',email:'review@example.test'};
+    currentPrivateProfile.text_scale='standard';applyPersonalProfilePreferences();
+    window.textScaleSaves=[];window.otherWrites=[];
+    supa.from=table=>({upsert(row){
+      if(table!=='user_profiles')window.otherWrites.push(table);
+      window.textScaleSaves.push(row.text_scale);
+      return{select(){return{single:async()=>({data:row,error:null})}}};
+    }});
+    supa.rpc=async name=>{if(!['night_history_page_v50','chat_overview_v2'].includes(name))window.otherWrites.push(name);return{data:[],error:null}};
+  },theme);
+  const date=await page.locator('#datePick').inputValue(),account=page.locator('#accountSheet');
+  const normal=()=>page.evaluate(()=>{
+    const size=selector=>parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
+    return [size('#nightFreshnessSignal'),size('.personalHeroFact b'),size('#absenceFormExperience .staffingAddButton')];
+  });
+  const modify=async(label,stored)=>{
+    await page.locator('#accountBtn').click();
+    await account.locator('[data-account-section="preferences"]').click();
+    const group=account.getByRole('group',{name:'Text size'});
+    await group.getByRole('button',{name:label,exact:true}).click();
+    await expect(group.getByRole('button',{name:label,exact:true})).toHaveAttribute('aria-pressed','true');
+    await account.locator('#saveProfileBtn').click({timeout:4000});
+    await expect(account.locator('#profileMessage')).toContainText('has been saved');
+    await expect(page.locator('body')).toHaveAttribute('data-text-scale',stored);
+    await account.locator('#closeAccountSheet').click();
+  };
+  const initial=await normal();
+  await modify('Large','large');
+  const large=await normal();
+  await modify('Extra large','xlarge');
+  const xlarge=await normal();
+  await fits(page,'#personalNightCard');
+  await page.screenshot({path:info.outputPath('extra-large-night.png')});
+  const dock=page.locator('.bottom');
+  await dock.locator('[data-v=changes]').tap();
+  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+  await fits(page,'#changes');
+  await page.locator('#absenceFormExperience .staffingAddButton').tap();
+  await expect(page.locator('#absenceFormExperience .staffingSheet')).toBeVisible();
+  await fits(page,'#absenceFormExperience .staffingSheet');
+  await page.keyboard.press('Escape');
+  await dock.locator('[data-v=breaks]').tap();
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  await fits(page,'#breaks');
+  await dock.locator('[data-v=chat]').tap();
+  await expect(page.locator('#chat')).toBeVisible();
+  await fits(page,'#chat');
+  await dock.locator('[data-v=today]').tap();
+  await expect(page.locator('#datePick')).toHaveValue(date);
+  await modify('Normal','standard');
+  expect(await normal()).toEqual(initial);
+  [large,xlarge].forEach((actual,index)=>actual.forEach((value,i)=>expect(value).toBeCloseTo(initial[i]*[1.0625,1.125][index],2)));
+  expect(await page.evaluate(()=>[window.textScaleSaves,window.otherWrites])).toEqual([['large','xlarge','standard'],[]]);
+});
