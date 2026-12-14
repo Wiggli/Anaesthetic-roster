@@ -20,6 +20,7 @@ var chatState={
   readStateByConversation:{},
   readRevision:0,
   overviewLoadedAt:0,
+  overviewOwner:null,
   overviewRequest:null,
   overviewSequence:0,
   overviewApplied:0,
@@ -432,18 +433,18 @@ async function chatEnsureOwnMember(){
   var existing=await client.from('chat_members').select('user_id').eq('user_id',user.id).maybeSingle();if(existing.data)return true;
   var inserted=await client.from('chat_members').insert({display_name:profile.display_name});return !inserted.error||inserted.error.code==='23505';
 }
-function chatApplyOverview(data){
+function chatApplyOverview(data,user){
   data=data||{};chatState.members=Array.isArray(data.members)?data.members:[];chatState.membersById={};chatState.members.forEach(function(member){chatState.membersById[member.user_id]=member});
   chatState.directory=Array.isArray(data.directory)?data.directory:[];chatState.directoryByPerson={};chatState.directory.forEach(function(entry){chatState.directoryByPerson[entry.person_key]=entry});
   chatState.conversations=Array.isArray(data.conversations)?data.conversations:[];
   chatState.latestByConversation={};(Array.isArray(data.latest)?data.latest:[]).forEach(function(item){if(item&&item.message)chatState.latestByConversation[item.conversation_id]=item.message});
   chatState.unreadByConversation={};(Array.isArray(data.unread)?data.unread:[]).forEach(function(item){chatState.unreadByConversation[item.conversation_id]=Number(item.unread_count||0)});
   chatState.readStateByConversation={};(Array.isArray(data.read_state)?data.read_state:[]).forEach(function(item){chatState.readStateByConversation[item.conversation_id]=Number(item.last_read_message_id||0)});
-  chatState.overviewLoadedAt=Date.now();chatUpdateNavBadge();chatRenderHome();
+  chatState.overviewOwner=user;chatState.overviewLoadedAt=Date.now();chatUpdateNavBadge();chatRenderHome();
 }
 async function chatFetchOverview(force){
-  if(!force&&chatState.overviewLoadedAt&&Date.now()-chatState.overviewLoadedAt<OVERVIEW_TTL)return true;
   var client=chatClient(),user=chatUser(),revision=chatState.readRevision;
+  if(!force&&chatState.overviewOwner===user&&chatState.overviewLoadedAt&&Date.now()-chatState.overviewLoadedAt<OVERVIEW_TTL)return true;
   if(!client)throw new Error('Chat connection unavailable');
   var pending=chatState.overviewRequest;
   if(!force&&pending&&pending.user===user&&pending.revision===revision)return pending.promise;
@@ -454,7 +455,7 @@ async function chatFetchOverview(force){
     if(request.sequence<chatState.overviewApplied)return true;
     if(result.error)throw result.error;
     if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return false}
-    chatState.overviewApplied=request.sequence;chatApplyOverview(result.data);return true;
+    chatState.overviewApplied=request.sequence;chatApplyOverview(result.data,user);return true;
   })();
   chatState.overviewRequest=request;
   try{return await request.promise}finally{if(chatState.overviewRequest===request)chatState.overviewRequest=null}
@@ -810,7 +811,7 @@ function chatTeardownSession(){
   chatState.threadToken++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
   ['chatMessageInput','chatTeamInput'].forEach(function(id){var input=chatEl(id);if(input){input.disabled=false;chatClearComposerValue(input)}});
   var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
-  chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;
+  chatState.overviewOwner=null;chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;
   var picker=chatEl('chatNewConversationSheet');if(picker&&picker.open)picker.close();
   chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderNewConversationMembers();chatDispatchOverview(chatInboxModel());chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();chatSetConnection(chatOnline()?'connecting':'offline');
 }
@@ -831,6 +832,19 @@ async function chatOpenFromPush(conversationId){
 }
 window.openChatFromPush=chatOpenFromPush;
 window.openChatView=chatOpenView;
+// Night can check the existing directory without entering Chat or starting a thread.
+window.nightChatDirectory=function(){
+  var user=chatUser();if(!user||!chatProfile())return;
+  var recent=chatState.overviewOwner===user&&chatState.overviewLoadedAt&&Date.now()-chatState.overviewLoadedAt<OVERVIEW_TTL;
+  var self=chatState.directoryByPerson[chatCurrentPersonKey()];
+  return {session:user.id,members:recent?(self&&self.preferred_user_id?chatRosterDirectory().map(function(entry){
+    return {personKey:entry.person_key,displayName:entry.display_name,available:!!(entry.registered&&entry.preferred_user_id)};
+  }):[]):null,load:function(){
+    if(!chatOnline()||chatUser()!==user)return Promise.resolve(false);
+    return chatFetchOverview(false);
+  }};
+};
+
 window.refreshChatUnreadFromPush=function(){return chatRefreshUnreadCounts()};
 function chatBindComposerUi(){
   chatEnsureEnhancedUi();

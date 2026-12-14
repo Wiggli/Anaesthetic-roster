@@ -2,8 +2,11 @@ import { motionIsReduced, productHaptic, scrollToProductElement } from './produc
 import { setupDockScroll } from './dock-scroll';
 
 type Member = { personKey: string; displayName: string; available: boolean };
-let members: Member[] = [];
-window.addEventListener('roster:chat-overview', event => { members = (event as CustomEvent).detail?.members || []; });
+declare global {
+  interface Window {
+    nightChatDirectory?: () => { session: string; members: Member[] | null; load: () => Promise<boolean> } | undefined;
+  }
+}
 
 /** Dismissal reconnects the sheet with the Actions control; domain actions stay immediate. */
 export function closeProductDialog(dialog: HTMLDialogElement) {
@@ -40,17 +43,13 @@ function openColleagueMenu(names: string) {
     date.textContent = new Date(rosterDate + 'T12:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Europe/Malta' });
     dialog.setAttribute('aria-describedby', date.id); dialog.append(date);
   }
-  const add = (label: string, run: (button: HTMLButtonElement) => void) => {
+  const add = (label: string, run: (button: HTMLButtonElement) => void, parent: HTMLElement = dialog) => {
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
-    button.addEventListener('click', () => run(button)); dialog.append(button);
+    button.addEventListener('click', () => run(button)); parent.append(button); return button;
   };
+  const matchingRows = () => Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
   const colleagues = names.split(' + ').map(name => name.trim());
-  const available = members.filter(member => member.available && colleagues.includes(member.displayName) && members.filter(candidate => candidate.displayName === member.displayName).length === 1);
-  for (const member of available) add(`Message ${member.displayName}`, () => {
-    dialog.close(); window.show?.('chat'); window.openChatView?.();
-    window.dispatchEvent(new CustomEvent('roster:chat-action', { detail: { action: 'member', value: member.personKey } }));
-  });
-  add('Show in Team assignments', () => {
+  const teamButton = add('Show in Team assignments', () => {
     dialog.close();
     window.requestAnimationFrame(() => {
       if (document.body.classList.contains('authPending') || document.body.dataset.view !== 'today' || document.querySelector('dialog[open]')) return;
@@ -64,7 +63,7 @@ function openColleagueMenu(names: string) {
       }
       const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
       if (details) details.open = true;
-      const rows = Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
+      const rows = matchingRows();
       const row = rows.length === 1 ? rows[0] : undefined;
       if (!row?.getClientRects().length) {
         notify('That team assignment is no longer shown for this night.');
@@ -108,9 +107,72 @@ function openColleagueMenu(names: string) {
       button.removeAttribute('aria-disabled');
     }
   });
+  const initialDirectory = window.nightChatDirectory?.();
+  let checkChat: (() => void) | undefined;
+  if (initialDirectory) {
+    const status = document.createElement('p'); status.className = 'colleagueChatStatus'; status.setAttribute('role', 'status');
+    const actions = document.createElement('div');
+    dialog.append(status, actions);
+    const retry = add('Retry chat check', () => checkChat?.());
+    retry.hidden = true;
+    const matches = (directory: Member[]) => directory.filter(member => member.available && colleagues.includes(member.displayName) && directory.filter(candidate => candidate.displayName === member.displayName).length === 1);
+    const current = () => {
+      const value = window.nightChatDirectory?.();
+      return dialog.open && document.body.dataset.view === 'today' && !document.body.classList.contains('authPending') && value?.session === initialDirectory.session ? value : undefined;
+    };
+    const checkSession = () => queueMicrotask(() => { if (dialog.open && !current()) dialog.close(); });
+    window.addEventListener('roster:chat-overview', checkSession);
+    dialog.addEventListener('close', () => window.removeEventListener('roster:chat-overview', checkSession), { once: true });
+    let checking = false;
+    const ready = (directory: Member[]) => {
+      const matchesForTeam = matches(directory);
+      for (const member of matchesForTeam) add(`Message ${member.displayName}`, () => {
+        if (selectedTeamDate() !== rosterDate) {
+          status.textContent = 'The selected night changed. Close these shortcuts and try again.';
+          return;
+        }
+        if (!matchingRows().some(row => row.getClientRects().length)) {
+          status.textContent = 'This team assignment changed. Close these shortcuts and check Night.';
+          return;
+        }
+        const updated = current()?.members;
+        if (!navigator.onLine || !updated || !matches(updated).some(candidate => candidate.personKey === member.personKey && candidate.displayName === member.displayName)) {
+          checkChat?.(); return;
+        }
+        dialog.close(); window.show?.('chat'); window.openChatView?.();
+        window.dispatchEvent(new CustomEvent('roster:chat-action', { detail: { action: 'member', value: member.personKey } }));
+      }, actions);
+      status.textContent = matchesForTeam.length ? 'Private chat available.' : 'No matching private chat is available.';
+      if (document.activeElement === retry) (actions.querySelector('button') || teamButton).focus();
+      retry.hidden = true;
+    };
+    checkChat = async () => {
+      const directory = current();
+      if (!directory || checking) return;
+      if (actions.contains(document.activeElement)) teamButton.focus();
+      actions.replaceChildren();
+      if (!navigator.onLine) { status.textContent = 'Connect to the internet to use private chat.'; retry.hidden = false; return; }
+      if (directory.members) { ready(directory.members); return; }
+      checking = true;
+      status.textContent = 'Checking private chat…';
+      retry.setAttribute('aria-disabled', 'true');
+      try {
+        await directory.load();
+        const latest = current();
+        if (!latest) return;
+        if (!navigator.onLine) { status.textContent = 'Connect to the internet to use private chat.'; retry.hidden = false; return; }
+        if (!latest.members) throw new Error('Directory unavailable');
+        ready(latest.members);
+      } catch {
+        if (current()) { status.textContent = 'Could not check private chat.'; retry.hidden = false; }
+      } finally {
+        checking = false; retry.removeAttribute('aria-disabled');
+      }
+    };
+  }
   add('Done', () => dialog.close());
   dialog.addEventListener('close', () => dialog.remove(), { once: true });
-  document.body.append(dialog); productHaptic(); dialog.showModal();
+  document.body.append(dialog); productHaptic(); dialog.showModal(); checkChat?.();
 }
 
 window.addEventListener('roster:colleague-shortcuts', event => {
