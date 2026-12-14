@@ -76,18 +76,25 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const running = useRef(false);
   const reduced = useProductReducedMotion();
   const [pool, setPool] = useState<PagerSnapshot>(model);
+  const [preSaveModel, setPreSaveModel] = useState<PagerSnapshot | null>(null);
   const [manualOrder, setManualOrder] = useState<string[] | null>(null);
   const [confirmRedraw, setConfirmRedraw] = useState(false);
   const [phase, setPhase] = useState<DrawPhase>('ready');
   const [sound, setSound] = useState(true);
   const [error, setError] = useState('');
-  const [invalidated, setInvalidated] = useState(false);
+  const [invalidated, setInvalidated] = useState<'staffing' | 'order' | null>(null);
   const [revealed, setRevealed] = useState<string[]>([]);
   const drawing = phase === 'shuffling' || phase === 'revealing';
   const busy = drawing || phase === 'saving';
-  const rosterChanged = model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
-  const unavailable = !available || invalidated;
-  const canEdit = model.canDraw && !rosterChanged && !unavailable;
+  const teamChanged = model.names.length !== pool.names.length || model.names.some(name => !pool.names.includes(name));
+  const rosterChanged = teamChanged || model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
+  const awaitingRender = !!preSaveModel && model.saved === preSaveModel.saved &&
+    model.names.length === preSaveModel.names.length && model.names.every((name, index) => name === preSaveModel.names[index]);
+  // A save can reorder this team but cannot replace a nurse. Retire a
+  // changed team immediately, but allow the last verified result to render.
+  const changed = !available || teamChanged ? 'staffing' : !busy && !awaitingRender && rosterChanged ? 'order' : null;
+  const blocked = invalidated ?? changed;
+  const canEdit = model.canDraw && !rosterChanged && !blocked;
   const label = (name: string) => pool.labels[pool.names.indexOf(name)] || name;
 
   useEffect(() => {
@@ -117,12 +124,21 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }, [error]);
 
   useLayoutEffect(() => {
-    if (!available) setInvalidated(true);
-    if (unavailable && !busy && dialog.current?.open) {
+    if (!preSaveModel) return;
+    if (!awaitingRender) { setPreSaveModel(null); return; }
+    // Until the view catches up, rosterChanged still disables another save.
+    const timeout = window.setTimeout(() => setPreSaveModel(null), 750);
+    return () => window.clearTimeout(timeout);
+  }, [awaitingRender, preSaveModel]);
+
+  useLayoutEffect(() => {
+    if (!dialog.current?.open || !blocked) return;
+    if (!invalidated) setInvalidated(blocked);
+    if (!busy) {
       if (scrollArea.current) scrollArea.current.scrollTop = 0;
       closeButton.current?.focus({ preventScroll: true });
     }
-  }, [available, busy, unavailable]);
+  }, [blocked, busy, invalidated]);
 
   useLayoutEffect(() => {
     const openFromBreaks = (date: string, opener: HTMLButtonElement) => date === model.date && open(opener);
@@ -134,9 +150,10 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const sheet = dialog.current;
     if (!available || running.current || !sheet || sheet.open) return false;
     breaksOpener.current = opener;
-    setInvalidated(false);
+    setInvalidated(null);
     setError('');
     setPool(model);
+    setPreSaveModel(null);
     setManualOrder(null);
     setConfirmRedraw(false);
     setRevealed(model.saved ? model.names : []);
@@ -214,6 +231,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           if (!alive.current) return;
         }
       }
+      setPreSaveModel(pool);
       setPool({ names: result.order, labels: result.order.map(label), saved: true });
       setManualOrder(null);
       setRevealed(result.order);
@@ -239,7 +257,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       className="pagerDrawSheet"
       ref={dialog}
       aria-labelledby="pagerDrawTitle"
-      aria-describedby={unavailable ? `pagerDrawNightDate ${staffingChangeId}` : 'pagerDrawNightDate'}
+      aria-describedby={blocked ? `pagerDrawNightDate ${staffingChangeId}` : 'pagerDrawNightDate'}
       onCancel={event => { if (running.current) event.preventDefault(); }}
       onClose={() => {
         const opener = breaksOpener.current;
@@ -266,11 +284,12 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       <div className="pagerDrawHeader">
         <h2 id="pagerDrawTitle">Pager times</h2>
         <time id="pagerDrawNightDate" className="pagerDrawDate" dateTime={model.date}>{nightDate.format(new Date(model.date + 'T12:00:00Z'))}</time>
-        <Pressable ref={closeButton} type="button" className="pagerDrawClose" aria-label="Close Pager times" aria-describedby={unavailable ? staffingChangeId : undefined} disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
+        <Pressable ref={closeButton} type="button" className="pagerDrawClose" aria-label="Close Pager times" aria-describedby={blocked ? staffingChangeId : undefined} disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
       <div ref={scrollArea} className="pagerDrawContent">
-        {unavailable ? <p id={staffingChangeId} className="pagerDrawStatus" role="status">
-          Staffing changed. {busy ? 'Checking the last save…' : 'Close this sheet and review the current assignments.'}
+        {blocked ? <p id={staffingChangeId} className="pagerDrawStatus" role="status">
+          {blocked === 'staffing' ? 'Staffing changed.' : 'The Pager order changed.'}{' '}
+          {busy ? 'Checking the last save…' : blocked === 'staffing' ? 'Close this sheet and review the current assignments.' : 'Close and reopen to review the current order.'}
         </p> : <>
         {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
           <span className="pagerDrawTeamLabel">Pager team</span>
@@ -283,7 +302,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           </ul>
         </div>}
         <p className="pagerDrawStatus" role="status">
-          {error ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : rosterChanged ? 'The Pager order changed. Close and reopen to review it.' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
+          {error ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
         </p>
         <ol className="pagerDrawTurns" aria-label="Pager turns">
           {model.periods.map((period, index) => {

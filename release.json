@@ -1,11 +1,10 @@
 {
-  "version": "88.125",
+  "version": "88.126",
   "date": "14 December 2026",
-  "title": "Staffing recovery",
-  "summary": "Keep drafts and make failed refreshes clear.",
+  "title": "Keep Pager drafts current",
+  "summary": "Stop showing old Pager choices when the team or order changes.",
   "changes": [
-    "Explain a failed roster refresh without losing the staffing draft.",
-    "Return focus to the absence row or Add absence."
+    "Hide stale Pager choices after staffing or order changes."
   ],
   "update_policy": "normal"
 }
