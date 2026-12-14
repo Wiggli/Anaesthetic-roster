@@ -264,7 +264,15 @@
 #changes .staffingRetryArea { display: grid; gap: 6px; min-width: 0; }
 #changes .staffingRetryArea .formMessage:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
 #changes .staffingRetryArea button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
-#changes .staffingSheet[open] { display: flex; flex-direction: column; overflow: hidden; }
+#changes .staffingSheet[open] {
+  --staffing-side-inset: max(var(--app-safe-left, 0px), var(--app-safe-right, 0px));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - var(--staffing-side-inset) - var(--staffing-side-inset)));
+  max-width: none;
+  overflow: hidden;
+}
 #changes .staffingSheet :is(.staffingSheetHeader,.staffingSheetHandle) { flex: none; }
 #changes .staffingSheetHeader > div { min-width: 0; overflow-wrap: anywhere; }
 #changes .staffingSheetBody {
@@ -293,6 +301,10 @@
 #changes .staffingConflict { color: var(--status-danger); }
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
+@media (max-width: 480px) and (max-height: 650px) {
+  #changes .staffingSheetHeader h3 { font-size: var(--unified-type-section); line-height: 1.15; }
+}
+
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }
 #quickActionsSheet .quickActionsContextBar { background: transparent; }
 #quickActionsSheet .quickPrimaryGrid, #quickActionsSheet .quickCommunicationGrid { border: 0; }

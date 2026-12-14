@@ -1402,6 +1402,8 @@ function staffingSaveState(mode,saving,saved){
   window.dispatchEvent(new CustomEvent('roster:staffing-save',{detail:{mode:mode,saving:saving,saved:saved}}));
 }
 
+var staffingRetryCopy='We couldn’t confirm the save. Your entry is still here. Try again.';
+
 async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSaved){
   var messageId=mode==='absence'?'absenceFormMessage':'overtimeFormMessage',owner=currentUser,session=startupAttempt,result;
   staffingSaveState(mode,true,false);
@@ -1412,7 +1414,7 @@ async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSa
     catch(error){
       if(currentUser!==owner||startupAttempt!==session)return;
       setSync('error','Save unconfirmed');
-      formMessage(messageId,'We couldn’t confirm the save. Your entry is still here. Check the connection, then try again.','error');
+      formMessage(messageId,staffingRetryCopy,'error');
       return;
     }
     if(currentUser!==owner||startupAttempt!==session)return;
@@ -1584,7 +1586,7 @@ function rpcError(result,messageId){
   var message=(result.error.message||'').toLowerCase(),code=rosterErrorCode(result.error);
   setSync('error','Save failed');
   var compatibilityError=code==='CLIENT_UPDATE_REQUIRED'||code==='CLIENT_VERSION_BLOCKED'||code==='APP_MAINTENANCE';
-  var notice=result.atomicRequired?'The database must be upgraded before this staffing change can be saved safely. No partial record was written.':code==='ROSTER_REVISION_CONFLICT'||code==='STALE_CLIENT'?conflictNotice(result):code==='CLIENT_UPDATE_REQUIRED'||code==='CLIENT_VERSION_BLOCKED'?'An important Night Roster update is required before shared changes can be made. You can still view the roster.':code==='APP_MAINTENANCE'?'Shared roster editing has been temporarily paused. You can still view the roster.':code==='PERMISSION_DENIED'||result.error.code==='42501'||message.indexOf('permission denied')>=0||message.indexOf('row-level security')>=0?'Your signed-in account does not currently have permission to save staffing changes.':code==='PLAN_INCOMPLETE'?'The latest night is not complete enough to save safely. Review the outstanding decisions first.':code==='STAFF_NOT_EFFECTIVE'?'One of the selected nurses is no longer available for this night. The latest roster has been loaded for review.':message.indexOf('duplicate')>=0||result.error.code==='23505'?'That nurse is already recorded for this night.':'The staffing change could not be saved. Try again, or copy diagnostics for the administrator.';
+  var notice=result.atomicRequired?'The database must be upgraded before this staffing change can be saved safely. No partial record was written.':code==='ROSTER_REVISION_CONFLICT'||code==='STALE_CLIENT'?conflictNotice(result):code==='CLIENT_UPDATE_REQUIRED'||code==='CLIENT_VERSION_BLOCKED'?'An important Night Roster update is required before shared changes can be made. You can still view the roster.':code==='APP_MAINTENANCE'?'Shared roster editing has been temporarily paused. You can still view the roster.':code==='PERMISSION_DENIED'||result.error.code==='42501'||message.indexOf('permission denied')>=0||message.indexOf('row-level security')>=0?'Your signed-in account does not currently have permission to save staffing changes.':code==='PLAN_INCOMPLETE'?'The latest night is not complete enough to save safely. Review the outstanding decisions first.':code==='STAFF_NOT_EFFECTIVE'?'One of the selected nurses is no longer available for this night. The latest roster has been loaded for review.':message.indexOf('duplicate')>=0||result.error.code==='23505'?'That nurse is already recorded for this night.':messageId==='absenceFormMessage'||messageId==='overtimeFormMessage'?staffingRetryCopy:'The staffing change could not be saved. Try again, or copy diagnostics for the administrator.';
   if(compatibilityError)refreshCompatibilityState();
   formMessage(messageId,notice,'error');toast(notice);
   return true;
