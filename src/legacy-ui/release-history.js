@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.48","14 December 2026","Show staffing duplicates before saving",["Your draft stays open so you can choose another nurse."],"normal"],
   ["88.47","14 December 2026","Keep Refresh roster reachable after a failed read",["Refreshing checks the roster without resubmitting the confirmation."],"normal"],
   ["88.46","14 December 2026","Keep confirmation retry in view",["Your selected night and keyboard focus are preserved."],"normal"],
   ["88.45","14 December 2026","Return to the roster from update details",["Shared editing stays paused until the required update is installed."],"normal"],

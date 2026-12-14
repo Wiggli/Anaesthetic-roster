@@ -1,8 +1,8 @@
 {
-  "version": "88.47",
+  "version": "88.48",
   "date": "14 December 2026",
-  "title": "Keep Refresh roster reachable after a failed read",
-  "summary": "After a connection failure, the confirmation sheet keeps Refresh roster in reach while it resizes.",
-  "changes": ["Refreshing checks the roster without resubmitting the confirmation."],
+  "title": "Show staffing duplicates before saving",
+  "summary": "Changes tells you when the nurse is already on the list.",
+  "changes": ["Your draft stays open so you can choose another nurse."],
   "update_policy": "normal"
 }

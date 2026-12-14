@@ -354,7 +354,7 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   const retryMessage=page.locator('#overtimeFormMessage'),retryButton=page.locator('#addOvertimeBtn');
   await expect(retryMessage).toContainText('couldn’t confirm');
   await expect(overtime).toHaveValue('Review Cover Nurse');
-  await expect(retryButton).toHaveAttribute('aria-describedby','overtimeFormMessage overtimeConnection');
+  await expect(retryButton).toHaveAttribute('aria-describedby','overtimeFormMessage overtimeConnection overtimeConflict');
   await expect.poll(()=>page.evaluate(()=>['overtimeName','addOvertimeBtn'].includes(document.activeElement.id))).toBe(true);
   await expect.poll(()=>retryMessage.evaluate(el=>{
     const r=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect();

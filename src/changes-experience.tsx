@@ -337,15 +337,22 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const dateChanged = Boolean(openFor && openFor.date !== model.date);
   const editChanged = Boolean(!dateChanged && editing && (latestEdit?.id !== editing.id || latestEdit.updated_at !== editing.updated_at || latestEdit.reason !== editing.reason));
   const [name, setName] = useState('');
+  const [absenceLabel, setAbsenceLabel] = useState('');
   const [reason, setReason] = useState('Leave');
   const [returnUnavailable, setReturnUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const unavailableName = mode === 'absence' && !editing && Boolean(name) && !model.forms.names.some(option => option.value === name);
+  const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
+  const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
+  const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => record.name.toLowerCase() === nameKey);
   const reduced = useProductReducedMotion();
 
   useLayoutEffect(() => {
-    if (open) { if (sheet.current && !sheet.current.open) sheet.current.showModal(); dispatchAction({ action: 'staffing-mounted' }); }
-  }, [model, mode, open]);
+    if (!open) return;
+    if (sheet.current && !sheet.current.open) sheet.current.showModal();
+    if (duplicateOvertime) sheet.current?.querySelector('#overtimeName')?.setAttribute('aria-invalid', 'true');
+    dispatchAction({ action: 'staffing-mounted' });
+  }, [model, mode, open, name, duplicateOvertime]);
 
   useLayoutEffect(() => {
     if (dateChanged && !wasAway.current) returnButton.current?.focus();
@@ -356,6 +363,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
     setOpenFor({ date, label, editing: record ? { ...record } : null });
     setName(record?.absent_name ?? '');
+    setAbsenceLabel('');
     setReason(record?.reason || 'Leave');
     setReturnUnavailable(false);
   }
@@ -414,7 +422,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const form = mode === 'absence' ? <>
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
       <FieldShell label="Nurse">
-        <select id="absentName" aria-describedby="absenceFormMessage" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
+        <select id="absentName" aria-describedby="absenceFormMessage absenceConflict" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           <option value="">{model.forms.names.length ? 'Choose a nurse' : 'Every rostered nurse is already absent'}</option>
           {editing && <option value={editing.absent_name}>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</option>}
           {!editing && model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
@@ -426,7 +434,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         </select>
       </FieldShell>
     </div>
-    {unavailableName && <p role="status">That nurse is no longer available to mark absent. Choose another nurse.</p>}
+    <div id="absenceConflict" className="staffingConflict" role="status">{unavailableName
+      ? recordedAbsence ? `${absenceLabel} is already marked absent for this night. Choose another nurse.`
+        : 'That nurse is no longer available to mark absent. Choose another nurse.'
+      : ''}</div>
     <div className="staffingRetryArea">
       <div>
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
@@ -440,7 +451,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     <FieldShell label="Overtime nurse">
       <input
         id="overtimeName"
-        aria-describedby="overtimeFormMessage"
+        aria-describedby="overtimeFormMessage overtimeConflict"
+        aria-invalid={duplicateOvertime ? true : undefined}
         disabled={saving}
         type="text"
         autoComplete="off"
@@ -461,9 +473,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     <div className="staffingRetryArea">
       <div>
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
+        <div id="overtimeConflict" className="staffingConflict" role="status">{duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.` : ''}</div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
       </div>
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" aria-describedby="overtimeFormMessage overtimeConnection" onClick={() => dispatchAction({ action: 'overtime-save' })}>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={() => dispatchAction({ action: 'overtime-save' })}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>

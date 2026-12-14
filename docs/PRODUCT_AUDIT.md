@@ -966,3 +966,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - After an unverified confirmation, Refresh roster checks whether the plan was shared without submitting it again. A failed read could put the focused Refresh roster button below the sheet when the preview reflowed. Reuse 88.46's focus and visibility handling only for a failed read that still owns focus on the same night. Preserve the existing save guard, account checks and recovery states.
 - With a late preview resize, 88.46 reproduced the clipped refresh action at 320px dark and 440px light in mobile Chromium and WebKit. Retest failed read, the focused refresh action and visible feedback, then retry and check both shared and unconfirmed results. Verify two mocked reads and no additional write. No signed-in production or physical-iPhone tests.
+
+## Release 88.48, 14 December 2026
+
+- Night → Changes → Add absence or overtime. A same-night refresh could clear the visible absence selection without naming who was now recorded, or leave Add overtime enabled until pressed again. Name the already-recorded nurse inside the form, keep the draft and focus, and make the unavailable save action clear. This uses the loaded list, keeps the existing write checks, and does not change any staffing rule.
+- At 320px dark and 440px light, simulate a colleague recording the same nurse, then choose another absence candidate or see the overtime option return when its conflicting row disappears. Check the original date, retained input and reason, disabled Save, readable status and zero mocked writes from Enter during a conflict. See [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html). No live staffing records or physical device were used.
