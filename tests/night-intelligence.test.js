@@ -24,7 +24,7 @@ assert.equal(syntax.status, 0, syntax.stderr || 'night-intelligence.js must pars
 for (const contract of [
   'Command centre', 'Attention inbox', 'My Night', 'niPhase', 'Undo last change',
   'niConflictItems', 'nightRecommendedQuickAction', 'niBindLongPress',
-  'navigator.setAppBadge', 'anaes_safe_intent_v1', 'niFreshnessLabel',
+  'navigator.setAppBadge', 'anaes_safe_intent_v1', 'niFreshnessSignal',
   'Review concurrent changes', 'niShiftIdentity', 'privacy-preserving', 'Search & commands',
   'data-night-density', 'niAccessibilityPass', 'App health', 'Guided troubleshooting', 'Calm Mode'
 ]) {

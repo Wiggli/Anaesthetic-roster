@@ -118,10 +118,11 @@ function niEnsureCentre(){
   if(niEl('nightIntelligenceCentre'))return;
   var panel=document.querySelector('#today .nightOverviewPanel'),personal=niEl('personalNight');if(!panel||!personal)return;
   var section=niMake('section','nightIntelligenceCentre');section.id='nightIntelligenceCentre';section.setAttribute('aria-labelledby','nightIntelligenceHeading');
-  section.innerHTML='<div class="nightIntelligenceHead"><div><span class="nightIntelligenceEyebrow">Night intelligence</span><h2 id="nightIntelligenceHeading">Command centre</h2></div><button type="button" id="nightCalmToggle" class="nightIntelligenceIconBtn" aria-pressed="false" aria-label="Toggle Calm Mode">◐</button></div><div class="nightIntelligenceSignalRow"><span id="nightFreshnessSignal" class="nightIntelligenceSignal"></span><span id="nightPresenceSignal" class="nightIntelligenceSignal"></span></div><button type="button" id="nightMyNightAction" class="nightIntelligencePrimary"><span><b>My Night</b><small id="nightMyNightSummary"></small></span><span aria-hidden="true">›</span></button><button type="button" id="nightAttentionAction" class="nightIntelligenceAttention"><span><b>Attention</b><small id="nightAttentionSummary"></small></span><span id="nightAttentionBadge" class="nightIntelligenceBadge hidden"></span></button><button type="button" id="nightRecommendedAction" class="nightIntelligenceRecommended" aria-label="Open Night Intelligence recommendation" aria-describedby="nightRecommendedTitle nightRecommendedDetail"><span><b id="nightRecommendedTitle">Review this night</b><small id="nightRecommendedDetail"></small></span><span aria-hidden="true">›</span></button>';
+  section.innerHTML='<div class="nightIntelligenceHead"><div><span class="nightIntelligenceEyebrow">Night intelligence</span><h2 id="nightIntelligenceHeading">Command centre</h2></div><button type="button" id="nightCalmToggle" class="nightIntelligenceIconBtn" aria-pressed="false" aria-label="Toggle Calm Mode">◐</button></div><div class="nightIntelligenceSignalRow"><button type="button" id="nightFreshnessSignal" class="nightIntelligenceSignal" aria-haspopup="dialog"></button><span id="nightPresenceSignal" class="nightIntelligenceSignal"></span></div><button type="button" id="nightMyNightAction" class="nightIntelligencePrimary"><span><b>My Night</b><small id="nightMyNightSummary"></small></span><span aria-hidden="true">›</span></button><button type="button" id="nightAttentionAction" class="nightIntelligenceAttention"><span><b>Attention</b><small id="nightAttentionSummary"></small></span><span id="nightAttentionBadge" class="nightIntelligenceBadge hidden"></span></button><button type="button" id="nightRecommendedAction" class="nightIntelligenceRecommended" aria-label="Open Night Intelligence recommendation" aria-describedby="nightRecommendedTitle nightRecommendedDetail"><span><b id="nightRecommendedTitle">Review this night</b><small id="nightRecommendedDetail"></small></span><span aria-hidden="true">›</span></button>';
   panel.insertBefore(section,personal);
   niEl('nightMyNightAction').onclick=function(){var target=niEl('personalNight');if(target&&target.scrollIntoView)target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
   niEl('nightAttentionAction').onclick=niOpenAttention;
+  niEl('nightFreshnessSignal').onclick=niOpenHealth;
   niEl('nightCalmToggle').onclick=function(){niSetCalm(!state.calm)};
 }
 function niDialog(id,title){
@@ -235,7 +236,7 @@ function niStartPrivatePresence(){
 function niHealthChecks(){
   var checks=[];function add(label,ok,detail,action){checks.push({label:label,ok:ok,detail:detail,action:action})}
   var online=navigator.onLine!==false&&!niSafe(function(){return !!forcedOfflineSession},false);add('Connection',online,online?'Online':'Using saved read-only roster','connection');
-  var age=niSyncAge(),fresh=age!==null&&age<180000;add('Roster freshness',online?fresh:true,age===null?'No successful refresh recorded':niFreshnessLabel(),'freshness');
+  var age=niSyncAge(),signal=niFreshnessSignal(),fresh=age!==null&&age<180000&&niSafe(function(){return sharedSyncState==='live'},false);add('Roster freshness',online&&fresh,signal.text,'freshness');
   add('Shared sync',niSafe(function(){return sharedSyncState==='live'},false),String(niSafe(function(){return sharedSyncState},'starting')),'sync');
   add('Service worker','serviceWorker'in navigator,'serviceWorker'in navigator?'Supported':'Not supported on this browser','worker');
   var standalone=matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;add('Installed app',standalone,standalone?'Running as installed PWA':'Running in the browser','install');
@@ -252,18 +253,38 @@ function niGuidance(check){
   if(check.action==='storage')return'Private browsing or restricted storage can prevent offline recovery. Open the installed app in normal browsing mode.';
   return'Close and reopen Night Roster, then run the health check again.'
 }
-function niOpenHealth(){
-  var dialog=niDialog('nightHealthDialog','App health'),host=niEl('nightHealthBody');if(!host||!dialog.contains(host)){host=niMake('div','nightIntelligenceDialogBody');host.id='nightHealthBody';dialog.appendChild(host)}host.textContent='';var checks=niHealthChecks(),failed=checks.filter(function(check){return !check.ok});
+function niRenderHealthChecks(host){
+  host.textContent='';var checks=niHealthChecks(),failed=checks.filter(function(check){return !check.ok});
   checks.forEach(function(check){var row=niMake('div','nightHealthRow '+(check.ok?'ok':'problem')),icon=niMake('span','nightHealthIcon',check.ok?'✓':'!'),copy=niMake('span','');copy.appendChild(niMake('b','',check.label));copy.appendChild(niMake('small','',check.detail));row.appendChild(icon);row.appendChild(copy);host.appendChild(row)});
-  if(failed.length){var guide=niMake('div','nightTroubleshoot');guide.appendChild(niMake('h3','','Guided troubleshooting'));failed.forEach(function(check){var item=niMake('div','nightTroubleshootItem');item.appendChild(niMake('b','',check.label));item.appendChild(niMake('p','',niGuidance(check)));guide.appendChild(item)});host.appendChild(guide)}else host.appendChild(niMake('p','nightHealthGood','Everything needed for a safe shared roster session looks healthy.'));
-  var actions=niMake('div','nightIntelligenceDialogActions'),refresh=niMake('button','primary','Refresh latest roster'),close=niMake('button','soft','Close');refresh.type=close.type='button';refresh.disabled=navigator.onLine===false;refresh.onclick=function(){if(typeof loadSharedData==='function')Promise.resolve(loadSharedData({background:false})).finally(function(){niOpenHealth()})};close.onclick=function(){niEl('nightHealthDialog').close()};actions.appendChild(refresh);actions.appendChild(close);host.appendChild(actions);niOpenDialog(dialog)
+  if(failed.length){var guide=niMake('div','nightTroubleshoot'),seen=new Set();guide.appendChild(niMake('h3','','Guided troubleshooting'));failed.forEach(function(check){var advice=niGuidance(check);if(seen.has(advice))return;seen.add(advice);var item=niMake('div','nightTroubleshootItem');item.appendChild(niMake('b','',check.label));item.appendChild(niMake('p','',advice));guide.appendChild(item)});host.appendChild(guide)}else host.appendChild(niMake('p','nightHealthGood','Everything needed for a safe shared roster session looks healthy.'));
+}
+function niOpenHealth(){
+  var dialog=niDialog('nightHealthDialog','App health'),host=niEl('nightHealthBody');if(!host||!dialog.contains(host)){host=niMake('div','nightIntelligenceDialogBody');host.id='nightHealthBody';dialog.appendChild(host)}host.textContent='';
+  dialog.querySelector('.nightHealthFooter')?.remove();
+  var status=niMake('p','nightHealthRefreshStatus'),footer=niMake('div','nightHealthFooter');
+  status.setAttribute('role','status');status.setAttribute('aria-atomic','true');
+  var refresh=niMake('button','primary','Refresh latest roster');
+  refresh.type='button';refresh.disabled=navigator.onLine===false;
+  refresh.onclick=async function(){
+    if(refresh.getAttribute('aria-disabled')==='true'||navigator.onLine===false||typeof loadSharedData!=='function')return;
+    var user=niSafe(function(){return currentUser},null),attempt=niSafe(function(){return startupAttempt},null),loaded=false;
+    refresh.setAttribute('aria-disabled','true');status.textContent='Refreshing roster…';
+    try{loaded=await loadSharedData({background:false})}catch(error){}
+    if(!dialog.open||!dialog.contains(status)||user!==niSafe(function(){return currentUser},null)||attempt!==niSafe(function(){return startupAttempt},null))return;
+    var saved=navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false);
+    var live=loaded&&!saved&&niSafe(function(){return sharedSyncState==='live'},false);
+    niRenderHealthChecks(host);
+    status.textContent=live?'Live roster refreshed.':saved?'Could not refresh. Still showing the saved roster.':'Could not refresh the live roster. Try again.';
+    refresh.removeAttribute('aria-disabled');refresh.disabled=navigator.onLine===false;
+  };
+  footer.append(status,refresh);dialog.appendChild(footer);niRenderHealthChecks(host);niOpenDialog(dialog)
 }
 function niSyncBadge(){
   var count=niAttentionCount()+niChatUnread();if(!navigator.setAppBadge&&!navigator.clearAppBadge)return;try{if(count&&navigator.setAppBadge)navigator.setAppBadge(count);else if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(error){}
 }
 function niWrapBadge(){if(typeof window.syncAppBadge!=='function'||window.syncAppBadge.__nightIntelligence)return;var original=window.syncAppBadge;function wrapped(){var result=original.apply(this,arguments);setTimeout(niSyncBadge,0);return result}wrapped.__nightIntelligence=true;window.syncAppBadge=wrapped}
 function niRenderCentre(){
-  niEnsureCentre();var phase=niPhase(),phaseEl=niEl('nightPhaseSignal'),fresh=niEl('nightFreshnessSignal'),presence=niEl('nightPresenceSignal');document.documentElement.setAttribute('data-night-phase',phase.key);if(phaseEl)phaseEl.textContent=phase.label;if(fresh){var signal=niFreshnessSignal();if(fresh.textContent!==signal.text)fresh.textContent=signal.text;fresh.dataset.statusTone=signal.tone}if(presence)presence.textContent=niPresenceLabel();
+  niEnsureCentre();var phase=niPhase(),phaseEl=niEl('nightPhaseSignal'),fresh=niEl('nightFreshnessSignal'),presence=niEl('nightPresenceSignal');document.documentElement.setAttribute('data-night-phase',phase.key);if(phaseEl)phaseEl.textContent=phase.label;if(fresh){var signal=niFreshnessSignal();if(fresh.textContent!==signal.text){fresh.textContent=signal.text;fresh.setAttribute('aria-label',signal.text+' · App health')}fresh.dataset.statusTone=signal.tone}if(presence)presence.textContent=niPresenceLabel();
   var summary=niEl('nightMyNightSummary');if(summary)summary.textContent=niPersonalSummary();var items=niAttentionItems(),important=items.filter(function(item){return item.severity==='critical'||item.severity==='warning'}),attentionSummary=niEl('nightAttentionSummary'),badge=niEl('nightAttentionBadge');if(attentionSummary)attentionSummary.textContent=important.length?important[0].title+(important.length>1?' · '+important.length+' items':''):'No unresolved roster decisions';if(badge){badge.textContent=String(important.length);badge.classList.toggle('hidden',!important.length)}
   var recommendation=niRecommendedAction(),title=niEl('nightRecommendedTitle'),detail=niEl('nightRecommendedDetail'),button=niEl('nightRecommendedAction');
   state.recommendedAction=recommendation;

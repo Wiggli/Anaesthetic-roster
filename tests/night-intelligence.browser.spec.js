@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {openReview}=require("./helpers/product-review");
 
 async function openShell(page) {
   await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({
@@ -82,3 +83,91 @@ test('Night Intelligence health, true Focus mode and offline intent stay progres
   expect(intent.label).toBe('Report an absence');
   expect(intent.createdAt).toBeTruthy();
 });
+for(const [width,theme] of [[320,'dark'],[440,'light']]) {
+  async function openFocusHealth(page,viaShortcut=false) {
+    await page.setViewportSize({width,height:720});
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await openReview(page);
+    const date=await page.locator('#datePick').inputValue();
+    await page.evaluate(({theme,date})=>{
+      setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+      currentUser={id:'review',email:'review@example.test'};
+      window.healthReads=0;window.healthWrites=[];
+      supa.rpc=async(name)=>{if(name!=='night_history_page_v50')window.healthWrites.push(name);return{data:[],error:null}};
+      loadSharedData=()=>{window.healthReads++;return new Promise(resolve=>{window.finishHealthRead=ok=>{
+        if(ok){nightOvertime[date]=[{id:901,nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','');render();setSharedSyncState('live','')}
+        else {forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')}
+        resolve(true); // A saved snapshot can also return true without being current.
+      }})};
+      lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
+      setSharedSyncState('reconnecting','Reconnecting live updates…');
+    },{theme,date});
+    const toggle=page.locator('#nightCalmToggle');await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#nightFreshnessSignal')).toContainText('Roster may be out of date');
+    const opener=page.getByRole('button',{name:'Roster may be out of date · App health'});
+    if(viaShortcut){
+      await page.keyboard.press('Control+k');
+      const search=page.getByRole('searchbox',{name:'Search actions'});await expect(search).toBeFocused();
+      await search.fill('app health');
+      await page.getByRole('dialog',{name:'Search & commands'}).getByRole('button',{name:/^App health/}).click();
+    }else{
+      await expect(opener).toBeVisible();
+      expect((await opener.boundingBox()).height).toBeGreaterThanOrEqual(44);
+      await opener.tap();
+    }
+    const dialog=page.getByRole('dialog',{name:'App health'});
+    await expect(dialog).toBeVisible({timeout:2200});
+    await expect(dialog.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Roster may be out of date');
+    return {dialog,date};
+  }
+
+  test(`Focus App health keeps a connection retry honest on ${width}px @iphone`,async({page},info)=>{
+    const {dialog,date}=await openFocusHealth(page);
+    const refresh=dialog.getByRole('button',{name:'Refresh latest roster'});
+    const status=dialog.getByRole('status');
+    await refresh.press('Enter');
+    await expect(status).toHaveText('Refreshing roster…');
+    await expect(refresh).toBeDisabled();
+    await refresh.press('Enter');
+    await expect.poll(()=>page.evaluate(()=>window.healthReads)).toBe(1);
+    await page.evaluate(()=>window.finishHealthRead(false));
+    await expect(status).toHaveText('Could not refresh. Still showing the saved roster.');
+    await expect(refresh).toBeEnabled();
+    await expect(refresh).toBeFocused();
+    expect(await dialog.evaluate(el=>{
+      const dialog=el.getBoundingClientRect();
+      const bounds=selector=>el.querySelector(selector).getBoundingClientRect();
+      const close=bounds('.nightIntelligenceDialogHead button'),body=el.querySelector('#nightHealthBody'),status=bounds('.nightHealthRefreshStatus'),retry=bounds('.nightHealthFooter button');
+      return close.top>=dialog.top&&close.height>=44&&body.scrollHeight>body.clientHeight&&status.top>=dialog.top&&status.bottom<=retry.top&&retry.height>=44&&retry.bottom<=dialog.bottom;
+    })).toBe(true);
+    await expect(dialog.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Offline · saved roster');
+    await page.screenshot({path:info.outputPath('focus-health-saved-roster.png')});
+    await refresh.press('Enter');
+    await page.evaluate(()=>window.finishHealthRead(true));
+    await expect(status).toHaveText('Live roster refreshed.');
+    await expect(refresh).toBeFocused();
+    await dialog.getByRole('button',{name:'Close',exact:true}).last().click();
+    await expect(page.locator('#nightFreshnessSignal')).toHaveText('Live · just refreshed');
+    await expect(page.locator('#datePick')).toHaveValue(date);
+    await page.evaluate(()=>scrollTo(0,0));
+    const changes=page.locator('.bottom [data-v=changes]');
+    await changes.press('Enter');
+    await expect(page.locator('#changesDatePick')).toHaveValue(date);
+    await expect(page.locator('#changes')).toContainText('Fixture Relief Nurse');
+    expect(await page.evaluate(()=>[window.healthReads,window.healthWrites])).toEqual([2,[]]);
+  });
+
+  test(`A dismissed Focus health check stays closed on ${width}px @iphone`,async({page})=>{
+    const {dialog,date}=await openFocusHealth(page,true);
+    await dialog.getByRole('button',{name:'Refresh latest roster'}).press('Enter');
+    await expect(dialog.getByRole('status')).toHaveText('Refreshing roster…');
+    await dialog.getByRole('button',{name:'Close',exact:true}).first().click();
+    await expect(dialog).toBeHidden();
+    await page.evaluate(()=>window.finishHealthRead(true));
+    await expect(page.locator('#nightFreshnessSignal')).toHaveText('Live · just refreshed');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#datePick')).toHaveValue(date);
+    expect(await page.evaluate(()=>[window.healthReads,window.healthWrites])).toEqual([1,[]]);
+  });
+}

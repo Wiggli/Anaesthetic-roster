@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.56","14 December 2026","Roster health",["Clear retry and status."],"normal"],
   ["88.55","14 December 2026","Review staffing",["Stale drafts blocked."],"normal"],
   ["88.54","14 December 2026","Explain staffing changes in Pager",["Outdated choices cannot be saved."],"normal"],
   ["88.53","14 December 2026","Keep allocated Pager times with extra cover",["Seven still needs a saved order."],"normal"],
