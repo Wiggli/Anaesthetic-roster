@@ -152,6 +152,29 @@ const roots = new Map<string, Root>();
 const softHaptic = productHaptic;
 const productNowMs = () => window.appNowMs?.() ?? Date.now();
 
+function useVisibleRosterClock(view: 'today' | 'breaks') {
+  const [now, setNow] = useState(productNowMs);
+  useEffect(() => {
+    let timer: number | undefined;
+    const update = () => {
+      window.clearInterval(timer);
+      if (document.visibilityState !== 'visible' || document.body.dataset.view !== view) return;
+      setNow(productNowMs());
+      timer = window.setInterval(() => setNow(productNowMs()), 30000);
+    };
+    const events = ['roster:viewchange', 'pageshow', 'focus'];
+    events.forEach(event => window.addEventListener(event, update));
+    document.addEventListener('visibilitychange', update);
+    update();
+    return () => {
+      window.clearInterval(timer);
+      events.forEach(event => window.removeEventListener(event, update));
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, [view]);
+  return now;
+}
+
 function rootFor(id: string) {
   const host = document.getElementById(id);
   if (!host) return undefined;
@@ -449,13 +472,7 @@ function BreakPlan({ model }: { model: BreakSummary }) {
 }
 
 function PersonalBreak({ model }: { model: BreakSummary }) {
-  const [now,setNow] = useState(productNowMs);
-  useEffect(() => {
-    let timer: number | undefined;
-    const update = () => { clearInterval(timer); if (document.visibilityState === 'visible' && document.body.dataset.view === 'breaks') { setNow(productNowMs()); timer = window.setInterval(() => setNow(productNowMs()),30000); } };
-    window.addEventListener('roster:viewchange',update); document.addEventListener('visibilitychange',update); update();
-    return () => { clearInterval(timer); window.removeEventListener('roster:viewchange',update); document.removeEventListener('visibilitychange',update); };
-  },[]);
+  const now = useVisibleRosterClock('breaks');
   const current = model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
@@ -744,7 +761,7 @@ function returnToNightFocus() {
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {
   const reducedMotion = useProductReducedMotion();
-  const [now, setNow] = useState(productNowMs);
+  const now = useVisibleRosterClock('today');
   const previousNow = useRef(now);
   const [, setPagerRevision] = useState(0);
   useEffect(() => { const update = () => setPagerRevision(value => value + 1); window.addEventListener('roster:pager-updated', update); return () => window.removeEventListener('roster:pager-updated', update); }, []);
@@ -756,17 +773,6 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     return () => { back?.removeEventListener('click', returnToNightFocus); window.removeEventListener('roster:viewchange', onViewChange); };
   }, []);
 
-
-  useEffect(() => {
-    let timer: number | undefined;
-    const update = () => {
-      window.clearInterval(timer);
-      if (document.visibilityState !== 'visible' || document.body.dataset.view !== 'today') return;
-      setNow(productNowMs()); timer = window.setInterval(() => setNow(productNowMs()), 30000);
-    };
-    document.addEventListener('visibilitychange', update); window.addEventListener('roster:viewchange', update); update();
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); window.removeEventListener('roster:viewchange', update); };
-  }, []);
 
   useEffect(() => {
     if (model.handoverUtc && previousNow.current < model.handoverUtc && now >= model.handoverUtc && now < (model.dutyEndUtc || 0) && document.visibilityState === 'visible') {
