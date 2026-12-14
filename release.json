@@ -1,8 +1,8 @@
 {
-  "version": "88.90",
+  "version": "88.91",
   "date": "14 December 2026",
-  "title": "Offline",
-  "summary": "Open the right night offline.",
-  "changes": ["Next night."],
+  "title": "Readable night header",
+  "summary": "Keep the shift name and date readable at larger text sizes.",
+  "changes": ["The header reflows."],
   "update_policy": "normal"
 }
