@@ -13,7 +13,8 @@ let realtimeStarted = false;
 let channel: any = null;
 let generation = 0;
 const loadErrors = new Set<string>();
-const saving = new Set<string>();
+const saving = new Map<string, symbol>();
+const saveErrors = new Map<string, string>();
 const workflowSignatures = new Map<string, string>();
 let liveTimer = 0;
 
@@ -119,22 +120,70 @@ async function saveOrder(date: string, order: string[]) {
   if (saving.has(date)) return;
   if (typeof g.requireOnline === 'function' && !g.requireOnline()) return;
   if (!g.supa || !navigator.onLine) { toast('Reconnect to save the shared Pager order'); return; }
-  saving.add(date);
-  const button = document.querySelector<HTMLButtonElement>('[data-shared-pager-save]'); if (button) { button.disabled = true; button.textContent = 'Saving…'; }
-  try { const result = await g.supa.rpc('set_night_shared_pager_order_v56', { p_roster_date: date, p_nurse_order: order, p_client_version: String(g.APP_VERSION || 'unknown') }); if (result.error) throw result.error; if (!Array.isArray(result.data?.nurse_order) || !sameSet(result.data.nurse_order, order)) throw new Error('Pager save response could not be verified'); if (document.body.classList.contains('authPending')) return; orderCache.set(date, result.data as SharedPagerRow); drafts.delete(date); toast('Shared Pager order saved for everyone'); renderAll(date); window.dispatchEvent(new CustomEvent('roster:pager-updated')); window.dispatchEvent(new CustomEvent('roster:pager-saved', { detail: { date } })); }
-  catch (error: any) { const message = String(error?.message || '').includes('SHARED_PAGER_') ? 'The four-nurse arrangement changed. Review staffing before saving Pager.' : 'Shared Pager order could not be saved'; toast(message); const feedback = document.querySelector<HTMLElement>('#sharedPagerEditor .sharedPagerEditorStatus'); if (feedback && sharedPagerState().date === date) { feedback.textContent = message; feedback.className = 'sharedPagerEditorStatus formMessage error'; } }
-  finally { saving.delete(date); if (button) { button.disabled = false; button.textContent = 'Save shared Pager order'; } }
+  const request = Symbol();
+  const submit = document.querySelector<HTMLButtonElement>('#sharedPagerEditor [data-shared-pager-save]');
+  const restoreFocus = document.activeElement === submit;
+  saving.set(date, request);
+  saveErrors.delete(date);
+  renderEditor(date);
+  let saved = false;
+  try {
+    const result = await g.supa.rpc('set_night_shared_pager_order_v56', {
+      p_roster_date: date, p_nurse_order: order, p_client_version: String(g.APP_VERSION || 'unknown')
+    });
+    if (saving.get(date) !== request || document.body.classList.contains('authPending')) return;
+    if (result.error) throw result.error;
+    const row = result.data as SharedPagerRow | null;
+    if (row?.roster_date !== date || !Array.isArray(row.nurse_order) ||
+        row.nurse_order.length !== order.length || !order.every((name, index) => sameNurse(name, row.nurse_order[index]))) {
+      saveErrors.set(date, 'Could not confirm the Pager order. Your choices are still here.');
+      return;
+    }
+    orderCache.set(date, row);
+    drafts.delete(date);
+    saved = true;
+  } catch (error: any) {
+    if (saving.get(date) !== request || document.body.classList.contains('authPending')) return;
+    saveErrors.set(date, String(error?.message || '').includes('SHARED_PAGER_')
+      ? 'The four-nurse arrangement changed. Review staffing before saving Pager.'
+      : 'Shared Pager order could not be saved');
+  } finally {
+    if (saving.get(date) === request) {
+      saving.delete(date);
+      if (!document.body.classList.contains('authPending')) {
+        const onSameNight = sharedPagerState().date === date;
+        if (saved) {
+          if (onSameNight) toast('Shared Pager order saved for everyone');
+          renderAll(date);
+          window.dispatchEvent(new CustomEvent('roster:pager-updated'));
+          window.dispatchEvent(new CustomEvent('roster:pager-saved', { detail: { date } }));
+        } else if (onSameNight) {
+          const message = saveErrors.get(date);
+          if (message) toast(message);
+          if (document.body.dataset.view === 'changes') {
+            renderEditor(date);
+            if (restoreFocus && document.activeElement === document.body) {
+              document.querySelector<HTMLButtonElement>('#sharedPagerEditor [data-shared-pager-save]:enabled')?.focus({ preventScroll: true });
+            }
+          }
+        }
+      }
+    }
+  }
 }
 function ensureHost(parent: Element, id: string, before = false) { let host = document.getElementById(id); if (!host) { host = document.createElement('section'); host.id = id; host.className = 'sharedPagerSurface'; if (before && parent.firstChild) parent.insertBefore(host, parent.firstChild); else parent.appendChild(host); } return host; }
 function renderEditor(date?: string) {
   const state = sharedPagerState(date), pane = document.getElementById('changesAllocationPane'), existing = document.getElementById('sharedPagerEditor'); if (!pane || !state.eligible) { existing?.remove(); return; }
   const host = ensureHost(pane, 'sharedPagerEditor'), stored = validOrder(state.date), savedOrder = Array.isArray(stored?.nurse_order) && stored.nurse_order.length === 4 ? stored.nurse_order : null, current = drafts.get(state.date) || savedOrder || ['', '', '', ''], timing = timingFor(state.date), each = timing ? Number(timing.totalHours) / 4 : 0, slotSegments = segments(state.date, ['', '', '', '']), complete = current.length === 4 && current.every(Boolean) && new Set(current.map(canonical)).size === 4 && sameSet(current, state.nurses);
+  const pending = saving.has(state.date);
+  const saveError = saveErrors.get(state.date);
   if (!state.ready) { host.innerHTML = `<div class="sharedPagerHeading"><h3>Shared Pager · 00:00–07:00</h3></div><p>Save the four theatre positions above, then choose one nurse for each Pager turn.</p>`; return; }
-  host.innerHTML = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager order</h3></div><span class="sharedPagerDuration">${formatHours(each)} each${timing?.isClockChange ? ' · clock change' : ''}</span></div><p class="sharedPagerIntro">${escapeHtml(theatreSummary(state))}. Choose the agreed Pager order for 00:00–07:00. There is no automatic rotation.</p><div class="sharedPagerOrderEditor">${current.map((name, index) => `<label><span>Pager turn ${index + 1}</span><select data-shared-pager-index="${index}" aria-label="Shared Pager turn ${index + 1}"><option value="" disabled ${name ? '' : 'selected'}>Select nurse</option>${state.nurses.map(option => { const usedElsewhere = current.some((chosen, chosenIndex) => chosenIndex !== index && chosen && sameNurse(chosen, option)); return `<option value="${escapeHtml(option)}" ${sameNurse(option, name) ? 'selected' : ''} ${usedElsewhere ? 'disabled' : ''}>${escapeHtml(professional(option))}</option>`; }).join('')}</select><small>${escapeHtml(slotSegments[index]?.label || '')}</small></label>`).join('')}</div><div class="sharedPagerEditorStatus" role="status">${drafts.has(state.date) ? 'Unsaved Pager changes. Save to update everyone.' : loadErrors.has(state.date) ? 'Pager order could not be refreshed. Retry before changing it.' : stored ? `Saved by ${escapeHtml(stored.updated_by || 'the team')}${stored.updated_at ? ` · ${escapeHtml(new Date(stored.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}` : 'Not saved yet. Select one nurse for each Pager part in the order agreed by the four nurses.'}</div><div class="sharedPagerActions"><button type="button" class="primary" data-shared-pager-save ${complete && !loadErrors.has(state.date) && navigator.onLine && !saving.has(state.date) ? '' : 'disabled'}>Save shared Pager order</button><button type="button" class="soft" data-shared-pager-copy ${stored ? '' : 'disabled'}>Copy plan</button><button type="button" class="soft" data-shared-pager-email ${stored ? '' : 'disabled'}>Email plan</button>${loadErrors.has(state.date) ? '<button type="button" data-pager-retry>Retry refresh</button>' : ''}</div>`;
+  host.innerHTML = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager order</h3></div><span class="sharedPagerDuration">${formatHours(each)} each${timing?.isClockChange ? ' · clock change' : ''}</span></div><p class="sharedPagerIntro">${escapeHtml(theatreSummary(state))}. Choose the agreed Pager order for 00:00–07:00. There is no automatic rotation.</p><div class="sharedPagerOrderEditor">${current.map((name, index) => `<label><span>Pager turn ${index + 1}</span><select data-shared-pager-index="${index}" aria-label="Shared Pager turn ${index + 1}" ${pending ? 'disabled' : ''}><option value="" disabled ${name ? '' : 'selected'}>Select nurse</option>${state.nurses.map(option => { const usedElsewhere = current.some((chosen, chosenIndex) => chosenIndex !== index && chosen && sameNurse(chosen, option)); return `<option value="${escapeHtml(option)}" ${sameNurse(option, name) ? 'selected' : ''} ${usedElsewhere ? 'disabled' : ''}>${escapeHtml(professional(option))}</option>`; }).join('')}</select><small>${escapeHtml(slotSegments[index]?.label || '')}</small></label>`).join('')}</div><div class="sharedPagerEditorStatus${saveError && !pending ? ' formMessage error' : ''}" role="status">${pending ? 'Saving shared Pager order…' : loadErrors.has(state.date) ? 'Pager order could not be refreshed. Retry before changing it.' : saveError ? escapeHtml(saveError) : drafts.has(state.date) ? 'Unsaved Pager changes. Save to update everyone.' : stored ? `Saved by ${escapeHtml(stored.updated_by || 'the team')}${stored.updated_at ? ` · ${escapeHtml(new Date(stored.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}` : 'Not saved yet. Select one nurse for each Pager part in the order agreed by the four nurses.'}</div><div class="sharedPagerActions"><button type="button" class="primary" data-shared-pager-save ${complete && !loadErrors.has(state.date) && navigator.onLine && !pending ? '' : 'disabled'}>${pending ? 'Saving…' : 'Save shared Pager order'}</button><button type="button" class="soft" data-shared-pager-copy ${stored ? '' : 'disabled'}>Copy plan</button><button type="button" class="soft" data-shared-pager-email ${stored ? '' : 'disabled'}>Email plan</button>${loadErrors.has(state.date) ? '<button type="button" data-pager-retry>Retry refresh</button>' : ''}</div>`;
   host.querySelector('[data-pager-retry]')?.addEventListener('click', () => void fetchOrder(state.date, true).then(() => renderAll(state.date)));
   const turns = [...host.querySelectorAll<HTMLSelectElement>('[data-shared-pager-index]')];
   turns.forEach((select, index) => select.addEventListener('change', () => {
     const restoreFocus = document.activeElement === select;
+    saveErrors.delete(state.date);
     drafts.set(state.date, turns.map(item => item.value));
     renderEditor(state.date);
     if (restoreFocus) host.querySelector<HTMLSelectElement>(`[data-shared-pager-index="${index}"]`)?.focus({ preventScroll: true });
@@ -220,7 +269,7 @@ function startRealtime() {
   }).subscribe((result: string) => { if (result === 'SUBSCRIBED') { const date = String(baseForDate()?.date || ''); if (sharedPagerState(date).eligible) void fetchOrder(date, true).then(() => renderAll(date)); } });
 }
 function resetPrivateState() {
-  generation++; workflowSignatures.clear(); orderCache.clear(); fetches.clear(); drafts.clear(); loadErrors.clear(); saving.clear(); realtimeStarted = false;
+  generation++; workflowSignatures.clear(); orderCache.clear(); fetches.clear(); drafts.clear(); loadErrors.clear(); saving.clear(); saveErrors.clear(); realtimeStarted = false;
   if (channel && g.supa?.removeChannel) void g.supa.removeChannel(channel); channel = null;
   ['sharedPagerHero', 'sharedPagerEditor', 'sharedPagerBreaks'].forEach(id => document.getElementById(id)?.remove());
 }

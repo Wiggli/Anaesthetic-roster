@@ -1,11 +1,8 @@
 {
-  "version": "88.71",
+  "version": "88.72",
   "date": "14 December 2026",
-  "title": "Easier Pager review",
-  "summary": "More room for Pager turns and steadier keyboard navigation.",
-  "changes": [
-    "Compact Pager header without smaller text.",
-    "Keep focus on the selected provisional Pager turn."
-  ],
+  "title": "Provisional Pager save recovery",
+  "summary": "Keep the agreed Pager order and retry after an interrupted save.",
+  "changes": ["Verify the night and turn order before reporting a provisional Pager save."],
   "update_policy": "normal"
 }
