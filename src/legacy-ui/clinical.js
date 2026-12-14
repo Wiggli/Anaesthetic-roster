@@ -1390,7 +1390,7 @@ function updateStaffingActionAvailability(){
   refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true';
-  var message=staffingSaveInFlight?'':offline?'Offline · reconnect to save.':writeBlocked?sharedWriteNotice():'';
+  var message=staffingSaveInFlight?'':!navigator.onLine?'Offline · reconnect to save.':forcedOfflineSession?(sharedLoadPromise?'Checking the shared roster…':'Showing saved roster. Refresh to save.'):writeBlocked?sharedWriteNotice():'';
   ['absenceConnection','overtimeConnection'].forEach(function(id){
     var status=byId(id);if(status&&status.textContent!==message)status.textContent=message;
   });

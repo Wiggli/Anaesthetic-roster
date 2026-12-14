@@ -341,6 +341,14 @@ function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string
   if (below > 0 && above > 0) scroller.scrollTop += Math.min(below + 2, above);
 }
 
+type StaffingRecovery = 'offline' | 'checking' | 'saved' | 'ready';
+const staffingRuntime = window as Window & { forcedOfflineSession?: boolean; sharedLoadPromise?: Promise<unknown> };
+function staffingRecovery(): StaffingRecovery {
+  if (!navigator.onLine) return 'offline';
+  if (!staffingRuntime.forcedOfflineSession) return 'ready';
+  return staffingRuntime.sharedLoadPromise ? 'checking' : 'saved';
+}
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -359,6 +367,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const [reason, setReason] = useState('Leave');
   const [returnUnavailable, setReturnUnavailable] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [recovery, setRecovery] = useState(staffingRecovery);
+  const refreshButton = useRef<HTMLButtonElement>(null);
   const unavailableName = mode === 'absence' && !editing && Boolean(name) && !model.forms.names.some(option => option.value === name);
   const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
   const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -384,6 +394,46 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
     }
   }, [dateChanged, saving, mode, unavailableName, duplicateOvertime]);
+
+  useLayoutEffect(() => {
+    if (!open || dateChanged) return;
+    let cancelled = false;
+    let observed: Promise<unknown> | undefined;
+    const update = () => {
+      if (cancelled) return;
+      const pending = staffingRuntime.sharedLoadPromise;
+      if (pending && pending !== observed) {
+        observed = pending;
+        void pending.then(update, update);
+      }
+      const next = staffingRecovery();
+      if ((next === 'ready' || next === 'offline') && document.activeElement === refreshButton.current) {
+        (sheet.current?.querySelector<HTMLElement>('#' + (mode === 'absence' ? (editing ? 'changeReason' : 'absentName') : 'overtimeName')) || titleRef.current)?.focus();
+      }
+      setRecovery(next);
+      dispatchAction({ action: 'staffing-mounted' });
+      revealStaffingNotice(sheet.current, '#' + mode + 'Connection');
+    };
+    const sync = () => queueMicrotask(update);
+    update();
+    window.addEventListener('roster:sync-state', sync);
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', sync);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('roster:sync-state', sync);
+      window.removeEventListener('online', sync);
+      window.removeEventListener('offline', sync);
+    };
+  }, [open, dateChanged, editing, mode]);
+
+  const refresh = !saving && (recovery === 'saved' || recovery === 'checking') ? (
+    <button className="quietAction wide tw:min-h-11" type="button" ref={refreshButton}
+      aria-describedby={mode + 'Connection'} aria-disabled={recovery === 'checking'} onClick={() => {
+        if (staffingRecovery() !== 'saved' || staffingRuntime.sharedLoadPromise || sheet.current?.dataset.rosterNight !== currentChangesModel?.date) return;
+        window.dispatchEvent(new CustomEvent('roster:product-refresh', { detail: { id: 'staffing-' + mode } }));
+      }}>Refresh roster</button>
+  ) : null;
 
   function submitOvertime() {
     dispatchAction({ action: 'overtime-save' });
@@ -473,6 +523,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="absenceConnection" className="staffingConnection" role="status" />
       </div>
+      {refresh}
       <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage absenceConnection" onClick={() => dispatchAction({ action: 'absence-save' })}>
         {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
       </Pressable>
@@ -506,6 +557,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         <div id="overtimeConflict" className="staffingConflict" role="status">{duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.` : ''}</div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
       </div>
+      {refresh}
       <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>

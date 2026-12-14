@@ -1878,10 +1878,10 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  await expect(field).toHaveValue(draft);
  await page.screenshot({path:info.outputPath('returning-with-staffing-draft.png')});
- const status=sheet.getByRole('status').filter({hasText:'Offline · reconnect to save.'});
+ const status=sheet.getByRole('status').filter({hasText:'Showing saved roster. Refresh to save.'});
  await expect(status).toBeVisible({timeout:2000});
  await expect(sheet.locator(focused)).toBeFocused();
- await expect(save).toHaveAccessibleDescription(/Offline · reconnect to save\./);
+ await expect(save).toHaveAccessibleDescription(/Showing saved roster. Refresh to save\./);
  if(mode==='overtime'){
   const previousToast=await page.locator('#toast').textContent();
   await field.press('Enter');
@@ -2128,3 +2128,66 @@ for(const [width,theme,firstPart] of [[320,'dark',false],[440,'light',true]]) {
   expect(await page.evaluate(()=>window.recordedBreakWrites)).toEqual([]);
  });
 }
+
+for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']])test(`A saved-roster staffing draft can retry from the editor ${width} @iphone`,async({page,context},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:760});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();
+  currentUser={id:'fixture-return',email:'return@example.test'};
+  currentUserProfile={...currentUser,display_name:'Review Nurse',active:true,user_role:'member'};
+  supa.auth={getSession:async()=>({data:{session:{user:currentUser}}})};schemaVersion=58;
+  lastSuccessfulSyncAt=new Date().toISOString();lastObservedSyncRevision=20;lastObservedAccessEpoch=1;
+  syncServerClock=async()=>true;subscribeToChanges=()=>{realtimeSubscribed=true};realtimeSubscribed=true;
+  refreshShiftAvatar=async()=>{};preferCompatibilityStartup=()=>false;
+  window.snapshotReads=[];window.draftWrites=[];
+  window.rosterReply={profile:currentUserProfile,schema_version:58,sync_revision:21,access_epoch:1,
+   roster_settings:rosterSettings,rotation_versions:rotationVersions,compatibility:{write_allowed:true,write_status:'allowed'},
+   night_changes:[],night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[]};
+  requestStartupWithSessionRecovery=()=>new Promise(resolve=>snapshotReads.push(resolve));
+  supa.rpc=name=>{
+   if(!['night_history_page_v50','chat_unread_counts','chat_overview_v2','app_server_clock_v47','app_sync_state_v49'].includes(name))draftWrites.push(name);
+   return Promise.resolve({data:[],error:null});
+  };
+  runRosterMutation=async(key)=>{draftWrites.push(key);throw new Error('Unexpected fixture write')};
+  initialNightChosen=true;nightSelectionMode='manual';setSharedSyncState('live','');render();
+ },theme);
+ const date=await page.locator('#datePick').inputValue(),freshness=page.locator('#nightFreshnessSignal');
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:mode==='absence'?'Add absence':'Add overtime',exact:true}).press('Enter');
+ const sheet=page.locator('dialog.staffingSheet[open]'),field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ const status=sheet.locator('#'+mode+'Connection');
+ const refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
+ if(mode==='absence')await field.selectOption({index:1});else await field.fill('Unsent fixture nurse');
+ const savedDraft=await field.inputValue();
+ await expect(save).toBeEnabled();
+ // The authorised shell has retained its saved snapshot while transport is lost.
+ await page.evaluate(()=>{forcedOfflineSession=true});
+ await context.setOffline(true);
+ await expect(status).toHaveText('Offline · reconnect to save.');await expect(save).toBeDisabled();await expect(refresh).toHaveCount(0);
+ await context.setOffline(false);
+ await expect.poll(()=>page.evaluate(()=>snapshotReads.length)).toBe(1);
+ await page.screenshot({path:info.outputPath('draft-during-reconnect.png')});
+ await expect(status).toHaveText('Checking the shared roster…',{timeout:3000});
+ await expect(refresh).toHaveAttribute('aria-disabled','true');await expect(save).toBeDisabled();
+ await expect(field).toHaveValue(savedDraft);
+ await page.evaluate(()=>snapshotReads[0]({...rosterReply,sync_revision:19}));
+ await expect(status).toHaveText('Showing saved roster. Refresh to save.');
+ await expect(refresh).toHaveAttribute('aria-disabled','false');
+ await page.screenshot({path:info.outputPath('draft-refresh-ready.png')});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await refresh.press('Enter');await expect(refresh).toBeFocused();
+ await expect.poll(()=>pollReads(page)).toBe(2);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');await refresh.press('Enter');
+ expect(await pollReads(page)).toBe(2);
+ await page.evaluate(()=>snapshotReads[1](rosterReply));
+ await expect(save).toBeEnabled();await expect(field).toBeFocused();await expect(field).toHaveValue(savedDraft);
+ await expect(status).toBeEmpty();await expect(refresh).toHaveCount(0);await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await sheet.getByRole('button',{name:/^Close Add/}).press('Enter');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(freshness).not.toContainText('Offline');
+ expect(await page.evaluate(()=>draftWrites)).toEqual([]);
+});
+function pollReads(page){return page.evaluate(()=>snapshotReads.length);}
