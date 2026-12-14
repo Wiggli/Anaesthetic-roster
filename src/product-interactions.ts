@@ -279,7 +279,37 @@ function setupRefresh() {
   document.addEventListener('visibilitychange', () => { cancelHold(); if (!activeRequest) hide(); });
 }
 
+function bindShareRetryFocus(dialog: HTMLDialogElement) {
+  const preview = dialog.querySelector<HTMLElement>('pre');
+  const refresh = dialog.querySelector<HTMLButtonElement>('[data-refresh]');
+  const body = dialog.querySelector<HTMLElement>('.nightPlanSummaryBody');
+  if (!preview || !refresh || !body) return;
+  let manualRefresh = false;
+  refresh.addEventListener('click', () => {
+    if (refresh.getAttribute('aria-disabled') !== 'true') manualRefresh = true;
+  }, { capture: true });
+  const observer = new MutationObserver(() => {
+    if (!manualRefresh || preview.hidden) return;
+    manualRefresh = false;
+    if (!dialog.open || !dialog.isConnected || document.activeElement !== refresh ||
+      document.body.classList.contains('authPending') || !body.getClientRects().length) return;
+    const area = body.getBoundingClientRect();
+    const button = refresh.getBoundingClientRect();
+    if (button.top >= area.top && button.bottom <= area.bottom) return;
+    preview.focus({ preventScroll: true });
+    preview.scrollIntoView({ block: 'start', behavior: 'instant' });
+  });
+  observer.observe(preview, { attributes: true, attributeFilter: ['hidden'] });
+  dialog.addEventListener('close', () => observer.disconnect(), { once: true });
+}
+
 function watchShareFreshness() {
+  // The legacy Share dialog is appended directly to body, not the live roster tree.
+  new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node instanceof HTMLDialogElement && node.id === 'nightPlanSummaryDialog') bindShareRetryFocus(node);
+    }
+  }).observe(document.body, { childList: true });
   const invalidate = () => {
     const dialog = document.querySelector<HTMLDialogElement & { invalidatePreview?: () => void }>('#nightPlanSummaryDialog[open]');
     const preview = dialog?.querySelector<HTMLElement>('pre');

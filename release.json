@@ -1,8 +1,8 @@
 {
-  "version": "88.107",
+  "version": "88.108",
   "date": "14 December 2026",
-  "title": "Assignments focus",
-  "summary": "Show the focused button.",
-  "changes": ["Keep Assignments in view after Close."],
+  "title": "Share preview focus",
+  "summary": "Show the refreshed plan.",
+  "changes": ["Bring the refreshed plan into view."],
   "update_policy": "normal"
 }

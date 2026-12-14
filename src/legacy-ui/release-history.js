@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.108","14 December 2026","Share preview focus",["Bring the refreshed plan into view."],"normal"],
   ["88.107","14 December 2026","Assignments focus",["Keep Assignments in view after Close."],"normal"],
   ["88.106","14 December 2026","Compact Share retry",["Keep the retry in view on short phones."],"normal"],
   ["88.105","14 December 2026","Night staffing",["Keep absences and cover visible on Night."],"normal"],
