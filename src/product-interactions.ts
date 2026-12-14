@@ -279,7 +279,26 @@ function setupRefresh() {
   document.addEventListener('visibilitychange', () => { cancelHold(); if (!activeRequest) hide(); });
 }
 
+function watchShareFreshness() {
+  const invalidate = () => {
+    const dialog = document.querySelector<HTMLDialogElement & { invalidatePreview?: () => void }>('#nightPlanSummaryDialog[open]');
+    const preview = dialog?.querySelector<HTMLElement>('pre');
+    if (!dialog?.invalidatePreview || !preview || preview.hidden) return;
+    const focused = document.activeElement;
+    const moveFocus = dialog.contains(focused) && focused?.matches('pre,[data-copy],[data-email],[data-breaks]');
+    dialog.invalidatePreview();
+    const status = dialog.querySelector('[data-status]');
+    if (status) status.textContent = 'Refresh the live roster before sharing.';
+    if (moveFocus) dialog.querySelector<HTMLButtonElement>('[data-refresh]')?.focus();
+  };
+  window.addEventListener('offline', invalidate);
+  window.addEventListener('roster:night-connection', () => {
+    if (document.getElementById('nightStatusRow')?.dataset.rosterWarning) invalidate();
+  });
+}
+
 setupActionsDismissal();
 setupRefresh();
+watchShareFreshness();
 
 setupDockScroll();

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.78","14 December 2026","Pause Share offline",["Ask for a fresh roster before sharing."],"normal"],
   ["88.77","14 December 2026","Refresh saved roster from Night",["Retry from Night without opening App health."],"normal"],
   ["88.76","14 December 2026","Review changed Share previews",["Focus the updated preview instead of leaving it above Copy."],"normal"],
   ["88.75","14 December 2026","Staffing save feedback after rollover",["Return to the draft night to see an unconfirmed save and retry."],"normal"],
