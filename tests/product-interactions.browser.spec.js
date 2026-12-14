@@ -1772,7 +1772,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) for(const mode of ['abs
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Focus shows an old roster warning above the assignment (${width}px) @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{
-  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();
   NightIntelligence.setCalmMode(true);
   lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
   setSharedSyncState('reconnecting','Reconnecting live updates…');
@@ -1787,10 +1787,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Focus shows 
    const luminance=value=>rgb(value).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
     .reduce((sum,v,index)=>sum+v*[.2126,.7152,.0722][index],0);
    const [low,high]=[luminance(style.color),luminance(getComputedStyle(document.body).backgroundColor)].sort((a,b)=>a-b);
-   return {font:parseFloat(style.fontSize),contrast:(high+.05)/(low+.05),focusTarget:focus.height,
+   return {font:parseFloat(style.fontSize),rootFont:parseFloat(getComputedStyle(document.documentElement).fontSize),contrast:(high+.05)/(low+.05),focusTarget:focus.height,
     fits:text.left>=row.left-1&&text.right<=row.right+1&&text.right<=focus.left&&text.bottom<=row.bottom+1};
   });
-  expect(geometry.font).toBeGreaterThanOrEqual(17.5);
+  expect(geometry.font).toBeCloseTo(geometry.rootFont*.875*1.125,2);
   expect(geometry.contrast).toBeGreaterThanOrEqual(4.5);
   expect(geometry.focusTarget).toBeGreaterThanOrEqual(44);
   expect(geometry.fits).toBe(true);

@@ -2,7 +2,7 @@ import { useProductReducedMotion } from './product-motion';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { createPortal } from 'react-dom';
-import { Fragment, useEffect, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
 import { Badge, FieldShell, GroupedList, ListRow, Pressable, SegmentedControl } from './ui-system';
 
 type ThemeChoice = 'light' | 'system' | 'dark';
@@ -130,7 +130,6 @@ function ProfileEditor({ model, shift }: { model: ProfileExperience; shift?: Shi
       window.removeEventListener('roster:profile-photo', changePhoto);
     };
   }, []);
-  useEffect(() => { act('profile-input'); }, [section]);
   useEffect(() => setPhoto({ url: model.photoUrl || '', custom: !!model.customPhoto, pending: model.pendingPhoto }), [model.photoUrl, model.customPhoto, model.pendingPhoto]);
   const [previewName,setPreviewName] = useState(model.name);
   const [previewRole,setPreviewRole] = useState(model.jobTitle);
@@ -150,7 +149,9 @@ function ProfileEditor({ model, shift }: { model: ProfileExperience; shift?: Shi
   const initial = model.initial || '?';
   const displayName = previewName.trim() || model.approvedName || 'Your profile';
   const displayRole = previewRole.trim() || 'Anaesthetic team member';
-  const markDirty = () => { setDirty(true); act('profile-input'); };
+  // Compare the stored draft after React commits the values read by the save guard.
+  useLayoutEffect(() => { act('profile-input'); }, [section, tab, previewName, previewRole, rosterName, accent, textScale, motionPref, avatarStyle, greetingEnabled]);
+  const markDirty = () => setDirty(true);
   const markShiftDirty = () => setShiftDirty(true);
   const personalFallback = avatarStyle === 'spark' ? '✦' : initial;
   const showPersonalPhoto = avatarStyle === 'photo' && !!photoUrl;
