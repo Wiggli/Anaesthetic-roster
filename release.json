@@ -1,8 +1,8 @@
 {
-  "version": "88.110",
+  "version": "88.111",
   "date": "14 December 2026",
-  "title": "Saved assignments label",
-  "summary": "Label saved teams clearly.",
-  "changes": ["Don’t suggest editing a saved roster."],
+  "title": "Breaks roster refresh",
+  "summary": "Refresh from Breaks.",
+  "changes": ["Retry a saved break plan in place."],
   "update_policy": "normal"
 }

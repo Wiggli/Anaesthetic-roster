@@ -1291,3 +1291,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the ordinary Assignments row said “edit for this night” when a nurse could only inspect the saved roster. Say “Review saved assignments” while disconnected or viewing a saved copy. Restore the editing label only once the connected copy is available. Keep specific pending tasks and unsaved draft labels intact rather than overwriting them with the generic message. No permission, staffing or save changes.
 - Reproduce at 320px dark and 440px light, using offline, saved-copy and verified live states without changing the selected night. Check the button’s accessible description, a neighboring pending staffing task and zero writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.111, 14 December 2026
+
+- Breaks: a nurse reading a saved break plan could see the warning but had to switch tabs or use a gesture to refresh it. Place the existing guarded Refresh roster beside the personal break when the connection is back but the app is still read-only. Night, Changes and Breaks share a single pending read and retry result. Success returns focus to the break summary if the retry button disappears; moving away keeps focus where the nurse left it. Break groups, roster dates and writes are unchanged.
+- Reproduce at 320px dark and 440px light with larger text. Check the offline label, saved-copy warning beside the personal break, held and duplicate retry, failed read, verified read, a deliberate move to Info and no writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
