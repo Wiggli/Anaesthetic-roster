@@ -2171,3 +2171,43 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The last published
  await expect(page.locator('#personalNightCard')).toHaveAttribute('data-night-context','Next night');
  expect(await page.evaluate(()=>window.publishedFixtureWrites)).toBe(0);
 });
+
+for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'light',false]])test(`Back to Focus reveals the same colleague below the header at ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,standalone})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  if(standalone){
+   document.documentElement.setAttribute('data-ios-standalone','');
+   document.documentElement.style.setProperty('--app-safe-top','47px');
+   document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  }
+  NightIntelligence.setCalmMode(true);
+  window.focusReturnWrites=0;runRosterMutation=async()=>{window.focusReturnWrites++;return {error:{message:'Unexpected write in fixture'}}};
+ },{theme,standalone});
+ const date=await page.locator('#datePick').inputValue(),colleague=page.locator('#personalNightCard .personalColleagueJump');
+ const back=page.getByRole('button',{name:'Back to Focus',exact:true});
+ const visibleBetweenBars=el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader').getBoundingClientRect();
+  return r.top>=header.bottom+4 && r.bottom<=dock.top-4 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+4));
+ };
+ for(const method of ['keyboard','touch']){
+  if(method==='keyboard'){await colleague.focus();await page.keyboard.press('Enter');}
+  else await colleague.tap();
+  await expect(back).toBeVisible();
+  await expect(page.locator('#today')).toHaveAttribute('data-focus-team-peek',date);
+  await expect(page.locator('#roles .rosterRow:focus')).toHaveCount(1);
+  if(method==='keyboard')await back.press('Enter');else await back.tap();
+  await expect(back).toBeHidden();
+  await expect(colleague).toBeFocused();
+  await page.screenshot({path:info.outputPath(`focus-return-${method}.png`)});
+  await expect.configure({soft:true}).poll(()=>colleague.evaluate(visibleBetweenBars),{timeout:2500}).toBe(true);
+  await expect(page.locator('#datePick')).toHaveValue(date);
+ }
+ await page.locator('.bottom [data-v="changes"]').tap();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('.bottom [data-v="today"]').tap();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(back).toBeHidden();
+ expect(await page.evaluate(()=>window.focusReturnWrites)).toBe(0);
+});
