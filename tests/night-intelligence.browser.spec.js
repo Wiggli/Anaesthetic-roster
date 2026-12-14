@@ -378,3 +378,54 @@ for(const [width,font,theme] of [[320,32,'dark'],[320,26,'light'],[440,20,'light
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
 });
+
+test.describe('App health on short screens',()=>{
+ test.use({serviceWorkers:'block'});
+ for(const [width,height,font,theme] of [[320,400,26,'dark'],[320,480,32,'light'],[700,285,26,'dark']])test(`App health fits the connection rows and recovery controls ${width} × ${height} / ${font} @iphone`,async({page},info)=>{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  await page.evaluate(theme=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';
+   forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+   window.healthReviewReads=[];window.healthReviewWrites=[];
+   loadSharedData=async options=>{window.healthReviewReads.push(options.background);return false};
+   runRosterMutation=async key=>{window.healthReviewWrites.push(key);return {error:{message:'Unexpected write in fixture'}}};
+  },theme);
+  await page.addStyleTag({content:`:root {font-size:${font}px!important}`});
+  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe(font+'px');
+  const opener=page.locator('#nightFreshnessSignal'),date=await page.locator('#datePick').inputValue();
+  await opener.press('Enter');
+  const sheet=page.getByRole('dialog',{name:'App health'});
+  const close=sheet.getByRole('button',{name:'Close',exact:true});
+  const refresh=sheet.getByRole('button',{name:'Refresh latest roster'});
+  await expect(sheet).toBeVisible();
+  await expect(close).toBeInViewport();
+  await expect(refresh).toBeInViewport();
+  await page.screenshot({path:info.outputPath('health-before-refresh.png')});
+  const checkGeometry=()=>sheet.evaluate(el=>{
+   const body=el.querySelector('#nightHealthBody'),outer=el.getBoundingClientRect();
+   const connection=body.querySelector('.nightHealthRow b');
+   const close=el.querySelector('.nightIntelligenceDialogHead button'),refresh=el.querySelector('.nightHealthFooter button');
+   const textFits=(node,bounds)=>{
+    const range=document.createRange();range.selectNodeContents(node);
+    return Array.from(range.getClientRects()).every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1);
+   };
+   return {bodyHeight:body.clientHeight,bodyFits:body.scrollWidth<=body.clientWidth+1,
+    labelFits:textFits(connection,{left:outer.left,right:outer.right,top:-Infinity,bottom:Infinity}),buttonsFit:[close,refresh].every(button=>{
+     const r=button.getBoundingClientRect();return r.width>=44&&r.height>=44&&textFits(button,r);
+    })};
+  });
+  const initial=await checkGeometry();
+  expect(initial).toMatchObject({bodyFits:true,labelFits:true,buttonsFit:true});
+  expect(initial.bodyHeight).toBeGreaterThanOrEqual(width>600?95:145);
+  const checks=sheet.getByText('App and device checks',{exact:true});
+  await checks.press('Enter');await expect(sheet.locator('.nightHealthDeviceChecks')).toHaveAttribute('open','');
+  await refresh.press('Enter');
+  await expect(sheet.getByRole('status')).toHaveText('Could not refresh. Still showing the saved roster.');
+  await expect(refresh).toBeInViewport();await expect(close).toBeInViewport();
+  const after=await checkGeometry();expect(after.bodyFits).toBe(true);
+  await page.screenshot({path:info.outputPath('health-saved-roster-after-refresh.png')});
+  await close.press('Enter');await expect(sheet).toBeHidden();await expect(opener).toBeFocused();
+  await expect(page.locator('#datePick')).toHaveValue(date);
+  expect(await page.evaluate(()=>[window.healthReviewReads,window.healthReviewWrites])).toEqual([[false],[]]);
+ });
+});
