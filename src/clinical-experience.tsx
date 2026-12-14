@@ -951,6 +951,7 @@ function NightRoles({ model }: { model: NightSummary }) {
     <div className="liquidRosterList nightSituationTimeline">
       {model.roles.map(role => {
         const liveState = roleLiveState(role, model.currentPart);
+        const pagerPending = role.key === 'bPager' && model.pagerDrawFlow && !model.pagerTombola?.saved;
         const people = role.people || (role.tone === 'first' || role.tone === 'second' ? role.names.split(' + ').map(name => ({ name: name.replace(/^Allocation to decide.*$/, 'Awaiting cover'), period: undefined })) : []);
         const matches = role.mine && model.highlightedName
           ? people.filter(person => person.name.toLocaleLowerCase() === model.highlightedName?.toLocaleLowerCase()) : [];
@@ -968,12 +969,13 @@ function NightRoles({ model }: { model: NightSummary }) {
               <span className="rosterRowPeople">{people.length
                 ? people.map((person, index) => <span className="nightNurseLine" key={`${person.name}-${index}`}>
                   <span>{person.name}{person === mine && <b className="nightInlineYou">You</b>}</span>
-                  {person.period && <small>{person.period}</small>}
+                  {!pagerPending && person.period && <small>{person.period}</small>}
                 </span>)
                 : role.names}</span>
             </span>
             {role.pagerOrder && pendingPagerRole(model)
               ? <Pressable type="button" className="pagerBriefLink" onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
+              : pagerPending ? <span className="rosterRowMeta">Pager times not set</span>
               : !people.some(person => person.period) && <RoleDetail role={role} />}
           </span>
           {(role.mine || liveState) && <span className="rosterRowBadges" data-inline-you={mine ? true : undefined}>

@@ -1,8 +1,8 @@
 {
-  "version": "88.51",
+  "version": "88.52",
   "date": "14 December 2026",
-  "title": "Make the whole staffing Add row tappable",
-  "summary": "Tap anywhere on Add absence or Add overtime, even when entries already exist.",
-  "changes": ["The recorded count stays at the end of the row."],
+  "title": "Show only saved Pager turns on Night",
+  "summary": "Seven-nurse shifts show Pager times as pending until the order is saved.",
+  "changes": ["Names stay visible."],
   "update_policy": "normal"
 }

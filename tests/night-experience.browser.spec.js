@@ -1896,3 +1896,65 @@ test('an installed roster alert opens the exact published night from another tab
  expect(await page.evaluate(()=>window.historyReads)).toEqual([target]);
  expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows each seven-nurse Pager turn after its order is saved ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+ },theme);
+ const date=await page.locator('#changesDatePick').inputValue(),workflow=page.locator('#changesWorkflowState');
+ const nightTab=page.locator('.bottom [data-v=today]'),changesTab=page.locator('.bottom [data-v=changes]');
+ const team=page.locator('#roles [data-part=pager]'),opener=page.locator('#nightPagerAction .pagerDrawLauncher');
+ await expect(workflow).toHaveText('Review the 7 assignments');
+ await changesTab.focus();
+ await page.locator('#continueToAllocationBtn').click();
+ await page.getByRole('button',{name:'Save assignments',exact:true}).click();
+ await expect(page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Close assignments'}).click();
+ await expect(workflow).toHaveText('Assignments saved · Pager times to set');
+ await nightTab.press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(page.getByRole('region',{name:'Tonight at a glance'})).toContainText('Set Pager times');
+ const names=await page.evaluate(()=>{
+  const order=threeWayPagerNames(applyChanges(cur()));
+  appStorage.setItem('anaes_my_name',order[0]);currentPrivateProfile={profile_name:professionalName(order[0])};render();
+  return order.map(professionalName);
+ });
+ const hero=page.locator('#personalNightCard .personalHeroSurface');
+ for(const name of names)await expect(team).toContainText(name);
+ await team.scrollIntoViewIfNeeded();
+ await team.screenshot({path:info.outputPath('pending-night-pager.png')});
+ await expect(team).not.toContainText('23:30–02:00');
+ await expect(team).toContainText('Pager times not set');
+ await expect(hero).toContainText('Pager times not set');
+ await expect(hero.locator('.pagerTimelineMine')).toHaveCount(0);
+ await page.evaluate(()=>{
+  lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
+  setSharedSyncState('reconnecting','Reconnecting live updates…');
+ });
+ await expect(page.getByRole('region',{name:'Tonight at a glance'})).toContainText('Roster may be out of date');
+ await expect(team).not.toContainText('23:30–02:00');
+ await page.evaluate(()=>{lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','')});
+ await opener.click();
+ const pager=page.getByRole('dialog',{name:'Pager times'});
+ await pager.getByRole('button',{name:'Assign manually'}).click();
+ const savedOrder=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).slice().reverse());
+ for(const [index,name] of savedOrder.entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ await pager.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pager.getByRole('status')).toHaveText('Saved');
+ await pager.getByRole('button',{name:'Done',exact:true}).click();
+ const rows=team.locator('.nightNurseLine');
+ const labels=await page.evaluate(order=>order.map(professionalName),savedOrder);
+ await expect.poll(()=>rows.locator('> span').evaluateAll(nodes=>nodes.map(node=>node.firstChild.textContent))).toEqual(labels);
+ await expect(rows.locator('small')).toHaveText(['23:30–02:00','02:00–04:30','04:30–07:00']);
+ await expect(team).not.toContainText('Pager times not set');
+ await expect(hero).toContainText('Pager turn 3 of 3');
+ await expect(hero.locator('.pagerTimelineMine')).toContainText('04:30–07:00');
+ await team.screenshot({path:info.outputPath('saved-night-pager.png')});
+ await changesTab.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,1]);
+});
