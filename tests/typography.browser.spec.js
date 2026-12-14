@@ -244,3 +244,52 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Saved text size ch
   [large,xlarge].forEach((actual,index)=>actual.forEach((value,i)=>expect(value).toBeCloseTo(initial[i]*[1.0625,1.125][index],2)));
   expect(await page.evaluate(()=>[window.textScaleSaves,window.otherWrites])).toEqual([['large','xlarge','standard'],[]]);
 });
+
+for(const [width,font,theme] of [[320,32,'dark'],[320,26,'light'],[440,20,'dark']])test(`The shared Night date and shift name reflow at ${width}px / ${font}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:900});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  idx=R.findIndex(row=>row.date==='2026-11-25');nightSelectionMode='manual';render();show('today');
+ },theme);
+ await page.addStyleTag({content:`:root {font-size: ${font}px !important;}`});
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe(font+'px');
+ for(const [view,inputId,prev] of [['today','datePick','prevNightBtn'],['changes','changesDatePick','changesPrevNightBtn'],['breaks','breakDatePick','breakPrevNightBtn']]){
+  await page.locator(`.bottom [data-v="${view}"]`).press('Enter');
+  const root=page.locator('#'+view);
+  await expect(root.locator('#'+inputId)).toHaveValue('2026-11-25');
+  const rail=root.locator('.selectedNightContext');
+  await rail.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath(view+'-large-date.png')});
+  const geometry=await rail.evaluate(el=>{
+   const name=el.querySelector('.shiftIdentityCopy strong'),mark=el.querySelector('.shiftIdentityMark'),label=el.querySelector('.rosterDateText'),month=label.querySelector('.datePart-month');
+   const count=el.querySelector('.nightTeamJump')||el.querySelector('.selectedNightCount');
+   const arrow=el.querySelector('.appDateRail button');
+   const box=x=>x.getBoundingClientRect();
+   const fragments=node=>{const r=document.createRange();r.selectNodeContents(node);return Array.from(r.getClientRects());};
+   const visibleTextInside=(node,bounds)=>fragments(node).every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1&&r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1);
+   const nameNode=name.firstChild;
+   const breaks=Array.from(nameNode.textContent.matchAll(/\p{L}{4,}/gu)).map(word=>{const range=document.createRange();range.setStart(nameNode,word.index);range.setEnd(nameNode,word.index+word[0].length);return range.getClientRects().length});
+   const nr=box(name),cr=box(count);
+   return {
+    wholeName:breaks.length>0&&breaks.every(count=>count===1),
+    wholeSymbol:mark.querySelector('img')!==null||visibleTextInside(mark,box(mark)),
+    monthFits:visibleTextInside(month,box(label))&&visibleTextInside(month,box(month)),
+    separateNameAndCount:nr.bottom<=cr.top||nr.right<=cr.left,
+    arrowSize:[box(arrow).width,box(arrow).height],
+    horizontalFit:document.documentElement.scrollWidth<=window.innerWidth,
+   };
+  });
+  expect(geometry.wholeName,`${view}: shift words stay intact`).toBe(true);
+  expect(geometry.wholeSymbol,`${view}: the shift symbol fits`).toBe(true);
+  expect(geometry.monthFits,`${view}: the full month and year fit`).toBe(true);
+  expect(geometry.separateNameAndCount).toBe(true);
+  expect(geometry.arrowSize.every(size=>size>=44)).toBe(true);
+  expect(geometry.horizontalFit).toBe(true);
+  if(view==='today'){
+   const arrow=root.locator('#'+prev);await arrow.press('Enter');
+   await expect(root.locator('#'+inputId)).not.toHaveValue('2026-11-25');
+   await root.locator('#nextNightBtn').press('Enter');
+   await expect(root.locator('#'+inputId)).toHaveValue('2026-11-25');
+  }
+ }
+});

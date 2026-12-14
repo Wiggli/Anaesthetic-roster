@@ -496,12 +496,6 @@ function localChangesDraftParts(base){
   return parts;
 }
 
-function localChangesDraftSummary(base){
-  var parts=localChangesDraftParts(base);
-  if(!parts.length)return'';
-  return parts.length===1?'Unsaved '+parts[0]:'Unsaved selections in '+parts.length+' places';
-}
-
 function allLocalChangesDraftParts(){
   if(!R.length)return[];var currentDate=cur().date,dates=[currentDate].concat(window.sharedPagerDraftDates?window.sharedPagerDraftDates():[]);
   [allocationDrafts,labourOrderDrafts,seventhDecisionDrafts,nightRoleOverrideDrafts].forEach(function(map){Object.keys(map||{}).forEach(function(date){if(dates.indexOf(date)<0)dates.push(date)})});
@@ -1225,8 +1219,6 @@ function overtimeNameConflict(base,name){
   if(overtimeFor(base.date).some(function(o){return o.nurse_name.toLowerCase()===key}))return 'overtime';
   return '';
 }
-
-function highlightSavedItem(containerId,name,attribute){var container=byId(containerId);if(!container)return;Array.prototype.forEach.call(container.children,function(item){if(String(item.getAttribute(attribute)||'').toLowerCase()===String(name).toLowerCase()){item.classList.add('savedPulse');setTimeout(function(){item.classList.remove('savedPulse')},1800)}})}
 
 function earliestOvertimeAdd(date,name){
   var matches=(overtimeHistory[date]||[]).filter(function(h){return h.action==='added'&&String(h.nurse_name).toLowerCase()===String(name).toLowerCase()});
