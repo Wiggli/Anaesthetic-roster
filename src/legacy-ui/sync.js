@@ -303,7 +303,7 @@ function subscribeToChanges(){
 async function reconcileApplication(reason){
   applyThemePreference();
   if(!currentUserProfile)return false;
-  if(!navigator.onLine){realtimeSubscribed=false;updateNetworkStatus();return false}
+  if(!navigator.onLine){realtimeSubscribed=false;updateNetworkStatus();refreshAutomaticNightOnReturn();return false}
   var user=currentUser,attempt=startupAttempt,changed=()=>user!==currentUser||attempt!==startupAttempt;
   try{
     var sessionResult=supa&&supa.auth&&supa.auth.getSession?await supa.auth.getSession():null;
