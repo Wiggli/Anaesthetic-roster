@@ -547,14 +547,21 @@ function readNightConnection() { return document.getElementById('nightStatusRow'
 
 function NightStatus({ model }: { model: NightSummary }) {
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
-  const [feedback,setFeedback] = useState('');
+  const staffing = model.staffingCalculation || [
+    `${model.nurseCount} present`,
+    model.absenceCount ? `${model.absenceCount} absent` : '',
+    model.overtimeCount ? `${model.overtimeCount} overtime` : ''
+  ].filter(Boolean).join(' · ');
+  const [feedback,setFeedback] = useState<{ date?: string; staffing: string; message: string }>();
   const previous = useRef(model);
   const feedbackTimer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const before = previous.current; previous.current = model;
-    if (before.date !== model.date || before.nurseCount !== model.nurseCount) {
+    if (before.date !== model.date || before.nurseCount !== model.nurseCount ||
+      before.absenceCount !== model.absenceCount || before.overtimeCount !== model.overtimeCount ||
+      before.staffingCalculation !== model.staffingCalculation) {
       // The updated staffing breakdown already announces who is accounted for.
-      setFeedback('');
+      setFeedback(undefined);
       clearTimeout(feedbackTimer.current);
       return;
     }
@@ -564,28 +571,24 @@ function NightStatus({ model }: { model: NightSummary }) {
       : before.currentPart && model.currentPart && before.currentPart !== model.currentPart ? 'First Part → Second Part'
       : before.overtimeCount < model.overtimeCount ? 'Overtime nurse added'
       : before.breakLabel && before.breakLabel !== model.breakLabel ? 'Break allocation updated' : '';
-    if (message) { setFeedback(message); clearTimeout(feedbackTimer.current); feedbackTimer.current = window.setTimeout(() => setFeedback(''),4500); }
-  },[model]);
+    if (message) { setFeedback({ date: model.date, staffing, message }); clearTimeout(feedbackTimer.current); feedbackTimer.current = window.setTimeout(() => setFeedback(undefined),4500); }
+  },[model,staffing]);
   useEffect(() => () => clearTimeout(feedbackTimer.current),[]);
   useEffect(() => {
     const onPhase = (event: Event) => {
       if ((event as CustomEvent).detail?.date !== model.date) return;
-      setFeedback('First Part → Second Part'); clearTimeout(feedbackTimer.current);
-      feedbackTimer.current = window.setTimeout(() => setFeedback(''),4500);
+      setFeedback({ date: model.date, staffing, message: 'First Part → Second Part' }); clearTimeout(feedbackTimer.current);
+      feedbackTimer.current = window.setTimeout(() => setFeedback(undefined),4500);
     };
     window.addEventListener('roster:phase-transition',onPhase);
     return () => window.removeEventListener('roster:phase-transition',onPhase);
-  },[model.date]);
+  },[model.date,staffing]);
   const pagerPending = Boolean(model.pagerTombola && !model.pagerTombola.saved);
   const provisional = model.nurseCount < 5 || Boolean(model.taskCount || model.labourPending || pagerPending);
   const previousReady = useRef({ready: !provisional, date: model.date});
   const completed = !provisional && !previousReady.current.ready && previousReady.current.date === model.date;
   useEffect(() => { previousReady.current = {ready: !provisional, date: model.date}; }, [provisional,model.date]);
-  const staffingLabel = [
-    `${model.nurseCount} present`,
-    model.absenceCount ? `${model.absenceCount} absent` : '',
-    model.overtimeCount ? `${model.overtimeCount} overtime` : ''
-  ].filter(Boolean).join(' · ');
+  const currentFeedback = feedback && feedback.date === model.date && feedback.staffing === staffing ? feedback.message : '';
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
   const confirmPending = model.confirmNeeded && !model.decisionTasks && !hasSpecificDecision && !model.pagerCoverPending && !pagerPending;
   const openParts = model.pagerDrawFlow ? model.decisionTasks : model.availableParts?.parts.length || 0;
@@ -603,7 +606,7 @@ function NightStatus({ model }: { model: NightSummary }) {
 
   return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
     <div className="nightTeamStatusLine">
-      <span role="status" aria-live="polite" className={feedback ? 'productUpdateText' : 'nightTeamStaffing'}>{feedback || model.staffingCalculation || staffingLabel}</span>
+      <span role="status" aria-live="polite" className={currentFeedback ? 'productUpdateText' : 'nightTeamStaffing'}>{currentFeedback || staffing}</span>
       <span className="nightSignalState" role="status">
         <span className="nightSignalGlyph" aria-hidden="true">{needsReview ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
         <b>{visibleStatus}</b>

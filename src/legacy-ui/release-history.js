@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.105","14 December 2026","Night staffing",["Keep absences and cover visible on Night."],"normal"],
   ["88.104","14 December 2026","Share retry",["Keep focus when refreshing a share preview."],"normal"],
   ["88.103","14 December 2026","Pager from Breaks",["Set Pager times without leaving Breaks."],"normal"],
   ["88.102","14 December 2026","Break status",["See roster warnings beside your break."],"normal"],

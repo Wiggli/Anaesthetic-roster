@@ -3513,3 +3513,35 @@ for(const [width,height,theme,tab,moves] of [[320,460,'dark','changes',false],[4
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>shareCopies)).toEqual([]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the staffing breakdown when cover replaces an absence ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:750});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  const date=cur().date;
+  window.staffingChangeWrites=0;runRosterMutation=async()=>{staffingChangeWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },{periods,theme});
+ const status=page.locator('#nightStatusRow .nightSignal');
+ await expect(status).toContainText('5 present');
+ await status.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>{
+  const date=cur().date;
+  nightChanges[date]=[{id:'away',absent_name:cur().first1,reason:'Leave'}];
+  nightOvertime[date]=[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}];
+  render();
+ });
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await page.screenshot({path:info.outputPath('same-count-staffing.png')});
+ await expect(status.locator('.nightTeamStaffing')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working',{timeout:1500});
+ await expect(status.locator('.nightTeamStaffing')).toHaveAttribute('role','status');
+ expect(await status.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changeList')).toContainText('Leave');
+ await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
+ expect(await page.evaluate(()=>staffingChangeWrites)).toBe(0);
+});
