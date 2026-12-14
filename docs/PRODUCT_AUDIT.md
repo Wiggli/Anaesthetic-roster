@@ -909,3 +909,8 @@ Local dark Chromium at 320 and 390 px with synthetic data and mocked writes and 
 | Record a change and recover | Simulated absence acknowledgment with refresh pending; overtime failure and retry; date move with assignment draft | Check that the draft and focus are retained, standard controls remain reachable, and the same night and single operation are used. |
 
 Continue with start-of-shift and midnight recovery, both clock changes, and seven-person Pager → confirmation. No live roster writes or notification sends were used; browser emulation is not a real-iPhone test.
+
+## Release 88.37, 14 December 2026
+
+- The dock used fixed 11px labels even at larger text sizes. Give the five controls clearer system-font labels that grow within their available space, a stronger text cue for the selected screen, and a distinct inset keyboard focus ring. When the navigation enhancement is unavailable, the selected screen also keeps a visible fill. The central Actions control still opens its menu; it is not a fifth destination.
+- Check [Apple's tab bar guidance](https://developer.apple.com/design/human-interface-guidelines/tab-bars) and [keyboard focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html) against 320px dark and 440px light, enlarged text, reduced motion and blocked navigation enhancement. Check that the labels fit, touch targets remain at least 44 CSS px, and the menu returns focus without switching tabs. Scroll hiding, safe areas, badges and four destinations retain their existing behaviour.

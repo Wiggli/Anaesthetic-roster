@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.37","14 December 2026","Make the bottom dock easier to read",["The dock stays legible if its enhancement loads slowly."],"normal"],
   ["88.36","14 December 2026","Show the next step when cover is short",["Assignments returns when four nurses are working."],"normal"],
   ["88.35","14 December 2026","Clearer night shifts",["Larger staffing labels and clearer feedback in Changes.","Breaks keeps pending actions and navigation in reach. Settings and roster dates fit narrow phones."],"normal"],
   ["88.34","14 December 2026","A clearer night on your phone",["Tap the nurse count outside Focus to see the team. Look for You beside your name.","Matching half circles mark the two theatre parts and breaks. Tap the date to choose a night."],"normal"],
