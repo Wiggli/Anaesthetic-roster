@@ -26,7 +26,7 @@ for (const contract of [
   'niConflictItems', 'nightRecommendedQuickAction', 'niBindLongPress',
   'navigator.setAppBadge', 'anaes_safe_intent_v1', 'niFreshnessSignal',
   'Review concurrent changes', 'niShiftIdentity', 'privacy-preserving', 'Search & commands',
-  'data-night-density', 'niAccessibilityPass', 'App health', 'Guided troubleshooting', 'Calm Mode'
+  'data-night-density', 'niAccessibilityPass', 'App health', 'Device troubleshooting', 'Calm Mode'
 ]) {
   assert.ok(intelligence.includes(contract), `Night Intelligence must include ${contract}`);
 }

@@ -248,22 +248,49 @@ function niHealthChecks(){
   return checks
 }
 function niGuidance(check){
-  if(check.action==='connection')return'Check Wi-Fi or mobile data. The saved roster remains read-only until the connection returns.';
-  if(check.action==='freshness'||check.action==='sync')return'Use Refresh latest roster. If the problem continues, reopen the app before making a shared change.';
   if(check.action==='worker')return'Open Night Roster in a current Safari, Chrome or Edge browser and install it again if needed.';
   if(check.action==='install')return'Use the app installation guide from Account to add Night Roster to the Home Screen.';
   if(check.action==='notifications')return'Open the phone or browser notification settings for Night Roster and allow notifications, then reopen the app.';
   if(check.action==='storage')return'Private browsing or restricted storage can prevent offline recovery. Open the installed app in normal browsing mode.';
   return'Close and reopen Night Roster, then run the health check again.'
 }
+function niRenderHealthGroup(host,checks,rosterGroup){
+  host.textContent='';var failed=checks.filter(function(check){return !check.ok});
+  var disconnected=rosterGroup&&failed.find(function(check){return check.action==='connection'});
+  checks.forEach(function(check){
+    var row=niMake('div','nightHealthRow '+(check.ok?'ok':'problem')),icon=niMake('span','nightHealthIcon',check.ok?'✓':'!'),copy=niMake('span','');
+    icon.setAttribute('aria-hidden','true');copy.append(niMake('b','',check.label),niMake('small','',check.detail));row.append(icon,copy);host.appendChild(row);
+  });
+  if(failed.length&&rosterGroup){
+    var recovery=niMake('div','nightTroubleshoot nightHealthRecovery');
+    recovery.append(niMake('h3','','Recovery'),niMake('p','',disconnected?'Reconnect to Wi-Fi or mobile data. The saved roster is read-only.':'Refresh the roster. If that fails, reopen the app before editing.'));
+    host.appendChild(recovery);
+  }else if(failed.length){
+    var guide=niMake('div','nightTroubleshoot'),seen=new Set();guide.appendChild(niMake('h3','','Device troubleshooting'));
+    failed.forEach(function(check){
+      var advice=niGuidance(check);if(seen.has(advice))return;seen.add(advice);
+      var item=niMake('div','nightTroubleshootItem');item.append(niMake('b','',check.label),niMake('p','',advice));guide.appendChild(item);
+    });
+    host.appendChild(guide);
+  }else if(rosterGroup)host.appendChild(niMake('p','nightHealthGood','Roster checks passed.'));
+}
 function niRenderHealthChecks(host){
   var checks=niHealthChecks(),key=JSON.stringify(checks);if(host.dataset.healthChecks===key)return;
-  host.dataset.healthChecks=key;host.textContent='';var failed=checks.filter(function(check){return !check.ok});
-  checks.forEach(function(check){var row=niMake('div','nightHealthRow '+(check.ok?'ok':'problem')),icon=niMake('span','nightHealthIcon',check.ok?'✓':'!'),copy=niMake('span','');copy.appendChild(niMake('b','',check.label));copy.appendChild(niMake('small','',check.detail));row.appendChild(icon);row.appendChild(copy);host.appendChild(row)});
-  if(failed.length){var guide=niMake('div','nightTroubleshoot'),seen=new Set();guide.appendChild(niMake('h3','','Guided troubleshooting'));failed.forEach(function(check){var advice=niGuidance(check);if(seen.has(advice))return;seen.add(advice);var item=niMake('div','nightTroubleshootItem');item.appendChild(niMake('b','',check.label));item.appendChild(niMake('p','',advice));guide.appendChild(item)});host.appendChild(guide)}else host.appendChild(niMake('p','nightHealthGood','Everything needed for a safe shared roster session looks healthy.'));
+  host.dataset.healthChecks=key;
+  var roster=host.querySelector('.nightHealthRosterChecks'),devices=host.querySelector('.nightHealthDeviceBody');
+  if(!roster||!devices){
+    roster=niMake('div','nightHealthRosterChecks');devices=niMake('div','nightHealthDeviceBody');
+    var disclosure=niMake('details','nightHealthDeviceChecks');
+    disclosure.append(niMake('summary','','App and device checks'),devices);
+    host.replaceChildren(roster,disclosure);
+  }
+  var isRoster=function(check){return ['connection','freshness','sync'].includes(check.action)};
+  niRenderHealthGroup(roster,checks.filter(isRoster),true);
+  niRenderHealthGroup(devices,checks.filter(function(check){return !isRoster(check)}),false);
 }
 function niOpenHealth(){
   var dialog=niDialog('nightHealthDialog','App health'),host=niEl('nightHealthBody');if(!host||!dialog.contains(host)){host=niMake('div','nightIntelligenceDialogBody');host.id='nightHealthBody';dialog.appendChild(host)}
+  if(!dialog.open){var disclosure=host.querySelector('.nightHealthDeviceChecks');if(disclosure)disclosure.open=false;host.scrollTop=0}
   dialog.querySelector('.nightHealthFooter')?.remove();
   var status=niMake('p','nightHealthRefreshStatus'),footer=niMake('div','nightHealthFooter');
   status.setAttribute('role','status');status.setAttribute('aria-atomic','true');

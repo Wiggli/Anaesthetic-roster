@@ -6,6 +6,11 @@
   #nightHealthDialog .nightIntelligenceDialogHead{padding:10px 14px}
   #nightHealthDialog .nightIntelligenceDialogHead button,#nightHealthDialog .nightHealthFooter button{min-width:44px;min-height:44px}
   #nightHealthBody{min-height:0;overscroll-behavior:contain}
+  .nightHealthRosterChecks .nightHealthRow{padding-block:7px}
+  .nightHealthRecovery{margin-top:8px;padding:10px 12px}
+  .nightHealthDeviceChecks{margin-top:8px;border-top:1px solid var(--unified-border)}
+  .nightHealthDeviceChecks summary{min-height:44px;padding:10px 4px;box-sizing:border-box;font:inherit;font-size:var(--unified-type-body,1rem);font-weight:650;line-height:1.35;cursor:pointer}
+  .nightHealthDeviceChecks summary:focus-visible{outline:2px solid var(--accent-primary);outline-offset:-2px;border-radius:4px}
   .nightHealthFooter{display:grid;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--unified-border)}
   .nightHealthRefreshStatus{font-size:.875rem;line-height:1.4;margin:0}
   .nightHealthRefreshStatus:empty{height:0;margin-bottom:-8px}
