@@ -2191,3 +2191,74 @@ for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']
  expect(await page.evaluate(()=>draftWrites)).toEqual([]);
 });
 function pollReads(page){return page.evaluate(()=>snapshotReads.length);}
+
+for(const [width,theme,focus] of [[320,'dark',true],[440,'light',false]])test(`Night refreshes the saved roster without leaving the selected date ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name.startsWith('desktop')?1280:width,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-10-08T22:00:00Z'));
+ await ready(page);
+ const status=page.locator('#nightFreshnessSignal');
+ const action=page.getByRole('button',{name:'Refresh roster',exact:true});
+ await expect(action).toBeHidden();
+ const dateInput=page.locator('#datePick');
+ if(focus)await page.locator('#nightCalmToggle').click();
+ await page.evaluate(theme=>{
+  setThemePreference(theme);if(theme==='dark')document.documentElement.style.fontSize='20px';
+  currentUser={id:'night-refresh',email:'night-refresh@example.test'};
+  currentUserProfile={...currentUser,display_name:'Fixture Nurse',active:true,user_role:'member'};
+  schemaVersion=EXPECTED_SCHEMA_VERSION;lastObservedSyncRevision=10;lastObservedAccessEpoch=1;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  nightOvertime={};nightChanges={};nightRoleOverrides={};nightTeamIdentities={};
+  saveOfflineSnapshot();forcedOfflineSession=true;
+  if(!restoreOfflineSnapshot())throw new Error('Review snapshot did not restore');
+  setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
+  window.nightReadCount=0;window.nightWriteCount=0;window.syntheticOnline=true;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>window.syntheticOnline});
+  supa.auth={getSession:async()=>({data:{session:{user:currentUser}}})};
+  supa.rpc=async(name)=>{if(/^apply_|^set_night_|^finalise_/.test(name))window.nightWriteCount++;return{data:new Date().toISOString(),error:null}};
+  preferCompatibilityStartup=()=>false;
+  requestStartupWithSessionRecovery=async()=>{
+   const request=++window.nightReadCount;
+   await new Promise(resolve=>{window.finishNightRead=resolve});
+   if(request===1){const error=new Error('Synthetic roster temporarily unavailable');error.startupSessionFailed=true;throw error;}
+   return{profile:currentUserProfile,schema_version:EXPECTED_SCHEMA_VERSION,sync_revision:11,access_epoch:1,
+    night_changes:[],night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[],
+    roster_settings:rosterSettings,rotation_versions:rotationVersions,compatibility:{write_allowed:true,write_status:'allowed'}};
+  };
+  subscribeToChanges=()=>{realtimeSubscribed=true};
+ },theme);
+ await expect(status).toContainText('Saved roster · read-only');
+ const initialDate=await dateInput.inputValue();
+ await page.getByRole('button',{name:'Next roster night',exact:true}).click();
+ await expect(dateInput).not.toHaveValue(initialDate);
+ const date=await dateInput.inputValue();
+ expect(await page.evaluate(()=>nightSelectionMode)).toBe('manual');
+ await page.screenshot({path:info.outputPath('night-saved-start.png')});
+ await expect(action).toBeVisible({timeout:4000});
+ expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await action.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.nightReadCount)).toBe(1);
+ await expect(action).toHaveAttribute('aria-disabled','true');
+ await action.press('Enter');
+ await page.evaluate(()=>window.finishNightRead());
+ await expect(page.getByRole('status').filter({hasText:'Could not refresh. Still showing the saved roster.'})).toBeVisible();
+ await expect(action).toBeFocused();
+ await expect(action).toHaveAttribute('aria-disabled','false');
+ expect(await page.locator('#nightIntelligenceCentre').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ await page.screenshot({path:info.outputPath('night-saved-retry.png')});
+ await page.evaluate(()=>{window.syntheticOnline=false;window.dispatchEvent(new Event('offline'))});
+ await expect(action).toBeHidden();
+ await expect(status).toBeFocused();
+ await expect(status).toContainText('Offline');
+ await page.evaluate(()=>{window.syntheticOnline=true;setSharedSyncState('offline','Showing the last loaded roster')});
+ await expect(action).toBeVisible();
+ await action.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.nightReadCount)).toBe(2);
+ await page.evaluate(()=>window.finishNightRead());
+ await expect(action).toBeHidden();
+ await expect(status).toBeFocused();
+ await expect(status).toContainText('Live');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>({reads:window.nightReadCount,writes:window.nightWriteCount,revision:lastObservedSyncRevision,readOnly:forcedOfflineSession}))).toEqual({reads:2,writes:0,revision:11,readOnly:false});
+ await expect(page.locator('#nightHealthDialog')).not.toBeVisible();
+});

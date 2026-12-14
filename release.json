@@ -1,8 +1,8 @@
 {
-  "version": "88.76",
+  "version": "88.77",
   "date": "14 December 2026",
-  "title": "Review changed Share previews",
-  "summary": "Bring a changed night plan back into view before sharing.",
-  "changes": ["Focus the updated preview instead of leaving it above Copy."],
+  "title": "Refresh saved roster from Night",
+  "summary": "Check for the live roster directly from the saved copy.",
+  "changes": ["Retry from Night without opening App health."],
   "update_policy": "normal"
 }
