@@ -32,14 +32,25 @@
 .pagerDrawSheet[open] { display: flex; flex-direction: column; }
 .pagerDrawContent { min-height: 0; padding: 10px 16px 16px; overflow: auto; overscroll-behavior: contain; }
 .pagerDrawSheet::backdrop { background: rgb(9 17 34 / .46); }
-.pagerDrawHeader { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-subtle); }
-.pagerDrawHeader > div { min-width: 0; overflow-wrap: anywhere; }
-.pagerDrawHeader h2 { margin: 0; font-size: var(--unified-type-title); line-height: 1.2; }
-.pagerDrawDate { display: block; margin-top: 4px; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
+.pagerDrawHeader {
+  display: grid;
+  flex: none;
+  grid-template: "title close" auto "date close" auto / minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-wrap: anywhere;
+}
+.pagerDrawHeader h2 { grid-area: title; margin: 0; font-size: var(--unified-type-title); line-height: 1.2; }
+.pagerDrawDate { grid-area: date; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
+@media (max-width: 360px) {
+  .pagerDrawHeader { grid-template-areas: "title title" "date close"; column-gap: 8px; }
+}
 .pagerDrawSheet .pagerDrawClose {
   display: grid;
   place-items: center;
-  flex: 0 0 44px;
+  grid-area: close;
   width: 44px;
   height: 44px;
   padding: 0;

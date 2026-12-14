@@ -39,6 +39,25 @@ for(const width of [320,440])for(const theme of ['light','dark'])test(`four-nurs
  await hero.getByRole('button',{name:'Assignments',exact:true}).click();await expect(page.locator('[data-night-role="first1"]')).toBeVisible();
  await page.evaluate(()=>show('breaks'));await expect(page.locator('#sharedPagerBreaks')).toContainText('André Bartolo');
 });
+test('Four-nurse provisional Pager keeps keyboard focus on the turn just chosen @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:760});await fourNight(page);
+ await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ const editor=page.locator('#sharedPagerEditor'),first=editor.getByRole('combobox',{name:'Shared Pager turn 1'});
+ const workflow=page.locator('#changesWorkflowExperience');
+ if(!await first.isVisible())await workflow.getByRole('button',{name:'Assignments',exact:true}).click();
+ await expect(first).toBeVisible();
+ await first.focus();await expect(first).toBeFocused();
+ await first.selectOption('Shaun');
+ await page.screenshot({path:info.outputPath('four-nurse-pager-focus.png')});
+ await expect(first).toHaveValue('Shaun');await expect(first).toBeFocused({timeout:2000});
+ await page.keyboard.press('Tab');
+ const second=editor.getByRole('combobox',{name:'Shared Pager turn 2'});
+ await expect(second).toBeFocused();
+ await expect(second.locator('option[value="Shaun"]')).toHaveAttribute('disabled','');
+ await expect(editor.getByRole('button',{name:'Save shared Pager order'})).toBeDisabled();
+ expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(0);
+});
+
 test('The Pager main action keeps focus through a background hero refresh @iphone',async({page})=>{
  await page.clock.install({time:new Date('2026-10-24T19:40:00Z')});
  await page.setViewportSize({width:440,height:956});
@@ -1173,6 +1192,22 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`Pag
  await expect.poll(()=>page.locator('body').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  const open=page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/});await open.click();
  const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const dateLabel=sheet.locator('time');
+ await expect(dateLabel).toHaveAttribute('datetime','2026-11-21');
+ await expect(sheet).toHaveAccessibleDescription(await dateLabel.innerText());
+ await page.evaluate(()=>document.fonts.ready);
+ const layout=await sheet.locator('.pagerDrawHeader').evaluate(header=>{
+  const label=header.querySelector('time'),title=header.querySelector('h2'),close=header.querySelector('button').getBoundingClientRect();
+  const range=document.createRange();range.selectNodeContents(label);
+  return {dateLines:range.getClientRects().length,titleHeight:title.getBoundingClientRect().height,
+   titleLine:parseFloat(getComputedStyle(title).lineHeight),close:[close.width,close.height],headerHeight:header.getBoundingClientRect().height};
+ });
+ console.log('PAGER HEADER',width,JSON.stringify(layout));
+ await page.screenshot({path:info.outputPath('pager-header.png')});
+ expect(layout.dateLines).toBe(1);
+ expect(layout.titleHeight).toBeLessThanOrEqual(layout.titleLine+1);
+ expect(layout.close[0]).toBeGreaterThanOrEqual(44);
+ expect(layout.close[1]).toBeGreaterThanOrEqual(44);
  await sheet.getByRole('button',{name:'Assign manually'}).click();
  const combos=sheet.getByRole('combobox');
  const [first,second,third]=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw));

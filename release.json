@@ -1,8 +1,11 @@
 {
-  "version": "88.70",
+  "version": "88.71",
   "date": "14 December 2026",
-  "title": "Readable Pager names",
-  "summary": "Show full names in the manual Pager order.",
-  "changes": ["Show the selected Pager nurse's full name when it would be cut off."],
+  "title": "Easier Pager review",
+  "summary": "More room for Pager turns and steadier keyboard navigation.",
+  "changes": [
+    "Compact Pager header without smaller text.",
+    "Keep focus on the selected provisional Pager turn."
+  ],
   "update_policy": "normal"
 }

@@ -228,10 +228,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       }}
     >
       <div className="pagerDrawHeader">
-        <div>
-          <h2 id="pagerDrawTitle">Pager times</h2>
-          <time id="pagerDrawNightDate" className="pagerDrawDate" dateTime={model.date}>{nightDate.format(new Date(model.date + 'T12:00:00Z'))}</time>
-        </div>
+        <h2 id="pagerDrawTitle">Pager times</h2>
+        <time id="pagerDrawNightDate" className="pagerDrawDate" dateTime={model.date}>{nightDate.format(new Date(model.date + 'T12:00:00Z'))}</time>
         <Pressable ref={closeButton} type="button" className="pagerDrawClose" aria-label="Close Pager times" aria-describedby={unavailable ? staffingChangeId : undefined} disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
       <div ref={scrollArea} className="pagerDrawContent">
