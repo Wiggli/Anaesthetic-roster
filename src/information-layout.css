@@ -190,7 +190,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 0 8px;
   inline-size: 100%;
   margin: 0;
   padding-inline: 0;
@@ -198,12 +199,14 @@
   font-size: var(--unified-type-body);
   font-weight: 500;
 }
+#changes #changesStaffingPane .staffingAddButton > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
 #changes #changesStaffingPane .staffingAddButton > .staffingActionCopy {
   flex: 0 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
-  text-align: end;
+  text-align: start;
 }
+#changes #changesStaffingPane .staffingActionCopy strong { font-size: var(--unified-type-caption); }
 #changes #changesStaffingPane .staffingAddCue {
   flex: none;
   font-size: 1.15em;
