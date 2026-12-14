@@ -188,6 +188,11 @@ function History({ model }: { model: ChangesExperience }) {
 
 function AllocationList({ model }: { model: ChangesExperience }) {
   useLayoutEffect(() => {
+    const choices = document.querySelectorAll<HTMLSelectElement>('#allocationList [data-final-allocation]');
+    choices.forEach(select => {
+      const row = model.allocations.find(row => row.key === select.dataset.finalAllocation);
+      if (row && select.value !== row.selectedId) select.value = row.selectedId;
+    });
     dispatchAction({ action: 'allocation-mounted' });
   }, [model]);
 
@@ -201,7 +206,7 @@ function AllocationList({ model }: { model: ChangesExperience }) {
    {model.groupPager && model.allocations.length > 0 && <p className="pagerCoverNote">Choose who covers each open theatre position. The other three nurses will share Labour Ward / Pager.</p>}
    {model.allocations.length > 0 && <GroupedList className="changesAllocationGroup tw:shadow-none">
     {model.allocations.map(row => <div
-      key={model.date+':'+row.key+':'+row.selectedId}
+      key={model.date+':'+row.key}
       className="allocationRow"
     >
       <span className="allocationRowCopy"><strong>{row.label}</strong><small>{row.breakLabel}</small></span>

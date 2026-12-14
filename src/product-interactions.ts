@@ -29,6 +29,21 @@ function setupActionsDismissal() {
   });
 }
 
+// Move focus only if the staffing update is about to disable the active control.
+(window as Window & { focusCoverReview?: () => void }).focusCoverReview = () => {
+  const active = document.activeElement;
+  const sheet = active?.closest<HTMLDialogElement>('#assignmentSheet[open]');
+  if (!sheet || !active?.matches('[data-final-allocation], #saveCoverAllocationsBtn, #saveAllocationsBtn')
+    || document.querySelector('dialog[open]:not(#assignmentSheet)')) return;
+  const date = document.querySelector<HTMLInputElement>('#changesDatePick')?.value;
+  if (!date || sheet.dataset.rosterNight !== date) return;
+  const review = sheet.querySelector<HTMLButtonElement>('#reviewLatestCoverBtn');
+  if (review && !review.disabled && review.getClientRects().length) {
+    review.focus({ preventScroll: true });
+    scrollToProductElement(review.closest<HTMLElement>('#allocationDraftReview') || review, 'start');
+  }
+};
+
 function selectedTeamDate() { return document.querySelector<HTMLInputElement>('#datePick')?.value || ''; }
 
 function openColleagueMenu(names: string) {

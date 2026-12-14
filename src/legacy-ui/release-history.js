@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.67","14 December 2026","Keep assignment drafts in view",["Keep cover focus and reveal paused role drafts."],"normal"],
   ["88.66","14 December 2026","Simpler App health",["Move secondary diagnostics into App and device checks."],"normal"],
   ["88.65","14 December 2026","Saved roster status",["Show read-only saved roster status consistently across Night, Changes and Breaks."],"normal"],
   ["88.64","14 December 2026","Reconnect from Changes",["Distinguish offline, checking and saved roster states."],"normal"],
