@@ -959,3 +959,146 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   outline: 2px solid var(--accent-primary);
   outline-offset: -3px;
 }
+
+/* Phone shift sheet. The date input still covers the entire printed date. */
+.nightInlineYou { display: none; }
+@media (max-width: 600px) {
+  :is(#today,#changes,#breaks) .appNightContext .selectedNightContext {
+    padding-block: 0 4px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  :is(#today,#changes,#breaks) .appDateRail[data-coherent-date] > .rosterDateText:has(.datePart-day) {
+    display: grid;
+    grid-template-columns: auto minmax(0,max-content) 10px minmax(0,1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    column-gap: 10px;
+    line-height: 1.15;
+    padding-block: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+  .appDateRail .datePart-separator { display: none; }
+  .appDateRail .datePart-day {
+    grid-area: 1 / 1 / 3;
+    font-size: 2.45rem;
+    font-weight: 680;
+    letter-spacing: -.055em;
+    color: var(--accent-strong);
+  }
+  .appDateRail .datePart-weekday {
+    align-self: end;
+    grid-area: 1 / 2;
+    font-size: var(--unified-type-caption);
+    color: var(--text-secondary);
+  }
+  .appDateRail .datePart-month {
+    align-self: start;
+    grid-area: 2 / 2;
+    font-size: var(--unified-type-body);
+    font-weight: 650;
+  }
+  .appDateRail .rosterDateText:has(.datePart-day)::after {
+    content: "";
+    grid-area: 1 / 3 / 3;
+    width: 7px;
+    height: 7px;
+    border: solid var(--accent-strong);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  :is(#today,#changes,#breaks) .appDateRail > button {
+    background: transparent;
+    font-size: 1.65rem;
+    color: var(--accent-strong);
+  }
+  :is(#today,#changes,#breaks) .appDateRail > button:active { background: var(--unified-soft); border-radius: 50%; }
+  #today .nightTeamJump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: end;
+    min-height: 44px;
+    margin-block: -5px;
+    padding: 0 4px;
+    gap: 7px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  #today .selectedNightContext .nightTeamJump .selectedNightCount { color: var(--accent-strong); }
+  #today .nightTeamJump::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border: solid var(--accent-strong);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  #today .nightTeamJump:focus-visible, #today #nightSummaryHeading:focus-visible {
+    outline: 2px solid var(--accent-strong);
+    outline-offset: 2px;
+  }
+  #today #nightSummaryHeading { scroll-margin-block-start: calc(var(--app-safe-top) + 72px); }
+  #today #roles .nightInlineYou {
+    display: inline-block;
+    font-size: .78em;
+    color: var(--accent-strong);
+    margin-inline-start: .4em;
+    font-weight: 700;
+  }
+  #today #roles .rosterRowBadges[data-inline-you] .rosterYouBadge,
+  #today #roles .rosterRowBadges[data-inline-you]:not(:has(.rosterLiveBadge)) { display: none; }
+  #today #roles .rosterRowPeople { gap: 5px; }
+  #today #roles .rosterRoleLine:is([data-part="first"],[data-part="second"]) .rosterRoleMark {
+    font-size: .93rem;
+    padding-inline-end: 40px;
+    min-height: 28px;
+  }
+  #today #roles .rosterRoleLine[data-part="first"] .rosterRow { padding-inline-end: 5px; }
+  #today #roles .rosterRoleLine[data-part="second"] .rosterRow { padding-inline-end: 0; }
+  @media (min-width: 369px) {
+    #today #roles .rosterRoleLine[data-part="second"] .rosterRow { padding-inline-start: 7px; }
+  }
+  #today #roles .rosterRowMeta { font-variant-numeric: tabular-nums; }
+  @media (min-width: 369px) {
+    #today #roles .dutySeparator { display: none; }
+    #today #roles .dutyBreak { display: block; }
+  }
+  #today #roles .rosterRoleLine:is([data-part="first"],[data-part="second"]) .rosterRoleMark,
+  #breaks .breakScheduleHeadingCopy h3 {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #today #roles :is([data-part="first"],[data-part="second"]) .rosterRoleMark::before,
+  #breaks .breakScheduleHeadingCopy h3::before {
+    content: "";
+    flex: none;
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--accent-strong);
+    border-radius: 50%;
+    background: linear-gradient(90deg, var(--accent-strong) 50%, transparent 50%);
+  }
+  #today #roles [data-part="second"] .rosterRoleMark::before,
+  #breaks .secondBreak .breakScheduleHeadingCopy h3::before { transform: rotate(180deg); }
+  #breaks .breakNotesBlock { margin-top: 0; }
+  #breaks .breakScheduleRows > .breakPerson { min-height: 44px; padding-block: 8px; }
+}
+
+/* Harbour silhouette in the spare space only. The native picker owns the whole row. */
+@supports (mask-size: contain) {
+@media (min-width: 370px) and (max-width: 600px) and (prefers-contrast: no-preference) {
+  .appDateRail .rosterDateText:has(.datePart-day)::before {
+    content: "";
+    grid-area: 1 / 4 / 3;
+    width: 100%;
+    max-width: 124px;
+    height: 48px;
+    justify-self: center;
+    background: var(--accent-strong);
+    opacity: .58;
+    mask: url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20124%2048%22%20fill=%22none%22%20stroke=%22black%22%20stroke-width=%221.25%22%20stroke-linecap=%22round%22%20stroke-linejoin=%22round%22%3E%3Cpath%20d=%22M2%2037h120M15%2040h13m7%200h41m5%200h16m6%200h9M40%2043h10m6%200h10m9%200h7m-24%203h4%22/%3E%3Cpath%20d=%22M6%2037v-5h7v-4h5v2h5v-6h7v-6h1l3-15%203%2015h1v9h5v-4h5v4h4v-5h2c0-6%204-11%2010-12V7h4v3c6%201%2010%206%2010%2012h2v5h5v-2h6v-5h3v-2h3v2h3v9h6v-3h4v5h6v6%22%20fill=%22black%22%20fill-opacity=%22.09%22/%3E%3Cpath%20d=%22M30%2019h8m-8%203h8m-8%202v12m4-11v3m4-1v6m14-11h28m-26%203h24m-20-3q1-10%207-12m9%2012q-1-10-7-12M66%207V4m-1%200h2M56%2028v3m5-3v3m5-3v3m5-3v3m5-3v3M10%2035h9v-2h10m10%202h5v-3h9v3h13m3-1h12v-3h6v-2h9v6h6v-2h7v2h4M93%2023h5m-3%202v2%22/%3E%3Cpath%20d=%22M9%2016q3-1%205%202%201-4%205-4m-1-5q2%200%203%202%201-3%203-3m77%203q2-1%204%202%201-3%204-3%22/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+}

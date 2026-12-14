@@ -41,7 +41,19 @@ function enhanceRosterDateControl(control: HTMLElement) {
     const supplied = control.getAttribute('data-date-label') || '';
     const nextLabel = formatRosterDate(input.value) || supplied || 'Choose night';
     if (control.getAttribute('data-date-label') !== nextLabel) control.setAttribute('data-date-label', nextLabel);
-    if (text && text.textContent !== nextLabel) text.textContent = nextLabel;
+    if (!text || text.textContent === nextLabel) return;
+    // Keep the native input as the only interactive date target.
+    const parts = control.classList.contains('appDateRail') && /^([^, ]+)(,? )([0-9]{1,2})( .+)$/.exec(nextLabel);
+    if (!parts) {
+      text.textContent = nextLabel;
+      return;
+    }
+    text.replaceChildren(...['weekday', 'separator', 'day', 'month'].map((key, index) => {
+      const part = document.createElement('span');
+      part.className = 'datePart-' + key;
+      part.textContent = parts[index + 1];
+      return part;
+    }));
   };
 
   if (control.dataset.coherentDate !== 'true') {

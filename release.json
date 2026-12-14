@@ -1,10 +1,11 @@
 {
-  "version": "88.33",
+  "version": "88.34",
   "date": "14 December 2026",
-  "title": "Keep freshness warnings visible in Focus",
-  "summary": "Night shows when the saved roster may be out of date, even in Focus.",
+  "title": "A clearer night on your phone",
+  "summary": "Tap the nurse count on Night to reach team assignments. The date strip now highlights the day and shows the harbour when space allows.",
   "changes": [
-    "An old roster stays visibly flagged while it reconnects or refreshes."
+    "Tap the nurse count outside Focus to see the team. Look for You beside your name.",
+    "Matching half circles mark the two theatre parts and breaks. Tap the date to choose a night."
   ],
   "update_policy": "normal"
 }

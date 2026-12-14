@@ -82,6 +82,7 @@ type NightSummary = {
   chatUnread: number;
   liveState: string;
   roles: NightRole[];
+  highlightedName?: string;
   extras: string[];
   fivePerson?: { name: string; reason: string; mine: boolean };
   clockChange?: ClockChangeInfo | null;
@@ -930,12 +931,24 @@ function goToPagerOrder(date?: string) {
   });
 }
 
+function RoleDetail({ role }: { role: NightRole }) {
+  const detail = role.detail.replace(/^Works\s+/i, '');
+  const split = detail.lastIndexOf(' • ');
+  if (split < 0 || !['first', 'second'].includes(role.tone)) return <span className="rosterRowMeta">{detail}</span>;
+  return <span className="rosterRowMeta">
+    {detail.slice(0, split)}<span className="dutySeparator"> • </span><span className="dutyBreak">{detail.slice(split + 3)}</span>
+  </span>;
+}
+
 function NightRoles({ model }: { model: NightSummary }) {
   return <>
     <div className="liquidRosterList nightSituationTimeline">
       {model.roles.map(role => {
         const liveState = roleLiveState(role, model.currentPart);
         const people = role.people || (role.tone === 'first' || role.tone === 'second' ? role.names.split(' + ').map(name => ({ name: name.replace(/^Allocation to decide.*$/, 'Awaiting cover'), period: undefined })) : []);
+        const matches = role.mine && model.highlightedName
+          ? people.filter(person => person.name.toLocaleLowerCase() === model.highlightedName?.toLocaleLowerCase()) : [];
+        const mine = matches.length === 1 ? matches[0] : undefined;
         return <div className="rosterRoleLine" data-part={role.tone} key={role.key}><div
           data-colleague-names={['Unassigned','Awaiting choice'].includes(role.names) ? '' : role.names}
           tabIndex={-1}
@@ -947,14 +960,17 @@ function NightRoles({ model }: { model: NightSummary }) {
           <span className="rosterRowCopy">
             <span className="rosterRowName">
               <span className="rosterRowPeople">{people.length
-                ? people.map((person, index) => <span className="nightNurseLine" key={`${person.name}-${index}`}><span>{person.name}</span>{person.period && <small>{person.period}</small>}</span>)
+                ? people.map((person, index) => <span className="nightNurseLine" key={`${person.name}-${index}`}>
+                  <span>{person.name}{person === mine && <b className="nightInlineYou">You</b>}</span>
+                  {person.period && <small>{person.period}</small>}
+                </span>)
                 : role.names}</span>
             </span>
             {role.pagerOrder && pendingPagerRole(model)
               ? <Pressable type="button" className="pagerBriefLink" onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
-              : !people.some(person => person.period) && <span className="rosterRowMeta">{role.detail.replace(/^Works\s+/i, '')}</span>}
+              : !people.some(person => person.period) && <RoleDetail role={role} />}
           </span>
-          {(role.mine || liveState) && <span className="rosterRowBadges">
+          {(role.mine || liveState) && <span className="rosterRowBadges" data-inline-you={mine ? true : undefined}>
             {role.mine && <Badge tone="accent" className="rosterYouBadge">You</Badge>}
             {liveState && <Badge tone={liveState === 'Now' ? 'success' : 'info'} className="rosterLiveBadge">{liveState}</Badge>}
           </span>}

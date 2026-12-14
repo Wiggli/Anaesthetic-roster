@@ -1681,3 +1681,30 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night shows one fi
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>window.coverReviewWrites)).toBe(0);
 });
+
+for (const width of [320,390]) test(`Phone team jump preserves the selected night at ${width}px @iphone`, async ({page}) => {
+ await page.setViewportSize({width,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openReview(page);
+ await page.evaluate(() => {
+  document.documentElement.classList.remove('nightCalmMode');
+  show('today');
+ });
+ const date = page.locator('#datePick');
+ const selected = await date.inputValue();
+ const jump = page.getByRole('button',{name:/Show team assignments/});
+ await expect(jump).toBeVisible();
+ await expect(page.locator('#nightSelectedDateControl .datePart-day')).toHaveText(String(Number(selected.slice(-2))));
+ await jump.press('Enter');
+ await expect(page.locator('#nightSummaryHeading')).toBeFocused();
+ await expect(page.locator('#today .nightTeamDetails')).toHaveAttribute('open','');
+ await expect(date).toHaveValue(selected);
+ await page.evaluate(() => document.documentElement.classList.add('nightCalmMode'));
+ await expect(jump).toHaveCount(0);
+ await expect(page.locator('#modeStatus')).toBeVisible();
+ await page.evaluate(() => document.documentElement.classList.remove('nightCalmMode'));
+ await expect(jump).toHaveCount(1);
+ await page.setViewportSize({width:1024,height:768});
+ await expect(jump).toHaveCount(0);
+ await expect(date).toHaveValue(selected);
+});
