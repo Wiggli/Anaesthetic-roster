@@ -55,6 +55,8 @@ export function composeSelectedNight(panel: HTMLElement, staffingSelector: strin
   context.append(row, date);
   const reset = panel.querySelector<HTMLElement>('.dateResetBtn');
   if (reset) context.append(reset);
+  const publication = panel.querySelector<HTMLElement>('.publishedNightStatus');
+  if (publication) context.append(publication);
   // Empty wrappers and repeated metadata are removed, rather than visually overridden.
   panel.replaceChildren(context);
   panel.dataset.contextComposed = 'true';

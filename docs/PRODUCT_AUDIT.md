@@ -1301,3 +1301,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night, Changes and Breaks: the previous/next arrows could look available beyond the published range, and using the keyboard to reach an end could drop focus to the page. Dim the unavailable arrow and keep focus on the labelled selected night when the keyboard reaches that end. The calendar and reverse arrow remain reachable. No change to dates, staffing or writes.
 - On 88.111, step to either end of a synthetic published range using the real date arrows. Repeat at 320px dark and 440px light with 20px root text, across all three tabs. Check the boundary, keyboard focus, next Tab, reverse and no writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.113, 14 December 2026
+
+- At the end of the published roster, the working-night shortcut still described the last past duty as the next night. Call it the latest published night in the return shortcut, personal assignment, Actions, and fallback date label. Once the latest published night is open, say that this roster contains no upcoming night. Keep the existing fallback date and automatic/manual selection behaviour.
+- Use an isolated published range ending on 12 October. At 06:55 Malta time on 13 October, the final shift is current; once it ends at 07:00, check that it is no longer labelled next. Use the existing shortcut from an older date on Night, Changes and Breaks, and check Actions, the resulting date and zero writes at 320px dark and 440px light. See [NN/g Visibility of System Status](https://www.nngroup.com/articles/visibility-system-status/).

@@ -1,10 +1,10 @@
 {
-  "version": "88.112",
+  "version": "88.113",
   "date": "14 December 2026",
-  "title": "Roster date limits",
-  "summary": "Clearer date limits.",
+  "title": "Latest published night",
+  "summary": "Label the last published night.",
   "changes": [
-    "Keep focus on the date and dim unavailable arrows."
+    "Do not describe a past duty as the next roster night."
   ],
   "update_policy": "normal"
 }
