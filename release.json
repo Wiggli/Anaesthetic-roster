@@ -1,8 +1,10 @@
 {
-  "version": "88.111",
+  "version": "88.112",
   "date": "14 December 2026",
-  "title": "Breaks roster refresh",
-  "summary": "Refresh from Breaks.",
-  "changes": ["Retry a saved break plan in place."],
+  "title": "Roster date limits",
+  "summary": "Clearer date limits.",
+  "changes": [
+    "Keep focus on the date and dim unavailable arrows."
+  ],
   "update_policy": "normal"
 }

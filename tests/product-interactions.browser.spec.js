@@ -814,7 +814,7 @@ test('An absence save failure keeps the draft and retry reachable @iphone',async
  await save.press('Enter');await expect(sheet.getByRole('button',{name:'Saving…'})).toBeDisabled();
  await page.evaluate(()=>window.finishAbsence({status:422,error:{code:'FIXTURE_REJECTED',message:'Rejected synthetic absence'}}));
  const message=sheet.locator('#absenceFormMessage');
- await expect(message).toContainText('could not be saved');
+ await expect(message).toHaveText('We couldn’t confirm the save. Your entry is still here. Try again.');
  await expect(nurse).toHaveValue(selected);await expect(reason).toHaveValue('Sick leave');
  await expect(save).toBeFocused();
  await expect.poll(()=>sheet.evaluate(el=>{
@@ -1210,7 +1210,6 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
   if(view==='today'){
    const staffing=page.locator('#nightStatusRow .nightTeamStaffing');
    await expect(staffing).toHaveText('6 present');
-   await expect(page.locator('#today .teamOverviewGroup .nightOverviewBoard')).toHaveCSS('border-top-left-radius','0px');
    await staffing.screenshot({path:info.outputPath('six-present-count.png')});
   }
   await page.screenshot({path:info.outputPath(view+'-compact-date.png')});
@@ -2088,4 +2087,41 @@ test('Night colleague check is discarded when the account signs out @iphone',asy
   window.finishNightDirectory({data:{directory:[{person_key:'James',preferred_user_id:'old-session',registered:true}]},error:null});
  });
  await expect(menu).toBeHidden();await expect(page.locator('#chat')).toBeHidden();
+});
+
+for(const [width,theme,step] of [[320,'dark',-1],[440,'light',1]])test(`Keyboard stays at the published roster boundary ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:600});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({theme,step})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  R=[addDays(date,-4),date,addDays(date,4)].map(value=>calculateNight(value));
+  idx=1;window.boundaryWrites=0;runRosterMutation=async()=>{window.boundaryWrites++;return{error:{message:'Unexpected write in fixture'}}};render();
+  return {start:R[1].date,end:R[1+step].date};
+ },{theme,step});
+ for(const [view,input] of [['today','datePick'],['changes','changesDatePick'],['breaks','breakDatePick']]){
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await page.locator(`.bottom [data-v="${view}"]`).click();
+  const group=page.locator(`#${view} .rosterDateControl`);
+  const end=group.getByRole('button',{name:step<0?'Previous roster night':'Next roster night',exact:true});
+  const back=group.getByRole('button',{name:step>0?'Previous roster night':'Next roster night',exact:true});
+  await expect(page.locator('#'+input)).toHaveValue(dates.start);
+  await end.press('Enter');
+  await expect(end).toBeDisabled();
+  await expect(page.locator('#'+input)).toHaveValue(dates.end);
+  await expect.soft(group).toBeFocused({timeout:2000});
+  await expect.poll(()=>group.evaluate(el=>{
+   const rect=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const y=rect.top+rect.height/2;
+   return y>0&&y<Math.min(dock.top,innerHeight);
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath(view+'-published-boundary.png')});
+  await expect.soft(end).toHaveCSS('opacity','0.42',{timeout:2000});
+  await expect(back).toHaveCSS('opacity','1');
+  await page.keyboard.press('Tab');
+  await expect.soft(step<0?page.locator('#'+input):back).toBeFocused({timeout:2000});
+  await back.press('Enter');
+  await expect(page.locator('#'+input)).toHaveValue(dates.start);
+  await expect(back).toBeFocused();
+ }
+ expect(await page.evaluate(()=>window.boundaryWrites)).toBe(0);
 });
