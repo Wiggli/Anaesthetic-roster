@@ -123,18 +123,46 @@ window.addEventListener('roster:cover-saved', event => {
       if (!next?.getClientRects().length) return;
       stop();
       next.focus({ preventScroll: true });
-      next.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      // WebKit can settle the sheet's scroll position after laying out the saved rows.
-      requestAnimationFrame(() => {
-        if (!sheet.open || sheet.dataset.rosterNight !== date || document.activeElement !== next) return;
-        const body = next.closest<HTMLElement>('.assignmentSheetBody');
-        if (!body) return;
+      const body = next.closest<HTMLElement>('.assignmentSheetBody');
+      if (!body) {
+        next.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        return;
+      }
+      // A late WebKit scroll adjustment can clip the button after the list changes.
+      // Keep it in view briefly, but stop as soon as the user takes over.
+      const controller = new AbortController();
+      const observer = new ResizeObserver(keepVisible);
+      const timeout = window.setTimeout(end, 650);
+      function end() {
+        controller.abort();
+        observer.disconnect();
+        window.clearTimeout(timeout);
+      }
+      function keepVisible() {
+        if (controller.signal.aborted) return;
+        if (!sheet.open || sheet.dataset.rosterNight !== date || document.activeElement !== next
+          || document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date) {
+          end();
+          return;
+        }
+        if (!body || !next) return;
         const viewport = body.getBoundingClientRect();
         const target = next.getBoundingClientRect();
         const above = target.top - viewport.top - 8;
         const below = target.bottom - viewport.bottom + 8;
-        if (above < 0 || below > 0) body.scrollTop += above < 0 ? above : below;
-      });
+        if (above < -1 || below > 1) body.scrollTop += above < -1 ? above : below;
+      }
+      const signal = controller.signal;
+      for (const action of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'focusin']) {
+        document.addEventListener(action, end, { capture: true, passive: true, signal });
+      }
+      sheet.addEventListener('close', end, { signal });
+      body.addEventListener('scroll', keepVisible, { passive: true, signal });
+      observer.observe(body);
+      const content = next.closest('#changesAllocationPane');
+      if (content) observer.observe(content);
+      keepVisible();
+      requestAnimationFrame(keepVisible);
     }
     document.addEventListener('focusin', reveal, { signal: controller.signal });
     observer.observe(host, { childList: true, subtree: true });
