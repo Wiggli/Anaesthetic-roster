@@ -208,19 +208,38 @@
   line-height: 1;
 }
 #changes #changesStaffingPane > .continueWorkflowBtn { margin: 0; border-radius: 0; }
-#changes .confirmationStatus {
+#changes .confirmationResult {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  column-gap: 12px;
   min-height: 48px;
-  margin: 0;
-  padding: 10px 14px;
+  padding: 4px 12px;
   border-radius: var(--unified-radius-control);
   background: var(--surface-secondary);
+}
+#changes .confirmationResult:has(.confirmationStatus.hidden) { display: none; }
+#changes .confirmationStatus {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding-block: 8px;
   color: var(--text-secondary);
   font-size: var(--unified-type-body);
   font-weight: 600;
 }
+#confirmedBreaksBtn {
+  min-height: 44px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px 12px;
+  font-size: var(--unified-type-caption);
+  font-weight: 650;
+}
+#confirmedBreaksBtn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 #changes .confirmationStatus.isShared::before { content: '✓' / ''; color: var(--status-success); }
 #changes .historyBox { margin-top: 12px; }
 #changes .historyBox > summary { min-height: 52px; }

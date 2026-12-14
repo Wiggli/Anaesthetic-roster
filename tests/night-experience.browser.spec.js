@@ -675,6 +675,8 @@ for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',tr
  await page.locator('#quickActionsSheet').getByRole('button',{name:/Review and confirm plan/}).click();
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
+ const viewBreaks=sheet.getByRole('button',{name:'View breaks',exact:true});
+ await expect(viewBreaks).toBeHidden();
  await expect(confirm).toBeEnabled();
  await expect(sheet.locator('#changesConfirmPane')).toBeFocused();
  await expect(sheet.locator('.nightRoleEditor')).not.toHaveAttribute('open','');
@@ -787,13 +789,39 @@ for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',tr
  await page.getByRole('button',{name:'Assignments',exact:true}).click();
  await expect(confirm).toBeEnabled();
  await page.evaluate(()=>{window.verifyConfirmation=true});
- await confirm.click();
+ await confirm.press('Enter');
  await expect(sheet.getByText('Plan confirmed',{exact:true})).toBeVisible();
+ await expect(sheet.locator('#confirmationStatus')).toBeFocused();
  expect(await page.evaluate(()=>window.finalConfirm.p_assignments)).toEqual({});
  }
  expect(await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())))).toEqual(names.slice().reverse());
- await sheet.getByRole('button',{name:'Close assignments'}).click();
- await page.evaluate(()=>show('today'));
+ await expect(viewBreaks).toBeVisible({timeout:4000});
+ await expect.poll(()=>sheet.evaluate(el=>{
+  const bounds=el.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const result=el.querySelector('.confirmationResult').getBoundingClientRect();
+  return result.top>=bounds.top-1&&result.bottom<=bounds.bottom+1;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('confirmed-before-breaks.png')});
+ if(refreshFindsSaved){
+  await page.evaluate(()=>{idx++;render()});
+  await expect(viewBreaks).toBeHidden();
+  await sheet.getByRole('button',{name:'Return to assignment night'}).press('Enter');
+  await expect(page.locator('#changesDatePick')).toHaveValue(original);
+ }
+ await expect(viewBreaks).toBeVisible({timeout:4000});
+ expect((await viewBreaks.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await sheet.screenshot({path:info.outputPath('confirmed-breaks-link.png')});
+ const writesBeforeBreaks=await page.evaluate(()=>window.planWriteCount);
+ if(info.project.name.startsWith('mobile')&&width===440)await viewBreaks.tap();
+ else await viewBreaks.press('Enter');
+ await expect(sheet).not.toBeVisible();
+ await expect(page.getByRole('heading',{name:'Breaks',exact:true})).toBeVisible();
+ await expect(page.locator('#breakDatePick')).toHaveValue(original);
+ await expect(page.locator('#breaksSelectedNightControl')).toBeFocused();
+ await expect(page.locator('#breakList')).toContainText('First break');
+ expect(await page.evaluate(()=>window.planWriteCount)).toBe(writesBeforeBreaks);
+ await page.screenshot({path:info.outputPath('confirmed-same-night-breaks.png')});
+ await page.locator('.bottom [data-v=today]').press('Enter');
  await expect(night).toContainText('Plan ready');
  await expect(night.getByRole('button',{name:/Review and confirm/})).toHaveCount(0);
 });
