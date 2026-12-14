@@ -4199,3 +4199,112 @@ for(const [width,height,theme,mode,late] of [[320,420,'dark','absence',false],[4
  await expect(save).toBeEnabled();
  expect(await page.evaluate(()=>staffingReviewWrites)).toBe(0);
 });
+
+for(const [width,height,theme,tab,change,pending] of [[320,420,'dark','today','team',false],[440,550,'light','breaks','team',false],[360,470,'dark','today','order',false],[320,460,'light','today','team',true]])test(`Pager does not show an old draft after a same-size roster update ${tab} ${change}${pending?" during save":""} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.evaluate(({theme,pending})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  window.pagerCandidateOT=nightOvertime[date].map(item=>({...item}));
+  window.changedPagerWrites=0;
+  runRosterMutation=async()=>{
+   changedPagerWrites++;
+   if(pending)await new Promise(resolve=>{window.finishPagerConflict=resolve});
+   return {error:{message:'Fixture Pager save interrupted'}};
+  };
+  render();return date;
+ },{theme,pending});
+ await page.locator(`.bottom [data-v="${tab}"]`).press('Enter');
+ const opener=tab==='today'?page.locator('#nightPagerAction .pagerDrawLauncher'):page.locator('#breakDate').getByRole('button',{name:/Set Pager times/});
+ await opener.press('Enter');
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await expect(pane.locator('time')).toHaveAttribute('datetime',date);
+ await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ const save=pane.getByRole('button',{name:'Save Pager times',exact:true});
+ await expect(save).toBeEnabled();await save.focus();
+ if(pending){
+  await page.keyboard.press('Enter');
+  await expect(pane.getByRole('status')).toHaveText('Saving Pager times…');
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPagerConflict))).toBe(true);
+ }
+ await page.evaluate(({date,change})=>{
+  if(change==='team') {
+   const names=threeWayPagerNames(applyChanges(cur()));
+   const replaced=nightOvertime[date].find(record=>names.includes(record.nurse_name));
+   if(!replaced)throw new Error('Fixture did not place overtime on Pager');
+   replaced.nurse_name='Fixture Replacement Pager';
+  } else {
+   const effective=applyChanges(cur());
+   const assignments={mode:'7'};
+   SEVEN_NIGHT_ROLE_KEYS.forEach(key=>assignments[key]=effective[key]);
+   [assignments.pager,assignments.reliever]=[assignments.reliever,assignments.pager];
+   nightRoleOverrides[date]={reason:'Agreed Pager turns',assignments};
+  }
+  render();
+ },{date,change});
+ await expect(opener).toBeVisible();
+ await expect(pane.locator('time')).toHaveAttribute('datetime',date);
+ const close=pane.getByRole('button',{name:'Close Pager times'});
+ await expect(pane.getByRole('status')).toContainText(change==='team'?'Staffing changed':'Pager order changed');
+ await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await expect(pane.getByRole('list',{name:'Pager turns',exact:true})).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('pager-after-same-size-update.png')});
+ if(pending){
+  await expect(pane.getByRole('status')).toContainText('Checking the last save');
+  await expect(close).toBeDisabled();
+  await page.evaluate(()=>finishPagerConflict());
+  await expect(pane.getByRole('status')).not.toContainText('Checking the last save');
+ }
+ await expect(close).toBeFocused();
+ await expect(close).toHaveAccessibleDescription(change==='team'?/Staffing changed/:/Pager order changed/);
+ await page.evaluate(date=>{
+  nightOvertime[date]=pagerCandidateOT.map(item=>({...item}));delete nightRoleOverrides[date];render();
+ },date);
+ await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await expect(pane.getByRole('status')).toContainText(change==='team'?'Staffing changed':'Pager order changed');
+ await page.keyboard.press('Enter');
+ await expect(pane).toBeHidden();
+ await expect(opener).toBeFocused();
+ await expect(page.locator(tab==='today'?'#datePick':'#breakDatePick')).toHaveValue(date);
+ await opener.press('Enter');
+ await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
+ await expect(pane.getByRole('combobox').first()).toHaveValue('');
+ await expect(save).toBeDisabled();
+ expect(await page.evaluate(()=>changedPagerWrites)).toBe(pending?1:0);
+});
+
+test('A verified Pager save does not retire its own draft while Night is still rendering @iphone',async({page},info)=>{
+ await page.setViewportSize({width:430,height:700});
+ await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ await page.locator('#nightPagerAction .pagerDrawLauncher').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
+ for(const [index,name] of names.entries())await sheet.getByRole('combobox').nth(index).selectOption(name);
+ await page.evaluate(()=>{
+  const dispatch=window.dispatchEvent;
+  window.dispatchEvent=function(event){
+   if(event.type==='roster:night'){window.heldPagerNight=event.detail;return true}
+   return dispatch.call(window,event);
+  };
+  window.releasePagerNight=()=>{
+   window.dispatchEvent=dispatch;
+   window.dispatchEvent(new CustomEvent('roster:night',{detail:window.heldPagerNight}));
+  };
+ });
+ await sheet.getByRole('button',{name:'Save Pager times',exact:true}).press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ expect(await page.evaluate(()=>[pagerWriteCount,heldPagerNight.pagerTombola.saved])).toEqual([1,true]);
+ await expect(sheet.getByRole('button',{name:'Redraw',exact:true})).toBeDisabled();
+ await page.evaluate(()=>releasePagerNight());
+ await expect(sheet.getByRole('button',{name:'Redraw',exact:true})).toBeEnabled();
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ await page.screenshot({path:info.outputPath('pager-save-reconciled.png')});
+ await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#datePick')).toHaveValue('2026-11-21');
+});
