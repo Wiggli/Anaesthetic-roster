@@ -26,7 +26,10 @@ export function setupDockScroll() {
     // Fixed mobile navigation must never translate with page scrolling. The
     // installed iPhone PWAs are sensitive to transformed fixed-element compositing;
     // phone CSS hides with opacity while preserving fixed geometry.
-    const pinned = window.innerWidth >= 1024 || document.body.dataset.view === 'chat' || !!document.querySelector('dialog[open], input:focus, textarea:focus, select:focus') || document.body.classList.contains('authPending');
+    // A guided jump is programmatic scrolling. Keep the dock available
+    // until the destination highlight ends, then resume normal scroll hiding.
+    const jumping = document.activeElement?.classList.contains('focusPulse');
+    const pinned = jumping || window.innerWidth >= 1024 || document.body.dataset.view === 'chat' || !!document.querySelector('dialog[open], input:focus, textarea:focus, select:focus') || document.body.classList.contains('authPending');
     state = nextDockScroll(state, window.scrollY, document.documentElement.scrollHeight - window.innerHeight, pinned);
     dock.classList.toggle('dockScrollHidden', state.hidden);
   };

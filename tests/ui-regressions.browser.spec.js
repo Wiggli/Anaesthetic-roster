@@ -801,6 +801,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expand
  const expand=page.getByRole('button',{name:'Search all months'});
  await expect(expand).toBeVisible();
  expect((await expand.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(width===320){
+  const field=await month.boundingBox();
+  const controls=await page.getByRole('group',{name:'Roster period'}).boundingBox();
+  expect(field.width).toBeGreaterThanOrEqual(controls.width-2);
+  for(const name of ['Previous roster month','Next roster month']){
+   const step=await page.getByRole('button',{name}).boundingBox();
+   expect(step.y).toBeGreaterThanOrEqual(field.y+field.height);
+   expect(step.height).toBeGreaterThanOrEqual(44);
+  }
+ }
  const scope=page.locator('.rosterPeriodScope');
  expect(await scope.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
  expect(await page.locator('#roster').evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
@@ -1591,6 +1601,8 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(page.locator('#breakList .jumpToMeButton')).toHaveCount(0);
   await jump.press('Enter');
   await visibleFocus(own);
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await page.locator('.bottom [data-quick-rudder]').click({trial:true});
   await expect(own).toHaveAttribute('aria-label',new RegExp(title+', '));
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
   await expect(page.locator('#breakList .breakPerson[tabindex="0"]')).toHaveCount(0);
@@ -1662,3 +1674,39 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(savedFocus);
  });
 }
+
+test('Dark Settings and staffing labels fit a narrow phone with larger type @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:660});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(()=>{
+    setThemePreference('dark');
+    document.documentElement.style.fontSize='20px';
+  });
+  await page.locator('#accountBtn').click();
+  const sheet=page.locator('#accountSheet');
+  const scroller=sheet.locator('.accountSheetScroll');
+  await expect(sheet).toBeVisible();
+  expect(await scroller.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  const appearance=sheet.locator('[data-account-section="preferences"]');
+  expect(await appearance.locator('small').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await appearance.click();
+  const themes=sheet.locator('#appearanceExperience');
+  for(const name of ['Automatic','Dark']){
+    const option=themes.getByRole('button',{name});
+    await option.click();
+    await expect(option).toHaveAttribute('aria-pressed','true');
+    await expect.poll(()=>themes.evaluate(el=>{
+      const choice=el.querySelector('[aria-pressed=true]').getBoundingClientRect();
+      const indicator=el.querySelector('.productSegmentSelection').getBoundingClientRect();
+      return Math.max(...['left','top','width','height'].map(key=>Math.abs(choice[key]-indicator[key])));
+    })).toBeLessThan(1);
+  }
+  await sheet.locator('#accountBackBtn').click();
+  await sheet.locator('#closeAccountSheet').click();
+  await page.locator('.bottom [data-v=changes]').click();
+  await page.locator('[data-staffing-open="absence"]').click();
+  const label=page.locator('#absenceStaffingDialog .changeGrid label > span').first();
+  await expect(label).toBeVisible();
+  expect(await label.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+});

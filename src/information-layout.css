@@ -238,6 +238,13 @@
   scroll-padding-block: 4px;
   padding: 4px;
 }
+#changes .staffingSheetBody label > span,
+#changes .staffingRetryArea .formMessage:not(:empty) {
+  font-size: max(14px, var(--unified-type-caption));
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#changes .staffingSheetBody label > span { color: var(--text-secondary); }
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }
@@ -705,7 +712,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   grid-column: 2;
   border-radius: 24px 0 0 24px;
 }
-:is(#today, #changes, #breaks) .appDateRail:focus-within { outline: 2px solid #99caff; }
+:is(#today, #changes, #breaks) .appDateRail > button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
 
 :is(#today, #changes, #breaks) .selectedNightContext > :is(#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn) {
   color: var(--accent-primary);
@@ -942,6 +949,22 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #today #fiveArrangement .fiveNurseSurface small { font-size: var(--unified-type-caption); }
 #today #roles .rosterRoleLine .roleShortcutButton { line-height: 1; }
 
+#breaks .pendingBreakIdentity {
+  margin-bottom: 6px;
+  font-size: var(--unified-type-caption);
+  overflow-wrap: anywhere;
+}
+#breaks #breakDate.notice:has(.pendingShortcut) {
+  font-size: var(--unified-type-caption);
+  line-height: 1.35;
+}
+#breaks #breakDate .pendingShortcut {
+  min-height: 44px;
+  color: var(--accent-strong);
+  background: var(--unified-accent-soft);
+  font-size: inherit;
+  font-weight: 600;
+}
 #breaks .personalBreakSummary .personalBreakMain { margin-top: 4px; }
 #breaks .personalBreakSummary .breakTogether { margin: 4px 0; }
 #breaks .personalBreakSummary .personalBreakActions { justify-content: space-between; }

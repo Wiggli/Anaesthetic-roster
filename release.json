@@ -1,11 +1,11 @@
 {
-  "version": "88.34",
+  "version": "88.35",
   "date": "14 December 2026",
-  "title": "A clearer night on your phone",
-  "summary": "Tap the nurse count on Night to reach team assignments. The date strip now highlights the day and shows the harbour when space allows.",
+  "title": "Clearer night shifts",
+  "summary": "Read staffing feedback more easily and get to pending cover from Breaks. Settings and Full roster now fit smaller phones better.",
   "changes": [
-    "Tap the nurse count outside Focus to see the team. Look for You beside your name.",
-    "Matching half circles mark the two theatre parts and breaks. Tap the date to choose a night."
+    "Larger staffing labels and clearer feedback in Changes.",
+    "Breaks keeps pending actions and navigation in reach. Settings and roster dates fit narrow phones."
   ],
   "update_policy": "normal"
 }
