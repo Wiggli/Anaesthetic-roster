@@ -2109,6 +2109,8 @@ for(const [width,theme,step] of [[320,'dark',-1],[440,'light',1]])test(`Keyboard
   await expect(end).toBeDisabled();
   await expect(page.locator('#'+input)).toHaveValue(dates.end);
   await expect.soft(group).toBeFocused({timeout:2000});
+  await expect(group).toHaveCSS('outline-style','solid');
+  await expect(group).toHaveCSS('outline-width','2px');
   await expect.poll(()=>group.evaluate(el=>{
    const rect=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
    const y=rect.top+rect.height/2;
