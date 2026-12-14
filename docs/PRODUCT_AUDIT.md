@@ -1027,3 +1027,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Remove absence/overtime → Undo used to say “restored” after the undo write succeeded even when the visible roster fell back to the saved copy without the restored row. Distinguish saved Undo from an unverified list; use the existing roster refresh without re-sending the undo. Don't send an Undo after going offline or show a late result to a different account. Operation IDs, date and staffing rules are unchanged.
 - Compare 320px dark and 440px light through their actual Changes menu and Undo buttons. Use mocked absence/overtime writes, stale and fresh snapshots, a connection pause, and account change during the read; confirm original date and no duplicate write. No signed-in production or physical-device checks.
+
+## Release 88.60, 14 December 2026
+
+- Night → Break left focus behind on the Night screen when opening Breaks. Move focus to the existing personal break card on the same roster night, so a keyboard user can continue directly to Jump to me. Identify the break outcome or pending explanation for assistive technology while leaving ordinary tab navigation and the team list unchanged ([WCAG focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)).
+- Walk the touch and keyboard paths at 320px dark with larger text and 440px light, check focus and visibility, then jump to the right First/Second break row. Check the five-person Pager and six-person pending Pager variants keep their own wording and do not show a false group. Emulated Chromium/WebKit only; no roster or timing rules changed.

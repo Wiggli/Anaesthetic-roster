@@ -461,14 +461,14 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
-    return <section className="pendingBreakIdentity" aria-label="Your break">
+    return <section className="pendingBreakIdentity" aria-label="Your break" aria-describedby="breakDate" data-break-night={model.date} tabIndex={-1}>
       <strong>Your break</strong> · {mine}
     </section>;
   }
-  return <section className="personalBreakSummary" aria-label="Your break">
+  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby="personalBreakAssignment" data-break-night={model.date} tabIndex={-1}>
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">
-      <div><h2>{assignment}</h2><p>{notice?.detail ?? mine}</p></div>
+      <div><h2 id="personalBreakAssignment">{assignment}</h2><p>{notice?.detail ?? mine}</p></div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {hasGroup && <div className="personalBreakActions">
@@ -777,7 +777,30 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     openAccount();
   };
 
-  const openBreak = () => { softHaptic(); window.show?.('breaks'); };
+  const openBreak = () => {
+    const opener = document.activeElement;
+    window.show?.('breaks');
+    const dateControl = document.querySelector<HTMLInputElement>('#breakDatePick');
+    const date = dateControl?.value;
+    const deadline = performance.now() + 700;
+    const focusBreak = () => {
+      const active = document.activeElement;
+      if (!date || dateControl?.value !== date || document.body.dataset.view !== 'breaks'
+        || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')
+        || (active !== document.body && active !== opener)) return;
+      const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
+      if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
+        focusRosterTarget(summary);
+      } else if (performance.now() < deadline) {
+        window.requestAnimationFrame(focusBreak);
+      } else {
+        const heading = document.querySelector<HTMLElement>('#breaks .primaryScreenTitleRow h1');
+        if (heading) heading.tabIndex = -1;
+        focusRosterTarget(heading);
+      }
+    };
+    window.requestAnimationFrame(focusBreak);
+  };
   const openColleague = () => {
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
     if (details && document.documentElement.classList.contains('nightCalmMode')) document.getElementById('today')?.setAttribute('data-focus-team-peek', model.date);
