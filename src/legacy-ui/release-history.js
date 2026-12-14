@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.51","14 December 2026","Make the whole staffing Add row tappable",["The recorded count stays at the end of the row."],"normal"],
   ["88.50","14 December 2026","Make roster freshness easier to read on Night",["Focus and the shift card stay in place."],"normal"],
   ["88.49","14 December 2026","Keep staffing feedback above the keyboard",["Focus stays in the field."],"normal"],
   ["88.48","14 December 2026","Show staffing duplicates before saving",["Your draft stays open so you can choose another nurse."],"normal"],

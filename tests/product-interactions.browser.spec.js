@@ -1944,3 +1944,38 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An absence draft n
  await expect(save).toBeEnabled();
  expect(await page.evaluate(()=>window.absenceWrites)).toBe(0);
 });
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Populated staffing Add rows are tappable across the list ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date;
+  nightChanges[date]=[{id:'test-absence',absent_name:activeNames(cur())[0],reason:'Leave'}];
+  nightOvertime[date]=[{id:'cover-one',nurse_name:'Fixture Overflow Cover'},{id:'cover-two',nurse_name:'Second Fixture Cover'}];
+  window.addRowWrites=0;supa.rpc=async name=>{if(/record_night_absence|add_night_overtime/.test(name))window.addRowWrites++;return{data:[],error:null}};
+  render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').tap();
+ for(const [mode,count] of [['absence',1],['overtime',2]]){
+  const opener=page.getByRole('button',{name:'Add '+mode,exact:true}),row=page.locator('#'+mode+'FormExperience .staffingActionRow');
+  await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  await expect(row).toContainText(count+' recorded');
+  const bounds=await row.evaluate(el=>{
+   const r=el.getBoundingClientRect(),button=el.querySelector('button'),b=button.getBoundingClientRect();
+   const label=el.querySelector('.staffingActionCopy').getBoundingClientRect();
+   return {x:r.right-8,y:r.top+r.height/2,expected:r.width,actual:b.width,height:b.height,labelEnd:r.right-label.right};
+  });
+  expect(bounds.actual).toBeGreaterThanOrEqual(bounds.expected-1);
+  expect(bounds.height).toBeGreaterThanOrEqual(44);
+  expect(bounds.labelEnd).toBeLessThanOrEqual(1);
+  await expect(opener).toHaveAccessibleDescription(count+' recorded');
+  await page.touchscreen.tap(bounds.x,bounds.y);
+  const sheet=page.locator('dialog.staffingSheet[open]');
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  await expect(sheet).toHaveAccessibleName(mode==='absence'?'Add absence':'Add overtime nurse');
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(opener).toBeFocused();
+ }
+ expect(await page.evaluate(()=>window.addRowWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('full-width-staffing-add-rows.png')});
+});
