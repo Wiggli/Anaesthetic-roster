@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.114","14 December 2026","Pager turns in plan review",["See each saved Pager turn beside the assigned nurse before confirming a seven-nurse night."],"normal"],
   ["88.113","14 December 2026","Latest published night",["Do not describe a past duty as the next roster night."],"normal"],
   ["88.112","14 December 2026","Roster date limits",["Keep focus on the date and dim unavailable arrows."],"normal"],
   ["88.111","14 December 2026","Breaks roster refresh",["Retry a saved break plan in place."],"normal"],

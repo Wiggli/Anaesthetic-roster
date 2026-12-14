@@ -1,10 +1,10 @@
 {
-  "version": "88.113",
+  "version": "88.114",
   "date": "14 December 2026",
-  "title": "Latest published night",
-  "summary": "Label the last published night.",
+  "title": "Pager turns in plan review",
+  "summary": "Show each nurse next to their Pager time.",
   "changes": [
-    "Do not describe a past duty as the next roster night."
+    "See each saved Pager turn beside the assigned nurse before confirming a seven-nurse night."
   ],
   "update_policy": "normal"
 }

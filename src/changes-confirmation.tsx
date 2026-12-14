@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { Fragment, useLayoutEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
 type Change = { label: string; before: string; after: string; detail: string };
@@ -13,6 +13,13 @@ export type ConfirmationModel = {
 };
 
 let root: Root | undefined;
+
+function ConfirmationLines({ value }: { value: string }) {
+  const lines = value.split('\n');
+  return lines.length === 1 ? value : lines.map((line, index) => <Fragment key={index}>
+    {index > 0 && <br />}{line}
+  </Fragment>);
+}
 
 function Confirmation({ model }: { model: ConfirmationModel }) {
   useLayoutEffect(() => {
@@ -30,14 +37,14 @@ function Confirmation({ model }: { model: ConfirmationModel }) {
         <div className="confirmationChangeValues">
           <span className="confirmationCompareValue"><small>Rostered</small><del>{item.before}</del></span>
           <span className="confirmationCompareArrow" aria-hidden="true">→</span>
-          <span className="confirmationCompareValue current"><small>This night</small><ins>{item.after}</ins></span>
+          <span className="confirmationCompareValue current"><small>This night</small><ins className={item.after.includes('\n') ? 'confirmationPagerTurns' : undefined}><ConfirmationLines value={item.after} /></ins></span>
         </div>
       </div>)}
     </div>
     {model.reason && <div className="confirmationReason"><span>Reason</span><b>{model.reason}</b></div>}
     <details className="confirmationFullPlan"><summary>View full plan</summary>
       <div>{model.full.map((role, index) => <div className="confirmationRow" key={`${role.label}-${index}`}>
-        <div><span>{role.label}</span>{role.detail && <small>{role.detail}</small>}</div><b>{role.value}</b>
+        <div><span>{role.label}</span>{role.detail && <small>{role.detail}</small>}</div><b className={role.value.includes('\n') ? 'confirmationPagerTurns' : undefined}><ConfirmationLines value={role.value} /></b>
       </div>)}</div>
     </details>
   </section>;
