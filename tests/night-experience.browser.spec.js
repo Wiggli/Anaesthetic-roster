@@ -3679,3 +3679,53 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,1]);
 });
+
+for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']])test(`A staffing removal and Undo keep the original night clear after using the date arrows ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const source=await page.evaluate(({theme,mode})=>{
+  const date=cur().date,after=R[idx+1].date;
+  const row=mode==='absence'?nightChanges[date][0]:nightOvertime[date][2];
+  const name=mode==='absence'?row.absent_name:row.nurse_name;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  window.confirm=()=>true;window.fixtureRemovalCalls=[];window.fixtureRemovalDone=false;
+  const save=supa.rpc;
+  supa.rpc=async(method,args)=>{
+   if(method==='remove_night_absence_v49'||method==='remove_night_overtime_v49'){
+    window.fixtureRemovalCalls.push([method,args.p_change_id||args.p_overtime_id]);
+    await new Promise(resolve=>{window.finishRemovalWithDate=resolve});
+    const rows=mode==='absence'?nightChanges:nightOvertime;
+    rows[date]=rows[date].filter(item=>item.id!==row.id);
+    return {data:null,error:null};
+   }
+   if(method==='record_night_absence_v49'||method==='add_night_overtime_v49'){
+    window.fixtureRemovalCalls.push([method,args.p_roster_date]);
+    const rows=mode==='absence'?nightChanges:nightOvertime;
+    (rows[args.p_roster_date]??=[]).push({...row,id:'restored'});
+    window.fixtureRemovalDone=true;return {data:null,error:null};
+   }
+   return save(method,args);
+  };
+  setSharedSyncState('live','');render();return {date,after,name:professionalName(name),formatted:fmt(date),id:row.id};
+ },{theme,mode});
+ const list=page.locator(mode==='absence'?'#changeList':'#overtimeList');
+ await list.getByRole('button',{name:`More actions for ${source.name}`}).press('Enter');
+ await page.getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishRemovalWithDate))).toBe(true);
+ const selected=page.locator('#changesDatePick');
+ await page.locator('#changesNextNightBtn').press('Enter');
+ await expect(selected).toHaveValue(source.after);
+ await page.evaluate(()=>window.finishRemovalWithDate());
+ const status=page.locator('#toast');
+ const undo=status.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await page.screenshot({path:info.outputPath('undo-on-different-night.png')});
+ await expect(status).toContainText(source.formatted);
+ await expect(status).toContainText(source.name);
+ await undo.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.fixtureRemovalDone)).toBe(true);
+ await expect(status).toContainText(source.formatted);
+ await expect(status).toContainText(mode==='absence'?'Absence restored':'Overtime nurse restored');
+ await expect(selected).toHaveValue(source.after);
+ const calls=await page.evaluate(()=>window.fixtureRemovalCalls);
+ expect(calls).toEqual(mode==='absence'?[['remove_night_absence_v49',source.id],['record_night_absence_v49',source.date]]:[['remove_night_overtime_v49',source.id],['add_night_overtime_v49',source.date]]);
+});

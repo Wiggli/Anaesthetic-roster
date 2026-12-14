@@ -1632,7 +1632,7 @@ async function undoStaffing(date,key,execute,verify,progress,success){
   var fresh=false;try{fresh=!!(await loadSharedData())&&!forcedOfflineSession&&verify()}catch(error){}
   if(!same())return;
   notifyRosterUpdate('staffing',date);
-  if(fresh)toast(success);
+  if(fresh)toast(success+' · '+fmt(date));
   else{scheduleSharedReload();setSync('stale','Undo saved · refresh pending');toast('Undo saved. The roster list hasn’t refreshed yet.')}
 }
 
@@ -1672,7 +1672,7 @@ async function removeStaffingRecord(mode,id){
       setSync('stale','Removed · refresh pending');
       toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
     }else if(already)toast('Already removed. The roster list is up to date.');
-    else toast(absence?'Absence removed':'Overtime removed',{label:'Undo',detail:name,run:function(){
+    else toast(absence?'Absence removed':'Overtime removed',{label:'Undo',detail:professionalName(name)+' · '+fmt(date),run:function(){
       if(sameSession())return absence?undoRemovedAbsence(date,item):undoRemovedOvertime(date,item);
     }});
   }catch(error){

@@ -1,10 +1,10 @@
 {
-  "version": "88.114",
+  "version": "88.115",
   "date": "14 December 2026",
-  "title": "Pager turns in plan review",
-  "summary": "Show each nurse next to their Pager time.",
+  "title": "Dates on staffing Undo",
+  "summary": "Show which night a staffing Undo affects.",
   "changes": [
-    "See each saved Pager turn beside the assigned nurse before confirming a seven-nurse night."
+    "Absence and overtime removals show the original night beside Undo, even if you have moved to another date."
   ],
   "update_policy": "normal"
 }
