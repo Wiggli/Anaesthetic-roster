@@ -1,8 +1,8 @@
 {
-  "version": "88.52",
+  "version": "88.53",
   "date": "14 December 2026",
-  "title": "Show only saved Pager turns on Night",
-  "summary": "Seven-nurse shifts show Pager times as pending until the order is saved.",
-  "changes": ["Names stay visible."],
+  "title": "Keep allocated Pager times with extra cover",
+  "summary": "Preserve Pager turns with eight or more nurses.",
+  "changes": ["Seven still needs a saved order."],
   "update_policy": "normal"
 }
