@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.60","14 December 2026","Your break",["Night focuses your break card."],"normal"],
   ["88.59","14 December 2026","Staffing Undo",["Clarify stale list after Undo."],"normal"],
   ["88.58","14 December 2026","Reconnect",["Show connection changes."],"normal"],
   ["88.57","14 December 2026","Text size",["Larger roster labels."],"normal"],

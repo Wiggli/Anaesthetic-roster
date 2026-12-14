@@ -1029,4 +1029,5 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #today .nightSituationTimeline .rosterRowMeta{font-size:.875rem;line-height:1.45}
 #today .nightRoleTools{border:0;background:transparent;box-shadow:none}
 #today .nightRoleTools .jumpToMeButton{font-size:.875rem;padding:8px 12px}
-#today .rosterRow:focus-visible, #breakList .breakPerson:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: 8px; }
+#today .rosterRow:focus-visible, #breakList .breakPerson:focus-visible, #breakPersonalSummary [data-break-night]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: 8px; }
+#breakPersonalSummary .pendingBreakIdentity:focus-visible { outline-offset: 3px; }

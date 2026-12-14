@@ -1,8 +1,8 @@
 {
-  "version": "88.59",
+  "version": "88.60",
   "date": "14 December 2026",
-  "title": "Staffing Undo",
-  "summary": "Show if Undo is saved.",
-  "changes": ["Clarify stale list after Undo."],
+  "title": "Your break",
+  "summary": "Go straight to your break.",
+  "changes": ["Night focuses your break card."],
   "update_policy": "normal"
 }

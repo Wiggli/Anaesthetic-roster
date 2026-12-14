@@ -2028,3 +2028,62 @@ for(const [width,mode,theme] of [[320,'absence','dark'],[440,'overtime','light']
   expect(probe.notices).toEqual([['staffing',target.date],['staffing',target.date]]);
  });
 }
+
+for(const [width,height,dark] of [[320,680,true],[440,850,false]]) for(const mode of ['key','touch']) {
+ test(`Night Break shortcut lands on the same personal break ${width}px ${mode} @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(dark=>{
+   setThemePreference(dark?'dark':'light');nightSelectionMode='manual';
+   document.documentElement.style.fontSize=dark?'20px':'16px';
+   appStorage.setItem('anaes_my_name',dark?'Shaun':'Andre');render();
+  },dark);
+  const date=await page.locator('#datePick').inputValue();
+  const expected=dark?'Second break':'First break';
+  const shortcut=page.locator('#personalNightCard .personalFactButton').first();
+  await expect(shortcut).toContainText(expected);
+  if(mode==='key') await shortcut.press('Enter'); else await shortcut.tap();
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  const own=page.getByRole('region',{name:'Your break',exact:true});
+  await expect(own.getByRole('heading',{name:expected,exact:true})).toBeInViewport();
+  await page.screenshot({path:testInfo.outputPath('night-to-personal-break.png')});
+  await expect(own).toBeFocused({timeout:2000});
+  await expect(own).toHaveAttribute('tabindex','-1');
+  const jump=own.getByRole('button',{name:'Jump to me',exact:true});
+  if(mode==='key'){await page.keyboard.press('Tab');await expect(jump).toBeFocused();await jump.press('Enter')}
+  else await jump.tap();
+  const row=page.locator('#breakList .breakPerson.mine');
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-label',new RegExp(expected));
+  await expect(row).toBeInViewport();
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ });
+}
+
+for(const [width,theme,pending] of [[320,'dark',true],[440,'light',false]]) {
+ test(`Night Break shortcut lands on the same personal break for Pager ${theme} @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:690});await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  const date=await page.evaluate(({periods,theme,pending})=>{
+   rotationVersions=periods;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+   const date=cur().date;
+   nightSelectionMode='manual';setThemePreference(theme);nightChanges={};nightOvertime={};labourOrders={};
+   nightOvertime[date]=pending?[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}]:[];
+   const duty=applyChanges(cur());
+   appStorage.setItem('anaes_my_name',pending?duty.pager:duty.fullLW);
+   render();
+   return date;
+  },{periods:require('./fixtures/establishment-periods.json'),theme,pending});
+  const shortcut=page.locator('#personalNightCard .personalFactButton').first();
+  await expect(shortcut).toContainText(pending?'Pending':'When clinical cover allows');
+  await shortcut.press('Enter');
+  const own=page.getByRole('region',{name:'Your break',exact:true});
+  await expect(own).toBeFocused();
+  await expect(own).toHaveAccessibleDescription(pending?/Break plan pending/:/Coordinate your break/);
+  if(pending) await expect(own).toHaveCSS('outline-offset','3px');
+  await expect(own.getByRole('button',{name:'Jump to me',exact:true})).toHaveCount(0);
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  await expect(own).toBeInViewport();
+  await page.screenshot({path:testInfo.outputPath('pager-break-shortcut.png')});
+ });
+}
