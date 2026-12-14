@@ -880,6 +880,8 @@ for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440
  }
  await expect(next).toBeVisible();
  await expect(picker).toBeHidden();
+ await expect(sheet.locator('#coverAllocationFeedback')).toHaveText('Assignments saved. Pager times still to set.');
+ await expect(sheet.locator('#coverAllocationFeedback')).not.toContainText('plan published');
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,0]);
  if(moveFocus){
   await expect(close).toBeFocused();
@@ -891,6 +893,14 @@ for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440
   const bounds=node.closest('.assignmentSheetBody').getBoundingClientRect(),r=node.getBoundingClientRect();
    return r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;
   })).toBe(true);
+  const turns=sheet.locator('.sevenAssignmentDraw ol');
+  await expect(turns.locator('li')).toHaveText(['23:30–02:00','02:00–04:30','04:30–07:00']);
+  await expect(turns.locator('li').first()).toHaveCSS('list-style-position','inside');
+  await expect(turns.locator('li').first()).toHaveCSS('list-style-type','decimal');
+  expect(await next.evaluate(button=>{
+   const scroller=button.closest('.assignmentSheetBody').getBoundingClientRect();
+   return scroller.bottom-button.getBoundingClientRect().bottom;
+  })).toBeGreaterThanOrEqual(5);
   await page.keyboard.press('Enter');
  }
  await expect(picker).toBeVisible();

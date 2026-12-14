@@ -1,8 +1,8 @@
 {
-  "version": "88.96",
+  "version": "88.97",
   "date": "14 December 2026",
-  "title": "Seven-nurse Pager handoff",
-  "summary": "Keep keyboard focus on the next step after saving theatre cover.",
-  "changes": ["Reach Set Pager times without starting a draw."],
+  "title": "Readable Pager turns",
+  "summary": "Keep Pager turn numbers readable and say when Pager times are still pending.",
+  "changes": ["Show the turn numbers and what remains to be set."],
   "update_policy": "normal"
 }
