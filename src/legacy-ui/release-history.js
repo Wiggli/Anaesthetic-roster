@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.98","14 December 2026","Night on reconnect",["Keep manual dates unchanged."],"normal"],
   ["88.97","14 December 2026","Readable Pager turns",["Show the turn numbers and what remains to be set."],"normal"],
   ["88.96","14 December 2026","Seven-nurse Pager handoff",["Reach Set Pager times without starting a draw."],"normal"],
   ["88.95","14 December 2026","Pager save result",["Show the verified Pager result."],"normal"],
