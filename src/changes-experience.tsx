@@ -514,10 +514,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   return <div className="staffingEditor">
     <div className="staffingActionRow">
-      {summary && <span className="staffingActionCopy"><strong>{summary}</strong></span>}
       <Pressable
         type="button"
         className="staffingAddButton"
+        aria-label={mode === 'absence' ? 'Add absence' : 'Add overtime'}
+        aria-describedby={summary ? mode + 'Recorded' : undefined}
         ref={addTrigger}
         aria-controls={open ? mode + 'StaffingDialog' : undefined}
         data-staffing-open={mode}
@@ -525,8 +526,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        {mode === 'absence' ? 'Add absence' : 'Add overtime'}
-        {!summary && <span className="staffingAddCue" aria-hidden="true">+</span>}
+        <span>{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
+        {summary ? <span id={mode + 'Recorded'} className="staffingActionCopy"><strong>{summary}</strong></span>
+          : <span className="staffingAddCue" aria-hidden="true">+</span>}
       </Pressable>
     </div>
     {open && <>

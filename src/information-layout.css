@@ -183,24 +183,24 @@
 #changes #changesStaffingPane .staffingActionRow {
   min-height: 44px;
   padding: 0;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  flex-direction: row-reverse;
 }
 #changes #changesStaffingPane .staffingAddButton {
-  margin-inline-end: auto;
-  padding-inline: 0;
-  font-size: var(--unified-type-body);
-  font-weight: 500;
-}
-#changes #changesStaffingPane .staffingActionRow > .staffingAddButton:only-child {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   inline-size: 100%;
   margin: 0;
+  padding-inline: 0;
   text-align: start;
+  font-size: var(--unified-type-body);
+  font-weight: 500;
+}
+#changes #changesStaffingPane .staffingAddButton > .staffingActionCopy {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
 }
 #changes #changesStaffingPane .staffingAddCue {
   flex: none;

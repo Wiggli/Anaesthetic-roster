@@ -1,8 +1,8 @@
 {
-  "version": "88.50",
+  "version": "88.51",
   "date": "14 December 2026",
-  "title": "Make roster freshness easier to read on Night",
-  "summary": "The connection status on Night now grows with your text setting.",
-  "changes": ["Focus and the shift card stay in place."],
+  "title": "Make the whole staffing Add row tappable",
+  "summary": "Tap anywhere on Add absence or Add overtime, even when entries already exist.",
+  "changes": ["The recorded count stays at the end of the row."],
   "update_policy": "normal"
 }
