@@ -1022,3 +1022,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → App health left open as the connection dropped still said “Online” on 88.57. The open sheet now follows network and roster sync changes. Its status announces offline, checking, or recovery without moving focus ([WCAG status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html)); Refresh waits for the existing roster read rather than starting another one.
 - Exercise actual browser offline/online events at 320px dark and 440px light with larger text, an isolated held roster response, successful automatic recovery and a failed automatic recovery followed by manual Refresh. Confirm the selected date and changed team in Changes; no backend writes, real accounts, physical iPhone or VoiceOver. Next: rotate to a staffing draft and Undo or retry across reconnect on the same night.
+
+## Release 88.59, 14 December 2026
+
+- Changes → Remove absence/overtime → Undo used to say “restored” after the undo write succeeded even when the visible roster fell back to the saved copy without the restored row. Distinguish saved Undo from an unverified list; use the existing roster refresh without re-sending the undo. Don't send an Undo after going offline or show a late result to a different account. Operation IDs, date and staffing rules are unchanged.
+- Compare 320px dark and 440px light through their actual Changes menu and Undo buttons. Use mocked absence/overtime writes, stale and fresh snapshots, a connection pause, and account change during the read; confirm original date and no duplicate write. No signed-in production or physical-device checks.
