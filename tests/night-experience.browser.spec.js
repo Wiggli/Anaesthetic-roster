@@ -3580,3 +3580,34 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sha
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>({reads:shareReads,copies:shareCopies}))).toEqual({reads:2,copies:[]});
 });
+
+for(const [width,height,theme,exit] of [[320,420,'dark','escape'],[440,520,'light','close']])test(`Night review returns to a visible Assignments control after close ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));
+ await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};initialNightChosen=true;
+  window.confirmReviewWrites=0;runRosterMutation=async()=>{confirmReviewWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  nightSelectionMode='automatic';automaticSelectedDate=date;render();show('today');return date;
+ },{periods,theme});
+ const action=page.getByRole('button',{name:'Review and confirm',exact:false}).first();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await action.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'}),target=page.locator('#continueToAllocationBtn');
+ await expect(sheet).toBeVisible();await expect(sheet.locator('#changesConfirmPane')).toBeFocused();
+ if(exit==='escape')await page.keyboard.press('Escape');else await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await expect(sheet).toBeHidden();await expect(target).toBeFocused();
+ await page.screenshot({path:info.outputPath('assignments-close-return.png')});
+ await expect.poll(()=>target.evaluate(el=>{
+  const r=el.getBoundingClientRect();const dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;
+  return r.top>=header-1&&r.bottom<=Math.min(dock.top,innerHeight)+1;
+ }),{timeout:1700}).toBe(true);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>confirmReviewWrites)).toBe(0);
+});

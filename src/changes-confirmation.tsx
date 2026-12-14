@@ -244,7 +244,28 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
   });
   sync();
 }
-if (assignmentSheet) bindAssignmentRecovery(assignmentSheet);
+if (assignmentSheet) {
+  bindAssignmentRecovery(assignmentSheet);
+  assignmentSheet.addEventListener('close', () => {
+    const dateInput = document.querySelector<HTMLInputElement>('#changesDatePick');
+    const date = dateInput?.value;
+    requestAnimationFrame(() => {
+      const entry = document.getElementById('continueToAllocationBtn');
+      if (!date || dateInput?.value !== date || assignmentSheet.open ||
+        document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+        !entry || document.activeElement !== entry || !entry.getClientRects().length) return;
+      const viewport = window.visualViewport;
+      const dock = document.querySelector('.bottom')?.getBoundingClientRect();
+      const header = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+      const top = Math.max(viewport?.offsetTop ?? 0, header?.bottom ?? 0);
+      const bottom = Math.min(dock?.top ?? window.innerHeight, (viewport?.height ?? window.innerHeight) + (viewport?.offsetTop ?? 0));
+      const bounds = entry.getBoundingClientRect();
+      if (bounds.top < top + 4 || bounds.bottom > bottom - 4) {
+        entry.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+  });
+}
 
 export function renderChangesConfirmation(model: ConfirmationModel) {
   const host = document.getElementById('confirmationPreview');
