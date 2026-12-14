@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.93","14 December 2026","App health layout",["Readable recovery controls."],"normal"],
   ["88.92","14 December 2026","Night connection",["Connection labels fit."],"normal"],
   ["88.91","14 December 2026","Readable night header",["The header reflows."],"normal"],
   ["88.90","14 December 2026","Offline",["Next night."],"normal"],

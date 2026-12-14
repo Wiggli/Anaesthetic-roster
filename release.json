@@ -1,8 +1,8 @@
 {
-  "version": "88.92",
+  "version": "88.93",
   "date": "14 December 2026",
-  "title": "Night connection",
-  "summary": "Keep the connection label readable beside Focus.",
-  "changes": ["Connection labels fit."],
+  "title": "App health layout",
+  "summary": "Keep roster recovery readable on short phone screens.",
+  "changes": ["Readable recovery controls."],
   "update_policy": "normal"
 }

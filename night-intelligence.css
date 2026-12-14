@@ -16,3 +16,25 @@
   .nightHealthRefreshStatus:empty{height:0;margin-bottom:-8px}
   .nightHealthFooter button[aria-disabled=true]{opacity:.64;cursor:default}
 }
+
+/* The global button typography must not make these fixed sheet controls overflow. */
+#nightHealthDialog {
+  width: min(560px, calc(100vw - max(12px, var(--app-safe-left, 0px)) - max(12px, var(--app-safe-right, 0px))));
+  max-width: none;
+}
+#nightHealthDialog .nightIntelligenceDialogHead > div,
+#nightHealthBody .nightHealthRow > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+#nightHealthDialog .nightIntelligenceDialogHead button {
+  flex: none; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1;
+}
+#nightHealthBody .nightHealthRow b,
+#nightHealthDialog .nightHealthFooter button { font-size: var(--unified-type-caption, .875rem); line-height: 1.28; }
+#nightHealthDialog .nightHealthFooter button { height: auto; white-space: normal; overflow-wrap: anywhere; }
+#nightHealthBody .nightHealthIcon { flex: none; font-size: 16px; line-height: 1; }
+@media (max-height: 420px) {
+  #nightHealthDialog .nightIntelligenceDialogHead { padding: 6px 12px; }
+  #nightHealthDialog .nightIntelligenceDialogHead .nightIntelligenceEyebrow { display: none; }
+  #nightHealthDialog .nightHealthFooter { gap: 4px; padding: 6px 12px 8px; }
+  #nightHealthDialog .nightHealthRefreshStatus:empty { margin-bottom: -4px; }
+  #nightHealthDialog .nightHealthFooter button { padding-block: 7px; }
+}
