@@ -389,7 +389,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   useLayoutEffect(() => {
     if (dateChanged && !wasAway.current) returnButton.current?.focus();
-    if (open && !dateChanged && wasAway.current) titleRef.current?.focus();
+    if (open && !dateChanged && wasAway.current) {
+      const feedback = sheet.current?.querySelector<HTMLElement>('.formMessage.error');
+      (feedback?.textContent?.trim() ? feedback : titleRef.current)?.focus();
+    }
     wasAway.current = dateChanged;
   }, [dateChanged, open]);
 
@@ -639,7 +642,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
             <p role="status">{latestEdit ? 'This absence was updated while you were editing. Load the latest absence before making changes.' : 'This absence was removed while you were editing. Your draft was not saved.'}</p>
             {latestEdit && <button type="button" className="primary wide" disabled={saving} onClick={() => { titleRef.current?.focus(); openForm(model.date, model.dateLabel, latestEdit); }}>Load latest absence</button>}
             <button type="button" className="quietAction wide tw:min-h-11" disabled={saving} onClick={close}>Discard draft</button>
-          </> : form}
+          </> : null}
+          {!editChanged && <div className={dateChanged ? 'tw:hidden' : 'tw:contents'} hidden={dateChanged}>{form}</div>}
         </div>
       </motion.dialog>
     </>}
