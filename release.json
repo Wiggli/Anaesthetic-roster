@@ -1,10 +1,10 @@
 {
-  "version": "88.121",
+  "version": "88.122",
   "date": "14 December 2026",
-  "title": "Keep roster refresh feedback visible",
-  "summary": "See why a refresh failed without scrolling past the dock.",
+  "title": "More room to review assignments",
+  "summary": "Keep Close at the top and the refresh message readable.",
   "changes": [
-    "Night and Changes keep the retry and its message in view when a saved roster cannot be refreshed."
+    "On short phones, Assignments gives the refresh message the full width and leaves more space for the roster below."
   ],
   "update_policy": "normal"
 }
