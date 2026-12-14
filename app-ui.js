@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.38","date":"14 December 2026","title":"Centre the dock highlight","changes":["The highlight fits the tab without changing the home-gesture space."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.38 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.39","date":"14 December 2026","title":"Reconnect on return","changes":["Returning retries a saved roster."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.39 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -39,8 +39,6 @@ var sharedSyncMessage='Opening shared roster';
 var compatibilityStartupUseCount=0;
 var compatibilityStartupLastUsed='';
 var rosterCommandInFlight={};var rosterCommandIds={};
-var freshnessTimer=null;
-var lastResumeRefresh=0;
 var sharedSyncTimer=null;
 var sharedSyncCheckInFlight=false;
 var lastObservedSyncRevision=null;
@@ -74,7 +72,6 @@ var shiftAvatarUrl='';
 var pendingShiftPhoto=null;
 var pendingShiftPhotoUrl='';
 var photoCropState={file:null,url:'',target:'profile',image:null};
-var launchStartedAt=Date.now();
 var launchFinished=false;
 var launchSlowTimer=null;
 var launchRecoveryVisible=false;
@@ -86,7 +83,6 @@ var lastFailedAction=null;
 var scrollChromeFrame=null;
 var pendingUpdateMeta=null;
 var pwaStandalone=false;
-var sharedWelcomeEntry=false;
 var sharedLoadFailureStage='';
 var sharedLoadFailureCode='';
 var startupSnapshotTimeoutMs=7000;
@@ -502,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.38" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.39" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -511,7 +507,7 @@ async function runInstallPrompt(){
 function bindInstallGuideActions(){var button=byId('installGuidePrimaryBtn');if(button)button.onclick=runInstallPrompt}
 function showInstallGuide(shared){var dialog=byId('installGuide'),title=byId('installGuideTitle'),intro=byId('installGuideIntro');if(title)title.textContent=shared?'Get Night Roster':'Install Night Roster';if(intro)intro.textContent=shared?'Install it on this phone, then sign in with your approved roster account.':'Install once for a full-screen app experience with automatic updates.';byId('installGuideSteps').innerHTML=installGuideSteps();bindInstallGuideActions();if(dialog&&dialog.showModal&&!dialog.open)dialog.showModal()}
 function cleanWelcomeUrl(){try{var url=new URL(location.href);if(url.searchParams.has('welcome')){url.searchParams.delete('welcome');history.replaceState(null,'',url.pathname+(url.search?url.search:'')+(url.hash||''))}}catch(error){}}
-function showSharedWelcomeIfRequested(){try{var params=new URLSearchParams(location.search);if(params.get('welcome')!=='1')return;sharedWelcomeEntry=true;cleanWelcomeUrl();setTimeout(function(){if(isStandaloneApp())toast('Night Roster is already installed');else showInstallGuide(true)},180)}catch(error){}}
+function showSharedWelcomeIfRequested(){try{var params=new URLSearchParams(location.search);if(params.get('welcome')!=='1')return;cleanWelcomeUrl();setTimeout(function(){if(isStandaloneApp())toast('Night Roster is already installed');else showInstallGuide(true)},180)}catch(error){}}
 function showShareApp(){var account=byId('accountSheet');if(account&&account.open)account.close();var dialog=byId('shareAppDialog');if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:share-app',{detail:{shareUrl:sharedAppUrl(),installed:isStandaloneApp(),nativeShare:typeof navigator.share==='function'}}));if(dialog&&dialog.showModal&&!dialog.open)dialog.showModal()}
 async function nativeShareNightRoster(){
   var data={title:'Night Roster',text:'Install Anaesthetic Night Roster on your phone.',url:sharedAppUrl()};
@@ -3246,13 +3242,21 @@ async function reconcileApplication(reason){
   applyThemePreference();
   if(!currentUserProfile)return false;
   if(!navigator.onLine){realtimeSubscribed=false;updateNetworkStatus();return false}
-  lastResumeRefresh=Date.now();
+  var user=currentUser,attempt=startupAttempt,changed=()=>user!==currentUser||attempt!==startupAttempt;
   try{
     var sessionResult=supa&&supa.auth&&supa.auth.getSession?await supa.auth.getSession():null;
     if(sessionResult&&sessionResult.error)throw sessionResult.error;
     if(sessionResult&&sessionResult.data&&!sessionResult.data.session){setSharedSyncState('error','Sign-in needs attention');recordAppDiagnostic('lifecycle','session','missing');return false}
+    if(changed())return false;
     await syncServerClock(false);
-    var check=await checkSharedRevision({reloadNow:true});
+    if(changed())return false;
+    var check;
+    if(forcedOfflineSession){
+      var ready=await (sharedLoadPromise||loadSharedData({background:true}));
+      if(changed())return false;
+      if(!ready||forcedOfflineSession){forcedOfflineSession=true;updateNetworkStatus();return false}
+      startSharedSyncMonitor();
+    }else check=await checkSharedRevision({reloadNow:true});
     if(nightSelectionMode==='automatic')refreshAutomaticNightOnReturn();
     if(!realtimeSubscribed)subscribeToChanges();
     if(typeof verifyRuntimeHealth==='function')verifyRuntimeHealth();
@@ -3653,7 +3657,7 @@ async function authorizeUser(user,session){
 function bind(){
   initTheme();if(typeof prepareAdminInformationArchitecture==='function')prepareAdminInformationArchitecture();window.addEventListener('beforeunload',protectLocalChangesDraft);launchSlowTimer=setTimeout(function(){setLaunchState('Still connecting','Finishing the shared roster connection…')},12000);prepareChangesView();setupPWA();bindOnboarding();bindFeatureEducation();byId('launchRetryBtn').onclick=retryLaunchConnection;byId('launchOfflineBtn').onclick=useSavedRosterAtLaunch;
   if(window.AnaestheticRuntime&&window.AnaestheticRuntime.lifecycle)window.AnaestheticRuntime.lifecycle.setResumeHandler(reconcileApplication);
-  window.addEventListener('online',function(){updateNetworkStatus();if(forcedOfflineSession){loadSharedData({background:true}).then(function(ready){if(ready&&!forcedOfflineSession){subscribeToChanges();startSharedSyncMonitor()}else updateOfflineControls()})}});
+  window.addEventListener('online',()=>{updateNetworkStatus();if(!window.AnaestheticRuntime)reconcileApplication('online')});
   window.addEventListener('offline',function(){realtimeSubscribed=false;updateNetworkStatus()});
   window.addEventListener('roster:peer-revision',function(event){var detail=event&&event.detail||{},revision=Number(detail.revision),accessEpoch=Number(detail.accessEpoch);if(Number.isFinite(accessEpoch)&&accessEpoch!==Number(lastObservedAccessEpoch||0)){checkCurrentAccessStatus(accessEpoch).then(function(access){if(access&&access.active&&Number.isFinite(revision)&&revision!==Number(lastObservedSyncRevision||0))scheduleSharedReload(true)});return}if(Number.isFinite(revision)&&revision!==Number(lastObservedSyncRevision||0))scheduleSharedReload(true)});
   window.addEventListener('roster:tab-leader',function(event){
@@ -3670,11 +3674,12 @@ function bind(){
     if(currentUserProfile&&navigator.onLine&&!forcedOfflineSession)subscribeToChanges()
   });
   window.addEventListener('scroll',scheduleScrollChrome,{passive:true});
+  var refreshStatus=()=>{if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)};
   if(window.AnaestheticRuntime&&window.AnaestheticRuntime.scheduler){
     window.AnaestheticRuntime.scheduler.every('automatic-night',60000,refreshAutomaticNightOnReturn,{immediate:true});
-    window.AnaestheticRuntime.scheduler.every('freshness-label',30000,function(){if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)});
+    window.AnaestheticRuntime.scheduler.every('freshness-label',30000,refreshStatus);
   }else{
-    setInterval(refreshAutomaticNightOnReturn,60000);freshnessTimer=setInterval(function(){if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)},30000)
+    setInterval(refreshAutomaticNightOnReturn,60000);setInterval(refreshStatus,30000)
   }
   updateScrollChrome();
   window.addEventListener('roster:activity-acknowledge',function(){acknowledgeNightActivity(cur().date);renderRecentActivity(cur().date)});

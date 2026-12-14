@@ -304,13 +304,21 @@ async function reconcileApplication(reason){
   applyThemePreference();
   if(!currentUserProfile)return false;
   if(!navigator.onLine){realtimeSubscribed=false;updateNetworkStatus();return false}
-  lastResumeRefresh=Date.now();
+  var user=currentUser,attempt=startupAttempt,changed=()=>user!==currentUser||attempt!==startupAttempt;
   try{
     var sessionResult=supa&&supa.auth&&supa.auth.getSession?await supa.auth.getSession():null;
     if(sessionResult&&sessionResult.error)throw sessionResult.error;
     if(sessionResult&&sessionResult.data&&!sessionResult.data.session){setSharedSyncState('error','Sign-in needs attention');recordAppDiagnostic('lifecycle','session','missing');return false}
+    if(changed())return false;
     await syncServerClock(false);
-    var check=await checkSharedRevision({reloadNow:true});
+    if(changed())return false;
+    var check;
+    if(forcedOfflineSession){
+      var ready=await (sharedLoadPromise||loadSharedData({background:true}));
+      if(changed())return false;
+      if(!ready||forcedOfflineSession){forcedOfflineSession=true;updateNetworkStatus();return false}
+      startSharedSyncMonitor();
+    }else check=await checkSharedRevision({reloadNow:true});
     if(nightSelectionMode==='automatic')refreshAutomaticNightOnReturn();
     if(!realtimeSubscribed)subscribeToChanges();
     if(typeof verifyRuntimeHealth==='function')verifyRuntimeHealth();

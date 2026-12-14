@@ -41,7 +41,7 @@ async function authorizeUser(user,session){
 function bind(){
   initTheme();if(typeof prepareAdminInformationArchitecture==='function')prepareAdminInformationArchitecture();window.addEventListener('beforeunload',protectLocalChangesDraft);launchSlowTimer=setTimeout(function(){setLaunchState('Still connecting','Finishing the shared roster connection…')},12000);prepareChangesView();setupPWA();bindOnboarding();bindFeatureEducation();byId('launchRetryBtn').onclick=retryLaunchConnection;byId('launchOfflineBtn').onclick=useSavedRosterAtLaunch;
   if(window.AnaestheticRuntime&&window.AnaestheticRuntime.lifecycle)window.AnaestheticRuntime.lifecycle.setResumeHandler(reconcileApplication);
-  window.addEventListener('online',function(){updateNetworkStatus();if(forcedOfflineSession){loadSharedData({background:true}).then(function(ready){if(ready&&!forcedOfflineSession){subscribeToChanges();startSharedSyncMonitor()}else updateOfflineControls()})}});
+  window.addEventListener('online',()=>{updateNetworkStatus();if(!window.AnaestheticRuntime)reconcileApplication('online')});
   window.addEventListener('offline',function(){realtimeSubscribed=false;updateNetworkStatus()});
   window.addEventListener('roster:peer-revision',function(event){var detail=event&&event.detail||{},revision=Number(detail.revision),accessEpoch=Number(detail.accessEpoch);if(Number.isFinite(accessEpoch)&&accessEpoch!==Number(lastObservedAccessEpoch||0)){checkCurrentAccessStatus(accessEpoch).then(function(access){if(access&&access.active&&Number.isFinite(revision)&&revision!==Number(lastObservedSyncRevision||0))scheduleSharedReload(true)});return}if(Number.isFinite(revision)&&revision!==Number(lastObservedSyncRevision||0))scheduleSharedReload(true)});
   window.addEventListener('roster:tab-leader',function(event){
@@ -58,11 +58,12 @@ function bind(){
     if(currentUserProfile&&navigator.onLine&&!forcedOfflineSession)subscribeToChanges()
   });
   window.addEventListener('scroll',scheduleScrollChrome,{passive:true});
+  var refreshStatus=()=>{if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)};
   if(window.AnaestheticRuntime&&window.AnaestheticRuntime.scheduler){
     window.AnaestheticRuntime.scheduler.every('automatic-night',60000,refreshAutomaticNightOnReturn,{immediate:true});
-    window.AnaestheticRuntime.scheduler.every('freshness-label',30000,function(){if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)});
+    window.AnaestheticRuntime.scheduler.every('freshness-label',30000,refreshStatus);
   }else{
-    setInterval(refreshAutomaticNightOnReturn,60000);freshnessTimer=setInterval(function(){if(currentUserProfile)setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage)},30000)
+    setInterval(refreshAutomaticNightOnReturn,60000);setInterval(refreshStatus,30000)
   }
   updateScrollChrome();
   window.addEventListener('roster:activity-acknowledge',function(){acknowledgeNightActivity(cur().date);renderRecentActivity(cur().date)});
