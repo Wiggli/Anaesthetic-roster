@@ -1762,3 +1762,74 @@ for(const [width,theme,recovers] of [[320,'dark',true],[440,'light',false]])test
   await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
  }
 });
+
+for(const [width,mode,refreshed] of [[320,'absence',false],[440,'overtime',false],[320,'absence',true],[440,'overtime',true]])test(`removing staffing reports whether the list refreshed ${mode} ${refreshed} @iphone`,async({page})=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ const info=await page.evaluate(({mode,refreshed})=>{
+  setThemePreference(mode==='absence'?'dark':'light');currentUser={id:'fixture-removal',email:'review@example.test'};
+  const date=cur().date, name=mode==='absence'?activeNames(cur())[0]:'Fixture Cover Nurse';
+  if(mode==='absence')nightChanges[date]=[{id:'test-record',absent_name:name,reason:'Leave'}];
+  else nightOvertime[date]=[{id:'test-record',nurse_name:name}];
+  window.removeCalls=[];window.removeNotices=[];window.removeRefreshes=0;window.removeScheduled=0;window.removalPrompt='';
+  window.confirm=message=>{window.removalPrompt=message;return true};
+  window.dispatchRosterPush=(...args)=>window.removeNotices.push(args);
+  rosterCapabilities=()=>({freshnessBarrier:false});
+  supa.rpc=async(name,args)=>{if(/^remove_night_/.test(name))window.removeCalls.push({name,args});return{status:204,data:null,error:null}};
+  scheduleSharedReload=()=>{window.removeScheduled++};
+  loadSharedData=async()=>{
+   window.removeRefreshes++;
+   if(refreshed){if(mode==='absence')nightChanges[date]=[];else nightOvertime[date]=[];render()}
+   return refreshed;
+  };
+  render();show('today');return {date,promptDate:fmt(date),name};
+ },{mode,refreshed});
+ await page.locator('.bottom [data-v=changes]').tap();
+ const record=page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton');
+ await record.tap();
+ const menu=page.locator('#recordActionSheet');
+ await expect(menu.locator('time')).toHaveAttribute('datetime',info.date);
+ await menu.getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).tap();
+ const toast=page.locator('#toast');
+ await expect.poll(()=>page.evaluate(()=>window.removeCalls.length)).toBe(1);
+ if(refreshed){
+  await expect(toast.getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+  await expect(record).toHaveCount(0);
+ }else{
+  await expect(toast).toContainText('Removal saved. The roster list hasn’t refreshed yet.');
+  await expect(toast.getByRole('button',{name:'Undo',exact:true})).toBeHidden();
+  await expect(record).toHaveCount(1);
+ }
+ const state=await page.evaluate(()=>({calls:window.removeCalls,notices:window.removeNotices,refreshes:window.removeRefreshes,scheduled:window.removeScheduled,prompt:window.removalPrompt}));
+ expect(state.calls).toHaveLength(1);
+ expect(state.calls[0].name).toBe(mode==='absence'?'remove_night_absence_v49':'remove_night_overtime_v49');
+ expect(state.calls[0].args[mode==='absence'?'p_change_id':'p_overtime_id']).toBe('test-record');
+ expect(state.notices).toEqual([['staffing',info.date]]);
+ expect(state.prompt).toContain(info.promptDate);
+ expect(state.refreshes).toBe(1);
+ expect(state.scheduled).toBe(refreshed?0:1);
+});
+
+test('a late staffing removal does not update another account @iphone',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await ready(page);
+ await page.evaluate(()=>{
+  currentUser={id:'fixture-first',email:'review@example.test'};
+  nightOvertime[cur().date]=[{id:'test-record',nurse_name:'Fixture Cover Nurse'}];
+  window.confirm=()=>true;
+  window.lateRemovalEffects=[];
+  runRosterMutation=()=>new Promise(resolve=>{window.finishLateRemoval=resolve});
+  loadSharedData=async()=>{window.lateRemovalEffects.push('refresh');return true};
+  window.dispatchRosterPush=()=>window.lateRemovalEffects.push('notification');
+  render();
+ });
+ await page.locator('.bottom [data-v=changes]').tap();
+ await page.locator('#overtimeList .recordMoreButton').tap();
+ await page.locator('#recordActionSheet').getByRole('button',{name:'Remove overtime nurse',exact:true}).tap();
+ await expect.poll(()=>page.evaluate(()=>!!window.finishLateRemoval)).toBe(true);
+ await page.evaluate(()=>{
+  currentUser={id:'fixture-second',email:'other@example.test'};startupAttempt++;
+  window.finishLateRemoval({status:204,data:null,error:null});
+ });
+ await expect.poll(()=>page.evaluate(()=>Object.keys(pendingRemovals).length)).toBe(0);
+ expect(await page.evaluate(()=>window.lateRemovalEffects)).toEqual([]);
+ await expect(page.locator('#toast')).not.toContainText('Fixture Cover Nurse');
+});

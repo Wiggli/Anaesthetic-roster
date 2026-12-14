@@ -1,8 +1,8 @@
 {
-  "version": "88.39",
+  "version": "88.40",
   "date": "14 December 2026",
-  "title": "Reconnect on return",
-  "summary": "Returning to the app retries an offline roster without requiring a network toggle.",
-  "changes": ["Returning retries a saved roster."],
+  "title": "Show when a staffing removal is still refreshing",
+  "summary": "Changes distinguishes a saved removal from an updated roster list.",
+  "changes": ["Removal confirms the night and flags an old list."],
   "update_policy": "normal"
 }

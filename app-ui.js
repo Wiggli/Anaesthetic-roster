@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.39","date":"14 December 2026","title":"Reconnect on return","changes":["Returning retries a saved roster."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.39 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.40","date":"14 December 2026","title":"Show when a staffing removal is still refreshing","changes":["Removal confirms the night and flags an old list."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.40 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.39" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.40" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -634,7 +634,7 @@ function showRecordActions(kind,id,name,date){
   }
   edit.onclick=function(){openCurrentAction(function(){editNightChange(id)})};
   remove.textContent=absence?'Remove absence':'Remove overtime nurse';
-  remove.onclick=function(){openCurrentAction(function(){if(absence)removeNightChange(id);else removeOvertime(id)})};
+  remove.onclick=function(){openCurrentAction(function(){removeStaffingRecord(kind,id)})};
   if(!dialog.open)dialog.showModal();
 }
 
@@ -2658,19 +2658,46 @@ async function undoAddedOvertime(date,name){var item=(nightOvertime[date]||[]).f
 
 async function undoRemovedOvertime(date,item){setSync('saving','Restoring overtime nurse');var result=await runRosterMutation('overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),function(commandId,expectedSyncRevision){return supa.rpc('add_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name})},function(){return overtimeFor(date).some(function(entry){return sameNurse(entry.nurse_name,item.nurse_name)})});if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo requires the current database version. The overtime record remains removed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('staffing',date);toast('Overtime nurse restored')}
 
-async function removeNightChange(id,button){
-  if(!requireOnline())return;
-  if(pendingRemovals[id])return;
-  var base=cur(),item=changesFor(base.date).find(function(c){return c.id===id});
-  if(!item||!confirm('Remove '+item.absent_name+' from the absence list for '+fmt(base.date)+'?'))return;
-  pendingRemovals[id]=true;if(button){button.disabled=true;button.textContent='Removing…'}setSync('saving','Removing absence');
+async function removeStaffingRecord(mode,id){
+  if(!requireOnline()||pendingRemovals[id])return;
+  var base=cur(),date=base.date,absence=mode==='absence',rows=absence?changesFor:overtimeFor;
+  var item=rows(date).find(function(row){return row.id===id});
+  if(!item)return;
+  var name=absence?item.absent_name:item.nurse_name;
+  if(!confirm('Remove '+name+' from the '+mode+' list for '+fmt(date)+'?'))return;
+  var user=currentUser,session=startupAttempt,sameSession=()=>user===currentUser&&session===startupAttempt;
+  var gone=()=>!rows(date).some(row=>String(row.id)===String(id));
+  pendingRemovals[id]=true;setSync('saving',absence?'Removing absence':'Removing overtime nurse');
   try{
-    var allocationKey=allocationKeyForName(base,item.absent_name);
-    var result=await runRosterMutation('absence:remove:'+base.date+':'+id,function(commandId,expectedSyncRevision){return supa.rpc('remove_night_absence_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_change_id:id,p_allocation_key:allocationKey})},function(){return !changesFor(base.date).some(function(entry){return String(entry.id)===String(id)})});
-    if(result&&result.error&&!recordAlreadyRemoved(result)){rpcError(result);return}
-    await loadSharedData();if(!recordAlreadyRemoved(result))notifyRosterUpdate('staffing',base.date);if(recordAlreadyRemoved(result))toast('Absence was already removed and the list has been refreshed');else toast('Absence removed',{label:'Undo',run:function(){return undoRemovedAbsence(base.date,item)}});
-  }catch(error){setSync('error','Remove failed');failedAction('The absence could not be removed.',function(){return removeNightChange(id,button)});}
-  finally{delete pendingRemovals[id];if(button&&button.isConnected){button.disabled=false;button.textContent='Remove'}}
+    var result=await runRosterMutation(mode+':remove:'+date+':'+id,function(commandId,expectedSyncRevision){
+      var args={p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION};
+      if(absence){args.p_change_id=id;args.p_allocation_key=allocationKeyForName(base,name)}
+      else args.p_overtime_id=id;
+      return supa.rpc(absence?'remove_night_absence_v49':'remove_night_overtime_v49',args);
+    },gone);
+    if(!sameSession())return;
+    var already=recordAlreadyRemoved(result);
+    if(result&&result.error&&!already){rpcError(result);return}
+    var fresh=false;try{fresh=!!(await loadSharedData())&&!forcedOfflineSession&&gone()}catch(error){}
+    if(!sameSession())return;
+    if(!already)notifyRosterUpdate('staffing',date);
+    if(!fresh){
+      scheduleSharedReload();
+      setSync('stale','Removed · refresh pending');
+      toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
+    }else if(already)toast('Already removed. The roster list is up to date.');
+    else toast(absence?'Absence removed':name+' removed from overtime',{label:'Undo',run:function(){
+      if(sameSession())return absence?undoRemovedAbsence(date,item):undoRemovedOvertime(date,item);
+    }});
+  }catch(error){
+    if(!sameSession())return;
+    setSync('error','Removal unconfirmed');
+    failedAction('The removal couldn’t be confirmed.',function(){
+      if(!sameSession())return;
+      if(cur().date!==date){toast('Return to '+fmt(date)+' to review the removal.');return}
+      return removeStaffingRecord(mode,id);
+    });
+  }finally{delete pendingRemovals[id]}
 }
 
 async function saveOvertime(){
@@ -2695,19 +2722,6 @@ async function saveOvertime(){
   },name+' added for overtime',function(){return undoAddedOvertime(base.date,name)},function(){rememberOvertimeName(name)});
 }
 
-async function removeOvertime(id,button){
-  if(!requireOnline())return;
-  if(pendingRemovals[id])return;
-  var base=cur(),entry=overtimeFor(base.date).find(function(o){return o.id===id});
-  if(!entry||!confirm('Remove '+entry.nurse_name+' from this night\'s overtime list?'))return;
-  pendingRemovals[id]=true;if(button){button.disabled=true;button.textContent='Removing…'}setSync('saving','Removing overtime nurse');
-  try{
-    var result=await runRosterMutation('overtime:remove:'+base.date+':'+id,function(commandId,expectedSyncRevision){return supa.rpc('remove_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_overtime_id:id})},function(){return !overtimeFor(base.date).some(function(entry){return String(entry.id)===String(id)})});
-    if(result&&result.error&&!recordAlreadyRemoved(result)){rpcError(result);return}
-    await loadSharedData();if(!recordAlreadyRemoved(result))notifyRosterUpdate('staffing',base.date);if(recordAlreadyRemoved(result))toast(entry.nurse_name+' was already removed and the list has been refreshed');else toast(entry.nurse_name+' removed from overtime',{label:'Undo',run:function(){return undoRemovedOvertime(base.date,entry)}});
-  }catch(error){setSync('error','Remove failed');failedAction('The overtime nurse could not be removed.',function(){return removeOvertime(id,button)});}
-  finally{delete pendingRemovals[id];if(button&&button.isConnected){button.disabled=false;button.textContent='Remove'}}
-}
 
 var coverDraftBasis={};
 function coverDraftStale(base){
