@@ -1715,9 +1715,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await page.evaluate(()=>setSharedSyncState('starting','Refreshing roster'));
  await expect(page.locator('#syncText')).toHaveText('Roster may be out of date · refreshing');
  await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(page.locator('#syncText')).toHaveText('Saved roster · read-only');
+ await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
+  setSharedSyncState('reconnecting','Reconnecting live updates…');
+ });
  await expect(page.locator('#syncText')).toContainText('Offline');
  await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
  await page.evaluate(()=>{
+  delete navigator.onLine;
   forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
   setSharedSyncState('reconnecting','Reconnecting live updates…');
  });
