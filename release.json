@@ -1,8 +1,8 @@
 {
-  "version": "88.49",
+  "version": "88.50",
   "date": "14 December 2026",
-  "title": "Keep staffing feedback above the keyboard",
-  "summary": "Changes keeps the name and error together on compact phones.",
-  "changes": ["Focus stays in the field."],
+  "title": "Make roster freshness easier to read on Night",
+  "summary": "The connection status on Night now grows with your text setting.",
+  "changes": ["Focus and the shift card stay in place."],
   "update_policy": "normal"
 }

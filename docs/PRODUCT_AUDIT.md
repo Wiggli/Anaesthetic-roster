@@ -976,3 +976,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Add overtime. With a small keyboard viewport and large text, validation kept focus on the name but left as much as 40px of its message below the visible sheet. Show the message by scrolling only the sheet and only as far as the focused field allows. Apply the same rule to incoming duplicate staffing notices while editing. Do not steal focus or submit anything automatically.
 - Recheck input, exact selected date, error and Close at 320px dark and 440px light with a simulated keyboard. Also exercise the live duplicate, paused/offline and retry flows with synthetic records. See [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). Emulated Chromium/WebKit, not a physical phone.
+
+## Release 88.50, 14 December 2026
+
+- Walked a standard five-nurse night and a busy seven-nurse night in Night and Changes at 320px dark enlarged text and 440px light, then opened the outstanding assignment without saving. The Night freshness strip was fixed at 12px in ordinary live and reconnecting states even with larger text. Use the same scalable caption as the neighbouring controls without moving the date, action, Focus or personal shift card.
+- Check fresh, reconnecting, stale and saved-roster states in both phone widths. Verify readable text, contrast, fit, the 44px Focus control, intact hero and exact selected date, and retest a busy change and a routine shift. See [Apple's iOS guidance](https://developer.apple.com/design/human-interface-guidelines/designing-for-ios/) and [reflow guidance](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html). Synthetic roster fixtures; no real-iPhone or live changes.

@@ -312,11 +312,11 @@
 
 #nightPagerAction { margin-bottom: 12px; }
 #nightPagerAction:empty { display: none; }
-#nightFreshnessSignal[data-status-tone="warning"] {
-  color: var(--status-warning);
+#nightFreshnessSignal {
   font-size: var(--unified-type-caption);
-  line-height: 1.4;
+  line-height: 1.35;
 }
+#nightFreshnessSignal[data-status-tone="warning"] { color: var(--status-warning); }
 .pagerCoverNote { margin: 3px 0 10px; color: var(--text-secondary); line-height: 1.4; }
 
 .pagerTheatreTimeline summary { padding-block: 9px; color: var(--text-secondary); cursor: pointer; }
