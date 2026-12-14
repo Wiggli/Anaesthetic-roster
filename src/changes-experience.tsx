@@ -323,6 +323,24 @@ window.addEventListener('roster:role-feedback', event => focusAssignmentRetry(ev
 window.addEventListener('roster:confirmation-retry', event => focusAssignmentRetry(event, '#confirmationRetryArea'));
 window.addEventListener('roster:cover-retry', event => focusAssignmentRetry(event, '#coverRetryArea'));
 
+function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string) {
+  if (!dialog?.open || dialog.dataset.rosterNight !== currentChangesModel?.date ||
+      !document.body.classList.contains('keyboardVisible')) return;
+  const notice = dialog.querySelector(selector);
+  const scroller = notice?.closest<HTMLElement>('.staffingSheetBody');
+  const field = document.activeElement;
+  if (!scroller || !notice?.textContent?.trim() || !field?.matches('#overtimeName, #absentName, #changeReason') ||
+      !scroller.contains(field)) return;
+  const bounds = scroller.getBoundingClientRect();
+  const viewportTop = window.visualViewport?.offsetTop ?? 0;
+  const visibleTop = Math.max(bounds.top, viewportTop);
+  const visibleBottom = Math.min(bounds.bottom, viewportTop + (window.visualViewport?.height ?? window.innerHeight));
+  const below = notice.getBoundingClientRect().bottom - visibleBottom;
+  const above = field.getBoundingClientRect().top - visibleTop - 12;
+  // Reveal the notice as far as the sheet allows without hiding the field.
+  if (below > 0 && above > 0) scroller.scrollTop += Math.min(below + 2, above);
+}
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -359,6 +377,18 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     if (open && !dateChanged && wasAway.current) titleRef.current?.focus();
     wasAway.current = dateChanged;
   }, [dateChanged, open]);
+
+  useLayoutEffect(() => {
+    if (dateChanged || saving) return;
+    if (unavailableName || duplicateOvertime) {
+      revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
+    }
+  }, [dateChanged, saving, mode, unavailableName, duplicateOvertime]);
+
+  function submitOvertime() {
+    dispatchAction({ action: 'overtime-save' });
+    requestAnimationFrame(() => revealStaffingNotice(sheet.current, '#overtimeFormMessage.error'));
+  }
 
   function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
     setOpenFor({ date, label, editing: record ? { ...record } : null });
@@ -462,7 +492,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         value={name}
         onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }}
         onKeyDown={event => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing && sheet.current?.querySelector('#addOvertimeBtn:enabled')) dispatchAction({ action: 'overtime-save' });
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing && sheet.current?.querySelector('#addOvertimeBtn:enabled')) submitOvertime();
         }}
         className={inputClass}
       />
@@ -476,7 +506,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         <div id="overtimeConflict" className="staffingConflict" role="status">{duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.` : ''}</div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
       </div>
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={() => dispatchAction({ action: 'overtime-save' })}>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>
