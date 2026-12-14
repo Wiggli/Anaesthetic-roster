@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.58","date":"14 December 2026","title":"Reconnect","changes":["Show connection changes."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.58 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.59","date":"14 December 2026","title":"Staffing Undo","changes":["Clarify stale list after Undo."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.59 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.58" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.59" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2653,13 +2653,29 @@ function recordAlreadyRemoved(result){
   return message.indexOf('no longer exists')>=0||message.indexOf('not found')>=0;
 }
 
-async function undoAddedAbsence(date,name){var item=(nightChanges[date]||[]).find(function(entry){return sameNurse(entry.absent_name,name)});if(!item){toast('That absence has already changed');return}setSync('saving','Undoing absence');var base=baseForDate(date),result=await runRosterMutation('absence:undo-add:'+date+':'+item.id,function(commandId,expectedSyncRevision){return supa.rpc('remove_night_absence_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_change_id:item.id,p_allocation_key:allocationKeyForName(base,item.absent_name)})},function(){return !changesFor(date).some(function(entry){return String(entry.id)===String(item.id)})});if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo requires the current database version. The absence was not changed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('staffing',date);toast('Absence undone')}
+async function undoStaffing(date,key,execute,verify,progress,success){
+  if(!navigator.onLine||forcedOfflineSession){toast('Offline. Undo wasn’t sent.');return}
+  if(!requireOnline())return;
+  var user=currentUser,session=startupAttempt,same=()=>user===currentUser&&session===startupAttempt;
+  setSync('saving',progress);
+  var result=await runRosterMutation(key,execute,verify);
+  if(!same())return;
+  if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo needs a newer database. Nothing changed.');return}
+  if(rpcError(result))return;
+  var fresh=false;try{fresh=!!(await loadSharedData())&&!forcedOfflineSession&&verify()}catch(error){}
+  if(!same())return;
+  notifyRosterUpdate('staffing',date);
+  if(fresh)toast(success);
+  else{scheduleSharedReload();setSync('stale','Undo saved · refresh pending');toast('Undo saved. The roster list hasn’t refreshed yet.')}
+}
 
-async function undoRemovedAbsence(date,item){setSync('saving','Restoring absence');var result=await runRosterMutation('absence:undo-remove:'+date+':'+canonicalNurseName(item.absent_name),function(commandId,expectedSyncRevision){return supa.rpc('record_night_absence_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_absent_name:item.absent_name,p_reason:item.reason||'Leave'})},function(){return changesFor(date).some(function(entry){return sameNurse(entry.absent_name,item.absent_name)})});if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo requires the current database version. The absence remains removed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('staffing',date);toast('Absence restored')}
+function undoAddedAbsence(date,name){var item=changesFor(date).find(entry=>sameNurse(entry.absent_name,name));if(!item){toast('That absence has already changed');return}return undoStaffing(date,'absence:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_change_id:item.id,p_allocation_key:allocationKeyForName(baseForDate(date),item.absent_name)}),()=>!changesFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing absence','Absence undone')}
 
-async function undoAddedOvertime(date,name){var item=(nightOvertime[date]||[]).find(function(entry){return sameNurse(entry.nurse_name,name)});if(!item){toast('That overtime entry has already changed');return}setSync('saving','Undoing overtime');var result=await runRosterMutation('overtime:undo-add:'+date+':'+item.id,function(commandId,expectedSyncRevision){return supa.rpc('remove_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_overtime_id:item.id})},function(){return !overtimeFor(date).some(function(entry){return String(entry.id)===String(item.id)})});if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo requires the current database version. The overtime record was not changed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('staffing',date);toast('Overtime addition undone')}
+function undoRemovedAbsence(date,item){return undoStaffing(date,'absence:undo-remove:'+date+':'+canonicalNurseName(item.absent_name),(id,revision)=>supa.rpc('record_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_absent_name:item.absent_name,p_reason:item.reason||'Leave'}),()=>changesFor(date).some(entry=>sameNurse(entry.absent_name,item.absent_name)),'Restoring absence','Absence restored')}
 
-async function undoRemovedOvertime(date,item){setSync('saving','Restoring overtime nurse');var result=await runRosterMutation('overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),function(commandId,expectedSyncRevision){return supa.rpc('add_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name})},function(){return overtimeFor(date).some(function(entry){return sameNurse(entry.nurse_name,item.nurse_name)})});if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo requires the current database version. The overtime record remains removed.');return}if(rpcError(result))return;await loadSharedData();notifyRosterUpdate('staffing',date);toast('Overtime nurse restored')}
+function undoAddedOvertime(date,name){var item=overtimeFor(date).find(entry=>sameNurse(entry.nurse_name,name));if(!item){toast('That overtime entry has already changed');return}return undoStaffing(date,'overtime:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_overtime_id:item.id}),()=>!overtimeFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing overtime','Overtime addition undone')}
+
+function undoRemovedOvertime(date,item){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored')}
 
 async function removeStaffingRecord(mode,id){
   if(!requireOnline()||pendingRemovals[id])return;

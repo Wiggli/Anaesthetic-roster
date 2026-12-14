@@ -1,8 +1,8 @@
 {
-  "version": "88.58",
+  "version": "88.59",
   "date": "14 December 2026",
-  "title": "Reconnect",
-  "summary": "Keep App health current.",
-  "changes": ["Show connection changes."],
+  "title": "Staffing Undo",
+  "summary": "Show if Undo is saved.",
+  "changes": ["Clarify stale list after Undo."],
   "update_policy": "normal"
 }

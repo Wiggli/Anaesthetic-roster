@@ -1961,3 +1961,70 @@ test('optional update details still defer the notice without installation @iphon
  await expect(details).toBeHidden();
  expect(await page.evaluate(()=>({activation:window.activationMessages,deferral:sessionStorage.getItem(waitingUpdateDeferralKey())}))).toEqual({activation:[],deferral:'1'});
 });
+
+for(const [width,mode,theme] of [[320,'absence','dark'],[440,'overtime','light']])for(const outcome of ['saved','fresh','late account','offline before Undo']) {
+ test(`Staffing Undo reports the same-night outcome ${mode} ${outcome} @iphone`,async({page},info)=>{
+  await page.setViewportSize({width,height:808});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+  const target=await page.evaluate(({mode,theme,outcome})=>{
+   setThemePreference(theme);currentUser={id:'fixture-undo',email:'review@example.test'};nightSelectionMode='manual';
+   const date=cur().date, name=mode==='absence'?activeNames(cur())[0]:'Fixture Cover Nurse';
+   const rows=mode==='absence'?nightChanges:nightOvertime;
+   const item=mode==='absence'?{id:'fixture-item',absent_name:name,reason:'Leave'}:{id:'fixture-item',nurse_name:name};
+   rows[date]=[item];
+   window.confirm=()=>true;
+   window.undoProbe={calls:[],reads:0,scheduled:0,notices:[]};
+   rosterCapabilities=()=>({freshnessBarrier:false});
+   window.dispatchRosterPush=(...args)=>window.undoProbe.notices.push(args);
+   supa.rpc=async(name,args)=>{
+    if(/^(remove|record|add)_night_(absence|overtime)_v49$/.test(name))window.undoProbe.calls.push([name,args]);
+    return{status:204,data:null,error:null};
+   };
+   scheduleSharedReload=()=>{window.undoProbe.scheduled++};
+   loadSharedData=async()=>{
+    window.undoProbe.reads++;
+    if(window.undoProbe.reads===1){rows[date]=[];render()}
+    else if(outcome==='late account')return new Promise(resolve=>{window.finishOldUndo=resolve});
+    else if(outcome==='fresh'){rows[date]=[{...item,id:'restored-item'}];render()}
+    else {forcedOfflineSession=true;setSharedSyncState('offline','Showing saved roster');updateOfflineControls()}
+    return true;
+   };
+   render();show('today');return {date,name};
+  },{mode,theme,outcome});
+  await page.locator('.bottom [data-v=changes]').tap();
+  const record=page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton');
+  await record.tap();
+  await page.locator('#recordActionSheet').getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).tap();
+  const toast=page.locator('#toast');
+  const undo=toast.getByRole('button',{name:'Undo',exact:true});
+  await expect(undo).toBeVisible();
+  await expect(record).toHaveCount(0);
+  if(outcome==='offline before Undo'){
+    await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline','Showing saved roster')});
+    await undo.tap();
+    await expect(toast).toContainText('Undo wasn’t sent');
+    expect(await page.evaluate(()=>window.undoProbe.calls.length)).toBe(1);
+    await expect(record).toHaveCount(0);
+    return;
+  }
+  await undo.tap();
+  await expect.poll(()=>page.evaluate(()=>window.undoProbe.calls.length)).toBe(2);
+  if(outcome==='late account'){
+    await expect.poll(()=>page.evaluate(()=>!!window.finishOldUndo)).toBe(true);
+    await page.evaluate(()=>{currentUser={id:'fixture-other'};startupAttempt++;window.finishOldUndo(true)});
+    await page.waitForFunction(()=>window.undoProbe.reads===2);
+    await expect(toast).toBeHidden();
+    expect(await page.evaluate(()=>[window.undoProbe.scheduled,window.undoProbe.notices.length])).toEqual([0,1]);
+    return;
+  }
+  await expect(toast).toContainText(outcome==='fresh'?(mode==='absence'?'Absence restored':'Overtime nurse restored'):'Undo saved. The roster list hasn’t refreshed yet.',{timeout:1500});
+  await expect(record).toHaveCount(outcome==='fresh'?1:0);
+  await page.screenshot({path:info.outputPath('undo-feedback.png')});
+  await expect(page.locator('#changesDatePick')).toHaveValue(target.date);
+  const probe=await page.evaluate(()=>window.undoProbe);
+  expect(probe.calls[1][1].p_roster_date).toBe(target.date);
+  expect(probe.calls[1][1][mode==='absence'?'p_absent_name':'p_nurse_name']).toBe(target.name);
+  expect(probe.reads).toBe(2);
+  expect(probe.scheduled).toBe(outcome==='fresh'?0:1);
+  expect(probe.notices).toEqual([['staffing',target.date],['staffing',target.date]]);
+ });
+}
