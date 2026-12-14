@@ -3081,3 +3081,114 @@ for(const [width,theme,mode,event,draft] of [[320,'dark','automatic','pageshow',
  expect(await page.evaluate(()=>window.resumeRolloverEffects)).toEqual([]);
  await page.screenshot({path:info.outputPath('offline-roster-on-resume.png')});
 });
+
+test.describe('A complete staffing and Pager walk',()=>{
+ test.use({serviceWorkers:'block'});
+ for(const [width,height,font,theme] of [[320,568,24,'dark'],[440,850,20,'light']])test(`Changes completes a six-nurse plan after a failed staffing save ${width} @iphone`,async({page},info)=>{
+  test.setTimeout(50000);
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const target=await page.evaluate(({periods,theme})=>{
+   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+   idx=R.findIndex(r=>r.date==='2026-11-21');nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+   const base=cur(),date=base.date;
+   nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+   window.workflowCalls=[];window.holdSecondOvertime=true;window.lastWorkflowPlan=null;
+   runRosterMutation=(_key,commit)=>commit('fixture-command-'+window.workflowCalls.length,0);
+   loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+   notifyRosterUpdate=()=>{};
+   supa.rpc=async(name,args)=>{
+    const target=args?.p_roster_date;
+    if(name==='record_night_absence_v49'){
+     window.workflowCalls.push([name,target,args.p_absent_name]);
+     nightChanges[target]=[{id:'away',absent_name:args.p_absent_name,reason:args.p_reason}];
+    }else if(name==='add_night_overtime_v49'){
+     window.workflowCalls.push([name,target,args.p_nurse_name]);
+     if(args.p_nurse_name==='Fixture Cover B'&&window.holdSecondOvertime){
+      return new Promise(resolve=>{window.finishSecondOvertime=()=>{window.holdSecondOvertime=false;resolve({error:{code:'NETWORK_ERROR',message:'fixture connection unavailable'}})}});
+     }
+     (nightOvertime[target]??=[]).push({id:args.p_nurse_name.endsWith('A')?'cover-a':'cover-b',nurse_name:args.p_nurse_name,allocation_key:null});
+    }else if(name==='finalise_night_plan_v49'){
+     window.workflowCalls.push([name,target,args.p_labour_first]);
+     window.lastWorkflowPlan=args;
+     nightOvertime[target].forEach(record=>{record.allocation_key=Object.keys(args.p_assignments).find(key=>args.p_assignments[key]===record.id)||null});
+     labourOrders[target]={first_part_name:args.p_labour_first,second_part_name:args.p_labour_second};
+     nightPlanStatuses[target]={published_at:new Date().toISOString(),revision:args.p_expected_revision+1};
+    }
+    return {data:{},error:null};
+   };
+   setSharedSyncState('live','');render();show('today');return {date,absent:base.first1};
+  },{periods,theme});
+  await page.addStyleTag({content:`:root {font-size:${font}px!important}`});
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  const current=page.locator('#changesDatePick');
+  await expect(current).toHaveValue(target.date);
+  await page.getByRole('button',{name:'Add absence',exact:true}).press('Enter');
+  const absence=page.getByRole('dialog',{name:'Add absence',exact:true});
+  await absence.getByRole('combobox',{name:'Nurse',exact:true}).selectOption(target.absent);
+  await absence.getByRole('combobox',{name:'Reason',exact:true}).selectOption('Leave');
+  await absence.getByRole('button',{name:'Save absence',exact:true}).press('Enter');
+  await expect(absence).toBeHidden();
+  await expect(page.locator('#changeList')).toContainText('Leave');
+  const overtime=page.getByRole('dialog',{name:'Add overtime nurse',exact:true}),nurse=overtime.locator('#overtimeName');
+  const saveEntry=overtime.getByRole('button',{name:'Add overtime',exact:true});
+  for(const name of ['Fixture Cover A','Fixture Cover B']){
+   await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+   await nurse.fill(name);
+   await saveEntry.press('Enter');
+   if(name.endsWith('B')){
+    await expect.poll(()=>page.evaluate(()=>Boolean(window.finishSecondOvertime))).toBe(true);
+    await expect(overtime.getByRole('button',{name:'Saving…',exact:true})).toBeDisabled();
+    await page.evaluate(()=>window.finishSecondOvertime());
+    await expect(overtime.locator('#overtimeFormMessage')).toHaveText('We couldn’t confirm the save. Your entry is still here. Try again.');
+    await expect(nurse).toHaveValue(name);
+    await expect(saveEntry).toBeEnabled();
+    await expect(current).toHaveValue(target.date);
+    await expect(saveEntry).toBeFocused();
+    await page.screenshot({path:info.outputPath('overtime-retry.png')});
+    const layout=await overtime.evaluate(sheet=>{
+     const title=sheet.querySelector('.staffingSheetHeader h3');
+     const node=title.firstChild,word=title.textContent.indexOf('overtime');
+     const range=document.createRange();range.setStart(node,word);range.setEnd(node,word+8);
+     const area=sheet.querySelector('.staffingSheetBody').getBoundingClientRect();
+     const feedback=sheet.querySelector('#overtimeFormMessage').getBoundingClientRect();
+     const retry=sheet.querySelector('#addOvertimeBtn').getBoundingClientRect();
+     return {titleWordIntact:range.getClientRects().length===1,
+     feedbackVisible:feedback.top>=area.top-1&&feedback.bottom<=area.bottom+1,
+     retryVisible:retry.top>=area.top-1&&retry.bottom<=area.bottom+1};
+    });
+    expect(layout).toEqual({titleWordIntact:true,feedbackVisible:true,retryVisible:true});
+    await page.keyboard.press('Enter');
+   }
+   await expect(overtime).toBeHidden();
+   await expect(page.locator('#overtimeList')).toContainText(name);
+  }
+  await expect(page.locator('#changesModeStatus')).toHaveText('6 nurses');
+  await page.locator('#continueToAllocationBtn').press('Enter');
+  const assignments=page.locator('#assignmentSheet');
+  await expect(assignments).toHaveAttribute('data-roster-night',target.date);
+  const roleKeys=await assignments.locator('[data-final-allocation]').evaluateAll(els=>els.map(e=>e.dataset.finalAllocation));
+  expect(roleKeys).toEqual(['first1','reliever']);
+  await assignments.locator('[data-final-allocation="first1"]').selectOption('cover-a');
+  await assignments.locator('[data-final-allocation="reliever"]').selectOption('cover-b');
+  const order=assignments.getByLabel('Shared Pager · First Part');
+  await order.selectOption('Fixture Cover B');
+  await assignments.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
+  await expect(assignments.locator('#coverAssignmentsHeading')).toHaveText('Pager parts saved');
+  await page.screenshot({path:info.outputPath('cover-and-pager-verified.png')});
+  await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+  await expect(current).toHaveValue(target.date);
+  await expect(page.locator('#changesWorkflowState')).toHaveText('Plan confirmed');
+  await page.locator('.bottom [data-v=breaks]').press('Enter');
+  await expect(page.locator('#breakDatePick')).toHaveValue(target.date);
+  await expect(page.locator('#breakList')).toContainText('Fixture Cover B');
+  const actual=await page.evaluate(()=>({calls:window.workflowCalls,plan:window.lastWorkflowPlan}));
+  expect(actual.calls).toEqual([
+   ['record_night_absence_v49',target.date,target.absent],
+   ['add_night_overtime_v49',target.date,'Fixture Cover A'],
+   ['add_night_overtime_v49',target.date,'Fixture Cover B'],
+   ['add_night_overtime_v49',target.date,'Fixture Cover B'],
+   ['finalise_night_plan_v49',target.date,'Fixture Cover B'],
+  ]);
+  expect(actual.plan.p_assignments).toEqual({first1:'cover-a',reliever:'cover-b'});
+ });
+});
