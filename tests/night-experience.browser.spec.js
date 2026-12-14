@@ -2826,3 +2826,61 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  expect(await page.evaluate(()=>({cover:window.assignmentWrites,pager:window.pagerWrites}))).toEqual({cover:0,pager:1});
  await page.screenshot({path:info.outputPath('breaks-pager-saved.png')});
 });
+
+for(const [width,theme,removed,keepClose] of [[320,'dark',false,false],[390,'dark',false,true],[440,'light',true,false]])test(`an open absence edit announces a changed record and keeps keyboard focus ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:580});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightChanges[date][0].updated_at='2026-11-25T18:00:00Z';
+  const previous=supa.rpc;window.absenceEdits=[];
+  supa.rpc=async(name,args)=>{
+   if(name==='record_night_absence_v49'){
+    window.absenceEdits.push(args); nightChanges[date][0].reason=args.p_reason;
+    return {data:{},error:null};
+   }
+   return previous(name,args);
+  };
+  render();show('today');return date;
+ },theme);
+ await expect(page.locator('#nightStatusRow')).toContainText('5 rostered − 1 absent + 3 overtime = 7 working');
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#changeList .recordMoreButton').press('Enter');
+ await page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true});
+ const reason=sheet.getByLabel('Reason');
+ await reason.selectOption('Sick leave');
+ const trigger=keepClose?sheet.getByRole('button',{name:'Close Edit absence'}):reason;
+ await trigger.focus();
+ await expect(trigger).toBeFocused();
+ await page.evaluate(({date,removed})=>{
+  if(removed){ nightChanges[date]=[];nightOvertime[date].pop() }
+  else{ nightChanges[date][0].reason='Other absence';nightChanges[date][0].updated_at='2026-11-25T18:01:00Z' }
+  render();
+ },{date,removed});
+ const review=sheet.getByRole('status').filter({hasText:removed?'This absence was removed':'This absence was updated'});
+ await expect(review).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Update absence'})).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('absence-changed.png')});
+ await expect(keepClose?trigger:review).toBeFocused();
+ await expect(review).toBeInViewport();
+ expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
+ if(!removed){
+  const latest=sheet.getByRole('button',{name:'Load latest absence'});
+  await page.keyboard.press('Tab');await expect(latest).toBeFocused();await latest.press('Enter');
+  await expect(reason).toHaveValue('Other absence');
+  expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
+  await reason.selectOption('Reassigned elsewhere');
+  await sheet.getByRole('button',{name:'Update absence'}).press('Enter');
+  await expect.poll(()=>page.evaluate(()=>window.absenceEdits.map(call=>[call.p_roster_date,call.p_reason]))).toEqual([[date,'Reassigned elsewhere']]);
+ }else{
+  const discard=sheet.getByRole('button',{name:'Discard draft'});
+  await page.keyboard.press('Tab');await expect(discard).toBeFocused();await discard.press('Enter');
+  await expect(sheet).toBeHidden();
+  expect(await page.evaluate(()=>window.absenceEdits)).toHaveLength(0);
+ }
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+});

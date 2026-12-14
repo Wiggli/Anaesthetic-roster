@@ -1,8 +1,8 @@
 {
-  "version": "88.84",
+  "version": "88.85",
   "date": "14 December 2026",
-  "title": "Roster freshness",
-  "summary": "Changes warns when the roster is old even if the device is online.",
-  "changes": ["Clear warning."],
+  "title": "Absence review",
+  "summary": "Keep keyboard focus on the review when an open absence changes.",
+  "changes": ["Focus recovery."],
   "update_policy": "normal"
 }
