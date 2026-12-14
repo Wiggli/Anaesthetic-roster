@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.110","14 December 2026","Saved assignments label",["Don’t suggest editing a saved roster."],"normal"],
   ["88.109","14 December 2026","Changes roster refresh",["Retry without leaving Changes."],"normal"],
   ["88.108","14 December 2026","Share preview focus",["Bring the refreshed plan into view."],"normal"],
   ["88.107","14 December 2026","Assignments focus",["Keep Assignments in view after Close."],"normal"],

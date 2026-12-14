@@ -1286,3 +1286,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: a nurse reading a saved roster had a status but no direct way to retry the read from the staffing screen. Surface the same Refresh roster action as Night when connected and showing a read-only copy. Night and Changes share the same in-flight request, account checks and recovery messages. Do not start a write or change the selected night. On success, preserve focus elsewhere or bring focus back to the roster status when the button disappears.
 - Reproduce at 320px dark and 440px light with larger text. Begin offline, reconnect to a saved copy, hold a failed read and retry, switch tabs during one pending read and verify one read per explicit attempt, no write, and the same selected night. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.110, 14 December 2026
+
+- Changes: the ordinary Assignments row said “edit for this night” when a nurse could only inspect the saved roster. Say “Review saved assignments” while disconnected or viewing a saved copy. Restore the editing label only once the connected copy is available. Keep specific pending tasks and unsaved draft labels intact rather than overwriting them with the generic message. No permission, staffing or save changes.
+- Reproduce at 320px dark and 440px light, using offline, saved-copy and verified live states without changing the selected night. Check the button’s accessible description, a neighboring pending staffing task and zero writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
