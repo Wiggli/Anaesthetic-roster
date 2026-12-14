@@ -37,6 +37,7 @@ type BreakSummary = {
   pendingReason: string;
   labourPending: boolean;
   pager?: 'pending' | 'set';
+  agreed?: boolean;
   first: string[];
   second: string[];
   notes: string[];
@@ -453,7 +454,7 @@ function BreakPlan({ model }: { model: BreakSummary }) {
     <section className="breakNotesBlock" aria-labelledby="breakNotesTitle">
       <div className="breakNotesHeading">
         <h3 id="breakNotesTitle">Labour Ward / Pager</h3>
-        {model.pager === 'set' && <span className="breakPagerSaved">Times saved</span>}
+        {(model.pager === 'set' || model.agreed && !model.pending) && <span className="breakPagerSaved" role="status">{model.pager === 'set' ? 'Times saved' : 'Parts agreed'}</span>}
       </div>
       <div className="breakNotesBoard coverageBoard">
         {model.notes.length
