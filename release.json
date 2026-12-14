@@ -1,8 +1,8 @@
 {
-  "version": "88.86",
+  "version": "88.87",
   "date": "14 December 2026",
-  "title": "Staffing focus",
-  "summary": "After removal, keyboard focus stays in the staffing list.",
-  "changes": ["Stay in list."],
+  "title": "Staffing Undo",
+  "summary": "Read who was removed and Undo without losing your place.",
+  "changes": ["Compact Undo notice."],
   "update_policy": "normal"
 }

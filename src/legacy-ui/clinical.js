@@ -1684,7 +1684,7 @@ async function removeStaffingRecord(mode,id){
       setSync('stale','Removed · refresh pending');
       toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
     }else if(already)toast('Already removed. The roster list is up to date.');
-    else toast(absence?'Absence removed':name+' removed from overtime',{label:'Undo',run:function(){
+    else toast(absence?'Absence removed':'Overtime removed',{label:'Undo',detail:name,run:function(){
       if(sameSession())return absence?undoRemovedAbsence(date,item):undoRemovedOvertime(date,item);
     }});
   }catch(error){
