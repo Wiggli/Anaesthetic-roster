@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.117","14 December 2026","Plan review from Breaks",["Breaks now flags plans awaiting confirmation and opens the existing review for the selected night."],"normal"],
   ["88.116","14 December 2026","Pager status on Breaks",["Breaks now labels agreed six-nurse Pager parts, while keeping pending and saved seven-nurse times distinct."],"normal"],
   ["88.115","14 December 2026","Dates on staffing updates",["Absence and overtime updates and their Undo notices show the original night, even if you have moved to another date."],"normal"],
   ["88.114","14 December 2026","Pager turns in plan review",["See each saved Pager turn beside the assigned nurse before confirming a seven-nurse night."],"normal"],
