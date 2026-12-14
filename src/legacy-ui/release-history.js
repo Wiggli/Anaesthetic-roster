@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.69","14 December 2026","Readable nurse names",["Show the selected name below a field when it would be cut off."],"normal"],
   ["88.68","14 December 2026","Review role changes",["Show what to do when staffing pauses a role draft."],"normal"],
   ["88.67","14 December 2026","Keep assignment drafts in view",["Keep cover focus and reveal paused role drafts."],"normal"],
   ["88.66","14 December 2026","Simpler App health",["Move secondary diagnostics into App and device checks."],"normal"],

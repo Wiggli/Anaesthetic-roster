@@ -2239,3 +2239,55 @@ for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${coun
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([prev,0]);
 });
+
+for(const [width,theme,mode] of [[320,'dark','role'],[440,'light','cover']])test(`Long similar names remain distinguishable in ${mode} assignments @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:700});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:mode==='cover'});
+ const labels=['Fixture Alexandra Marie Camilleri Zammit North','Fixture Alexandra Marie Camilleri Zammit South'];
+ const choice=await page.evaluate(({theme,mode,labels})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  if(mode==='role'){
+   nightOvertime={};
+   PROFESSIONAL_ROSTER_NAMES[base.first2]=labels[0];PROFESSIONAL_ROSTER_NAMES[base.second1]=labels[1];
+   PROFESSIONAL_ROSTER_NAMES[base.second2]='Lee';
+  }else{
+   nightOvertime[date][0].nurse_name=labels[0];nightOvertime[date][1].nurse_name=labels[1];nightOvertime[date][2].nurse_name='Lee';
+  }
+  render();
+  return {date,keys:mode==='role'?[base.first2,base.second1,base.second2]:['one','two','three']};
+ },{theme,mode,labels});
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ if(mode==='role')await sheet.locator('.nightRoleEditor summary').press('Enter');
+ const field=sheet.locator(mode==='role'?'[data-night-role=first1]':'[data-final-allocation=first1]');
+ const preview=field.locator('xpath=..').locator('.assignmentSelectedName');
+ await field.selectOption(choice.keys[0]);
+ await expect(field).toHaveValue(choice.keys[0]);
+ const clipped=await field.evaluate(el=>{
+  const style=getComputedStyle(el),canvas=document.createElement('canvas').getContext('2d');
+  canvas.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+  return canvas.measureText(el.selectedOptions[0].textContent).width>el.clientWidth;
+ });
+ expect(clipped).toBe(true);
+ await page.screenshot({path:info.outputPath('full-selected-name.png')});
+ await expect(preview).toHaveText(labels[0],{timeout:3000});
+ await expect(preview).toBeVisible();
+ await expect(preview).toHaveCSS('text-transform','none');
+ await expect(preview).toHaveAttribute('aria-hidden','true');
+ await expect(field).not.toHaveAccessibleName(new RegExp(labels[0]));
+ await field.selectOption(choice.keys[1]);
+ await expect(field).toHaveValue(choice.keys[1]);
+ await expect(preview).toHaveText(labels[1]);
+ await preview.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('full-selected-surname.png')});
+ await field.focus();
+ await page.evaluate(()=>render());
+ await expect(field).toBeFocused();
+ await expect(preview).toHaveText(labels[1]);
+ await expect(sheet).toHaveAttribute('data-roster-night',choice.date);
+ expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await field.selectOption(choice.keys[2]);await expect(field).toHaveValue(choice.keys[2]);
+ await expect(preview).toBeHidden();
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
