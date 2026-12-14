@@ -287,8 +287,8 @@ for(const count of [5,6,7])test(`normal ${count}-nurse night has one visible pla
  await page.getByRole('button',{name:'Close assignments',exact:true}).click();
  await page.evaluate(()=>performQuickAction('absence'));await expect(page.getByRole('dialog',{name:'Add absence',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Close Add absence',exact:true}).click();
- await page.evaluate(()=>performQuickAction('overtime'));await expect(page.getByRole('dialog',{name:'Add overtime nurse',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'Close Add overtime nurse',exact:true}).click();
+ await page.evaluate(()=>performQuickAction('overtime'));await expect(page.getByRole('dialog',{name:'Add overtime',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Close Add overtime',exact:true}).click();
  await page.evaluate(()=>performQuickAction('breaks'));await expect(page.locator('#breakList')).toContainText('First break');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.evaluate(()=>show('today'));await page.screenshot({path:`/tmp/unified-normal-${count}.png`,fullPage:true});
@@ -2578,7 +2578,7 @@ for(const [mode,width,theme] of [['overtime',320,'dark'],['absence',440,'light']
  await expect.poll(()=>page.evaluate(()=>window.staffingAttemptDates)).toEqual(['2026-10-08','2026-10-08']);
  await page.evaluate(()=>window.failRolloverSave());
  await expect(error).toContainText('couldn’t confirm the save');
- await sheet.getByRole('button',{name:mode==='absence'?'Close Add absence':'Close Add overtime nurse',exact:true}).press('Enter');
+ await sheet.getByRole('button',{name:mode==='absence'?'Close Add absence':'Close Add overtime',exact:true}).press('Enter');
  await page.locator('#changes').getByRole('button',{name:'Return to next roster night',exact:true}).press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(nextDate);
  await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
@@ -3049,11 +3049,11 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
   const targets=metrics.pieces.flat();
   expect(metrics.height).toBeGreaterThanOrEqual(44);
   if(input==='touch')await add.tap(); else await add.press('Enter');
-  const dialog=page.getByRole('dialog',{name:mode==='overtime'?'Add overtime nurse':'Add absence',exact:true});
+  const dialog=page.getByRole('dialog',{name:mode==='overtime'?'Add overtime':'Add absence',exact:true});
   await expect(dialog).toBeVisible();
   await expect(dialog).toHaveAttribute('data-roster-night',date);
   await expect(page.locator('#changesDatePick')).toHaveValue(date);
-  if(input==='touch')await dialog.getByRole('button',{name:mode==='overtime'?'Close Add overtime nurse':'Close Add absence'}).tap();
+  if(input==='touch')await dialog.getByRole('button',{name:mode==='overtime'?'Close Add overtime':'Close Add absence'}).tap();
   else await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   if(input==='keyboard')await expect(add).toBeFocused();
@@ -3114,7 +3114,7 @@ for(const [width,theme,mode,event,draft] of [[320,'dark','automatic','pageshow',
   return {before:cur().date,after:R.find(row=>row.date>='2026-11-22').date};
  },{theme,mode,draft});
  const selected=page.locator(draft?'#changesDatePick':'#datePick');
- const editor=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ const editor=page.getByRole('dialog',{name:'Add overtime',exact:true});
  if(draft){
   await page.locator('.bottom [data-v=changes]').press('Enter');
   await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
@@ -3193,7 +3193,7 @@ test.describe('A complete staffing and Pager walk',()=>{
   await absence.getByRole('button',{name:'Save absence',exact:true}).press('Enter');
   await expect(absence).toBeHidden();
   await expect(page.locator('#changeList')).toContainText('Leave');
-  const overtime=page.getByRole('dialog',{name:'Add overtime nurse',exact:true}),nurse=overtime.locator('#overtimeName');
+  const overtime=page.getByRole('dialog',{name:'Add overtime',exact:true}),nurse=overtime.locator('#overtimeName');
   const saveEntry=overtime.getByRole('button',{name:'Add overtime',exact:true});
   for(const name of ['Fixture Cover A','Fixture Cover B']){
    await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
@@ -3318,7 +3318,7 @@ for(const [width,theme,mode] of [[320,'dark','automatic'],[440,'light','manual']
  await dock.locator('[data-v=changes]').press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(selected);
  await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
- const overtime=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ const overtime=page.getByRole('dialog',{name:'Add overtime',exact:true});
  await expect(overtime).toHaveAttribute('data-roster-night',selected);
  await overtime.getByLabel('Overtime nurse',{exact:true}).fill('Unsent fixture relief');
  await expect(overtime.getByRole('button',{name:'Add overtime',exact:true})).toBeDisabled();
@@ -3754,7 +3754,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Adding and undoing
  await dock.locator('[data-v=changes]').press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate);
  await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
- const entry=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ const entry=page.getByRole('dialog',{name:'Add overtime',exact:true});
  await entry.getByLabel('Overtime nurse',{exact:true}).fill('Fixture Seventh Nurse');
  await entry.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
  await expect(entry).toBeHidden();

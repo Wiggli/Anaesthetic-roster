@@ -366,7 +366,7 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   const operationIds=await page.evaluate(()=>window.staffingCalls.slice(1).map(call=>call.params.p_operation_id));
   expect(new Set(operationIds).size).toBe(1);
   await page.evaluate(()=>window.pendingStaffingWrite({status:204,data:null,error:null}));
-  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toBeHidden();
+  await expect(page.getByRole('dialog',{name:'Add overtime'})).toBeHidden();
   await expect(page.locator('#toast')).toContainText('Overtime added');
   await expect(page.locator('#toast')).toContainText('Review Cover Nurse');
   expect(errors).toEqual([]);
@@ -409,11 +409,11 @@ test('Actions opens a staffing form even on a slow first load @iphone', async ({
   const actions=page.locator('#quickActionsSheet');
   await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
   await expect(page.locator('#changes')).toBeVisible();
-  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveCount(0);
+  await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveCount(0);
   await page.waitForTimeout(300); // Longer than the fixed-delay dispatch this replaces.
   release();
-  await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toBeVisible();
-  await expect(page.getByRole('dialog',{name:'Add overtime nurse'}).locator('.staffingSheetDate')).not.toBeEmpty();
+  await expect(page.getByRole('dialog',{name:'Add overtime'})).toBeVisible();
+  await expect(page.getByRole('dialog',{name:'Add overtime'}).locator('.staffingSheetDate')).not.toBeEmpty();
  } finally { release(); }
 });
 
@@ -424,9 +424,9 @@ test('Actions asks for a fresh tap when the selected night changes @iphone', asy
  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
  await expect(actions).toBeVisible();
  await expect(page.locator('#toast')).toContainText('The selected night changed');
- await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveCount(0);
+ await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveCount(0);
  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
- await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toHaveAttribute('data-roster-night',date);
+ await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveAttribute('data-roster-night',date);
 });
 
 test('Full roster keeps period totals while switching staffing filters @iphone', async ({page}) => {
@@ -1135,7 +1135,7 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   await page.locator('.bottom [data-v=changes]').press('Enter');
   const staffing=page.getByRole('button',{name:'Add overtime',exact:true});
   await staffing.press('Enter');
-  const sheet=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+  const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true});
   await expect(sheet).toBeVisible();
   const date=sheet.locator('.staffingSheetDate');
   await expect(date).toContainText('08 Oct');
@@ -1164,7 +1164,7 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   });
   await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
   await expect(name).toHaveValue('Fixture Cover Nurse');
-  await sheet.getByRole('button',{name:'Close Add overtime nurse'}).press('Enter');
+  await sheet.getByRole('button',{name:'Close Add overtime'}).press('Enter');
   await expect(sheet).toBeHidden();
   await expect(staffing).toBeFocused();
   await page.getByRole('button',{name:'Add absence',exact:true}).press('Enter');

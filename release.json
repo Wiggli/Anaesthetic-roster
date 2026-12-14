@@ -1,10 +1,10 @@
 {
-  "version": "88.118",
+  "version": "88.119",
   "date": "14 December 2026",
-  "title": "Keep Night Focus in view",
-  "summary": "Back to Focus keeps the colleague button clear of the header.",
+  "title": "More room in staffing forms",
+  "summary": "Keep staffing actions in view on short phones.",
   "changes": [
-    "Returning from Team assignments brings the full colleague button into view, including on short phones and with larger text."
+    "Changes gives absence and overtime forms more room for their fields and save buttons, without shrinking the text or touch targets."
   ],
   "update_policy": "normal"
 }

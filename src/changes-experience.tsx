@@ -544,7 +544,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, [mode, model.date, model.dateLabel]);
 
   const inputClass = 'tw:min-h-12 tw:w-full tw:rounded-[14px] tw:border tw:border-black/[0.07] tw:bg-[var(--card)] tw:px-3.5 tw:text-sm tw:outline-none tw:focus:border-blue-500/45 tw:focus:ring-2 tw:focus:ring-blue-500/12 tw:dark:border-white/10';
-  const title = mode === 'absence' ? (editing ? 'Edit absence' : 'Add absence') : 'Add overtime nurse';
+  const title = mode === 'absence' ? (editing ? 'Edit absence' : 'Add absence') : 'Add overtime';
   const summary = records.length ? `${records.length} recorded` : '';
   const draftEdited = editing ? reason !== (editing.reason || 'Leave') : Boolean(name.trim() || (mode === 'absence' && reason !== 'Leave'));
 
@@ -595,7 +595,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         type="text"
         autoComplete="off"
         autoCapitalize="words"
-        placeholder="Type the nurse's name"
+        placeholder="Enter a name"
         list="overtimeSuggestions"
         value={name}
         onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }}
