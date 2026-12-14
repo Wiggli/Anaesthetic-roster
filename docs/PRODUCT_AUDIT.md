@@ -1077,3 +1077,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Assignments can cut off the end of the selected name inside a native picker on a small phone. When two names differ only near the end, this makes it difficult to confirm which nurse was chosen. Show the complete selected name on a wrapping line only when it would be cut off. Leave the existing picker, option value, focus, staffing rules and save safeguards unchanged.
 - Compare cover and optional role fields with long similar names, then select a short name and verify the extra line disappears. Check the same identifiers and date, a background re-render, enlarged text at 320px dark and 440px light, and representative desktop. Follow [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) without duplicating the native select name for assistive technology. Simulated accounts and browser screenshots only.
+
+## Release 88.70, 14 December 2026
+
+- Night → Pager times → Assign manually clipped long, similar names in the selected turn. Use the same wrapping full-name display as Changes without replacing the native picker, altering the turn schedule or saving an incomplete order. A nurse already selected for another turn remains unavailable in that turn's choices.
+- Check 320px dark enlarged text, 440px light and desktop with similar names in two of the three seven-nurse turns. Confirm each exact selection, the date and Close controls, and that Save stays disabled until all turns are filled. Recheck the existing draw/manual and staffing-change journeys and the Changes field. See [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html). Browser fixtures only, with no production writes.

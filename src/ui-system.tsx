@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ComponentPropsWithRef, CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 export function cx(...values: Array<string | false | null | undefined>) {
@@ -192,4 +193,43 @@ export function FieldShell({ label, hint, children, className = '' }: {
     {children}
     {hint ? <small className="tw:text-[0.76rem] tw:leading-relaxed tw:text-[var(--muted)]">{hint}</small> : null}
   </label>;
+}
+
+let assignmentTextMeasure: CanvasRenderingContext2D | null | undefined;
+export function SelectedAssignmentName({ revision }: { revision: object }) {
+  const hint = useRef<HTMLSpanElement>(null);
+  const [name, setName] = useState('');
+  useLayoutEffect(() => {
+    const select = hint.current?.previousElementSibling;
+    if (!(select instanceof HTMLSelectElement)) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const label = select.value && select.selectedOptions[0]?.textContent?.trim();
+      if (!label || !select.clientWidth) { setName(''); return; }
+      const style = getComputedStyle(select);
+      assignmentTextMeasure ??= document.createElement('canvas').getContext('2d');
+      if (!assignmentTextMeasure) { setName(label); return; }
+      assignmentTextMeasure.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      const px = (value: string) => parseFloat(value) || 0;
+      const width = assignmentTextMeasure.measureText(label).width + px(style.letterSpacing) * label.length;
+      // Leave space for the native select arrow without changing its layout.
+      const available = select.clientWidth - px(style.paddingLeft) - Math.max(24, px(style.paddingRight));
+      setName(width > available ? label : '');
+    };
+    const update = () => queueMicrotask(measure);
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    resize?.observe(select);
+    select.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    void document.fonts?.ready.then(update);
+    update();
+    return () => {
+      active = false;
+      resize?.disconnect();
+      select.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [revision]);
+  return <span ref={hint} className="assignmentSelectedName" hidden={!name} aria-hidden="true">{name}</span>;
 }
