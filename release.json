@@ -1,8 +1,8 @@
 {
-  "version": "88.74",
+  "version": "88.75",
   "date": "14 December 2026",
-  "title": "Editable provisional Pager order",
-  "summary": "Change a complete Pager order without sharing an unsaved draft.",
-  "changes": ["Clear a turn to reorder; save before copying or emailing."],
+  "title": "Staffing save feedback after rollover",
+  "summary": "Keep the save error with the original absence or overtime draft.",
+  "changes": ["Return to the draft night to see an unconfirmed save and retry."],
   "update_policy": "normal"
 }

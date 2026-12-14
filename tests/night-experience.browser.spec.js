@@ -1425,9 +1425,10 @@ for(const [width,height,theme] of [[320,300,'dark'],[440,360,'light'],[960,650,'
  await save.scrollIntoViewIfNeeded();
  const close=sheet.getByRole('button',{name:/Close/}),date=sheet.locator('.staffingSheetDate');
  await expect(date).toContainText(/28 (Oct|October)/);
- const boxes=await sheet.evaluate(d=>{
+ const boxes=await save.evaluate(button=>{
+  const d=button.closest('dialog');
   const box=e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
-  return {sheet:box(d),close:box(d.querySelector('.staffingSheetClose')),date:box(d.querySelector('.staffingSheetDate')),save:box(d.querySelector('[aria-describedby$="FormMessage"]'))};
+  return {sheet:box(d),close:box(d.querySelector('.staffingSheetClose')),date:box(d.querySelector('.staffingSheetDate')),save:box(button)};
  });
  await page.screenshot({path:info.outputPath('staffing-sheet.png')});
  expect(boxes.close.top).toBeGreaterThanOrEqual(boxes.sheet.top-1);
@@ -2358,6 +2359,62 @@ test('Night, Changes and Breaks keep one shift through Malta midnight, then prot
  await sheet.getByRole('button',{name:'Close Add overtime'}).press('Enter');
  for(const [tab,input] of tabs){await dock(tab).press('Enter');await expect(page.locator(input)).toHaveValue('2026-10-08');}
  expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
+});
+
+for(const [mode,width,theme] of [['overtime',320,'dark'],['absence',440,'light']])test(`A failed ${mode} save stays with its draft night after the morning rollover @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:740});
+ await page.emulateMedia({reducedMotion:'reduce'});await page.clock.install({time:new Date('2026-10-09T04:56:30Z')});await openReview(page);
+ const nextDate=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  queueClockChangeAttention=()=>{};appNow=()=>new Date();appNowMs=()=>Date.now();
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;window.staffingAttemptDates=[];
+  supa.rpc=(name,args)=>{
+   if(!['add_night_overtime_v49','record_night_absence_v49'].includes(name))return Promise.resolve({data:[],error:null});
+   window.staffingAttemptDates.push(args.p_roster_date);
+   return new Promise((resolve,reject)=>{window.failRolloverSave=()=>reject(new Error('Fixture connection interrupted'))});
+  };
+  runRosterMutation=(_key,invoke)=>invoke('fixture-command',0);
+  goToAutomaticNight();
+  return R.find(row=>row.date>='2026-10-09').date;
+ },theme);
+ await page.getByRole('button',{name:'Staffing changes',exact:true}).press('Enter');
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ const sheet=page.locator(`#${mode}StaffingDialog`);
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const value=mode==='absence'?(await field.locator('option').nth(1).getAttribute('value')):'Fixture pending overtime';
+ if(mode==='absence')await field.selectOption(value);else await field.fill(value);
+ const save=mode==='absence'?sheet.locator('#saveChangeBtn'):sheet.locator('#addOvertimeBtn');
+ await save.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.failRolloverSave))).toBe(true);
+ await page.clock.fastForward(270000);
+ await expect(page.locator('#changesDatePick')).toHaveValue(nextDate);
+ await expect(sheet.getByText('Nothing was saved to the new night.',{exact:false})).toBeVisible();
+ const back=sheet.getByRole('button',{name:'Return to draft night'});
+ await expect(back).toBeDisabled();
+ await page.evaluate(()=>window.failRolloverSave());
+ await expect(back).toBeEnabled();
+ await expect(save).toBeHidden();
+ await back.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-10-08');
+ await expect(field).toHaveValue(value);
+ await expect(save).toBeEnabled();
+ const error=sheet.locator(`#${mode}FormMessage`);
+ await page.screenshot({path:info.outputPath('draft-after-failed-save.png')});
+ await expect(error).toContainText('couldn’t confirm the save',{timeout:2500});
+ await expect(error).toBeInViewport();
+ await expect(error).toBeFocused();
+ expect(await page.evaluate(()=>window.staffingAttemptDates)).toEqual(['2026-10-08']);
+ await page.keyboard.press('Tab');await expect(save).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.staffingAttemptDates)).toEqual(['2026-10-08','2026-10-08']);
+ await page.evaluate(()=>window.failRolloverSave());
+ await expect(error).toContainText('couldn’t confirm the save');
+ await sheet.getByRole('button',{name:mode==='absence'?'Close Add absence':'Close Add overtime nurse',exact:true}).press('Enter');
+ await page.locator('#changes').getByRole('button',{name:'Return to next roster night',exact:true}).press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(nextDate);
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ await expect(sheet.locator(`#${mode}FormMessage`)).toHaveText('');
+ await expect(field).toHaveValue('');
 });
 
 for(const mode of ['automatic','manual'])test(`The 07:00 Malta rollover respects ${mode} date selection @iphone`,async({page})=>{
