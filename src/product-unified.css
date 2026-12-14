@@ -977,9 +977,12 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #changes .confirmationChangeRow{padding:12px 0}
 .workloadSort{display:flex;align-items:center;gap:12px;margin-block:12px;font-size:var(--unified-type-caption)}
 .workloadSort select{min-height:44px;max-width:100%;font-size:16px}
-.nightPlanSummaryDialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 32px);overflow:auto;padding:20px;background:var(--surface-secondary);color:var(--text-primary)}
-.nightPlanSummaryDialog .dialogHeader{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.nightPlanSummaryDialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 32px);overflow:hidden;padding:0;background:var(--surface-secondary);color:var(--text-primary)}
+.nightPlanSummaryDialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.nightPlanSummaryDialog .dialogHeader{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px 20px;border-bottom:1px solid var(--border-subtle)}
+.nightPlanSummaryBody{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 20px 20px;scroll-padding-block:6px}
 .nightPlanSummaryDialog .dialogHeader > div{flex:1;min-width:0}
+.nightPlanSummaryDialog h2{margin:0 0 3px;font-size:var(--unified-type-body);line-height:1.2}
 .nightPlanSummaryDialog [data-night-date]{display:block;min-height:1.35em;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.35}
 .nightPlanSummaryDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--unified-type-caption);line-height:1.65;background:var(--surface-elevated);padding:14px;border-radius:12px;user-select:text}
 .nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}

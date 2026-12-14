@@ -1746,3 +1746,36 @@ for(const [width,theme,source] of [[320,'dark','changes'],[440,'light','today']]
  await expect(dialog).toHaveCount(0);
  await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
 });
+
+for(const [width,height,theme,source] of [[320,600,'dark','changes'],[440,820,'light','today']])test(`Share preview keeps its selected night and Close while reading and copying ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,source})=>{
+  setThemePreference(theme);show(source);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'review',email:'review@example.test'};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedNight=text}}});
+ },{theme,source});
+ const selected=await page.evaluate(()=>cur().date);
+ const actions=page.getByRole('button',{name:'Quick actions'});await actions.press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ const close=dialog.getByRole('button',{name:'Close night plan'});
+ await expect(copy).toBeEnabled();await dialog.getByRole('checkbox').check();
+ await copy.scrollIntoViewIfNeeded();
+ const fits=()=>dialog.evaluate(el=>{
+  const bounds=el.getBoundingClientRect(),date=el.querySelector('time').getBoundingClientRect(),close=el.querySelector('[data-close]').getBoundingClientRect();
+  const copy=el.querySelector('[data-copy]').getBoundingClientRect();
+  const header=el.querySelector('.dialogHeader').getBoundingClientRect();
+  return header.height<=100&&date.top>=bounds.top&&date.bottom<=copy.top&&close.top>=bounds.top&&close.height>=44&&copy.bottom<=bounds.bottom&&el.scrollWidth<=el.clientWidth+1;
+ });
+ await page.screenshot({path:info.outputPath('share-selected-night.png')});
+ await expect.poll(fits,{timeout:2000}).toBe(true);
+ await expect(date).toHaveAttribute('datetime',selected);
+ await expect(dialog).toHaveAccessibleDescription(await date.textContent());
+ await copy.press('Enter');await expect(dialog.getByRole('status')).toContainText('Copied.');
+ expect(await page.evaluate(()=>window.copiedNight)).toBe(await dialog.locator('pre').textContent());
+ await expect.poll(fits).toBe(true);
+ await close.click();await expect(dialog).toHaveCount(0);await expect(actions).toBeFocused();
+ await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
+});
