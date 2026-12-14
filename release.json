@@ -1,8 +1,8 @@
 {
-  "version": "88.99",
+  "version": "88.100",
   "date": "14 December 2026",
-  "title": "Saved roster notices",
-  "summary": "Tell nurses when to refresh and when to reconnect.",
-  "changes": ["Clarify why editing is unavailable."],
+  "title": "Assignment refresh",
+  "summary": "Refresh within Assignments.",
+  "changes": ["Stay in Assignments to refresh."],
   "update_policy": "normal"
 }

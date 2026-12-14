@@ -140,6 +140,73 @@ window.addEventListener('roster:cover-saved', event => {
   });
 });
 
+function bindAssignmentRecovery(sheet: HTMLDialogElement) {
+  const button = sheet.querySelector<HTMLButtonElement>('#assignmentRefreshBtn');
+  const result = sheet.querySelector<HTMLElement>('#assignmentRefreshResult');
+  const title = sheet.querySelector<HTMLElement>('#assignmentSheetTitle');
+  const confirmationRetry = sheet.querySelector<HTMLButtonElement>('#refreshConfirmationBtn');
+  if (!button || !result || !title) return;
+  const runtime = window as Window & { forcedOfflineSession?: boolean; sharedLoadPromise?: Promise<unknown> };
+  let request: { id: string; date: string } | undefined;
+  let observed: Promise<unknown> | undefined;
+  let sequence = 0;
+  let sheetDate = '';
+  let lastResult: boolean | undefined;
+  const confirming = () => confirmationRetry && !confirmationRetry.hidden && confirmationRetry.dataset.rosterNight === currentDate();
+  const currentDate = () => {
+    const date = sheet.dataset.rosterNight;
+    return sheet.open && document.body.dataset.view === 'changes'
+      && document.querySelector<HTMLInputElement>('#changesDatePick')?.value === date ? date ?? '' : '';
+  };
+  const sync = () => {
+    const date = currentDate();
+    if (sheetDate !== date || !date) {
+      request = undefined;
+      if (result.textContent) result.textContent = '';
+      sheetDate = date;
+    }
+    const pending = runtime.sharedLoadPromise;
+    if (date && pending && pending !== observed) {
+      observed = pending;
+      void pending.then(sync, sync);
+    }
+    if (result.textContent && (!navigator.onLine || Boolean(runtime.forcedOfflineSession) === lastResult)) result.textContent = '';
+    const show = Boolean(date && navigator.onLine && !confirming() && (runtime.forcedOfflineSession || request));
+    if (!show && date && document.activeElement === button) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+    button.hidden = !show;
+    button.setAttribute('aria-disabled', String(Boolean(pending || request)));
+  };
+  const onChange = () => queueMicrotask(sync);
+  const observer = new MutationObserver(sync);
+  observer.observe(sheet, { attributes: true, attributeFilter: ['open', 'data-roster-night'] });
+  const blockedNight = sheet.querySelector('#assignmentNightNotice');
+  if (blockedNight) observer.observe(blockedNight, { attributes: true, attributeFilter: ['class'] });
+  if (confirmationRetry) observer.observe(confirmationRetry, { attributes: true, attributeFilter: ['hidden', 'data-roster-night'] });
+  sheet.addEventListener('close', sync);
+  for (const event of ['roster:sync-state', 'online', 'offline']) window.addEventListener(event, onChange);
+  button.addEventListener('click', () => {
+    const date = currentDate();
+    if (!date || !navigator.onLine || !runtime.forcedOfflineSession || runtime.sharedLoadPromise || request || confirming()) return;
+    request = { id: 'assignment-recovery-' + (++sequence), date };
+    result.textContent = '';
+    sync();
+    window.dispatchEvent(new CustomEvent('roster:product-refresh', { detail: { id: request.id } }));
+  });
+  window.addEventListener('roster:product-refreshed', event => {
+    const detail = (event as CustomEvent<{ id: string; ok: boolean }>).detail;
+    if (!request || detail?.id !== request.id || request.date !== currentDate()) return;
+    request = undefined;
+    lastResult = detail.ok;
+    result.textContent = detail.ok ? 'Live roster refreshed.' : 'Refresh failed. Try again.';
+    sync();
+  });
+  sync();
+}
+if (assignmentSheet) bindAssignmentRecovery(assignmentSheet);
+
 export function renderChangesConfirmation(model: ConfirmationModel) {
   const host = document.getElementById('confirmationPreview');
   if (!host) return;
