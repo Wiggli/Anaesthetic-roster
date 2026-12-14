@@ -1,10 +1,10 @@
 {
-  "version": "88.117",
+  "version": "88.118",
   "date": "14 December 2026",
-  "title": "Plan review from Breaks",
-  "summary": "Show when the selected night still needs confirmation.",
+  "title": "Keep Night Focus in view",
+  "summary": "Back to Focus keeps the colleague button clear of the header.",
   "changes": [
-    "Breaks now flags plans awaiting confirmation and opens the existing review for the selected night."
+    "Returning from Team assignments brings the full colleague button into view, including on short phones and with larger text."
   ],
   "update_policy": "normal"
 }

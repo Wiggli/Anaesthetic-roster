@@ -375,6 +375,11 @@ main { width: 100%; max-width: none; margin: 0; padding: 0; padding-bottom: calc
 html.nightCalmMode #today .teamOverviewGroup, html.nightCalmMode #today .activitySection, html.nightCalmMode #today .nightTeamSection, html.nightCalmMode #today .nightSecondaryActions { display: none; }
 #today #nightSummaryHeading { color: var(--text-primary); }
 #today .nightFocusTeamReturn { display: none; }
+/* Back to Focus uses nearest scrolling; keep the restored control clear of the fixed chrome. */
+#today .personalColleagueJump {
+  scroll-margin-block: calc(var(--app-header-top) + var(--compact-header-height) + 10px)
+    calc(var(--app-dock-height) + var(--app-safe-bottom) + 10px);
+}
 html.nightCalmMode #today[data-focus-team-peek] .teamOverviewGroup { display: block; }
 html.nightCalmMode #today[data-focus-team-peek] .teamOverviewGroup :is(#nightStatusRow,#alerts,.recentActivityPanel,.rosterShortcutRow,#nightTeamInfoBtn) { display: none; }
 html.nightCalmMode #today[data-focus-team-peek] .nightFocusTeamReturn { display: inline-flex; align-items: center; min-height: 44px; flex: none; padding: 6px 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--surface-elevated); color: var(--accent-strong); font-size: var(--unified-type-caption); }
