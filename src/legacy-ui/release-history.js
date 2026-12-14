@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.47","14 December 2026","Keep Refresh roster reachable after a failed read",["Refreshing checks the roster without resubmitting the confirmation."],"normal"],
   ["88.46","14 December 2026","Keep confirmation retry in view",["Your selected night and keyboard focus are preserved."],"normal"],
   ["88.45","14 December 2026","Return to the roster from update details",["Shared editing stays paused until the required update is installed."],"normal"],
   ["88.44","14 December 2026","Explain why staffing changes cannot be saved",["Your entry stays on the selected night while you wait."],"normal"],

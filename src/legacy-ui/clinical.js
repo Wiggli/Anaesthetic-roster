@@ -1767,6 +1767,12 @@ function setConfirmationRefreshAction(date,busy){
   button.textContent=busy?'Refreshing roster…':'Refresh roster';
   button.setAttribute('aria-disabled',busy?'true':'false');
 }
+function reflowConfirmationRetry(date,feedback){
+  if(!feedback)return;
+  // The typed feedback restores visibility after the error content has rendered.
+  feedback.dataset.confirmationRetryDate=date;
+  if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:date}}));
+}
 async function refreshAfterUnverifiedConfirmation(event){
   var button=event.currentTarget,date=button.dataset.rosterNight,sheet=byId('assignmentSheet');
   if(!sheet||!sheet.open||!date||button.hidden||date!==cur().date||sheet.dataset.rosterNight!==date||
@@ -1786,7 +1792,7 @@ async function refreshAfterUnverifiedConfirmation(event){
   if(!fresh){
     formMessage('allocationFormMessage','The roster could not be refreshed. Reconnect and use Refresh roster again.','error');
     setConfirmationRefreshAction(date);
-    if(restoreFocus)button.focus({preventScroll:true});
+    if(restoreFocus){button.focus({preventScroll:true});reflowConfirmationRetry(date,byId('allocationFormMessage'))}
   }else if(status&&!status.classList.contains('hidden')){
     formMessage('allocationFormMessage','');
     if(restoreFocus)status.focus();
@@ -1879,9 +1885,7 @@ async function saveFinalAllocationsV2510(event){
     }
     var refreshButton=byId('refreshConfirmationBtn');
     if(button&&button.id==='saveAllocationsBtn'&&(!button.disabled||refreshButton&&!refreshButton.hidden)&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&feedback&&feedback.classList.contains('error')){
-      // The typed feedback restores focus after the error content has rendered.
-      feedback.dataset.confirmationRetryDate=base.date;
-      if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:base.date}}));
+      reflowConfirmationRetry(base.date,feedback);
     }
   }
 }

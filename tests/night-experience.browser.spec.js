@@ -570,6 +570,19 @@ for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',tr
  await expect(sheet.locator('#allocationFormMessage')).toContainText('could not be refreshed');
  await expect(confirm).toBeDisabled();
  await expect(refresh).toBeFocused();
+ await sheet.evaluate(d=>{
+  const spacer=document.createElement('div');
+  spacer.id='delayed-refresh-layout-fixture';
+  spacer.style.height='160px';
+  d.querySelector('#confirmationPreview').appendChild(spacer);
+ });
+ await expect.poll(()=>sheet.evaluate(d=>{
+  const bounds=d.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const footer=d.querySelector('#confirmationRetryArea').getBoundingClientRect();
+  return footer.top>=bounds.top && footer.bottom<=bounds.bottom;
+ }),{timeout:2500}).toBe(true);
+ await expect(refresh).toBeFocused();
+ await sheet.locator('#delayed-refresh-layout-fixture').evaluate(el=>el.remove());
  await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 November');
  await page.evaluate(saved=>{window.recoverSavedConfirmation=saved;window.finishConfirmationRefresh=null},refreshFindsSaved);
  await refresh.press('Enter');
