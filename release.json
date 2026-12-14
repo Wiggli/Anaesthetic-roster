@@ -1,8 +1,8 @@
 {
-  "version": "88.79",
+  "version": "88.80",
   "date": "14 December 2026",
-  "title": "Confirm and view breaks",
-  "summary": "Go straight to the same night's breaks after confirmation.",
-  "changes": ["View breaks beside Plan confirmed."],
+  "title": "Pager status",
+  "summary": "Breaks distinguishes pending Pager turns from a saved order.",
+  "changes": ["Set turns."],
   "update_policy": "normal"
 }

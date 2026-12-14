@@ -36,6 +36,7 @@ type BreakSummary = {
   pending: boolean;
   pendingReason: string;
   labourPending: boolean;
+  pager?: 'pending' | 'set';
   first: string[];
   second: string[];
   notes: string[];
@@ -342,6 +343,15 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
 }
 
 function PendingBreakPlan({ model }: { model: BreakSummary }) {
+  if (model.pager === 'pending') return <>
+    <b>Pager times pending</b>
+    <span>The theatre break groups are shown below.</span>
+    <Pressable type="button" className="pendingShortcut" onClick={() => {
+      if (document.body.dataset.view !== 'breaks' ||
+          (document.getElementById('breakDatePick') as HTMLInputElement | null)?.value !== model.date) return;
+      (window as Window & { openPagerDrawForNight?: (date: string) => void }).openPagerDrawForNight?.(model.date);
+    }}>Set Pager times <i aria-hidden="true">›</i></Pressable>
+  </>;
   if (!model.pending) return null;
   const needsStaffing = model.nurseCount < 4;
   return <>
@@ -422,7 +432,10 @@ function BreakPlan({ model }: { model: BreakSummary }) {
       <BreakScheduleSection className="secondBreak" title="Second break" period={model.secondDutyPeriod} names={model.second} highlightedName={model.highlightedName} />
     </div>
     <section className="breakNotesBlock" aria-labelledby="breakNotesTitle">
-      <div className="breakNotesHeading"><h3 id="breakNotesTitle">Labour Ward / Pager</h3></div>
+      <div className="breakNotesHeading">
+        <h3 id="breakNotesTitle">Labour Ward / Pager</h3>
+        {model.pager === 'set' && <span className="breakPagerSaved">Times saved</span>}
+      </div>
       <div className="breakNotesBoard coverageBoard">
         {model.notes.length
           ? model.notes.map(note => {
@@ -489,7 +502,7 @@ export function renderBreaksExperience(model: BreakSummary) {
   rootFor('breakClockChange')?.render(<ClockChangeNotice info={model.clockChange} context="breaks" />);
   rootFor('breakSummaryRow')?.render(<BreakSummaryItems model={model} />);
   const notice = document.getElementById('breakDate');
-  if (notice) notice.classList.toggle('hidden', !model.pending);
+  if (notice) notice.classList.toggle('hidden', !model.pending && model.pager !== 'pending');
   rootFor('breakDate')?.render(<PendingBreakPlan model={model} />);
   rootFor('breakList')?.render(<BreakPlan model={model} />);
 }
