@@ -1,5 +1,5 @@
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
-import { useProductReducedMotion } from './product-motion';
+import { scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -645,7 +645,21 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     </>}
   </div>;
 }
-function RoleOverrideEditor({ model }: { model: RoleOverride }) {
+let pendingRoleReview: { date: string; from: Element } | null = null;
+function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string }) {
+  const review = useRef<HTMLDivElement>(null);
+  const discard = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const pending = pendingRoleReview;
+    if (!pending || pending.date !== date || !model.stale || model.saving) return;
+    pendingRoleReview = null;
+    const active = document.activeElement;
+    const sheet = review.current?.closest<HTMLDialogElement>('#assignmentSheet[open]');
+    if (sheet?.dataset.rosterNight !== date || (active !== pending.from && active !== document.body)
+        || document.querySelector('dialog[open]:not(#assignmentSheet)')) return;
+    discard.current?.focus({ preventScroll: true });
+    scrollToProductElement(review.current, 'start');
+  }, [date, model.stale, model.saving]);
   if (model.notice) return <div className="time">{model.notice}</div>;
 
   return <details className="nightRoleEditor" open={model.mode === '4' || model.open}>
@@ -656,7 +670,13 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
     <div className="nightRoleEditorBody">
       {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present tonight · {model.present.length} nurses</strong><div className="fourNursePresentList">{model.present.map(name => <span key={name.value}>{name.label}</span>)}</div></div> : null}
       <p className="time">{model.guidance}</p>
-      {model.stale && <p className="alert gold compactNotice" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>}
+      {model.stale && <div className="alert gold compactNotice" ref={review}>
+        <p id="nightRoleDraftReviewText" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>
+        <button ref={discard} type="button" className="quietAction wide tw:min-h-11" aria-describedby="nightRoleDraftReviewText" disabled={model.saving} onClick={() => {
+          dispatchAction({ action: 'role-cancel' });
+          dispatchAction({ action: 'allocation' });
+        }}>Discard old draft</button>
+      </div>}
       <div className="editGrid">
         {model.keys.map(row => <label key={row.key} className={row.fullWidth ? 'fullWidth' : ''}>
           <span>{row.label}</span>
@@ -691,7 +711,7 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
         {model.dirty && <button type="button" id="saveNightRolesBtn" className="primary wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={() => dispatchAction({ action: 'role-save' })}>
           {model.saving ? 'Saving…' : 'Save assignments'}
         </button>}
-        {(model.mode !== '4' || model.stale) && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>{model.stale ? 'Discard old draft' : 'Cancel editing'}</button>}
+        {model.mode !== '4' && !model.stale && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>Cancel editing</button>}
         {model.stored && !model.stale && <button type="button" id="resetNightRolesBtn" className="soft wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
           Restore rostered roles
         </button>}
@@ -701,6 +721,14 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
 }
 
 export function renderChangesExperience(model: ChangesExperience) {
+  if (!model.roleOverride?.stale || pendingRoleReview?.date !== model.date) pendingRoleReview = null;
+  if (model.roleOverride?.stale && currentChangesModel?.date === model.date && !currentChangesModel.roleOverride?.stale) {
+    const active = document.activeElement;
+    if (active?.matches('[data-night-role], #nightRoleReason, #saveNightRolesBtn, #resetNightRolesBtn')
+        && active.closest<HTMLDialogElement>('#assignmentSheet[open]')?.dataset.rosterNight === model.date) {
+      pendingRoleReview = { date: model.date, from: active };
+    }
+  }
   currentChangesModel = model;
   const entry = document.getElementById('continueToAllocationBtn');
   const shortage = document.getElementById('changesShortageNotice');
@@ -725,5 +753,5 @@ export function renderChangesExperience(model: ChangesExperience) {
   rootFor('changeHistory')?.render(<History model={model} />);
   rootFor('allocationList')?.render(<AllocationList model={model} />);
   rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.value}</dd></div>)}</dl></section> : null);
-  if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} model={model.roleOverride} />);
+  if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }
