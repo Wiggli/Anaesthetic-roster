@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.124","14 December 2026","Review the plan even when offline",["Night offers Review plan while the roster is offline or not current."],"normal"],
   ["88.123","14 December 2026","Keep Assignments controls in view",["Scrolling to an assignment field no longer hides the selected night, Close or the connection status on short phones."],"normal"],
   ["88.122","14 December 2026","More room to review assignments",["On short phones, Assignments gives the refresh message the full width and leaves more space for the roster below."],"normal"],
   ["88.121","14 December 2026","Keep roster refresh feedback visible",["Night and Changes keep the retry and its message in view when a saved roster cannot be refreshed."],"normal"],

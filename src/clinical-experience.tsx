@@ -624,7 +624,7 @@ function NightStatus({ model }: { model: NightSummary }) {
     : model.decisionTasks || model.labourPending ? decisionLabel
     : model.pagerCoverPending ? 'Save assignments'
     : pagerPending ? 'Set Pager times'
-    : confirmPending ? 'Confirm plan'
+    : confirmPending ? 'Plan to confirm'
     : 'Plan ready';
   const needsReview = provisional || Boolean(rosterWarning);
   const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
@@ -639,7 +639,7 @@ function NightStatus({ model }: { model: NightSummary }) {
     </div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
-      {confirmPending ? 'Review and confirm' : 'Assignments'} →
+      {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
     </Pressable>}
   </section>;
 }
