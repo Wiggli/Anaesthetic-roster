@@ -392,8 +392,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     </div>
     {unavailableName && <p role="status">That nurse is no longer available to mark absent. Choose another nurse.</p>}
     <div className="staffingRetryArea">
-      <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
-      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage" onClick={() => dispatchAction({ action: 'absence-save' })}>
+      <div>
+        <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
+        <div id="absenceConnection" className="staffingConnection" role="status" />
+      </div>
+      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage absenceConnection" onClick={() => dispatchAction({ action: 'absence-save' })}>
         {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
       </Pressable>
     </div>
@@ -411,7 +414,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         value={name}
         onChange={event => { setName(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }}
         onKeyDown={event => {
-          if (event.key === 'Enter' && !event.nativeEvent.isComposing) dispatchAction({ action: 'overtime-save' });
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing && sheet.current?.querySelector('#addOvertimeBtn:enabled')) dispatchAction({ action: 'overtime-save' });
         }}
         className={inputClass}
       />
@@ -420,8 +423,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       </datalist>
     </FieldShell>
     <div className="staffingRetryArea">
-      <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" aria-describedby="overtimeFormMessage" onClick={() => dispatchAction({ action: 'overtime-save' })}>
+      <div>
+        <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
+        <div id="overtimeConnection" className="staffingConnection" role="status" />
+      </div>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" aria-describedby="overtimeFormMessage overtimeConnection" onClick={() => dispatchAction({ action: 'overtime-save' })}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>

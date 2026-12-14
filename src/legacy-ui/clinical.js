@@ -1387,6 +1387,10 @@ function updateStaffingActionAvailability(){
   refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked;
+  var message=staffingSaveInFlight?'':offline?'Offline · reconnect to save.':writeBlocked?sharedWriteNotice():'';
+  ['absenceConnection','overtimeConnection'].forEach(function(id){
+    var status=byId(id);if(status&&status.textContent!==message)status.textContent=message;
+  });
 }
 function editNightChange(id){
   if(staffingSaveInFlight||!changesFor(cur().date).some(function(item){return item.id===id}))return;

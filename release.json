@@ -1,8 +1,8 @@
 {
-  "version": "88.43",
+  "version": "88.44",
   "date": "14 December 2026",
-  "title": "Open the right night from a roster alert",
-  "summary": "Roster alerts open the selected shift without waiting for notification settings to load.",
-  "changes": ["If the linked night is unavailable, the current selection stays put."],
+  "title": "Explain why staffing changes cannot be saved",
+  "summary": "Absence and overtime forms show when a connection is needed or shared editing is paused.",
+  "changes": ["Your entry stays on the selected night while you wait."],
   "update_policy": "normal"
 }
