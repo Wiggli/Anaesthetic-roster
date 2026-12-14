@@ -3002,3 +3002,37 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
  await run('overtime','Add overtime','3 recorded');
  await run('absence','Add absence','1 recorded');
 });
+
+for(const [view,event,width,theme,night] of [['today','pageshow',320,'dark','2026-11-21'],['today','focus',440,'light','2026-10-24'],['breaks','focus',440,'light','2026-11-21'],['breaks','pageshow',320,'dark','2026-11-21']])test(`The visible ${view} clock catches up immediately on ${event} ${night} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme,view,night})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date===night);
+  nightSelectionMode='manual';nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  const base=cur(),timing=nightDutyTiming(base.date);
+  window.fixtureHandover=timing.handoverUtc;
+  window.resumeClockWrites=0;
+  runRosterMutation=async()=>{window.resumeClockWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  window.fixtureClock=timing.handoverUtc-10000;
+  appNowMs=()=>window.fixtureClock;appNow=()=>new Date(window.fixtureClock);
+  appStorage.setItem('anaes_my_name',base.first1);
+  setThemePreference(theme);render();show(view);
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+  document.dispatchEvent(new Event('visibilitychange'));
+ },{periods,theme,view,night});
+ const label=view==='today'?page.locator('#personalNightCard .nightTimelineHead b'):page.locator('#breakPersonalSummary .personalBreakPeriod');
+ if(view==='today')await expect(label).toHaveText('First Part now');
+ else{await expect(page.locator('#personalBreakAssignment')).toHaveText('Second break');await expect(label).not.toContainText('Now')}
+ await page.evaluate(event=>{
+  window.resumePhaseEvents=[];
+  window.addEventListener('roster:phase-transition',e=>window.resumePhaseEvents.push(e.detail.date));
+  window.fixtureClock=window.fixtureHandover+10000;
+  window.dispatchEvent(event==='pageshow'?new PageTransitionEvent('pageshow',{persisted:true}):new Event('focus'));
+ },event);
+ await expect(label).toHaveText(view==='today'?'Second Part now':/· Now$/,{timeout:1400});
+ await expect(page.locator(view==='today'?'#datePick':'#breakDatePick')).toHaveValue(night);
+ if(view==='today')await expect.poll(()=>page.evaluate(()=>window.resumePhaseEvents)).toEqual([night]);
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ expect(await page.evaluate(()=>window.resumePhaseEvents)).toEqual(view==='today'?[night]:[]);
+ expect(await page.evaluate(()=>window.resumeClockWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath(view+'-after-resume.png')});
+});

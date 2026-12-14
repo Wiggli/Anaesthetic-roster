@@ -1,8 +1,8 @@
 {
-  "version": "88.88",
+  "version": "88.89",
   "date": "14 December 2026",
-  "title": "Staffing entry",
-  "summary": "Add labels and counts fit more cleanly on small phones.",
-  "changes": ["Clearer Add rows."],
+  "title": "Live shift clock",
+  "summary": "Night and Breaks show the current period after returning.",
+  "changes": ["Refresh on return."],
   "update_policy": "normal"
 }
