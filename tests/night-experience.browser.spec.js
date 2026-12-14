@@ -3915,3 +3915,50 @@ for(const [width,height,theme,source] of [[320,420,'dark','today'],[360,470,'lig
  await expect(sheet).toBeHidden();await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
  expect(await page.evaluate(()=>window.compactAssignmentWrites)).toBe(0);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test('short Assignments recovery '+width+' @iphone',async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.addStyleTag({content:':root {font-size:24px!important}'});
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'fixture-assignment-recovery',email:'review@example.test'};
+  forcedOfflineSession=true;window.assignmentReads=[];
+  loadSharedData=({background})=>{
+   assignmentReads.push(background);setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishAssignmentRead=(live)=>{
+     forcedOfflineSession=!live;sharedLoadPromise=null;render();
+     setSharedSyncState(live?'live':'offline',live?'':'Showing the last loaded roster');resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),refresh=sheet.locator('#assignmentRefreshBtn');
+ const notice=sheet.locator('#assignmentConnection'),result=sheet.locator('#assignmentRefreshResult');
+ await expect(notice).toHaveText('Showing saved roster. Refresh to save.');
+ await refresh.press('Enter');await expect(notice).toHaveText('Checking the shared roster…');
+ await page.evaluate(()=>finishAssignmentRead(false));await expect(result).toHaveText('Refresh failed. Try again.');
+ const geom=await sheet.evaluate(d=>{
+  const box=s=>{const r=d.querySelector(s).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),Math.round(r.height)]};
+  return {sheet:box('.assignmentSheetHeader'),body:box('#assignmentSheetContent'),close:box('#closeAssignmentSheet'),refresh:box('#assignmentRefreshBtn'),result:box('#assignmentRefreshResult'),notice:box('#assignmentConnection'),current:[innerWidth,innerHeight]};
+ });
+ console.log('short assignment',width,geom);
+ await page.screenshot({path:info.outputPath('small-assignment-recovery.png')});
+ expect.soft(geom.body[2]).toBeGreaterThanOrEqual(width===320?135:190);
+ expect.soft(geom.close[1]).toBeLessThan(geom.notice[0]);
+ expect(geom.close[2]).toBeGreaterThanOrEqual(44);
+ expect(geom.refresh[2]).toBeGreaterThanOrEqual(44);
+ await expect(refresh).toBeFocused();
+ const save=sheet.getByRole('button',{name:'Save assignments',exact:true});await expect(save).toBeDisabled();
+ await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>assignmentReads)).toEqual([true,true]);
+ await page.evaluate(()=>finishAssignmentRead(true));
+ await expect(result).toHaveText('Live roster refreshed.');
+ await expect(sheet.getByRole('heading',{name:'Assignments',exact:true})).toBeFocused();
+ await expect(save).toBeEnabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
