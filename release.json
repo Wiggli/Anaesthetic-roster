@@ -1,10 +1,10 @@
 {
-  "version": "88.119",
+  "version": "88.120",
   "date": "14 December 2026",
-  "title": "More room in staffing forms",
-  "summary": "Keep staffing actions in view on short phones.",
+  "title": "Shorter four-nurse review",
+  "summary": "Reach theatre choices faster on small phones.",
   "changes": [
-    "Changes gives absence and overtime forms more room for their fields and save buttons, without shrinking the text or touch targets."
+    "Four-nurse Assignments shows the nurses present in a compact list on short phones, so there is less scrolling before the theatre choices."
   ],
   "update_policy": "normal"
 }

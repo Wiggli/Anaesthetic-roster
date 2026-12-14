@@ -3882,3 +3882,36 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks flags a pre
  await expect(page.locator('#breakList')).toContainText('Fixture Replacement Cover');
  expect(await page.evaluate(()=>window.breakReviewWrites)).toEqual([]);
 });
+
+for(const [width,height,theme,source] of [[320,420,'dark','today'],[360,470,'light','breaks']])test(`Short provisional Assignments keeps the roster list compact ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,names=activeNames(cur());nightChanges[date]=names.slice(0,2).map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}));
+  window.compactAssignmentWrites=0;runRosterMutation=async()=>{window.compactAssignmentWrites++;return {error:{message:'Unexpected write in fixture'}}};render();
+  return {date,present:names.slice(2).map(professionalName).sort()};
+ },theme);
+ if(source==='breaks')await page.locator('.bottom [data-v=breaks]').tap();
+ const shortcut=page.locator(source==='today'?'#nightStatusRow .availablePartsAction':'#breaks .pendingShortcut');
+ if(source==='today')await shortcut.press('Enter');else await shortcut.tap();
+ const sheet=page.locator('#assignmentSheet');await expect(sheet).toBeVisible();await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
+ await expect(sheet.locator('#continueToConfirmBtn')).toBeHidden();
+ const names=sheet.locator('.fourNursePresentList');
+ const layout=await names.evaluate(el=>{
+  const list=el.getBoundingClientRect(),scroll=el.closest('.assignmentSheetBody'),body=scroll.getBoundingClientRect();
+  const choice=el.closest('.nightRoleEditor').querySelector('[data-night-role]').getBoundingClientRect();
+  return {nameListHeight:Math.round(list.height),firstChoice:Math.round(choice.top-body.top+scroll.scrollTop),fits:[...el.children].every(n=>n.scrollWidth<=n.clientWidth+1&&n.getBoundingClientRect().right<=list.right+1)};
+ });
+ console.log('Provisional assignment geometry',width,layout);
+ await page.screenshot({path:info.outputPath('compact-provisional-roster.png')});
+ expect((await names.locator(':scope > *').allTextContents()).sort()).toEqual(fixture.present);
+ expect.soft(layout.nameListHeight).toBeLessThan(80);
+ expect.soft(layout.fits).toBe(true);
+ expect.soft(layout.firstChoice).toBeLessThan(470);
+ await expect.soft(names).toHaveRole('list');
+ const first=sheet.locator('[data-night-role]').first();await first.focus();await expect(first).toBeFocused();
+ await expect.poll(()=>first.evaluate(el=>{const r=el.getBoundingClientRect(),s=el.closest('.assignmentSheetBody').getBoundingClientRect();return r.top>=s.top&&r.bottom<=s.bottom+1})).toBe(true);
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).tap();
+ await expect(sheet).toBeHidden();await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
+ expect(await page.evaluate(()=>window.compactAssignmentWrites)).toBe(0);
+});
