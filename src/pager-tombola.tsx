@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { productHaptic, useProductReducedMotion } from './product-motion';
-import { Pressable } from './ui-system';
+import { Pressable, SelectedAssignmentName } from './ui-system';
 import './pager-tombola.css';
 
 export type PagerTombolaModel = {
@@ -256,7 +256,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             const name = revealed[index];
             return <li key={period} className={`pagerDrawTurn ${name && !manualOrder ? 'isRevealed' : ''}`}>
               <span className="pagerDrawTurnTime"><small>Pager turn {index + 1}</small><strong>{period}</strong></span>
-              {manualOrder ? <select
+              {manualOrder ? <div className="pagerDrawManualChoice"><select
                 className="pagerDrawTurnName pagerDrawNurse"
                 aria-label={`Pager turn ${index + 1}, ${period}`}
                 value={manualOrder[index]}
@@ -269,7 +269,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
               >
                 <option value="">Choose nurse</option>
                 {pool.names.map(nurse => <option key={nurse} value={nurse} disabled={manualOrder.includes(nurse) && manualOrder[index] !== nurse}>{label(nurse)}</option>)}
-              </select> : <span ref={node => { results.current[index] = node; }} className="pagerDrawTurnName" aria-live="polite">{name ? label(name) : 'Unassigned'}</span>}
+              </select><SelectedAssignmentName revision={manualOrder} /></div> : <span ref={node => { results.current[index] = node; }} className="pagerDrawTurnName" aria-live="polite">{name ? label(name) : 'Unassigned'}</span>}
             </li>;
           })}
         </ol>

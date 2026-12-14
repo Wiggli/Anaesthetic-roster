@@ -119,6 +119,7 @@
   line-height: 1.45;
 }
 .pagerDrawTurn.isRevealed .pagerDrawTurnName { color: var(--text-primary); font-weight: 600; }
+.pagerDrawManualChoice { min-width: 0; }
 .pagerDrawSheet .pagerDrawNurse {
   width: 100%;
   min-height: 44px;

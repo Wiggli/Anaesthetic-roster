@@ -2291,3 +2291,45 @@ for(const [width,theme,mode] of [[320,'dark','role'],[440,'light','cover']])test
  await expect(preview).toBeHidden();
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Long similar names remain distinguishable in the manual Pager order ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:760});
+ await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const labels=['Fixture Alexandra Marie Camilleri Zammit North','Fixture Alexandra Marie Camilleri Zammit South'];
+ await page.evaluate(({labels,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].nurse_name=labels[0];nightOvertime[date][1].nurse_name=labels[1];render();
+ },{labels,theme});
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await page.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
+ await expect(page.getByRole('button',{name:'Set Pager times',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await page.locator('#nightPagerAction .pagerDrawLauncher').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const first=sheet.getByRole('combobox',{name:/^Pager turn 1/}),second=sheet.getByRole('combobox',{name:/^Pager turn 2/});
+ await first.selectOption(labels[0]);
+ await page.screenshot({path:info.outputPath('pager-name-selected.png')});
+ const preview=first.locator('xpath=..').locator('.assignmentSelectedName');
+ await expect(preview).toHaveText(labels[0],{timeout:3000});
+ await expect(preview).toBeVisible();await expect(preview).toHaveAttribute('aria-hidden','true');
+ await expect(first).not.toHaveAccessibleName(new RegExp(labels[0]));
+ await expect(second.locator('option').filter({hasText:labels[0]})).toBeDisabled();
+ await first.selectOption(labels[1]);await second.selectOption(labels[0]);
+ await expect(first).toHaveValue(labels[1]);
+ await expect(preview).toHaveText(labels[1]);
+ await expect(second).toHaveValue(labels[0]);
+ await expect(second.locator('xpath=..').locator('.assignmentSelectedName')).toHaveText(labels[0]);
+ await preview.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('full-pager-surnames.png')});
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ const save=sheet.getByRole('button',{name:'Save Pager times'});
+ await expect(save).toBeDisabled();await save.scrollIntoViewIfNeeded();
+ await expect(save).toBeInViewport();
+ await expect(sheet.getByRole('button',{name:'Close Pager times'})).toBeInViewport();
+ await expect(sheet.locator('time')).toBeInViewport();
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([1,0]);
+});

@@ -1,8 +1,8 @@
 {
-  "version": "88.69",
+  "version": "88.70",
   "date": "14 December 2026",
-  "title": "Readable nurse names",
-  "summary": "Show full names in Assignments.",
-  "changes": ["Show the selected name below a field when it would be cut off."],
+  "title": "Readable Pager names",
+  "summary": "Show full names in the manual Pager order.",
+  "changes": ["Show the selected Pager nurse's full name when it would be cut off."],
   "update_policy": "normal"
 }
