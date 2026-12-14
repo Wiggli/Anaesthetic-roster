@@ -1979,3 +1979,85 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Populated staffing
  expect(await page.evaluate(()=>window.addRowWrites)).toBe(0);
  await page.screenshot({path:info.outputPath('full-width-staffing-add-rows.png')});
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night colleague private chat loads before opening Chat ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date='2026-10-04';idx=R.findIndex(r=>r.date===date);render();
+  document.querySelector('#today .nightTeamDetails').open=true;
+  currentUser={id:'review-session',email:'review@example.test'};currentUserProfile.roster_name='Andre';
+  window.chatDirectoryFixture={requests:[],writes:[],reads:[],action:[]};
+  const real=TEAM.find(key=>professionalName(key)==='James Galea')||TEAM.find(key=>professionalName(key).startsWith('James'));
+  const name=professionalName(real),near='near-match';
+  TEAM=TEAM.concat(near);const originalName=professionalName;professionalName=key=>key===near?name+' Junior':originalName(key);
+  window.chatDirectoryFixture.name=name;
+  window.addEventListener('roster:chat-action',event=>window.chatDirectoryFixture.action.push(event.detail.value));
+  const entries=[{person_key:'Andre',preferred_user_id:'review-session',registered:true},
+   {person_key:real,preferred_user_id:'staff-1',registered:true},{person_key:near,preferred_user_id:'staff-2',registered:true}];
+  window.chatDirectoryFixture.overview={directory:entries,conversations:[{id:'review-thread',kind:'direct',user_a:'review-session',user_b:'staff-1'}]};
+  supa.rpc=name=>{
+   if(name==='chat_overview_v2')return new Promise(resolve=>chatDirectoryFixture.requests.push(resolve));
+   if(['chat_unread_counts','app_server_clock_v47','night_history_page_v50'].includes(name))return Promise.resolve({data:[],error:null});
+   chatDirectoryFixture.writes.push(name);return Promise.resolve({data:[],error:null});
+  };
+  supa.from=table=>({
+   select:()=>({eq:(key,value)=>({order:()=>({limit:()=>{chatDirectoryFixture.reads.push([table,key,value]);return Promise.resolve({data:[],error:null})}})})}),
+   insert:()=>{chatDirectoryFixture.writes.push(table);throw new Error('Unexpected fixture write')}
+  });
+ },theme);
+ const name=await page.evaluate(()=>chatDirectoryFixture.name),date=await page.locator('#datePick').inputValue();
+ const more=page.locator('#roles .rosterRoleLine').filter({has:page.getByRole('button',{name:new RegExp('Shortcuts for.*'+name)})}).first().getByRole('button',{name:/Shortcuts for/});
+ const menu=page.locator('.productColleagueMenu'),status=menu.getByRole('status'),message=menu.getByRole('button',{name:'Message '+name,exact:true});
+ await more.press('Enter');await expect(menu).toBeVisible();await page.screenshot({path:info.outputPath('night-colleague-initial.png')});
+ await expect(status).toHaveText('Checking private chat…',{timeout:3000});
+ await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+ await expect(message).toHaveCount(0);await expect(page.locator('#chat')).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>chatDirectoryFixture.requests.length)).toBe(1);
+ await page.evaluate(()=>chatDirectoryFixture.requests[0]({error:{message:'Offline fixture'}}));
+ await expect(status).toHaveText('Could not check private chat.');
+ const retry=menu.getByRole('button',{name:'Retry chat check',exact:true});
+ await retry.press('Enter');await expect(status).toHaveText('Checking private chat…');await expect(retry).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>chatDirectoryFixture.requests.length)).toBe(2);
+ await page.evaluate(()=>chatDirectoryFixture.requests[1]({error:null,data:chatDirectoryFixture.overview}));
+ await expect(message).toBeVisible();await expect(message).toBeFocused();
+ await expect(menu.getByRole('button',{name:'Message '+name+' Junior',exact:true})).toHaveCount(0);
+ await expect(page.locator('#chat')).toBeHidden();
+ await page.screenshot({path:info.outputPath('night-colleague-ready.png')});
+ await page.evaluate(()=>{idx++;render()});
+ await message.press('Enter');await expect(menu).toBeVisible();
+ await expect(status).toContainText('The selected night changed');await expect(page.locator('#chat')).toBeHidden();
+ expect(await page.evaluate(()=>chatDirectoryFixture.action)).toEqual([]);
+ await menu.getByRole('button',{name:'Done',exact:true}).press('Enter');
+ await page.evaluate(date=>{idx=R.findIndex(row=>row.date===date);render();document.querySelector('#today .nightTeamDetails').open=true},date);
+ await more.press('Enter');await expect(message).toBeVisible();
+ await message.press('Enter');await expect(menu).toBeHidden();
+ await expect(page.locator('#chatThreadTitle')).toBeVisible();await expect(page.locator('#chatThreadTitle')).toBeFocused();
+ await expect.poll(()=>page.evaluate(()=>chatDirectoryFixture.reads)).toEqual([['chat_messages','conversation_id','review-thread']]);
+ await expect(page.locator('#chatMessageInput')).toHaveValue('');
+ await page.locator('#chatMessageInput').fill('Unsent fixture draft');
+ await page.evaluate(()=>show('today'));
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.evaluate(()=>document.querySelector('#today .nightTeamDetails').open=true);
+ await more.press('Enter');await expect(message).toBeVisible();await message.press('Enter');
+ await expect(page.locator('#chatMessageInput')).toHaveValue('Unsent fixture draft');
+ expect(await page.evaluate(()=>({writes:chatDirectoryFixture.writes,reads:chatDirectoryFixture.reads.length}))).toEqual({writes:[],reads:2});
+});
+
+test('Night colleague check is discarded when the account signs out @iphone',async({page})=>{
+ await openReview(page);
+ await page.evaluate(()=>{
+  currentUser={id:'review-session',email:'review@example.test'};
+  document.querySelector('#today .nightTeamDetails').open=true;
+  supa.rpc=name=>name==='chat_overview_v2'?new Promise(resolve=>window.finishNightDirectory=resolve):Promise.resolve({data:[],error:null});
+ });
+ const more=page.locator('#roles .roleShortcutButton').first(),menu=page.locator('.productColleagueMenu');
+ await more.press('Enter');
+ await expect(menu.getByRole('status')).toHaveText('Checking private chat…');
+ await expect.poll(()=>page.evaluate(()=>typeof window.finishNightDirectory)).toBe('function');
+ await page.evaluate(()=>{
+  chatTeardownSession();currentUser=null;
+  window.finishNightDirectory({data:{directory:[{person_key:'James',preferred_user_id:'old-session',registered:true}]},error:null});
+ });
+ await expect(menu).toBeHidden();await expect(page.locator('#chat')).toBeHidden();
+});

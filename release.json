@@ -1,8 +1,8 @@
 {
-  "version": "88.61",
+  "version": "88.62",
   "date": "14 December 2026",
-  "title": "Provisional break",
-  "summary": "Show your draft break group.",
-  "changes": ["Keep theatre breaks visible."],
+  "title": "Colleague chat shortcut",
+  "summary": "Check private chat from Night.",
+  "changes": ["Load chat for the right colleague before leaving Night."],
   "update_policy": "normal"
 }
