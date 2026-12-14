@@ -148,6 +148,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
             className="recordMoreButton tw:grid tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
             onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
             onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
+            data-absence-record={record.id}
             aria-label={`More actions for ${record.name}`}
           ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>}
         />
@@ -386,6 +387,7 @@ function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string
   if (below > 0 && above > 0) scroller.scrollTop += Math.min(below + 2, above);
 }
 
+let staffingRefreshSequence = 0;
 type StaffingRecovery = 'offline' | 'checking' | 'saved' | 'ready';
 const staffingRuntime = window as Window & { forcedOfflineSession?: boolean; sharedLoadPromise?: Promise<unknown> };
 function staffingRecovery(): StaffingRecovery {
@@ -415,6 +417,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const [saving, setSaving] = useState(false);
   const [recovery, setRecovery] = useState(staffingRecovery);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const refreshRequest = useRef<string | null>(null);
+  const [refreshFailed, setRefreshFailed] = useState(false);
+  const refreshResult = useRef<HTMLDivElement>(null);
   const unavailableName = mode === 'absence' && !editing && Boolean(name) && !model.forms.names.some(option => option.value === name);
   const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
   const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -464,6 +469,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         void pending.then(update, update);
       }
       const next = staffingRecovery();
+      if (next === 'ready' || next === 'offline') setRefreshFailed(false);
       if ((next === 'ready' || next === 'offline') && document.activeElement === refreshButton.current) {
         (sheet.current?.querySelector<HTMLElement>('#' + (mode === 'absence' ? (editing ? 'changeReason' : 'absentName') : 'overtimeName')) || titleRef.current)?.focus();
       }
@@ -476,21 +482,48 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     window.addEventListener('roster:sync-state', sync);
     window.addEventListener('online', sync);
     window.addEventListener('offline', sync);
+    const onRefreshed = (event: Event) => {
+      const result = (event as CustomEvent<{ id: string; ok: boolean }>).detail;
+      const dialog = sheet.current;
+      if (!refreshRequest.current || result?.id !== refreshRequest.current) return;
+      refreshRequest.current = null;
+      if (dialog?.open && dialog.dataset.rosterNight === currentChangesModel?.date &&
+          staffingRecovery() === 'saved') setRefreshFailed(!result.ok);
+    };
+    window.addEventListener('roster:product-refreshed', onRefreshed);
     return () => {
       cancelled = true;
+      refreshRequest.current = null;
       window.removeEventListener('roster:sync-state', sync);
       window.removeEventListener('online', sync);
       window.removeEventListener('offline', sync);
+      window.removeEventListener('roster:product-refreshed', onRefreshed);
     };
   }, [open, dateChanged, editing, mode]);
 
+  useLayoutEffect(() => {
+    const status = refreshResult.current;
+    const button = refreshButton.current;
+    const form = status?.closest<HTMLElement>('.staffingSheetBody');
+    if (!refreshFailed || !status || !button || !form || document.activeElement !== button) return;
+    const bounds = form.getBoundingClientRect();
+    const top = status.getBoundingClientRect().top;
+    const bottom = button.getBoundingClientRect().bottom;
+    const offset = bottom > bounds.bottom ? bottom - bounds.bottom + 4 : top < bounds.top ? top - bounds.top - 4 : 0;
+    if (offset) form.scrollTop += offset;
+  }, [refreshFailed]);
+
   const refresh = !saving && (recovery === 'saved' || recovery === 'checking') ? (
     <button className="quietAction wide tw:min-h-11" type="button" ref={refreshButton}
-      aria-describedby={mode + 'Connection'} aria-disabled={recovery === 'checking'} onClick={() => {
-        if (staffingRecovery() !== 'saved' || staffingRuntime.sharedLoadPromise || sheet.current?.dataset.rosterNight !== currentChangesModel?.date) return;
-        window.dispatchEvent(new CustomEvent('roster:product-refresh', { detail: { id: 'staffing-' + mode } }));
+      aria-describedby={`${mode}Connection ${mode}RefreshResult`} aria-disabled={recovery === 'checking'} onClick={() => {
+        if (staffingRecovery() !== 'saved' || refreshRequest.current || sheet.current?.dataset.rosterNight !== currentChangesModel?.date) return;
+        const id = 'staffing-refresh-' + (++staffingRefreshSequence);
+        refreshRequest.current = id;
+        setRefreshFailed(false);
+        window.dispatchEvent(new CustomEvent('roster:product-refresh', { detail: { id } }));
       }}>Refresh roster</button>
   ) : null;
+  const refreshFeedback = <div ref={refreshResult} id={mode + 'RefreshResult'} className="staffingConnection" role="status">{refreshFailed && recovery === 'saved' ? 'Refresh failed. Try again.' : ''}</div>;
 
   function submitOvertime() {
     dispatchAction({ action: 'overtime-save' });
@@ -499,6 +532,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
     setOpenFor({ date, label, editing: record ? { ...record } : null });
+    setRefreshFailed(false);
     setName(record?.absent_name ?? '');
     setAbsenceLabel('');
     setReason(record?.reason || 'Leave');
@@ -552,8 +586,25 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     if (saving) return;
     sheet.current?.close();
     setOpenFor(null);
-    if (editing) dispatchAction({ action: 'absence-cancel' });
-    else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
+    if (editing) {
+      dispatchAction({ action: 'absence-cancel' });
+      const date = openFor?.date;
+      if (!dateChanged) requestAnimationFrame(() => {
+        if (!date || date !== currentChangesModel?.date || document.body.dataset.view !== 'changes' ||
+            document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+        const row = Array.from(document.querySelectorAll<HTMLButtonElement>('#changeList [data-absence-record]'))
+          .find(button => button.dataset.absenceRecord === editing.id);
+        const target = row ?? addTrigger.current;
+        const active = document.activeElement;
+        if (!target?.isConnected || (active !== document.body && active !== target)) return;
+        if (active !== target) target.focus({ preventScroll: true });
+        // The native dialog can restore a row underneath the sticky header or dock.
+        const box = target.getBoundingClientRect();
+        const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+        const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+        if (box.top < top + 8 || box.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
+      });
+    } else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
   };
 
   const form = mode === 'absence' ? <>
@@ -579,6 +630,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <div>
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="absenceConnection" className="staffingConnection" role="status" />
+        {refreshFeedback}
       </div>
       {refresh}
       <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage absenceConnection" onClick={() => dispatchAction({ action: 'absence-save' })}>
@@ -613,6 +665,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="overtimeConflict" className="staffingConflict" role="status">{duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.` : ''}</div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
+        {refreshFeedback}
       </div>
       {refresh}
       <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
