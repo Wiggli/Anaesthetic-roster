@@ -1,8 +1,8 @@
 {
-  "version": "88.78",
+  "version": "88.79",
   "date": "14 December 2026",
-  "title": "Pause Share offline",
-  "summary": "Withdraw the night plan preview if it is no longer live.",
-  "changes": ["Ask for a fresh roster before sharing."],
+  "title": "Confirm and view breaks",
+  "summary": "Go straight to the same night's breaks after confirmation.",
+  "changes": ["View breaks beside Plan confirmed."],
   "update_policy": "normal"
 }

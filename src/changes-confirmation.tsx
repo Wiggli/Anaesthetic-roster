@@ -43,6 +43,34 @@ function Confirmation({ model }: { model: ConfirmationModel }) {
   </section>;
 }
 
+const confirmButton = document.getElementById('saveAllocationsBtn');
+const assignmentSheet = document.querySelector<HTMLDialogElement>('#assignmentSheet');
+let pendingFocusDate = '';
+confirmButton?.addEventListener('click', () => {
+  pendingFocusDate = assignmentSheet?.open && document.activeElement === confirmButton
+    ? assignmentSheet.dataset.rosterNight ?? '' : '';
+}, { capture: true });
+assignmentSheet?.addEventListener('close', () => { pendingFocusDate = ''; });
+const confirmedStatus = document.getElementById('confirmationStatus');
+confirmedStatus?.addEventListener('focus', () => {
+  requestAnimationFrame(() => {
+    if (assignmentSheet?.open && document.activeElement === confirmedStatus) {
+      confirmedStatus.closest('.confirmationResult')?.scrollIntoView({ block: 'nearest' });
+    }
+  });
+});
+
+window.addEventListener('roster:plan-confirmed', event => {
+  if ((event as CustomEvent).detail !== pendingFocusDate) return;
+  const status = confirmedStatus?.matches('.isShared:not(.hidden)') ? confirmedStatus : null;
+  const active = document.activeElement;
+  if (!pendingFocusDate || !status || !assignmentSheet?.open) return;
+  const selected = document.querySelector<HTMLInputElement>('#changesDatePick');
+  const sameNight = pendingFocusDate === assignmentSheet.dataset.rosterNight && pendingFocusDate === selected?.value;
+  pendingFocusDate = '';
+  if (sameNight && (active === confirmButton || active === document.body || active === assignmentSheet)) status.focus();
+});
+
 export function renderChangesConfirmation(model: ConfirmationModel) {
   const host = document.getElementById('confirmationPreview');
   if (!host) return;

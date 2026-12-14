@@ -646,7 +646,7 @@ function updateChangesWorkflow(base,plan){
   if(status){
     status.classList.toggle('hidden',!shared);
     status.classList.toggle('isShared',shared);
-    status.textContent=shared?'Plan confirmed':'';
+    if(status.textContent!==(shared?'Plan confirmed':''))status.textContent=shared?'Plan confirmed':'';
   }
   if(!canShare&&!allocationSaveInFlight&&!usesAgreedPagerOrder(base.date,plan.count))formMessage('allocationFormMessage','');
   renderConfirmationPreview(base,plan,0,canShare,'');
@@ -1888,6 +1888,7 @@ async function saveFinalAllocationsV2510(event){
     if(pagerOrder)clearCoverDraft(base.date);
     notifyRosterUpdate('allocation',base.date);var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
     var success=pagerOrder?'Pager parts saved for everyone':plan.unresolved.length?(saved?saved+' allocation'+(saved===1?'':'s')+' saved':'No allocation saved')+' • '+plan.unresolved.length+' still to decide':confirmationOnly?'This night\'s plan confirmed for everyone':additionalNurses(plan).length?'Core plan published; additional staff remain as required':'This night\'s plan published for everyone';
+    if(confirmationOnly&&currentUser===owner&&startupAttempt===session)window.dispatchEvent(new CustomEvent('roster:plan-confirmed',{detail:base.date}));
     formMessage('allocationFormMessage',success,'success');showButtonConfirmation(button,buttonLabel);toast(success);return false;
   }catch(error){setSync('error','Save failed');formMessage('allocationFormMessage','Save stopped: '+(error&&error.message==='timeout'?'the connection timed out. Your selections are still here.':'the allocations could not be confirmed. Your selections are still here.'),'error');toast('The allocations could not be confirmed.',base?{label:'Review',run:function(){
     if(currentUser!==owner||startupAttempt!==session||!currentUserProfile)return;

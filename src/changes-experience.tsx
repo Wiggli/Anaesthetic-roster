@@ -725,6 +725,22 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
   </details>;
 }
 
+const confirmedBreaks = document.querySelector<HTMLButtonElement>('#confirmedBreaksBtn');
+if (confirmedBreaks) {
+  confirmedBreaks.hidden = false;
+  confirmedBreaks.onclick = () => {
+    const sheet = confirmedBreaks.closest<HTMLDialogElement>('#assignmentSheet[open]');
+    const date = document.querySelector<HTMLInputElement>('#changesDatePick')?.value;
+    const runtime = window as Window & { show?: (screen: string) => void; cur?: () => { date: string } };
+    if (!sheet || !date || sheet.dataset.rosterNight !== date || currentChangesModel?.date !== date ||
+        runtime.cur?.().date !== date || document.body.dataset.view !== 'changes' ||
+        document.body.classList.contains('authPending') ||
+        !document.querySelector('#confirmationStatus.isShared:not(.hidden)')) return;
+    runtime.show?.('breaks');
+    if (document.body.getAttribute('data-view') === 'breaks') document.getElementById('breaksSelectedNightControl')?.focus({ preventScroll: true });
+  };
+}
+
 export function renderChangesExperience(model: ChangesExperience) {
   if (!model.roleOverride?.stale || pendingRoleReview?.date !== model.date) pendingRoleReview = null;
   if (model.roleOverride?.stale && currentChangesModel?.date === model.date && !currentChangesModel.roleOverride?.stale) {
