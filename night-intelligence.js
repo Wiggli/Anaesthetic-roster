@@ -141,13 +141,15 @@ function niCanRefreshInlineRoster(){
       && !['access-lost','error','saving'].includes(sharedSyncState);
   },false);
 }
-function niRevealBreakRecovery(target,whole){
+function niInlineRecoveryBounds(){
+  var chrome=document.querySelector('.scrollGlassHeader:not([hidden])'),dock=document.querySelector('.bottom');
+  return {top:chrome?chrome.getBoundingClientRect().bottom:0,bottom:Math.min(innerHeight,dock?dock.getBoundingClientRect().top:innerHeight)};
+}
+function niRevealInlineRecovery(target){
   if(!target||!target.getClientRects().length)return;
-  var rect=target.getBoundingClientRect(),chrome=document.querySelector('.scrollGlassHeader:not([hidden])');
-  var top=chrome?chrome.getBoundingClientRect().bottom:0,dock=document.querySelector('.bottom');
-  var bottom=Math.min(innerHeight,dock?dock.getBoundingClientRect().top:innerHeight);
-  if(rect.top<top+4||(whole?rect.bottom:rect.top+44)>bottom-4)
-    window.scrollBy({top:rect.top-Math.max(top,64)-16,behavior:'instant'});
+  var rect=target.getBoundingClientRect(),bounds=niInlineRecoveryBounds();
+  if(rect.top<bounds.top+4||rect.bottom>bounds.bottom-4)
+    window.scrollBy({top:rect.top-Math.max(bounds.top,64)-16,behavior:'instant'});
 }
 function niRenderInlineRefresh(){
   var request=state.inlineRosterRead;
@@ -159,21 +161,28 @@ function niRenderInlineRefresh(){
   inlineRecoverySurfaces.forEach(function(surface){
     var id=surface[0]+'InlineRefresh',row=niEl(id),button=niEl(id+'Button'),feedback=niEl(id+'Feedback');
     if(!row||!button||!feedback)return;
-    var focused=document.activeElement===button&&document.body.dataset.view===surface[1];
+    var here=document.body.dataset.view===surface[1],focused=here&&document.activeElement===button;
+    var engaged=here&&(focused||document.activeElement===document.body&&request?.button===button&&request.date===niDate());
+    var shown=false;
+    if(engaged&&button.getClientRects().length&&!document.querySelector('dialog[open]')){
+      var rect=button.getBoundingClientRect(),bounds=niInlineRecoveryBounds();
+      shown=rect.bottom>bounds.top&&rect.top<bounds.bottom;
+    }
     row.hidden=!available;
     button.setAttribute('aria-disabled',pending);
-    if(feedback.textContent!==text)feedback.textContent=text;
+    var changed=feedback.textContent!==text;
+    if(changed)feedback.textContent=text;
     if(!available&&focused){
       var target=(surface[1]==='breaks'&&document.querySelector('#breakPersonalSummary [data-break-night]'))||niEl(surface[2]);
       target?.focus({preventScroll:true});
-      if(surface[1]==='breaks')niRevealBreakRecovery(target,false);
-    }else if(available&&focused&&request&&surface[1]==='breaks')niRevealBreakRecovery(row,true);
+      if(shown)niRevealInlineRecovery(target);
+    }else if(available&&shown&&changed&&text)niRevealInlineRecovery(row);
   });
 }
-async function niRefreshInlineRoster(){
+async function niRefreshInlineRoster(event){
   if(!niInRecoveryView()||!niCanRefreshInlineRoster()||state.inlineRosterRead?.pending||sharedLoadPromise||
     Object.keys(rosterCommandInFlight).length||typeof reconcileApplication!=='function')return;
-  var request={user:currentUser,attempt:startupAttempt,pending:true,message:''};
+  var request={user:currentUser,attempt:startupAttempt,button:event?.currentTarget,date:niDate(),pending:true,message:''};
   state.inlineRosterRead=request;niRenderInlineRefresh();
   var loaded=false;
   try{loaded=await reconcileApplication('night-refresh')}catch(error){}

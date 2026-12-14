@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.121","14 December 2026","Keep roster refresh feedback visible",["Night and Changes keep the retry and its message in view when a saved roster cannot be refreshed."],"normal"],
   ["88.120","14 December 2026","Shorter four-nurse review",["Four-nurse Assignments shows the nurses present in a compact list on short phones, so there is less scrolling before the theatre choices."],"normal"],
   ["88.119","14 December 2026","More room in staffing forms",["Changes gives absence and overtime forms more room for their fields and save buttons, without shrinking the text or touch targets."],"normal"],
   ["88.118","14 December 2026","Keep Night Focus in view",["Returning from Team assignments brings the full colleague button into view, including on short phones and with larger text."],"normal"],
