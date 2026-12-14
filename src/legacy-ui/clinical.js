@@ -466,10 +466,8 @@ function setChangesStep(step,scroll){
     if(!byId('changesConfirmPane').classList.contains('readyToConfirm')||nightRoleOverrideDrafts[cur().date])step='allocation';
     else if(editor)editor.open=false;
   }
-  var target=byId(step==='allocation'?'changesAllocationPane':step==='confirm'?'changesConfirmPane':'changesStaffingPane');
-  if(!target)return;
-  if(target.scrollIntoView)target.scrollIntoView({block:'start'});
-  if(target.focus)target.focus({preventScroll:true});
+  var target=byId(step==='staffing'?'changesStaffingPane':!allocationSaveInFlight&&!byId('allocationDraftReview').hidden?'reviewLatestCoverBtn':step==='confirm'?'changesConfirmPane':'changesAllocationPane');
+  (target?.closest?.('.alert')||target)?.scrollIntoView?.({block:'start'});target?.focus?.({preventScroll:true});
 }
 
 function workflowTaskCount(base,plan,r){
@@ -569,7 +567,7 @@ function openPagerDrawForNight(date){
     if(cur().date!==date||currentUser!==owner||document.body.classList.contains('authPending')||document.body.getAttribute('data-view')!=='today')return;
     var launcher=document.querySelector('.pagerDrawLauncher[data-pager-draw-date="'+date+'"]');
     if(launcher){launcher.click();return}
-    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Assignments saved. Open Pager times on Night to continue.');
+    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Open Pager times.');
   }
   openWhenMounted();
 }
@@ -620,7 +618,7 @@ function updateChangesWorkflow(base,plan){
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;
   byId('changesWorkflowExperience').hidden=false;
-  var workflowState=byId('changesWorkflowState'),workflowLabel=draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':shared?'Plan confirmed':'Current team · edit for this night';
+  var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':shared?'Plan confirmed':'Current team · edit for this night';
   if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
   var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||pagerRequired||sevenNext?1:0);
@@ -647,7 +645,7 @@ function updateChangesWorkflow(base,plan){
   if(!canShare&&!allocationSaveInFlight&&!usesAgreedPagerOrder(base.date,plan.count))formMessage('allocationFormMessage','');
   renderConfirmationPreview(base,plan,0,canShare,'');
   renderPagerOrderForm(base,plan);refreshSevenNurseAssignmentReview(base,plan);
-  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),coverDraftStale(base));
+  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),stale);
 }
 
 function confirmationRow(label,value,detail){return'<div class="confirmationRow"><div><span>'+esc(label)+'</span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div><b>'+esc(value||'To decide')+'</b></div>'}

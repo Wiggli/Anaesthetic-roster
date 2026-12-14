@@ -1,8 +1,8 @@
 {
-  "version": "88.54",
+  "version": "88.55",
   "date": "14 December 2026",
-  "title": "Explain staffing changes in Pager",
-  "summary": "Pager stays open with an explanation if staffing changes.",
-  "changes": ["Outdated choices cannot be saved."],
+  "title": "Review staffing",
+  "summary": "Open draft review first.",
+  "changes": ["Stale drafts blocked."],
   "update_policy": "normal"
 }

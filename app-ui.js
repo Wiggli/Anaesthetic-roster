@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.54","date":"14 December 2026","title":"Explain staffing changes in Pager","changes":["Outdated choices cannot be saved."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.54 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.55","date":"14 December 2026","title":"Review staffing","changes":["Stale drafts blocked."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.55 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.54" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.55" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1494,10 +1494,8 @@ function setChangesStep(step,scroll){
     if(!byId('changesConfirmPane').classList.contains('readyToConfirm')||nightRoleOverrideDrafts[cur().date])step='allocation';
     else if(editor)editor.open=false;
   }
-  var target=byId(step==='allocation'?'changesAllocationPane':step==='confirm'?'changesConfirmPane':'changesStaffingPane');
-  if(!target)return;
-  if(target.scrollIntoView)target.scrollIntoView({block:'start'});
-  if(target.focus)target.focus({preventScroll:true});
+  var target=byId(step==='staffing'?'changesStaffingPane':!allocationSaveInFlight&&!byId('allocationDraftReview').hidden?'reviewLatestCoverBtn':step==='confirm'?'changesConfirmPane':'changesAllocationPane');
+  (target?.closest?.('.alert')||target)?.scrollIntoView?.({block:'start'});target?.focus?.({preventScroll:true});
 }
 
 function workflowTaskCount(base,plan,r){
@@ -1597,7 +1595,7 @@ function openPagerDrawForNight(date){
     if(cur().date!==date||currentUser!==owner||document.body.classList.contains('authPending')||document.body.getAttribute('data-view')!=='today')return;
     var launcher=document.querySelector('.pagerDrawLauncher[data-pager-draw-date="'+date+'"]');
     if(launcher){launcher.click();return}
-    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Assignments saved. Open Pager times on Night to continue.');
+    if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Open Pager times.');
   }
   openWhenMounted();
 }
@@ -1648,7 +1646,7 @@ function updateChangesWorkflow(base,plan){
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;
   byId('changesWorkflowExperience').hidden=false;
-  var workflowState=byId('changesWorkflowState'),workflowLabel=draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':shared?'Plan confirmed':'Current team · edit for this night';
+  var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?'Review and confirm plan':shared?'Plan confirmed':'Current team · edit for this night';
   if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
   byId('nightRoleOverrideStep').hidden=!four&&!plan.complete;
   var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||pagerRequired||sevenNext?1:0);
@@ -1675,7 +1673,7 @@ function updateChangesWorkflow(base,plan){
   if(!canShare&&!allocationSaveInFlight&&!usesAgreedPagerOrder(base.date,plan.count))formMessage('allocationFormMessage','');
   renderConfirmationPreview(base,plan,0,canShare,'');
   renderPagerOrderForm(base,plan);refreshSevenNurseAssignmentReview(base,plan);
-  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),coverDraftStale(base));
+  updateConfirmationControls(canShare,tasks,coverPending&&plan.count>=5||pagerRequired&&!!pagerForm,pagerRequired&&(!pagerForm||!pagerForm.first),stale);
 }
 
 function confirmationRow(label,value,detail){return'<div class="confirmationRow"><div><span>'+esc(label)+'</span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div><b>'+esc(value||'To decide')+'</b></div>'}

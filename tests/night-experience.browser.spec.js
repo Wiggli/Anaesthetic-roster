@@ -2052,3 +2052,54 @@ for(const [width,theme,returns] of [[320,'dark',false],[440,'light',true]])test(
  }
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes leads to the stale Pager draft review before asking for a new order ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue(),brief=page.locator('#pagerBrief');
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  window.savedSeventh=nightOvertime[date].pop();
+  render();
+ },theme);
+ await brief.getByRole('radio').last().check();
+ await expect(brief.getByRole('status')).toContainText('Not saved');
+ await page.evaluate(()=>{nightOvertime[cur().date].push(window.savedSeventh);render()});
+ await expect(brief).toBeHidden();
+ await page.evaluate(()=>{
+  nightOvertime[cur().date]=[{id:'replacement',nurse_name:'Fixture Replacement Nurse',allocation_key:'reliever'}];render()
+ });
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(brief).toBeHidden();
+ const status=page.locator('#changesWorkflowState');
+ await expect(status).toHaveText('Review changed staffing');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ const review=sheet.getByRole('button',{name:'Discard draft and review'});
+ await expect(review).toBeFocused();
+ await expect(sheet.locator('#allocationDraftReview')).toContainText('Nothing was saved');
+ await expect.poll(()=>sheet.evaluate(el=>{
+  const body=el.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const notice=el.querySelector('#allocationDraftReview p').getBoundingClientRect();
+  const button=el.querySelector('#reviewLatestCoverBtn').getBoundingClientRect();
+  return notice.top>=body.top-1&&button.bottom<=body.bottom+1;
+ })).toBe(true);
+ await expect(sheet.locator('#twoNursePagerFirst')).toBeDisabled();
+ await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 November');
+ await sheet.screenshot({path:info.outputPath('changed-staffing-review.png')});
+ await review.press('Enter');
+ const select=sheet.locator('#twoNursePagerFirst');
+ await expect(select).toBeEnabled();
+ await expect(select).toHaveValue('');
+ await expect(select.locator('option').last()).toHaveText('Fixture Replacement Nurse');
+ await expect(sheet.locator('#saveCoverAllocationsBtn')).toBeDisabled();
+ await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await expect(brief).toBeVisible();
+ await expect(brief.locator('input:checked')).toHaveCount(0);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
