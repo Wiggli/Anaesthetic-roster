@@ -224,6 +224,19 @@
 #changes .confirmationStatus.isShared::before { content: '✓' / ''; color: var(--status-success); }
 #changes .historyBox { margin-top: 12px; }
 #changes .historyBox > summary { min-height: 52px; }
+#changes .assignmentSelectedName {
+  display:block;
+  min-width:0;
+  margin-top:4px;
+  color:var(--text-secondary);
+  font-size:max(14px,var(--unified-type-caption));
+  font-weight:550;
+  letter-spacing:normal;
+  text-transform:none;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+#changes .assignmentSelectedName[hidden] { display:none; }
 #changes .staffingRetryArea { display: grid; gap: 6px; min-width: 0; }
 #changes .staffingRetryArea .formMessage:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
 #changes .staffingRetryArea button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }

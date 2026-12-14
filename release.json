@@ -1,8 +1,8 @@
 {
-  "version": "88.68",
+  "version": "88.69",
   "date": "14 December 2026",
-  "title": "Review role changes",
-  "summary": "Put the draft warning and next action together.",
-  "changes": ["Show what to do when staffing pauses a role draft."],
+  "title": "Readable nurse names",
+  "summary": "Show full names in Assignments.",
+  "changes": ["Show the selected name below a field when it would be cut off."],
   "update_policy": "normal"
 }

@@ -186,6 +186,45 @@ function History({ model }: { model: ChangesExperience }) {
   </Surface>;
 }
 
+let assignmentTextMeasure: CanvasRenderingContext2D | null | undefined;
+function SelectedAssignmentName({ revision }: { revision: object }) {
+  const hint = useRef<HTMLSpanElement>(null);
+  const [name, setName] = useState('');
+  useLayoutEffect(() => {
+    const select = hint.current?.previousElementSibling;
+    if (!(select instanceof HTMLSelectElement)) return;
+    let active = true;
+    const measure = () => {
+      if (!active) return;
+      const label = select.value && select.selectedOptions[0]?.textContent?.trim();
+      if (!label || !select.clientWidth) { setName(''); return; }
+      const style = getComputedStyle(select);
+      assignmentTextMeasure ??= document.createElement('canvas').getContext('2d');
+      if (!assignmentTextMeasure) { setName(label); return; }
+      assignmentTextMeasure.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' ');
+      const px = (value: string) => parseFloat(value) || 0;
+      const width = assignmentTextMeasure.measureText(label).width + px(style.letterSpacing) * label.length;
+      // Leave space for the native select arrow without changing its layout.
+      const available = select.clientWidth - px(style.paddingLeft) - Math.max(24, px(style.paddingRight));
+      setName(width > available ? label : '');
+    };
+    const update = () => queueMicrotask(measure);
+    const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+    resize?.observe(select);
+    select.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    void document.fonts?.ready.then(update);
+    update();
+    return () => {
+      active = false;
+      resize?.disconnect();
+      select.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [revision]);
+  return <span ref={hint} className="assignmentSelectedName" hidden={!name} aria-hidden="true">{name}</span>;
+}
+
 function AllocationList({ model }: { model: ChangesExperience }) {
   useLayoutEffect(() => {
     const choices = document.querySelectorAll<HTMLSelectElement>('#allocationList [data-final-allocation]');
@@ -220,7 +259,7 @@ function AllocationList({ model }: { model: ChangesExperience }) {
       >
         <option value="">Choose a nurse</option>
         {row.options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-      </select></label>
+      </select><SelectedAssignmentName revision={row} /></label>
     </div>)}
   </GroupedList>}
   </>;
@@ -690,6 +729,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
             {model.mode === '4' && !model.assignments[row.key] ? <option value="" disabled>Select nurse</option> : null}
             {model.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
           </select>
+          <SelectedAssignmentName revision={model} />
         </label>)}
       </div>
       {model.dirty && <>
