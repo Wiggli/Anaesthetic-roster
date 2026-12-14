@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.96","14 December 2026","Seven-nurse Pager handoff",["Reach Set Pager times without starting a draw."],"normal"],
   ["88.95","14 December 2026","Pager save result",["Show the verified Pager result."],"normal"],
   ["88.94","14 December 2026","Staffing retry",["Keep the entry and retry in view."],"normal"],
   ["88.93","14 December 2026","App health layout",["Readable recovery controls."],"normal"],

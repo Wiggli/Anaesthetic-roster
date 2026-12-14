@@ -856,6 +856,48 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await expect(night.getByRole('button',{name:/Review and confirm/})).toHaveCount(0);
 });
 
+for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440,850,20,'light',false],[440,650,20,'dark',true]])test(`Seven-nurse staffing save hands off explicitly to Pager ${width}${moveFocus ? " with focus moved" : ""} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge'},theme);
+ await page.addStyleTag({content:`:root {font-size:${font}px!important}`});
+ await page.getByRole('button',{name:'Assignments',exact:true}).press('Enter');
+ const sheet=page.locator('#assignmentSheet'),picker=page.getByRole('dialog',{name:'Pager times'});
+ const save=sheet.getByRole('button',{name:'Save assignments',exact:true}),next=sheet.getByRole('button',{name:'Set Pager times',exact:true});
+ const date=await page.locator('#changesDatePick').inputValue();
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ if(moveFocus)await page.evaluate(()=>{
+  const rpc=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name==='finalise_night_plan_v49')await new Promise(resolve=>{window.finishSevenSave=resolve});
+   return rpc(name,args);
+  };
+ });
+ await save.press('Enter');
+ if(moveFocus){
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishSevenSave))).toBe(true);
+  await close.focus();
+  await page.evaluate(()=>window.finishSevenSave());
+ }
+ await expect(next).toBeVisible();
+ await expect(picker).toBeHidden();
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,0]);
+ if(moveFocus){
+  await expect(close).toBeFocused();
+  await next.press('Enter');
+ }else{
+  await expect(next).toBeFocused();
+  await page.screenshot({path:info.outputPath('next-pager-after-team.png')});
+  expect(await next.evaluate(node=>{
+  const bounds=node.closest('.assignmentSheetBody').getBoundingClientRect(),r=node.getBoundingClientRect();
+   return r.top>=bounds.top-1&&r.bottom<=bounds.bottom+1;
+  })).toBe(true);
+  await page.keyboard.press('Enter');
+ }
+ await expect(picker).toBeVisible();
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,0]);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+});
+
 for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seven-person overtime review explains and saves assignments ${theme} ${width}px @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:956});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);await page.evaluate(theme=>setThemePreference(theme),theme);
  await expect(page.locator('#changesWorkflowState')).toHaveText('Review the 7 assignments');
