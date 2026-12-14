@@ -2262,3 +2262,43 @@ for(const [width,theme,focus] of [[320,'dark',true],[440,'light',false]])test(`N
  expect(await page.evaluate(()=>({reads:window.nightReadCount,writes:window.nightWriteCount,revision:lastObservedSyncRevision,readOnly:forcedOfflineSession}))).toEqual({reads:2,writes:0,revision:11,readOnly:false});
  await expect(page.locator('#nightHealthDialog')).not.toBeVisible();
 });
+
+for(const [width,height,theme] of [[320,550,'dark'],[440,720,'light']])test(`sign-in explains an expired session and an unsuccessful retry in view ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  window.supabase={createClient(){return {auth:{
+   onAuthStateChange(){},
+   async getSession(){return {data:{session:{expires_at:1,user:{id:'fixture',email:'review@example.test'}}}}},
+   async refreshSession(){return {data:{session:null}}},
+   async signInWithPassword(){window.fixtureAttempts=(window.fixtureAttempts||0)+1;return {error:{message:'Not recognised'}}}
+  }}}};
+ });
+ await page.route('https://*.supabase.co/**',route=>route.abort());
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.goto('/index.html');
+ await page.evaluate(theme=>{setThemePreference(theme);document.documentElement.style.fontSize='20px'},theme);
+ const card=page.locator('.authCard'),status=card.locator('#authMessage');
+ const inView=()=>status.evaluate(node=>{const box=node.getBoundingClientRect();return box.top>=-0.5&&box.bottom<=innerHeight+0.5});
+ await expect(status).toContainText('sign-in has expired');
+ await expect(page.locator('#launchScreen')).toBeHidden();
+ await page.screenshot({path:info.outputPath('expired-sign-in.png')});
+ await expect.poll(inView,{timeout:1100}).toBe(true);
+ await expect(status).toHaveAttribute('role','status');
+ const email=card.getByLabel('Email address'),password=card.getByLabel('Password',{exact:true});
+ await expect(email).not.toBeFocused();
+ await expect(password).not.toBeFocused();
+ await email.fill('review@example.test');
+ await password.fill('fixture-not-a-password');
+ const submit=card.getByRole('button',{name:'Sign in',exact:true});
+ await submit.click();
+ await expect(status).toContainText('email or password is not recognised');
+ await expect.poll(inView,{timeout:1100}).toBe(true);
+ await expect(email).toHaveValue('review@example.test');
+ await expect(submit).toBeEnabled();
+ expect(await page.evaluate(()=>window.fixtureAttempts)).toBe(1);
+ await page.screenshot({path:info.outputPath('sign-in-retry.png')});
+ await card.getByRole('tab',{name:'Create account'}).click();
+ await expect(status).toBeEmpty();
+ await expect(card.getByRole('heading',{name:'Create your account'})).toBeVisible();
+});

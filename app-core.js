@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.82';
+var APP_VERSION = '88.83';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -498,7 +498,14 @@ async function confirmTeamChange(){
 }
 
 function download(n,c,t){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([c],{type:t}));a.download=n;a.click();URL.revokeObjectURL(a.href)}
-function authMessage(message,error){var el=byId('authMessage');el.textContent=message||'';el.classList.toggle('error',!!error)}
+function authMessage(message,error){
+  var el=byId('authMessage');el.textContent=message||'';el.classList.toggle('error',!!error);
+  if(message&&typeof requestAnimationFrame==='function')requestAnimationFrame(function(){
+    if(el.textContent===message&&document.body.classList.contains('authPending')&&el.getClientRects().length){
+      el.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+  });
+}
 function setAuthMode(mode){
   authMode=mode;passwordRecoveryActive=mode==='recovery';var recovery=mode==='recovery',login=mode==='login',signup=mode==='signup';
   byId('authSwitch').classList.toggle('hidden',recovery);byId('authEmailLabel').classList.toggle('hidden',recovery);byId('authPasswordLabelText').textContent=recovery?'New password':'Password';
