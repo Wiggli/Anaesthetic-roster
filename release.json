@@ -1,8 +1,8 @@
 {
-  "version": "88.48",
+  "version": "88.49",
   "date": "14 December 2026",
-  "title": "Show staffing duplicates before saving",
-  "summary": "Changes tells you when the nurse is already on the list.",
-  "changes": ["Your draft stays open so you can choose another nurse."],
+  "title": "Keep staffing feedback above the keyboard",
+  "summary": "Changes keeps the name and error together on compact phones.",
+  "changes": ["Focus stays in the field."],
   "update_policy": "normal"
 }

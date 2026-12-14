@@ -971,3 +971,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Changes → Add absence or overtime. A same-night refresh could clear the visible absence selection without naming who was now recorded, or leave Add overtime enabled until pressed again. Name the already-recorded nurse inside the form, keep the draft and focus, and make the unavailable save action clear. This uses the loaded list, keeps the existing write checks, and does not change any staffing rule.
 - At 320px dark and 440px light, simulate a colleague recording the same nurse, then choose another absence candidate or see the overtime option return when its conflicting row disappears. Check the original date, retained input and reason, disabled Save, readable status and zero mocked writes from Enter during a conflict. See [error identification](https://www.w3.org/WAI/WCAG22/Understanding/error-identification.html). No live staffing records or physical device were used.
+
+## Release 88.49, 14 December 2026
+
+- Changes → Add overtime. With a small keyboard viewport and large text, validation kept focus on the name but left as much as 40px of its message below the visible sheet. Show the message by scrolling only the sheet and only as far as the focused field allows. Apply the same rule to incoming duplicate staffing notices while editing. Do not steal focus or submit anything automatically.
+- Recheck input, exact selected date, error and Close at 320px dark and 440px light with a simulated keyboard. Also exercise the live duplicate, paused/offline and retry flows with synthetic records. See [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). Emulated Chromium/WebKit, not a physical phone.

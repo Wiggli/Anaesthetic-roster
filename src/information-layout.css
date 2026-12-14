@@ -633,6 +633,10 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   body.keyboardVisible #changes .staffingSheetHandle { display: none; }
   body.keyboardVisible #changes .staffingSheetBody { gap: 8px; }
   body.keyboardVisible #changes .staffingRetryArea .formMessage:not(:empty) { margin-top: 4px; }
+  body.keyboardVisible #changes .staffingSheet .staffingRetryArea .formMessage.error:not(:empty) {
+    margin-top: 0;
+    padding: 4px 8px;
+  }
   body.keyboardVisible #changes .staffingSheetHeader { margin-bottom: 8px; }
   body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified-type-section); line-height: 1.15; }
 }
