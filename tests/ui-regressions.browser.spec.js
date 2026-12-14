@@ -2307,3 +2307,35 @@ for(const [width,height,theme] of [[320,550,'dark'],[440,720,'light']])test(`sig
  await expect(status).toBeEmpty();
  await expect(card.getByRole('heading',{name:'Create your account'})).toBeVisible();
 });
+
+for(const [width,height,theme,mode] of [[320,425,'dark','saved'],[440,650,'light','stale']])test(`Personal break retains the roster warning after the Night shortcut ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-10-09T00:30:00Z'));await ready(page);
+ await page.evaluate(({theme,mode})=>{
+  setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();
+  nightSelectionMode='manual';appStorage.setItem('anaes_my_name','Andre');
+  window.breakReadOnlyWrites=[];supa.rpc=async(name)=>{if(/^(record|add|remove|finalise|set|apply)_night_/.test(name))window.breakReadOnlyWrites.push(name);return{data:[],error:null}};
+  forcedOfflineSession=mode==='saved';lastSuccessfulSyncAt=new Date(appNowMs()-(mode==='stale'?7200000:0)).toISOString();
+  setSharedSyncState(mode==='saved'?'offline':'live');render();
+ },{theme,mode});
+ const date=await page.locator('#datePick').inputValue();
+ const expected=mode==='saved'?'Saved roster · read-only':'Roster may be out of date';
+ const shortcut=page.locator('#personalNightCard .personalFactButton').first();
+ await expect(shortcut).toContainText('First break');await shortcut.press('Enter');
+ const personal=page.getByRole('region',{name:'Your break',exact:true});
+ const warning=personal.getByText(expected,{exact:true});
+ await expect(personal).toBeFocused();await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakConnectionText')).toHaveText(expected);
+ await page.screenshot({path:info.outputPath('personal-break-roster-status.png')});
+ await expect(warning).toBeInViewport();
+ expect(await warning.evaluate(el=>{const box=el.getBoundingClientRect();const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;const dock=document.querySelector('.bottom').getBoundingClientRect().top;return box.top>=top&&box.bottom<=dock})).toBe(true);
+ await expect(personal).toHaveAccessibleDescription(new RegExp(expected));
+ await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live')});
+ await expect(warning).toHaveCount(0);await expect(personal).toBeFocused();
+ await expect(personal.locator('.personalBreakPeriod')).toContainText('Now');
+ await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
+ await personal.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
+ await expect(page.locator('#breakList .breakPerson.mine')).toBeFocused();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.breakReadOnlyWrites)).toEqual([]);
+});

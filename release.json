@@ -1,8 +1,8 @@
 {
-  "version": "88.101",
+  "version": "88.102",
   "date": "14 December 2026",
-  "title": "Readable team rows",
-  "summary": "Keep theatre times together.",
-  "changes": ["Read the team at larger text sizes."],
+  "title": "Break status",
+  "summary": "Saved roster on Breaks.",
+  "changes": ["See roster warnings beside your break."],
   "update_policy": "normal"
 }

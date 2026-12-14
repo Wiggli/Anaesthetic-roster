@@ -59,6 +59,7 @@
 #breaks .personalBreakActions .personalBreakPeriod{margin:0}
 #breaks .personalBreakActions .jumpToMeButton{width:auto;min-height:44px;max-width:100%;margin:0;padding:4px 0;background:transparent;border:0;box-shadow:none;color:var(--accent-strong);font-size:var(--unified-type-caption);white-space:normal;text-align:start}
 #breaks .breakTogether{font-size:var(--unified-type-caption);line-height:1.5}
+#breaks .personalBreakFreshness{display:block;color:var(--status-warning);font-size:var(--unified-type-caption);line-height:1.4;margin-block:4px 2px}
 #breaks .breakPlanTitle { flex-wrap: wrap; }
 #breaks .breakPlanTitle #breakPlanLive {
   max-width: 100%;

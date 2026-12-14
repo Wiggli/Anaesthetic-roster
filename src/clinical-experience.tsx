@@ -471,8 +471,25 @@ function BreakPlan({ model }: { model: BreakSummary }) {
   </>;
 }
 
+function readBreakRosterWarning() {
+  const badge = document.getElementById('breakPlanLive');
+  const tone = badge?.dataset.statusTone;
+  return tone === 'warning' || tone === 'danger' ? badge?.textContent?.trim() || '' : '';
+}
+
+function subscribeBreakRosterWarning(onChange: () => void) {
+  const badge = document.getElementById('breakPlanLive');
+  if (!badge) return () => {};
+  const observer = new MutationObserver(onChange);
+  observer.observe(badge, { attributes: true, attributeFilter: ['data-status-tone'], childList: true, subtree: true, characterData: true });
+  return () => observer.disconnect();
+}
+
 function PersonalBreak({ model }: { model: BreakSummary }) {
   const now = useVisibleRosterClock('breaks');
+  const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
+  const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
+  const freshnessDescription = warning ? ' breakConnectionText' : '';
   const current = model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
@@ -496,12 +513,13 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
-    return <section className="pendingBreakIdentity" aria-label="Your break" aria-describedby="breakDate" data-break-night={model.date} tabIndex={-1}>
-      <strong>Your break</strong> · {mine}
+    return <section className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+      <strong>Your break</strong> · {mine}{warningCopy}
     </section>;
   }
-  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby={provisionalGroup ? "personalBreakAssignment breakDate" : "personalBreakAssignment"} data-break-night={model.date} tabIndex={-1}>
+  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby={(provisionalGroup ? 'personalBreakAssignment breakDate' : 'personalBreakAssignment') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     <span className="personalBreakEyebrow">Your break</span>
+    {warningCopy}
     <div className="personalBreakMain">
       <div><h2 id="personalBreakAssignment">{assignment}</h2><p>{notice?.detail ?? mine}</p></div>
     </div>
