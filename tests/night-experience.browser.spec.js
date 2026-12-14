@@ -3626,3 +3626,56 @@ for(const [width,height,theme,exit] of [[320,420,'dark','escape'],[440,520,'ligh
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>confirmReviewWrites)).toBe(0);
 });
+
+for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320,'dark',true]])test(`Seven-nurse confirmation pairs each saved nurse with the correct Pager turn ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/changes-confirmation-*.js',route=>route.abort());
+ await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate);
+ await page.locator('#nightPagerAction .pagerDrawLauncher').click();
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await pane.getByRole('button',{name:'Assign manually'}).click();
+ const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).reverse());
+ for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ const names=await page.evaluate(order=>order.map(professionalName),order);
+ const pairs=names.map((name,index)=>name+' · '+['23:30–02:00','02:00–04:30','04:30–07:00'][index]);
+ await pane.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pane.getByRole('status')).toHaveText('Saved');
+ await pane.getByRole('button',{name:'Done',exact:true}).click();
+ await page.getByRole('region',{name:'Tonight at a glance'}).getByRole('button',{name:/Review and confirm/}).click();
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',infoDate);
+ const days=sheet.locator('#confirmationPreview');
+ await expect(days).toBeVisible();
+ if(!fallback)await expect(days).toHaveAttribute('data-react-ready','true');
+ const changed=days.locator('.confirmationChangeRow').filter({hasText:'Shared Labour Ward / Pager'});
+ const current=changed.locator('ins');
+ await expect(current).toBeVisible();
+ await current.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('pager-turn-pairs.png')});
+ expect((await current.innerText()).split('\n')).toEqual(pairs);
+ await expect(changed.locator('del')).not.toBeEmpty();
+ const full=days.getByText('View full plan',{exact:true});
+ await full.press('Enter');
+ const planned=days.locator('.confirmationRow').filter({hasText:'Shared Labour Ward / Pager'}).locator('b');
+ await expect(planned).toBeVisible();
+ expect((await planned.innerText()).split('\n')).toEqual(pairs);
+ for(const target of [current,planned]){
+  await expect(target.locator('br')).toHaveCount(2);
+  expect(await target.evaluate(node=>{
+   const bounds=node.closest('.assignmentSheetBody').getBoundingClientRect(),r=node.getBoundingClientRect();
+   return r.left>=bounds.left-1&&r.right<=bounds.right+1&&node.scrollWidth<=node.clientWidth+1;
+  })).toBe(true);
+ }
+ await full.press('Enter');
+ await expect(planned).toBeHidden();
+ await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,1]);
+});
