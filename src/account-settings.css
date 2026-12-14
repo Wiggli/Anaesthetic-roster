@@ -15,7 +15,8 @@
   padding: 12px max(18px,var(--app-safe-right)) calc(28px + var(--app-safe-bottom)) max(18px,var(--app-safe-left));
   background: var(--surface-primary);
 }
-.accountHomeHub { gap: 24px; }
+.accountHomeHub { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.accountSettingsGroup { min-width: 0; overflow-wrap: anywhere; }
 #accountSheet button.accountHomeIdentity {
   display: flex; width: 100%; gap: 16px; padding: 20px; min-height: 108px;
   text-align: left; background: var(--surface-secondary); color: var(--text-primary);
@@ -33,7 +34,7 @@
 }
 #accountSheet .accountHubList { background: var(--surface-secondary); border: 0; border-radius: 14px; }
 #accountSheet .accountHubRow { min-height: 68px; padding: 13px 15px; gap: 13px; }
-#accountSheet .accountHubRow small { margin-top: 3px; font-weight: 400; }
+#accountSheet .accountHubRow small { margin-top: 3px; font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
 #accountSheet .accountHubRow .accountHubIcon { width: 28px; height: 28px; flex-basis: 28px; border-radius: 0; background: transparent; color: var(--text-secondary); }
 #accountSheet .accountHubRow i { font-size: 24px; font-weight: 400; }
 #accountSheet .accountSignOut { margin-top: -4px; min-height: 50px; border-radius: 16px; }
@@ -41,7 +42,24 @@
 #accountSheet .accountDetailPane.accountGroup { padding: 0; background: transparent; }
 #accountSheet .accountGroup > h3 { margin: 8px 0; }
 #accountSheet .accountGroupDescription { font-size: var(--unified-type-caption); margin-bottom: 16px; }
-#accountSheet .appearanceControl { margin: 0 0 20px; }
+#accountSheet .appearanceControl { margin: 0 0 20px; container: theme-options / inline-size; }
+#appearanceExperience button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent-primary); }
+@container theme-options (max-width: 18em) {
+  #appearanceExperience .productSegmentedControl { grid-template-columns: minmax(0,1fr); }
+  #appearanceExperience .productSegmentSelection {
+    grid-column: 1 / 2;
+    grid-row: calc(var(--segment-index) + 1) / calc(var(--segment-index) + 2);
+    inset: 0;
+    width: auto;
+    transform: none;
+  }
+  #appearanceExperience button { text-align: left; padding: 8px 12px; }
+  #appearanceExperience button > span { justify-content: flex-start; }
+  #appearanceExperience button[aria-pressed="true"] > span::after {
+    content: ""; margin-left: auto; width: 7px; height: 13px;
+    border: solid var(--accent-primary); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+}
 #accountComfortHost .personalisationGroup, #accountSheet .personalisationGroup {
   padding: 18px; border: 0; border-radius: 14px;
   background: var(--surface-secondary); margin: 0 0 16px;
@@ -55,7 +73,9 @@
 #accountSheet .personalisationAvatarStyles { flex-basis: 100%; }
 #accountSheet .personalisationOptionGrid { display: grid; gap: 20px; }
 #accountSheet .personalisationChoiceRow { display: flex; flex-wrap: wrap; gap: 6px; }
-#accountSheet .personalisationChoiceRow button { min-height: 44px; flex: 1; font-size: var(--unified-type-caption); }
+#accountSheet .personalisationOptionGrid > div > b,
+#accountSheet .personalisationComfort .personalisationToggleRow b { font-size: var(--unified-type-caption); }
+#accountSheet .personalisationChoiceRow button { min-height: 44px; flex: 1 0 auto; max-width: 100%; font-size: var(--unified-type-caption); }
 #accountSheet .personalisationSwatches { gap: 8px; }
 #accountSheet .personalisationSwatches button { min-height: 50px; }
 #accountSheet .accountSaveRowPro {

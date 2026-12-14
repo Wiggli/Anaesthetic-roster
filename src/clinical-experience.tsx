@@ -459,6 +459,12 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   const assignment = notice?.title ?? (model.provisionalFour ? (first ? 'First break · provisional' : second ? 'Second break · provisional' : 'Coordinate your break') : model.pending ? 'Awaiting allocation' : first ? 'First break' : second ? 'Second break' : coordinated ? 'Coordinate your break' : 'No fixed break shown');
   const hasGroup = Boolean(mine) && (first || second);
   const regularGroup = !notice && !model.pending && hasGroup;
+  // The pending plan immediately below already explains why no time is available.
+  if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
+    return <section className="pendingBreakIdentity" aria-label="Your break">
+      <strong>Your break</strong> · {mine}
+    </section>;
+  }
   return <section className="personalBreakSummary" aria-label="Your break">
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">

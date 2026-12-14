@@ -1674,3 +1674,39 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(savedFocus);
  });
 }
+
+test('Dark Settings and staffing labels fit a narrow phone with larger type @iphone',async({page})=>{
+  await page.setViewportSize({width:320,height:660});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await ready(page);
+  await page.evaluate(()=>{
+    setThemePreference('dark');
+    document.documentElement.style.fontSize='20px';
+  });
+  await page.locator('#accountBtn').click();
+  const sheet=page.locator('#accountSheet');
+  const scroller=sheet.locator('.accountSheetScroll');
+  await expect(sheet).toBeVisible();
+  expect(await scroller.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  const appearance=sheet.locator('[data-account-section="preferences"]');
+  expect(await appearance.locator('small').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await appearance.click();
+  const themes=sheet.locator('#appearanceExperience');
+  for(const name of ['Automatic','Dark']){
+    const option=themes.getByRole('button',{name});
+    await option.click();
+    await expect(option).toHaveAttribute('aria-pressed','true');
+    await expect.poll(()=>themes.evaluate(el=>{
+      const choice=el.querySelector('[aria-pressed=true]').getBoundingClientRect();
+      const indicator=el.querySelector('.productSegmentSelection').getBoundingClientRect();
+      return Math.max(...['left','top','width','height'].map(key=>Math.abs(choice[key]-indicator[key])));
+    })).toBeLessThan(1);
+  }
+  await sheet.locator('#accountBackBtn').click();
+  await sheet.locator('#closeAccountSheet').click();
+  await page.locator('.bottom [data-v=changes]').click();
+  await page.locator('[data-staffing-open="absence"]').click();
+  const label=page.locator('#absenceStaffingDialog .changeGrid label > span').first();
+  await expect(label).toBeVisible();
+  expect(await label.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
+});
