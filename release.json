@@ -1,8 +1,8 @@
 {
-  "version": "88.63",
+  "version": "88.64",
   "date": "14 December 2026",
-  "title": "Night starts on time",
-  "summary": "Refresh the current-night label.",
-  "changes": ["Update Night’s label when the shift starts without changing the selected date."],
+  "title": "Reconnect from Changes",
+  "summary": "Refresh the roster without closing a staffing draft.",
+  "changes": ["Distinguish offline, checking and saved roster states."],
   "update_policy": "normal"
 }
