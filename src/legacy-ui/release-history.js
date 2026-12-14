@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.54","14 December 2026","Explain staffing changes in Pager",["Outdated choices cannot be saved."],"normal"],
   ["88.53","14 December 2026","Keep allocated Pager times with extra cover",["Seven still needs a saved order."],"normal"],
   ["88.52","14 December 2026","Show only saved Pager turns on Night",["Names stay visible."],"normal"],
   ["88.51","14 December 2026","Make the whole staffing Add row tappable",["The recorded count stays at the end of the row."],"normal"],

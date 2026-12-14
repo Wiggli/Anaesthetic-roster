@@ -1989,3 +1989,66 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse do
  await expect(turn).toContainText('04:30–07:00');
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,theme,returns] of [[320,'dark',false],[440,'light',true]])test(`Night explains live staffing changes while a Pager draft is open ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue(),workflow=page.locator('#changesWorkflowState');
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  window.savedSeventh=nightOvertime[date].pop();
+  render();
+ },theme);
+ await expect(workflow).toHaveText('Agree Pager parts');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(page.locator('#modeStatus')).toContainText('6 nurses');
+ await expect(page.locator('#nightPagerAction .pagerDrawLauncher')).toHaveCount(0);
+ await page.evaluate(()=>{nightOvertime[cur().date].push(window.savedSeventh);render()});
+ await expect(page.locator('#modeStatus')).toContainText('7 nurses');
+ await page.locator('#nightPagerAction .pagerDrawLauncher').click();
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await pane.getByRole('button',{name:'Assign manually'}).click();
+ const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of names.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ const save=pane.getByRole('button',{name:'Save Pager times'});
+ await expect(save).toBeEnabled();
+ await save.focus();
+ await page.evaluate(()=>{nightOvertime[cur().date].pop();render()});
+ await expect(pane).toBeVisible();
+ await expect(pane.locator('time')).toHaveAttribute('datetime',date);
+ await expect(pane.getByRole('status')).toContainText('Staffing changed');
+ await expect(save).toBeHidden();
+ const close=pane.getByRole('button',{name:'Close Pager times'});
+ await expect(close).toBeFocused();
+ await expect(close).toHaveAccessibleDescription(/Staffing changed/);
+ await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await pane.screenshot({path:info.outputPath('pager-staffing-update.png')});
+ if(returns){
+  await page.evaluate(()=>{nightOvertime[cur().date].push(window.savedSeventh);render()});
+  await expect(page.locator('#modeStatus')).toContainText('7 nurses');
+  await expect(pane.getByRole('status')).toContainText('Staffing changed');
+  await expect(save).toBeHidden();
+ }
+ await close.press('Enter');
+ await expect(pane).toBeHidden();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ if(returns){
+  const opener=page.locator('#nightPagerAction .pagerDrawLauncher');
+  await expect(opener).toBeFocused();
+  await opener.press('Enter');
+  await pane.getByRole('button',{name:'Assign manually'}).click();
+  await expect(pane.getByRole('combobox').first()).toHaveValue('');
+  await expect(save).toBeDisabled();
+  await pane.getByRole('button',{name:'Close Pager times'}).click();
+ }else{
+  await expect(page.locator('#nightSectionTitle')).toBeFocused();
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  await expect(workflow).toHaveText('Agree Pager parts');
+  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ }
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
