@@ -3266,3 +3266,57 @@ test.describe('A complete staffing and Pager walk',()=>{
   expect(actual.plan.p_assignments).toEqual({first1:'cover-a',reliever:'cover-b'});
  });
 });
+
+for(const [width,theme,mode] of [[320,'dark','automatic'],[440,'light','manual']])test(`A slow roster refresh never waits to show the right ${mode} night at 07:00 @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});
+ await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({theme,mode})=>{
+  window.fixtureClock=Date.parse('2026-11-22T05:59:50Z');
+  appNowMs=()=>window.fixtureClock;appNow=()=>new Date(window.fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  window.lockedReads=0;window.fixtureWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  show('today');goToAutomaticNight();nightSelectionMode=mode;
+  forcedOfflineSession=true;realtimeSubscribed=false;setSharedSyncState('offline','Showing the last loaded roster');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  runRosterMutation=async()=>{fixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  loadSharedData=({background})=>{
+   lockedReads++;
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishMorningRead=()=>{
+     sharedLoadPromise=null;setSharedSyncState('offline','Showing the last loaded roster');resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  return {before:cur().date,after:R.find(row=>row.date>='2026-11-22').date};
+ },{theme,mode});
+ const selected=mode==='manual'?dates.before:dates.after;
+ expect(dates.before).not.toBe(dates.after);
+ await expect(page.locator('#datePick')).toHaveValue(dates.before);
+ await page.evaluate(()=>{
+  window.fixtureClock=Date.parse('2026-11-22T06:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect.poll(()=>page.evaluate(()=>lockedReads)).toBe(1);
+ await page.screenshot({path:info.outputPath('read-pending-night-at-0700.png')});
+ await expect(page.locator('#datePick')).toHaveValue(selected,{timeout:1600});
+ await expect(page.locator('#nightFreshnessSignal')).toContainText('Saved roster');
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(selected);
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const overtime=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ await expect(overtime).toHaveAttribute('data-roster-night',selected);
+ await overtime.getByLabel('Overtime nurse',{exact:true}).fill('Unsent fixture relief');
+ await expect(overtime.getByRole('button',{name:'Add overtime',exact:true})).toBeDisabled();
+ await page.keyboard.press('Escape');
+ await expect(overtime).toBeHidden();
+ await page.evaluate(()=>finishMorningRead());
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(selected);
+ await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
+ expect(await page.evaluate(()=>[lockedReads,fixtureWrites])).toEqual([1,0]);
+ await page.screenshot({path:info.outputPath('read-failed-breaks-at-0700.png')});
+});

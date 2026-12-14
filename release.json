@@ -1,8 +1,8 @@
 {
-  "version": "88.97",
+  "version": "88.98",
   "date": "14 December 2026",
-  "title": "Readable Pager turns",
-  "summary": "Keep Pager turn numbers readable and say when Pager times are still pending.",
-  "changes": ["Show the turn numbers and what remains to be set."],
+  "title": "Night on reconnect",
+  "summary": "Show the right night while reconnecting after 07:00.",
+  "changes": ["Keep manual dates unchanged."],
   "update_policy": "normal"
 }

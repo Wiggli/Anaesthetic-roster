@@ -1226,3 +1226,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the seven-nurse Pager preview clipped numbers 1–3 in the WebKit test at 320×568 with enlarged text. Keep the existing ordered list but draw markers inside the row, and reserve room below the focused Set Pager times button. The three time ranges and their order remain unchanged. When the saved team still needs Pager times, the verified success notice says so instead of implying the whole night was published.
 - Compare the verified team-to-Pager workflow at 320×568 dark and 440×850 light with enlarged text. Check the three unchanged ranges, decimal markers inside the list, a visible focused button with room for its indicator, a receipt that distinguishes saved cover from pending Pager times, and an explicit Enter opening the picker without writing Pager order. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.98, 14 December 2026
+
+- A saved roster shown just after 07:00 could stay on the finished night when the connection was back but the roster read was slow or failed. Recheck the automatic date on foreground return, then recheck it again after synchronising. The saved copy stays labelled read-only; a deliberately selected night remains selected.
+- Use a held then unsuccessful mock read at 07:00 Malta, on a 320px dark and 440px light emulated phone. The dates on Night, Changes, the overtime form and Breaks agree; submitting stays disabled and no write is made. Verify existing offline and draft-return behavior. See [NN/g Visibility of System Status](https://www.nngroup.com/articles/visibility-system-status/).
