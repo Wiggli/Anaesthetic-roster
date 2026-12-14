@@ -3036,3 +3036,48 @@ for(const [view,event,width,theme,night] of [['today','pageshow',320,'dark','202
  expect(await page.evaluate(()=>window.resumeClockWrites)).toBe(0);
  await page.screenshot({path:info.outputPath(view+'-after-resume.png')});
 });
+
+for(const [width,theme,mode,event,draft] of [[320,'dark','automatic','pageshow',false],[440,'light','manual','focus',false],[320,'dark','automatic','visibilitychange',true]])test(`A saved roster returns from background at 07:00 in ${mode} mode on ${event} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:810});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({theme,mode,draft})=>{
+  window.fixtureClock=Date.parse('2026-11-22T05:59:50Z');
+  appNowMs=()=>window.fixtureClock;appNow=()=>new Date(window.fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  window.fixtureOffline=!draft;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>!window.fixtureOffline});
+  document.documentElement.dataset.iosStandalone='true';
+  setThemePreference(theme);show('today');goToAutomaticNight();nightSelectionMode=mode;
+  return {before:cur().date,after:R.find(row=>row.date>='2026-11-22').date};
+ },{theme,mode,draft});
+ const selected=page.locator(draft?'#changesDatePick':'#datePick');
+ const editor=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ if(draft){
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+  await editor.getByLabel('Overtime nurse',{exact:true}).fill('Unsent fixture cover');
+  await expect(editor).toHaveAttribute('data-roster-night',infoDate.before);
+ }
+ await expect(selected).toHaveValue(infoDate.before);
+ expect(infoDate.before).not.toBe(infoDate.after);
+ await page.evaluate(event=>{
+  window.resumeRolloverEffects=[];
+  runRosterMutation=async()=>{window.resumeRolloverEffects.push('write');return{error:{message:'Unexpected write in fixture'}}};
+  loadSharedData=async()=>{window.resumeRolloverEffects.push('read');return false};
+  dispatchRosterPush=()=>window.resumeRolloverEffects.push('notice');
+  window.fixtureOffline=true;
+  window.fixtureClock=Date.parse('2026-11-22T06:00:10Z');
+  if(event==='visibilitychange')document.dispatchEvent(new Event('visibilitychange'));
+  else window.dispatchEvent(event==='pageshow'?new PageTransitionEvent('pageshow',{persisted:true}):new Event('focus'));
+ },event);
+ await expect(selected).toHaveValue(mode==='automatic'?infoDate.after:infoDate.before,{timeout:1600});
+ if(draft){
+  await expect(editor.getByRole('status')).toContainText('Nothing was saved to the new night.');
+  await editor.getByRole('button',{name:'Return to draft night'}).press('Enter');
+  await expect(editor.getByLabel('Overtime nurse',{exact:true})).toHaveValue('Unsent fixture cover');
+  await expect(selected).toHaveValue(infoDate.before);
+  await expect(editor.getByRole('button',{name:'Add overtime',exact:true})).toBeDisabled();
+ }
+ expect(await page.evaluate(()=>window.resumeRolloverEffects)).toEqual([]);
+ await page.screenshot({path:info.outputPath('offline-roster-on-resume.png')});
+});
