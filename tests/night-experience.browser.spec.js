@@ -2197,7 +2197,7 @@ for(const [width,theme,focused] of [[320,'dark','choice'],[440,'light','save']])
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
 
-for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${count}-nurse role draft stays reviewable after a staffing change @iphone`,async({page},info)=>{
+for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${count}-nurse role draft explains the interruption in view @iphone`,async({page},info)=>{
  await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
  await page.evaluate(({theme,count})=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -2217,6 +2217,7 @@ for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${coun
  await choice.selectOption(name);
  await reason.fill('Earlier fixture draft');
  await expect(reason).toHaveValue('Earlier fixture draft');
+ await expect(reason).toBeFocused();
  await page.evaluate(count=>{
   const date=cur().date;
   nightChanges[date]=[{id:'new-absence',absent_name:cur().first1,reason:'Fixture leave'}];
@@ -2227,10 +2228,14 @@ for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${coun
  await page.screenshot({path:info.outputPath('role-draft-after-staffing.png')});
  const discard=sheet.getByRole('button',{name:'Discard old draft',exact:true});
  await expect(discard).toBeVisible({timeout:3000});
+ await expect(discard).toBeFocused({timeout:3000});
+ await expect(discard).toHaveAccessibleDescription(/Assignments changed for this night/);
+ expect(await discard.evaluate(el=>{const p=el.closest('.alert').querySelector('p');const b=el.closest('.assignmentSheetBody').getBoundingClientRect();return p.getBoundingClientRect().top>=b.top-1&&el.getBoundingClientRect().bottom<=b.bottom+1})).toBe(true);
  await expect(reason).toHaveValue('Earlier fixture draft');
  await expect(sheet.locator('#saveNightRolesBtn')).toBeDisabled();
  await discard.press('Enter');
  await expect(discard).toBeHidden();
+ await expect(sheet.locator('#changesAllocationPane')).toBeFocused();
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([prev,0]);
 });
