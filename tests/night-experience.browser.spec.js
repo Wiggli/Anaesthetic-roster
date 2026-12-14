@@ -3962,3 +3962,72 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test('sho
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Connection loss keeps the Assignments header and field visible ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ await page.addStyleTag({content:':root {font-size:24px!important}'});
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.assignmentConnectionOnline=true;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>assignmentConnectionOnline});
+ },theme);
+ const entry=page.locator('#continueToAllocationBtn');
+ await entry.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),choice=sheet.locator('[data-final-allocation="first1"]');
+ const notice=sheet.locator('#assignmentConnection'),save=sheet.locator('#saveCoverAllocationsBtn');
+ const headerVisible=()=>sheet.evaluate(el=>{
+  const bounds=el.getBoundingClientRect();
+  return [...el.querySelectorAll('#assignmentSheetTitle,#assignmentSheetDate,#closeAssignmentSheet,#assignmentConnection:not([hidden]),#assignmentRefreshBtn:not([hidden])')].every(item=>{
+   const box=item.getBoundingClientRect();
+   return box.top>=bounds.top&&box.bottom<=Math.min(bounds.bottom,innerHeight);
+  });
+ });
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await choice.selectOption('one');
+ await expect(save).toBeEnabled();
+ const metrics=()=>choice.evaluate(el=>{
+  const bounds=el.closest('#assignmentSheetContent').getBoundingClientRect(),box=el.getBoundingClientRect();
+  return {top:box.top-bounds.top,bottom:bounds.bottom-box.bottom};
+ });
+ await choice.evaluate(el=>{
+  const scroller=el.closest('#assignmentSheetContent');
+  el.focus({preventScroll:true});
+  scroller.scrollTop+=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-9;
+ });
+ await expect(choice).toBeFocused();
+ expect((await metrics()).top).toBeGreaterThanOrEqual(7);
+ await page.screenshot({path:info.outputPath('focused-assignment-connected.png')});
+ await expect.poll(headerVisible,{timeout:1500}).toBe(true);
+ await page.evaluate(()=>{
+  assignmentConnectionOnline=false;forcedOfflineSession=true;
+  window.dispatchEvent(new Event('offline'));
+ });
+ await expect(notice).toHaveText('Offline · reconnect to save.');
+ await expect(save).toBeDisabled();
+ await expect(choice).toBeFocused();
+ await page.screenshot({path:info.outputPath('focused-assignment-offline.png')});
+ await expect.poll(headerVisible,{timeout:1500}).toBe(true);
+ const offline=await metrics();
+ expect(offline.top,JSON.stringify(offline)).toBeGreaterThanOrEqual(-1);
+ expect(offline.bottom,JSON.stringify(offline)).toBeGreaterThanOrEqual(-1);
+ await page.evaluate(()=>{assignmentConnectionOnline=true;updateNetworkStatus()});
+ await expect(notice).toHaveText('Showing saved roster. Refresh to save.');
+ await expect(choice).toBeFocused();
+ await expect.poll(headerVisible,{timeout:1500}).toBe(true);
+ const cached=await metrics();
+ expect(cached.top,JSON.stringify(cached)).toBeGreaterThanOrEqual(-1);
+ expect(cached.bottom,JSON.stringify(cached)).toBeGreaterThanOrEqual(-1);
+ await expect(choice).toHaveValue('one');
+ await expect(save).toBeDisabled();
+ await page.screenshot({path:info.outputPath('focused-assignment-reconnect.png')});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const close=sheet.getByRole('button',{name:'Close assignments'});
+ if(theme==='dark')await close.tap();else await close.press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(entry).toBeFocused();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

@@ -1,10 +1,10 @@
 {
-  "version": "88.122",
+  "version": "88.123",
   "date": "14 December 2026",
-  "title": "More room to review assignments",
-  "summary": "Keep Close at the top and the refresh message readable.",
+  "title": "Keep Assignments controls in view",
+  "summary": "Keep the night, Close and connection status visible while editing.",
   "changes": [
-    "On short phones, Assignments gives the refresh message the full width and leaves more space for the roster below."
+    "Scrolling to an assignment field no longer hides the selected night, Close or the connection status on short phones."
   ],
   "update_policy": "normal"
 }

@@ -722,6 +722,8 @@
 .assignmentEntryShortage span { color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
 body:has(#assignmentSheet[open]) { overflow: hidden; }
 #changes .assignmentSheet { box-sizing: border-box; width: min(600px,calc(100% - 24px)); max-width: none; max-height: calc(var(--app-viewport-height,100dvh) - 32px); padding: 0; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg); color: var(--text-primary); overflow: hidden; }
+/* Let focus scroll the form, not the dialog around its pinned header. */
+#changes .assignmentSheet { overflow: clip; }
 .assignmentSheet::backdrop { background: rgb(0 0 0 / .45); }
 #changes .assignmentSheet[open] { display: flex; flex-direction: column; }
 .assignmentSheetHeader { background: var(--bg); color: var(--text-primary); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
