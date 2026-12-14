@@ -958,7 +958,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 }
 #pagerBrief legend { font-weight: 650; font-size: 1.2rem; }
 #pagerBriefDate { display: block; color: var(--text-secondary); font-size: 1rem; font-weight: 500; }
-#pagerBrief legend:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 3px; }
+#pagerBrief :is(legend,#pagerBriefSummary):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 3px; }
 #pagerBrief .pagerChoices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

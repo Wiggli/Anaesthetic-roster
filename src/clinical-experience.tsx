@@ -1,6 +1,7 @@
 import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { inlinePagerHeading } from './product-interactions';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -1020,9 +1021,7 @@ function goToPagerOrder(date?: string) {
   window.requestAnimationFrame(() => {
     if (!openingDate || document.body.classList.contains('authPending') || document.body.dataset.view !== 'changes' ||
         document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== openingDate) return;
-    const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief');
-    const heading = brief && !brief.hidden ? brief.querySelector<HTMLElement>('legend') : null;
-    focusRosterTarget(heading || document.getElementById('continueToAllocationBtn'));
+    focusRosterTarget(inlinePagerHeading(openingDate) || document.getElementById('continueToAllocationBtn'));
   });
 }
 
