@@ -1,10 +1,10 @@
 {
-  "version": "88.128",
+  "version": "88.129",
   "date": "15 December 2026",
-  "title": "Direct six-nurse Pager review",
-  "summary": "Actions leads to the inline choice.",
+  "title": "Live status in Actions",
+  "summary": "See when editing pauses.",
   "changes": [
-    "Open the Pager choice from Actions and retain focus if editing pauses."
+    "Actions disables unavailable staffing buttons."
   ],
   "update_policy": "normal"
 }

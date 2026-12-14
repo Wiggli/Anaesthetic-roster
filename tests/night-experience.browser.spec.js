@@ -4511,3 +4511,61 @@ for(const [width,height,theme,mode,away] of [[320,420,'dark','offline',false],[4
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>inlinePagerFocusWrites)).toBe(0);
 });
+
+for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'light',true]])test(`An open Actions sheet follows changes to staffing availability ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.addInitScript(()=>{
+  const dispatch=window.dispatchEvent;
+  window.dispatchEvent=function(event){return event.type==='roster:quick-actions'?true:dispatch.call(window,event)};
+ });
+ await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};nightChanges={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  window.actionsAvailabilityOnline=true;window.actionsAvailabilityWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>actionsAvailabilityOnline});
+  runRosterMutation=async()=>{actionsAvailabilityWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.getByRole('button',{name:'Quick actions'}).press('Enter');
+ const sheet=page.locator('#quickActionsSheet');
+ const absence=fallback?sheet.locator('#quickAbsenceFallback'):sheet.locator('.quickActionsFocused').getByRole('button',{name:'Add absence',exact:true});
+ const overtime=fallback?sheet.locator('#quickOvertimeFallback'):sheet.locator('.quickActionsFocused').getByRole('button',{name:'Add overtime',exact:true});
+ const review=sheet.getByRole('button',{name:/Agree Pager parts/});
+ await expect(absence).toBeEnabled();await expect(overtime).toBeEnabled();
+ const liveColor=await absence.locator('strong').evaluate(el=>getComputedStyle(el).color);
+ await absence.focus();
+ await page.evaluate(fallback=>{
+  if(fallback)setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'});
+  else {
+   actionsAvailabilityOnline=false;forcedOfflineSession=true;
+   window.dispatchEvent(new Event('offline'));
+  }
+ },fallback);
+ await expect(absence).toBeDisabled({timeout:1800});
+ await expect(overtime).toBeDisabled();
+ await expect.poll(()=>absence.locator('strong').evaluate(el=>getComputedStyle(el).color),{timeout:1700}).not.toBe(liveColor);
+ const warning=sheet.getByRole('status').filter({hasText:fallback?'Shared editing is paused for this fixture.':'Offline · reconnect to save.'});
+ await expect(warning).toBeFocused();
+ await expect(warning).toBeInViewport();
+ await expect(review).toBeEnabled();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('actions-availability.png')});
+ // A later restore must respect someone who has already tabbed to another action.
+ if(fallback)await review.focus();
+ await page.evaluate(()=>{
+  actionsAvailabilityOnline=true;forcedOfflineSession=false;realtimeSubscribed=true;
+  setAppCompatibility({write_allowed:true,write_status:'allowed'});updateNetworkStatus();
+ });
+ await expect(absence).toBeEnabled();
+ await expect(fallback?review:absence).toBeFocused();
+ await absence.press('Enter');
+ const form=page.getByRole('dialog',{name:'Add absence',exact:true});
+ await expect(form).toHaveAttribute('data-roster-night',date);
+ await form.getByRole('button',{name:'Close Add absence'}).press('Enter');
+ await expect(form).toBeHidden();
+ expect(await page.evaluate(()=>actionsAvailabilityWrites)).toBe(0);
+});
