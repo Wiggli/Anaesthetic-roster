@@ -517,6 +517,23 @@ for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',tr
   const action=d.querySelector('#saveAllocationsBtn').getBoundingClientRect();
   return feedback.top>=bounds.top && action.bottom<=bounds.bottom;
  })).toBe(true);
+ // The assigned team summary may reflow after the retry is first visible.
+ // Turn off Chromium's scroll anchoring to exercise the sheet's own correction.
+ await sheet.evaluate(d=>{
+  const scroller=d.querySelector('#assignmentSheetContent');
+  scroller.style.overflowAnchor='none';
+  const spacer=document.createElement('div');
+  spacer.id='delayed-confirmation-layout-fixture';
+  spacer.style.height='160px';
+  d.querySelector('#confirmationPreview').appendChild(spacer);
+ });
+ await expect.poll(()=>sheet.evaluate(d=>{
+  const bounds=d.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const footer=d.querySelector('#confirmationRetryArea').getBoundingClientRect();
+  return footer.top>=bounds.top && footer.bottom<=bounds.bottom;
+ }),{timeout:2500}).toBe(true);
+ await expect(confirm).toBeFocused();
+ await sheet.locator('#delayed-confirmation-layout-fixture').evaluate(el=>el.remove());
  await page.screenshot({path:info.outputPath('confirm-retry.png')});
  await expect(confirm).toBeFocused();
  await page.evaluate(()=>{window.pauseConfirmation=false;window.finalConfirm=null});

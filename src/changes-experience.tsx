@@ -275,11 +275,47 @@ function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetr
   }
 }
 
+let stopConfirmationFollow: (() => void) | undefined;
+
+function followConfirmationReflow(sheet: HTMLDialogElement, selector: string, date: string) {
+  stopConfirmationFollow?.();
+  const footer = sheet.querySelector(selector);
+  const scroller = footer?.closest('#assignmentSheetContent');
+  if (!footer?.contains(document.activeElement) || !scroller || typeof ResizeObserver !== 'function') return;
+  const events = new AbortController();
+  const observer = new ResizeObserver(() => {
+    if (!sheet.open || sheet.dataset.rosterNight !== date || currentChangesModel?.date !== date ||
+        !footer.contains(document.activeElement) || !footer.querySelector('.formMessage.error')) {
+      stop();
+      return;
+    }
+    focusStaffingRetry(sheet, selector);
+  });
+  const timer = window.setTimeout(stop, 1200);
+  function stop() {
+    observer.disconnect();
+    events.abort();
+    window.clearTimeout(timer);
+    if (stopConfirmationFollow === stop) stopConfirmationFollow = undefined;
+  }
+  stopConfirmationFollow = stop;
+  // The confirmation preview or another pane can finish reflowing after the
+  // error renders. Observe their height, not just the fixed-height scroller.
+  observer.observe(scroller);
+  observer.observe(footer);
+  for (const pane of scroller.children) observer.observe(pane);
+  for (const type of ['pointerdown', 'wheel', 'keydown', 'close']) {
+    sheet.addEventListener(type, stop, { capture: true, signal: events.signal });
+  }
+}
+
 function focusAssignmentRetry(event: Event, selector: string) {
   const date = (event as CustomEvent).detail?.date;
   requestAnimationFrame(() => {
     const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
-    if (sheet && date && sheet.dataset.rosterNight === date && currentChangesModel?.date === date) focusStaffingRetry(sheet, selector);
+    if (!sheet || !date || sheet.dataset.rosterNight !== date || currentChangesModel?.date !== date) return;
+    focusStaffingRetry(sheet, selector);
+    if (selector === '#confirmationRetryArea') followConfirmationReflow(sheet, selector, date);
   });
 }
 
