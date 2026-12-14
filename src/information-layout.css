@@ -679,9 +679,9 @@
 .sevenAssignmentGroups dd { display: grid; gap: 6px; margin: 0; font-size: var(--unified-type-body); overflow-wrap: anywhere; }
 .sevenPagerTurn small { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw { padding-top: 14px; border-top: 1px solid var(--border-subtle); }
-.sevenAssignmentDraw > button { min-height: 44px; }
+.sevenAssignmentDraw > button { min-height: 44px; scroll-margin-block: 8px; }
 .sevenAssignmentDraw h4 { margin: 0; font-size: var(--unified-type-body); }
-.sevenAssignmentDraw ol { margin: 10px 0; padding-left: 22px; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
+.sevenAssignmentDraw ol { margin: 10px 0; padding-inline-start: 0; list-style-position: inside; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw li { padding: 4px 0; }
 .overtimeRecordStatus { display: grid; justify-items: start; gap: 4px; }
 #changes .changesStepPane:focus { outline: none; }
