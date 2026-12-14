@@ -1231,3 +1231,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - A saved roster shown just after 07:00 could stay on the finished night when the connection was back but the roster read was slow or failed. Recheck the automatic date on foreground return, then recheck it again after synchronising. The saved copy stays labelled read-only; a deliberately selected night remains selected.
 - Use a held then unsuccessful mock read at 07:00 Malta, on a 320px dark and 440px light emulated phone. The dates on Night, Changes, the overtime form and Breaks agree; submitting stays disabled and no write is made. Verify existing offline and draft-return behavior. See [NN/g Visibility of System Status](https://www.nngroup.com/articles/visibility-system-status/).
+
+## Release 88.99, 14 December 2026
+
+- Changes: Assignments and the six-nurse Pager shortcut could say Offline while the device had a connection but the app was still using a read-only saved copy. Use the same connection notice as the staffing forms: reconnect when offline, show an in-progress check, or refresh when the app cannot yet verify a live roster. Permissions, date selection and save guards are unchanged.
+- Verify at 320px dark and 440px light with enlarged type and a held read. Keep saves unavailable during offline, pending and saved-copy states, and clear the notice when live roster data returns. Separately retain the draft in the Pager brief under offline, saved-copy and maintenance conditions. See [NN/g Visibility of System Status](https://www.nngroup.com/articles/visibility-system-status/).
