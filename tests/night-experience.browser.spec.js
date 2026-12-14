@@ -4080,3 +4080,122 @@ for(const [width,height,theme,offline] of [[320,420,'dark',true],[440,600,'light
  await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>planReviewWrites)).toBe(0);
 });
+
+for(const [width,height,theme,scenario] of [[320,420,'dark','removed'],[440,550,'light','changed'],[360,470,'light','cancel']])test(`Closing an absence draft returns to the right Changes control ${scenario} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date;
+  nightChanges[date][0].updated_at='2026-11-25T18:00:00Z';
+  window.editDiscardWrites=0;runRosterMutation=async()=>{editDiscardWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const opener=page.locator('#changeList .recordMoreButton').first(),add=page.locator('[data-staffing-open="absence"]');
+ await opener.press('Enter');
+ await page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const reason=sheet.getByLabel('Reason');
+ await reason.selectOption('Sick leave');
+ await reason.focus();
+ if(scenario==='cancel')await page.keyboard.press('Escape');
+ else{
+  await page.evaluate(({date,scenario})=>{
+   if(scenario==='removed'){nightChanges[date]=[];nightOvertime[date].pop()}
+   else{nightChanges[date][0].reason='Other absence';nightChanges[date][0].updated_at='2026-11-25T18:01:00Z'}
+   render();
+  },{date,scenario});
+  await expect(sheet.getByRole('status').filter({hasText:scenario==='removed'?'This absence was removed':'This absence was updated'})).toBeFocused();
+  await expect(sheet.getByRole('button',{name:'Update absence'})).toHaveCount(0);
+  await page.screenshot({path:info.outputPath('absence-draft-before-close.png')});
+  await sheet.getByRole('button',{name:'Discard draft'}).press('Enter');
+ }
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('absence-draft-after-close.png')});
+ const target=scenario==='removed'?add:opener;
+ await expect(target).toBeFocused({timeout:1800});
+ await expect.poll(()=>target.evaluate(el=>{
+  const box=el.getBoundingClientRect(),dock=document.querySelector('.bottom');
+  const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;
+  const bottom=dock.classList.contains('scrollChromeHidden')?innerHeight:Math.min(dock.getBoundingClientRect().top,innerHeight);
+  return box.top>=top-1&&box.bottom<=bottom+1;
+ }),{timeout:1700}).toBe(true);
+ expect(await page.evaluate(()=>editDiscardWrites)).toBe(0);
+});
+
+for(const [width,height,theme,mode,late] of [[320,420,'dark','absence',false],[440,600,'light','overtime',false],[360,500,'dark','overtime',true]])test(`Failed staffing refresh explains what happened without losing the draft ${mode}${late?' after reopening':''} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[cur().date].pop();render(); // Keep this draft within the seven-nurse staffing limit.
+  forcedOfflineSession=true;window.staffingReviewReads=[];window.staffingReviewWrites=0;
+  runRosterMutation=async()=>{staffingReviewWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  loadSharedData=({background})=>{
+   staffingReviewReads.push(background);
+   setSharedSyncState('starting','Checking the shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishStaffingReviewRead=live=>{
+     forcedOfflineSession=!live;sharedLoadPromise=null;render();
+     setSharedSyncState(live?'live':'offline',live?'':'Showing the last loaded roster');
+     resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
+  return cur().date;
+ },theme);
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ const sheet=page.locator(`#${mode}StaffingDialog`);
+ const refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
+ const save=sheet.locator(mode==='absence'?'#saveChangeBtn':'#addOvertimeBtn');
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ if(mode==='absence')await field.selectOption({index:1});else await field.fill('Fixture Planned Cover');
+ let value=await field.inputValue();
+ await expect(save).toBeDisabled();
+ await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>staffingReviewReads)).toEqual([true]);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>staffingReviewReads)).toEqual([true]);
+ if(late){
+  await sheet.getByRole('button',{name:'Close Add overtime',exact:true}).press('Enter');
+  await expect(sheet).toHaveCount(0);
+  await page.locator('[data-staffing-open="overtime"]').press('Enter');
+  await field.fill('Different Fixture Draft');
+  value=await field.inputValue();
+  await page.evaluate(()=>finishStaffingReviewRead(false));
+  await expect(refresh).toHaveAttribute('aria-disabled','false');
+  await expect(sheet.locator('#overtimeRefreshResult')).toHaveText('');
+  await expect(field).toHaveValue(value);
+  await refresh.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>staffingReviewReads)).toEqual([true,true]);
+ }
+ await page.evaluate(()=>finishStaffingReviewRead(false));
+ await page.screenshot({path:info.outputPath('staffing-read-failed.png')});
+ const feedback=sheet.getByRole('status').filter({hasText:'Refresh failed. Try again.'});
+ await expect(feedback).toBeVisible({timeout:1800});
+ await expect(refresh).toBeFocused();
+ await expect.poll(()=>feedback.evaluate(el=>{
+  const bounds=el.closest('.staffingSheetBody').getBoundingClientRect();
+  const box=el.getBoundingClientRect();
+  return box.top>=bounds.top-1&&box.bottom<=bounds.bottom+1;
+ })).toBe(true);
+ await expect(field).toHaveValue(value);
+ await expect(save).toBeDisabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>staffingReviewReads)).toEqual(late?[true,true,true]:[true,true]);
+ await expect(feedback).toHaveCount(0);
+ await page.evaluate(()=>finishStaffingReviewRead(true));
+ await expect(refresh).toHaveCount(0);
+ await expect(field).toBeFocused();
+ await expect(field).toHaveValue(value);
+ await expect(save).toBeEnabled();
+ expect(await page.evaluate(()=>staffingReviewWrites)).toBe(0);
+});

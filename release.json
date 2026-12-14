@@ -1,10 +1,11 @@
 {
-  "version": "88.124",
+  "version": "88.125",
   "date": "14 December 2026",
-  "title": "Review the plan even when offline",
-  "summary": "Night distinguishes reviewing a saved roster from confirming it.",
+  "title": "Staffing recovery",
+  "summary": "Keep drafts and make failed refreshes clear.",
   "changes": [
-    "Night offers Review plan while the roster is offline or not current."
+    "Explain a failed roster refresh without losing the staffing draft.",
+    "Return focus to the absence row or Add absence."
   ],
   "update_policy": "normal"
 }
