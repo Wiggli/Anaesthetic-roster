@@ -1351,3 +1351,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Assignments: on a short phone after a failed roster refresh, the close control sat halfway down the header and narrowed every recovery line. Put Close next to the heading and date, and let the existing read-only notice, retry and result use the full width. This leaves more of the roster visible without shrinking type or targets.
 - At 320×420 dark and 360×470 light with 24px root text, open the seven-nurse Assignments sheet, fail a synthetic read and check the date, visible retry and feedback, available body height, keyboard focus, and retry success. Check that the selected date and roles remain tied to the same night, no write occurs, and no roster warnings or write guards change. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.123, 14 December 2026
+
+- Changes → Assignments: focusing a field inside the scrollable form could programmatically scroll the outer dialog too, hiding Close, the date and sometimes the offline warning. Keep only the form scrollable; the header remains visible as a connection is lost and the sheet shows the saved copy.
+- Check a seven-nurse draft on 320×420 dark and 360×470 light with 24px root text. Open via Changes, choose cover, lose connection and then show the saved roster, with the original field and value in view and no writes. Check Close and return focus by touch and keyboard. Recheck Night’s entry into Assignments, read-only refresh and failed save recovery in Chromium and WebKit. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
