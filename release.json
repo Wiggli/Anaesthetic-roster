@@ -1,8 +1,8 @@
 {
-  "version": "88.106",
+  "version": "88.107",
   "date": "14 December 2026",
-  "title": "Compact Share retry",
-  "summary": "Show Share recovery first.",
-  "changes": ["Keep the retry in view on short phones."],
+  "title": "Assignments focus",
+  "summary": "Show the focused button.",
+  "changes": ["Keep Assignments in view after Close."],
   "update_policy": "normal"
 }
