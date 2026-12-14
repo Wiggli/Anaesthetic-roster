@@ -236,14 +236,21 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
         const rows = review.theatre.filter(row => row.key.startsWith(part));
         return <div key={part}><dt>{part === 'first' ? 'First Part theatre' : 'Second Part theatre'}<small>{rows[0]?.period}</small></dt><dd>{rows.map(row => <span key={row.key}>{row.name || 'Choose cover above'}</span>)}</dd></div>;
       })}
-      <div><dt>Labour Ward / Pager<small>Three nurses share the night</small></dt><dd>{review.pager.map(name => <span key={name}>{name}</span>)}{review.pager.length < 3 && <span>Remaining places depend on theatre cover above</span>}</dd></div>
+      <div>
+        <dt>Labour Ward / Pager<small>{review.drawSaved ? 'Pager times are saved' : 'Three nurses share the night'}</small></dt>
+        <dd>{review.pager.map((name, index) => <span key={name} className={review.drawSaved ? 'sevenPagerTurn' : undefined}>
+          {name}{review.drawSaved && <small>{review.periods[index]}</small>}
+        </span>)}{review.pager.length < 3 && <span>Remaining places depend on theatre cover above</span>}</dd>
+      </div>
     </dl>
     {!review.saved && <p className="sevenAssignmentHint">Save the team first, then review the Pager times. Use Edit assignments after saving to move someone between theatre and Pager.</p>}
     <div className="sevenAssignmentDraw">
-      <h4>{review.drawSaved ? 'Pager times are saved' : 'Next: set the Pager times'}</h4>
-      <p>Draw the order at random or choose a nurse for each turn.</p>
-      <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
-      {review.saved && <Pressable type="button" className="primary wide" onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
+      {!review.drawSaved && <>
+        <h4>Next: set the Pager times</h4>
+        <p>Draw the order at random or choose a nurse for each turn.</p>
+        <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
+      </>}
+      {review.saved && <Pressable type="button" className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
     </div>
   </section>;
 }

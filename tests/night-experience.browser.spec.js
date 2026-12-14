@@ -878,9 +878,24 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  await sheet.getByRole('button',{name:'Random draw',exact:true}).click();await expect(sheet.getByRole('status')).toHaveText('Saved',{timeout:10000});
  expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
  expect(await page.evaluate(()=>Object.entries(window.assignmentBefore).every(([key,name])=>nightRoleOverrides[cur().date].assignments[key]===name))).toBe(true);
+ const savedNames=await sheet.locator('.pagerDrawTurnName').allTextContents();
+ const savedPeriods=await page.evaluate(()=>threeWayPagerPeriods(cur().date));
  await sheet.getByRole('button',{name:'Done',exact:true}).click();await page.evaluate(()=>show('changes'));await page.locator('#continueToAllocationBtn').click();
  await expect(review).toContainText('Pager times are saved');
+ await review.screenshot({path:info.outputPath('seven-assignment-saved.png')});
+ const pager=review.locator('.sevenAssignmentGroups > div').last();
+ const turns=pager.locator('.sevenPagerTurn');
+ await expect(turns).toHaveCount(3);
+ for(let i=0;i<savedNames.length;i++){
+   await expect(turns.nth(i)).toContainText(savedNames[i]);
+   await expect(turns.nth(i)).toContainText(savedPeriods[i]);
+ }
+ await expect(review).not.toContainText('Draw the order at random');
+ expect(await review.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await expect(page.locator('#overtimeList button.overtimeAllocateButton')).toHaveCount(0);
+ await review.getByRole('button',{name:'View Pager times'}).click();
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(savedNames);
+ expect(await page.evaluate(()=>window.pagerWrites)).toBe(1);
 });
 test('seven-person review updates theatre and Pager proposals from the selected nurse @iphone',async({page})=>{
  await sevenAssignmentFixture(page,{absence:true});await page.locator('#continueToAllocationBtn').click();

@@ -648,7 +648,9 @@
 .sevenAssignmentGroups dt { font-weight: 600; font-size: var(--unified-type-body); }
 .sevenAssignmentGroups dt small { display: block; margin-top: 4px; font-weight: 400; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 .sevenAssignmentGroups dd { display: grid; gap: 6px; margin: 0; font-size: var(--unified-type-body); overflow-wrap: anywhere; }
+.sevenPagerTurn small { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw { padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.sevenAssignmentDraw > button { min-height: 44px; }
 .sevenAssignmentDraw h4 { margin: 0; font-size: var(--unified-type-body); }
 .sevenAssignmentDraw ol { margin: 10px 0; padding-left: 22px; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw li { padding: 4px 0; }

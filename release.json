@@ -1,8 +1,8 @@
 {
-  "version": "88.81",
+  "version": "88.82",
   "date": "14 December 2026",
-  "title": "Plan confirmed",
-  "summary": "A verified confirmation shows one result beside View breaks.",
-  "changes": ["Less repeat."],
+  "title": "Pager order",
+  "summary": "Changes shows each nurse beside their saved Pager time.",
+  "changes": ["Saved turns."],
   "update_policy": "normal"
 }
