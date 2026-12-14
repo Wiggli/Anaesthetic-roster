@@ -1908,3 +1908,56 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
  await dock.locator('[data-v="today"]').tap();
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`required update details always have a touch exit (${width}) @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();
+  const date=cur().date;
+  currentUser={id:'fixture-update',email:'update@example.test'};
+  currentUserProfile={...currentUser,display_name:'Fixture Nurse',active:true,user_role:'member'};
+  setAppCompatibility({write_allowed:false,write_status:'update_required'});
+  window.activationMessages=[];
+  updateRegistration={waiting:{postMessage:message=>window.activationMessages.push(message)}};
+  waitingUpdateVersion='90.0';
+  pendingUpdateMeta={version:'90.0',date:'14 December 2026',title:'Fixture update',summary:'Fixture update details.',changes:['A fixture update.'],update_policy:'normal'};
+  waitingUpdateState='new';renderPendingUpdate();renderWriteGuardState();
+  document.querySelector('#updateBanner').classList.remove('hidden');
+  return date;
+ },theme);
+ const details=page.getByRole('button',{name:'View update details'});
+ await details.tap();
+ const sheet=page.locator('#updateDetails');
+ await expect(sheet).toBeVisible();
+ await expect(sheet.getByRole('heading',{name:'Update required before shared changes'})).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Update now'})).toBeVisible();
+ await page.screenshot({path:info.outputPath('required-update.png')});
+ const close=sheet.getByRole('button',{name:'Return to roster'});
+ await expect(close).toBeVisible({timeout:2000});
+ expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await close.tap();
+ await expect(sheet).toBeHidden();
+ await expect(details).toBeFocused();
+ await expect(details).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>({writes:window.activationMessages,blocked:sharedWritesBlocked(),deferral:sessionStorage.getItem(waitingUpdateDeferralKey())}))).toEqual({writes:[],blocked:true,deferral:null});
+ await page.locator('.bottom [data-v="changes"]').tap();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+});
+
+test('optional update details still defer the notice without installation @iphone',async({page})=>{
+ await ready(page);
+ await page.evaluate(()=>{
+  window.activationMessages=[];
+  updateRegistration={waiting:{postMessage:message=>window.activationMessages.push(message)}};
+  waitingUpdateVersion='90.0';waitingUpdateState='new';
+  pendingUpdateMeta={version:'90.0',update_policy:'normal',title:'Fixture update',changes:[]};
+  renderPendingUpdate();document.querySelector('#updateBanner').classList.remove('hidden');
+ });
+ const details=page.getByRole('button',{name:'View update details'});
+ await details.tap();
+ const sheet=page.locator('#updateDetails');
+ await sheet.getByRole('button',{name:'Later',exact:true}).tap();
+ await expect(sheet).toBeHidden();
+ await expect(details).toBeHidden();
+ expect(await page.evaluate(()=>({activation:window.activationMessages,deferral:sessionStorage.getItem(waitingUpdateDeferralKey())}))).toEqual({activation:[],deferral:'1'});
+});
