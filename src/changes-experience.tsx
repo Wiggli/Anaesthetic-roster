@@ -369,6 +369,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const returnButton = useRef<HTMLButtonElement>(null);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const editNotice = useRef<HTMLParagraphElement>(null);
   const wasAway = useRef(false);
   const editing = openFor?.editing;
   const latestEdit = mode === 'absence' ? model.forms.editing : null;
@@ -402,6 +403,14 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     }
     wasAway.current = dateChanged;
   }, [dateChanged, open]);
+
+  useLayoutEffect(() => {
+    const dialog = sheet.current;
+    const active = document.activeElement;
+    if (!editChanged || saving || !dialog?.open || (active !== dialog && dialog.contains(active))) return;
+    editNotice.current?.focus({ preventScroll: true });
+    editNotice.current?.scrollIntoView({ block: 'nearest' });
+  }, [editChanged, saving]);
 
   useLayoutEffect(() => {
     if (dateChanged || saving) return;
@@ -646,7 +655,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
               }}>Return to draft night</button>}
             <button type="button" className="quietAction wide tw:min-h-11" disabled={saving} onClick={close}>Discard draft</button>
           </> : editChanged ? <>
-            <p role="status">{latestEdit ? 'This absence was updated while you were editing. Load the latest absence before making changes.' : 'This absence was removed while you were editing. Your draft was not saved.'}</p>
+            <p role="status" ref={editNotice} tabIndex={-1}>{latestEdit ? 'This absence was updated while you were editing. Load the latest absence before making changes.' : 'This absence was removed while you were editing. Your draft was not saved.'}</p>
             {latestEdit && <button type="button" className="primary wide" disabled={saving} onClick={() => { titleRef.current?.focus(); openForm(model.date, model.dateLabel, latestEdit); }}>Load latest absence</button>}
             <button type="button" className="quietAction wide tw:min-h-11" disabled={saving} onClick={close}>Discard draft</button>
           </> : null}

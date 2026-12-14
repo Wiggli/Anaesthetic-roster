@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.85","14 December 2026","Absence review",["Focus recovery."],"normal"],
   ["88.84","14 December 2026","Roster freshness",["Clear warning."],"normal"],
   ["88.83","14 December 2026","Sign-in feedback",["Visible errors."],"normal"],
   ["88.82","14 December 2026","Pager order",["Saved turns."],"normal"],
