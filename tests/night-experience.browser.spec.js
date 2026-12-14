@@ -3545,3 +3545,38 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
  expect(await page.evaluate(()=>staffingChangeWrites)).toBe(0);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Share shows recovery without scrolling before a live preview ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};
+  window.shareReads=0;window.shareCopies=[];
+  loadSharedData=async()=>{
+   if(++shareReads===1)return false;
+   const ok=await new Promise(resolve=>{window.finishShare=resolve});
+   if(ok)setSharedSyncState('live','');return ok;
+  };
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  return cur().date;
+ },theme);
+ await page.getByRole('button',{name:'Quick actions'}).click();await page.getByRole('button',{name:'Share night plan'}).click();
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ const fits=()=>sheet.evaluate(el=>{
+   const scroller=el.querySelector('.nightPlanSummaryBody'),body=scroller.getBoundingClientRect();
+   const required=[...el.querySelectorAll('.nightPlanSummaryBody > p,[data-refresh]')];
+   return required.every(x=>{const r=x.getBoundingClientRect();return r.top>=body.top-1&&r.bottom<=body.bottom+1})&&scroller.scrollWidth<=scroller.clientWidth+1;
+ });
+ await expect(status).toContainText('Could not refresh');await expect(copy).toBeDisabled();
+ await page.screenshot({path:info.outputPath('share-recovery-first-view.png')});
+ await expect.poll(fits,{timeout:1500}).toBe(true);
+ expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await refresh.press('Enter');await expect(status).toHaveText('Refreshing live roster…');
+ await expect(refresh).toBeFocused();await expect.poll(fits).toBe(true);
+ await page.evaluate(()=>finishShare(true));await expect(copy).toBeEnabled();
+ await expect(sheet.getByRole('region',{name:'Night plan preview'})).toBeVisible();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>({reads:shareReads,copies:shareCopies}))).toEqual({reads:2,copies:[]});
+});
