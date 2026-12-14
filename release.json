@@ -1,8 +1,8 @@
 {
-  "version": "88.44",
+  "version": "88.45",
   "date": "14 December 2026",
-  "title": "Explain why staffing changes cannot be saved",
-  "summary": "Absence and overtime forms show when a connection is needed or shared editing is paused.",
-  "changes": ["Your entry stays on the selected night while you wait."],
+  "title": "Return to the roster from update details",
+  "summary": "Close required update details and keep viewing the same night without starting the update.",
+  "changes": ["Shared editing stays paused until the required update is installed."],
   "update_policy": "normal"
 }
