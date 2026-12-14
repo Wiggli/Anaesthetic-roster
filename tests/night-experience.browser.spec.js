@@ -3509,7 +3509,12 @@ for(const [width,height,theme,tab,moves] of [[320,460,'dark','changes',false],[4
  await expect(refresh).toBeEnabled();await expect(moves?close:refresh).toBeFocused();
  await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>shareReads)).toBe(3);
  await page.evaluate(()=>finishShare(true));
- await expect(copy).toBeEnabled();await expect(refresh).toBeFocused();
+ await expect(copy).toBeEnabled();
+ await expect.poll(()=>sheet.evaluate(el=>[el.querySelector('pre'),el.querySelector('[data-refresh]')].includes(document.activeElement))).toBe(true);
+ await expect.poll(()=>sheet.evaluate(el=>{
+   const focused=document.activeElement.getBoundingClientRect(),body=el.querySelector('.nightPlanSummaryBody').getBoundingClientRect();
+   return focused.top>=body.top-1&&focused.top<body.bottom;
+ })).toBe(true);
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>shareCopies)).toEqual([]);
 });
@@ -3575,8 +3580,18 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sha
  expect((await close.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await refresh.press('Enter');await expect(status).toHaveText('Refreshing live roster…');
  await expect(refresh).toBeFocused();await expect.poll(fits).toBe(true);
+ if(width===360)await close.focus();
  await page.evaluate(()=>finishShare(true));await expect(copy).toBeEnabled();
- await expect(sheet.getByRole('region',{name:'Night plan preview'})).toBeVisible();
+ const preview=sheet.getByRole('region',{name:'Night plan preview'});
+ await expect(preview).toBeVisible();
+ await expect(width===360?close:preview).toBeFocused();
+ if(width===320)await expect.poll(()=>preview.evaluate(el=>{
+   const area=el.closest('.nightPlanSummaryBody').getBoundingClientRect();
+   const first=document.createRange();first.setStart(el.firstChild,0);first.setEnd(el.firstChild,1);
+   const glyph=first.getBoundingClientRect();
+   return el.getBoundingClientRect().top>=area.top-1&&glyph.top>=area.top&&glyph.bottom<=area.bottom;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('share-recovery-success.png')});
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>({reads:shareReads,copies:shareCopies}))).toEqual({reads:2,copies:[]});
 });
