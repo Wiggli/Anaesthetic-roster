@@ -1,8 +1,8 @@
 {
-  "version": "88.65",
+  "version": "88.66",
   "date": "14 December 2026",
-  "title": "Saved roster status",
-  "summary": "Tell a saved roster apart from an offline phone.",
-  "changes": ["Show read-only saved roster status consistently across Night, Changes and Breaks."],
+  "title": "Simpler App health",
+  "summary": "Put roster recovery first.",
+  "changes": ["Move secondary diagnostics into App and device checks."],
   "update_policy": "normal"
 }

@@ -138,8 +138,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
     expect(await dialog.evaluate(el=>{
       const dialog=el.getBoundingClientRect();
       const bounds=selector=>el.querySelector(selector).getBoundingClientRect();
-      const close=bounds('.nightIntelligenceDialogHead button'),body=el.querySelector('#nightHealthBody'),status=bounds('.nightHealthRefreshStatus'),retry=bounds('.nightHealthFooter button');
-      return close.top>=dialog.top&&close.height>=44&&body.scrollHeight>body.clientHeight&&status.top>=dialog.top&&status.bottom<=retry.top&&retry.height>=44&&retry.bottom<=dialog.bottom;
+      const close=bounds('.nightIntelligenceDialogHead button'),status=bounds('.nightHealthRefreshStatus'),retry=bounds('.nightHealthFooter button');
+      return close.top>=dialog.top&&close.height>=44&&status.top>=dialog.top&&status.bottom<=retry.top&&retry.height>=44&&retry.bottom<=dialog.bottom;
     })).toBe(true);
     await expect(dialog.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Saved roster · read-only');
     await page.screenshot({path:info.outputPath('focus-health-saved-roster.png')});
@@ -214,6 +214,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
     await expect(refresh).toBeDisabled();
     await expect(refresh).toBeFocused();
     await expect(status).toHaveText('Offline. Reconnect to refresh.');
+    await expect(sheet.getByText('Reconnect to Wi-Fi or mobile data. The saved roster is read-only.',{exact:true})).toBeVisible();
+    await expect(sheet.getByText('Refresh the roster. If that fails, reopen the app before editing.',{exact:true})).toBeHidden();
+
     await page.screenshot({path:info.outputPath('health-disconnected.png')});
     await refresh.press('Enter');
     expect(await page.evaluate(()=>window.healthReads)).toEqual([]);
@@ -299,4 +302,41 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night, Changes and
  await expect(freshness).toContainText('Live · just refreshed');
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[savedRosterReads,savedRosterWrites])).toEqual([[true,false],[]]);
+});
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`App health keeps roster recovery ahead of device details ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:700});
+ await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+ },theme);
+ await page.locator('#nightFreshnessSignal').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'App health'});
+ const refresh=sheet.getByRole('button',{name:'Refresh latest roster'});
+ const checks=sheet.locator('details.nightHealthDeviceChecks'),summary=checks.locator('summary');
+ const installed=sheet.locator('.nightHealthRow').filter({hasText:'Installed app'});
+ const advice=sheet.getByText('Refresh the roster. If that fails, reopen the app before editing.',{exact:true});
+ await expect(advice).toBeVisible();
+ await expect(refresh).toBeVisible();
+ await page.screenshot({path:info.outputPath('health-priority-before-expand.png')});
+ await expect(summary).toHaveText('App and device checks',{timeout:3000});
+ await expect(checks).not.toHaveAttribute('open');
+ await expect(installed).toBeHidden();
+ const geometry=await sheet.evaluate(el=>{
+  const advice=el.querySelector('.nightTroubleshoot'),summary=el.querySelector('summary'),refresh=el.querySelector('.nightHealthFooter button');
+  const box=el.getBoundingClientRect(),a=advice?.getBoundingClientRect(),s=summary?.getBoundingClientRect(),r=refresh?.getBoundingClientRect();
+  return {guidanceVisible:a.top>=box.top+40&&a.bottom<=r.top+1, fits:r.bottom<=box.bottom, disclosureVisible:s.bottom<=r.top+1, tap:s.height};
+ });
+ expect(geometry.guidanceVisible).toBe(true);expect(geometry.fits).toBe(true);expect(geometry.disclosureVisible).toBe(true);expect(geometry.tap).toBeGreaterThanOrEqual(44);
+ await summary.press('Enter');await expect(checks).toHaveAttribute('open','');await expect(installed).toBeVisible();
+ await expect(summary).toBeFocused();
+ await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','')});
+ await expect(sheet.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Live · just refreshed');
+ await expect(checks).toHaveAttribute('open','');await expect(summary).toBeFocused();
+ await summary.press('Space');await expect(installed).toBeHidden();
+ await summary.press('Enter');await expect(installed).toBeVisible();
+ await page.screenshot({path:info.outputPath('health-expanded-device-checks.png')});
+ await page.keyboard.press('Escape');await expect(sheet).toBeHidden();
+ await page.locator('#nightFreshnessSignal').press('Enter');await expect(checks).not.toHaveAttribute('open');
 });
