@@ -18,11 +18,43 @@
   .fourNursePresent { width: 100%; margin: 0 0 12px; padding: 12px; border-radius: 14px; }
   .fourNursePresent > strong { display: block; margin-bottom: 8px; font-size: .82rem; }
   .fourNursePresentList { display: flex !important; flex-wrap: wrap; gap: 7px; }
-  .fourNursePresentList > span { width: auto !important; max-width: 100%; padding: 7px 10px; border-radius: 999px; white-space: nowrap; }
+  .fourNursePresentList > li { width: auto !important; max-width: 100%; padding: 7px 10px; border-radius: 999px; white-space: nowrap; }
   .nightRoleEditorBody > .time { margin: 0 0 14px; font-size: .82rem; line-height: 1.45; }
   .nightRoleEditorBody .editGrid { display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important; }
   .nightRoleEditorBody .editGrid label,
   .nightRoleEditorBody .editGrid label.fullWidth { width: 100% !important; grid-column: 1 !important; }
   .nightRoleEditorBody .editGrid select { width: 100%; min-height: 48px; }
   #changesAllocationPane .sharedPagerSurface { margin-top: 12px; }
+}
+
+@media (max-width: 480px) and (max-height: 650px) {
+  #changes.fourNurseWorkflow .nightRoleOverrideStep:not(:empty) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  #changes.fourNurseWorkflow .nightRoleEditor > summary { padding: 10px 12px; }
+  #changes.fourNurseWorkflow .nightRoleEditorBody { padding: 10px 12px 12px !important; }
+  #changes.fourNurseWorkflow .fourNursePresent {
+    gap: 4px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+  #changes.fourNurseWorkflow .fourNursePresent > strong { margin: 0; }
+  #changes.fourNurseWorkflow .fourNursePresentList {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+  }
+  #changes.fourNurseWorkflow .fourNursePresentList > li {
+    display: block;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+  }
 }
