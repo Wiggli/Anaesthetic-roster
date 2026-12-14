@@ -29,6 +29,58 @@ function setupActionsDismissal() {
   });
 }
 
+export function inlinePagerHeading(date?: string) {
+  if (!date || document.body.classList.contains('authPending') || document.body.dataset.view !== 'changes' ||
+      document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date || document.querySelector('dialog[open]')) return null;
+  const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief:not([hidden])');
+  const heading = brief?.querySelector<HTMLElement>('legend');
+  return heading?.getClientRects().length && brief?.querySelector('time')?.dateTime === date ? heading : null;
+}
+
+(window as Window & { focusPagerBrief?: (date: string) => boolean }).focusPagerBrief = date => {
+  const heading = inlinePagerHeading(date);
+  if (!heading) return false;
+  heading.focus({ preventScroll: true });
+  scrollToProductElement(heading);
+  return true;
+};
+
+function keepInlinePagerFocus() {
+  const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief');
+  const status = document.getElementById('pagerBriefSummary');
+  const date = document.querySelector<HTMLInputElement>('#changesDatePick');
+  if (!brief || !status || !date) return;
+  let previous: HTMLElement | null = null;
+  let openedFor = '';
+  document.addEventListener('focusin', ({ target }) => {
+    if (target === status) return;
+    previous = target instanceof HTMLElement && brief.contains(target) &&
+      target.matches('input[type=radio],#savePagerBrief') ? target : null;
+    openedFor = previous ? date.value : '';
+  });
+  const focus = (target: HTMLElement) => {
+    target.focus({ preventScroll: true });
+    const box = target.getBoundingClientRect();
+    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+    if (box.top < top + 8 || box.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
+  };
+  new MutationObserver(() => {
+    if (!previous || !openedFor || date.value !== openedFor || document.body.dataset.view !== 'changes' ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+    const active = document.activeElement;
+    if (brief.hidden && (active === status || active === document.body)) {
+      const entry = document.getElementById('continueToAllocationBtn');
+      if (entry?.getClientRects().length) focus(entry);
+    } else if (brief.disabled && !brief.hidden && status.textContent &&
+        (active === previous || active === document.body || active === status)) {
+      focus(status);
+    } else if (!brief.disabled && !brief.hidden && active === status && !previous.matches(':disabled')) {
+      focus(previous);
+    }
+  }).observe(brief, { attributes: true, attributeFilter: ['disabled', 'hidden'] });
+}
+
 // Move focus only if the staffing update is about to disable the active control.
 (window as Window & { focusCoverReview?: () => void }).focusCoverReview = () => {
   const active = document.activeElement;
@@ -328,6 +380,7 @@ function watchShareFreshness() {
 }
 
 setupActionsDismissal();
+keepInlinePagerFocus();
 setupRefresh();
 watchShareFreshness();
 

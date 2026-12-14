@@ -4399,3 +4399,115 @@ for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[
  await expect(pane.getByRole('alert')).toContainText('could not confirm');
  expect(await page.evaluate(()=>pagerRecoveryWrites)).toBe(1);
 });
+
+for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'light',true]])test(`Actions opens the inline six-nurse Pager choice before a verified save ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.addInitScript(()=>{
+  const dispatch=window.dispatchEvent;
+  window.dispatchEvent=function(event){return event.type==='roster:quick-actions'?true:dispatch.call(window,event)};
+ });
+ await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};nightChanges={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  window.actionsPagerWrites=[];runRosterMutation=(_key,work)=>work('mock-operation',0);
+  supa.rpc=async(name,args)=>{
+   if(name==='finalise_night_plan_v49'){
+    actionsPagerWrites.push([args.p_roster_date,args.p_labour_first,args.p_labour_second]);
+    labourOrders[date]={roster_date:date,first_part_name:args.p_labour_first,second_part_name:args.p_labour_second};
+    nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};
+   }
+   return {data:null,error:null};
+  };
+  loadSharedData=async()=>{render();return true};notifyRosterUpdate=()=>{};
+  render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(page.locator('#modeStatus')).toContainText('6 nurses');
+ await dock.getByRole('button',{name:'Quick actions'}).press('Enter');
+ const quick=page.locator('#quickActionsSheet');
+ if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ await quick.getByRole('button',{name:/Agree Pager parts/}).press('Enter');
+ const brief=page.locator('#pagerBrief'),heading=brief.locator('legend'),sheet=page.locator('#assignmentSheet');
+ await expect(quick).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('actions-pager-destination.png')});
+ await expect(sheet).toBeHidden({timeout:1800});
+ await expect(heading).toBeFocused();
+ await expect(heading).toBeInViewport();
+ await expect(brief.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>actionsPagerWrites)).toEqual([]);
+ const choice=brief.getByRole('radio').last(),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
+ await choice.check();
+ const first=await page.locator('#twoNursePagerFirst').inputValue();
+ await expect(brief.getByRole('status')).toContainText('Not saved');
+ await save.press('Enter');
+ await expect(sheet).toBeVisible();
+ await expect(sheet.locator('#coverAssignmentsHeading')).toHaveText('Pager parts saved');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Plan confirmed');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved')).toHaveText('Parts agreed');
+ await expect(page.locator('#breakList')).toContainText('Fixture Sixth Nurse');
+ expect(await page.evaluate(()=>actionsPagerWrites.map(row=>row.slice(0,2)))).toEqual([[date,first]]);
+});
+
+for(const [width,height,theme,mode,away] of [[320,420,'dark','offline',false],[440,550,'light','maintenance',false],[390,470,'light','offline',true]])test(`The inline Pager draft keeps keyboard context if editing becomes unavailable ${mode}${away?' after moving away':''} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  const date=cur().date;
+  window.realOfflineFixture=false;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>!realOfflineFixture});
+  nightChanges={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  window.inlinePagerFocusWrites=0;runRosterMutation=async()=>{inlinePagerFocusWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },{periods,theme});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const brief=page.locator('#pagerBrief'),status=brief.getByRole('status'),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
+ const choice=brief.getByRole('radio').last();
+ await choice.check();
+ const selected=await page.locator('#twoNursePagerFirst').inputValue();
+ await expect(save).toBeEnabled();
+ await save.scrollIntoViewIfNeeded();
+ await save.focus();
+ await expect(save).toBeFocused();
+ const entry=page.locator('#continueToAllocationBtn');
+ if(away)await entry.focus();
+ await page.evaluate(mode=>{
+  if(mode==='offline'){
+   realOfflineFixture=true;forcedOfflineSession=true;
+   window.dispatchEvent(new Event('offline'));
+  }else setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'});
+ },mode);
+ await expect(save).toBeDisabled();
+ await expect(status).toContainText(mode==='offline'?'Offline · reconnect to save.':'Shared editing is paused for this fixture.');
+ await expect(away?entry:status).toBeFocused({timeout:1800});
+ if(!away)await expect(status).toBeInViewport();
+ await page.screenshot({path:info.outputPath('inline-pager-unavailable.png')});
+ await expect(choice).toBeChecked();
+ await expect(brief.locator('time')).toHaveAttribute('datetime',date);
+ if(mode==='offline'){
+  await page.evaluate(()=>{realOfflineFixture=false;updateNetworkStatus()});
+  await expect(status).toContainText('Showing saved roster. Refresh to save.');
+  await expect(away?entry:status).toBeFocused();
+  await expect(save).toBeDisabled();
+ }
+ await page.evaluate(()=>{
+  realOfflineFixture=false;forcedOfflineSession=false;realtimeSubscribed=true;
+  setAppCompatibility({write_allowed:true,write_status:'allowed'});updateNetworkStatus();
+ });
+ await expect(save).toBeEnabled();
+ await expect(away?entry:save).toBeFocused();
+ await expect(choice).toBeChecked();
+ await expect(page.locator('#twoNursePagerFirst')).toHaveValue(selected);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>inlinePagerFocusWrites)).toBe(0);
+});

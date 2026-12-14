@@ -187,6 +187,7 @@ function performQuickAction(action){
     show('changes');
     if(currentUser!==owner||startupAttempt!==session||document.body.getAttribute('data-view')!=='changes'||document.body.classList.contains('authPending'))return;
     if(cur().date!==base.date){askToCheckQuickActionDate();return}
+    if(route.title==='Agree Pager parts'&&window.focusPagerBrief?.(base.date))return;
     setChangesStep(route.target,true);return;
   }
   if(action==='absence'||action==='overtime'){
