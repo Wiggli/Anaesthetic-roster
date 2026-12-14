@@ -340,7 +340,7 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   await expect(page.getByRole('button',{name:'Saving…',exact:true})).toBeDisabled();
   await page.evaluate(()=>window.pendingStaffingWrite({data:null,error:null,status:204}));
   await expect(page.getByRole('dialog',{name:'Add absence',exact:true})).toBeHidden();
-  await expect(page.locator('#toast')).toContainText('Absence saved for');
+  await expect(page.locator('#toast')).toContainText('Absence saved');
   await expect(page.locator('#syncText')).toContainText('Saved · refresh pending');
 
   await page.getByRole('button',{name:'Add overtime',exact:true}).click();
@@ -367,7 +367,8 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   expect(new Set(operationIds).size).toBe(1);
   await page.evaluate(()=>window.pendingStaffingWrite({status:204,data:null,error:null}));
   await expect(page.getByRole('dialog',{name:'Add overtime nurse'})).toBeHidden();
-  await expect(page.locator('#toast')).toContainText('Review Cover Nurse added for overtime');
+  await expect(page.locator('#toast')).toContainText('Overtime added');
+  await expect(page.locator('#toast')).toContainText('Review Cover Nurse');
   expect(errors).toEqual([]);
 });
 
