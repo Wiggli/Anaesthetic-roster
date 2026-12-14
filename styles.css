@@ -695,6 +695,11 @@ body.dark .changedSinceChip{color:#ffbd66;background:rgba(255,159,10,.16)}.recen
   -webkit-backdrop-filter:saturate(170%) blur(24px);
   backdrop-filter:saturate(170%) blur(24px);
 }
+/* A short result and the exact affected name share the existing Undo notice. */
+.toast.hasDetail{gap:10px;padding:8px 10px;text-align:start;font-size:var(--unified-type-caption,.875rem);line-height:1.28;font-weight:720}
+.toast.hasDetail>span{overflow-wrap:anywhere}
+.toast.hasDetail>span>small{display:block;color:#e3e3e8;font-size:inherit;font-weight:550}
+.toast.hasDetail>button{font-size:inherit;line-height:inherit}
 .updateBanner{
   bottom:calc(88px + env(safe-area-inset-bottom));
   border:var(--apple-hairline) solid rgba(255,255,255,.2);

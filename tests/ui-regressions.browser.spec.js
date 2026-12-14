@@ -2000,6 +2000,8 @@ for(const [width,mode,theme] of [[320,'absence','dark'],[440,'overtime','light']
   const toast=page.locator('#toast');
   const undo=toast.getByRole('button',{name:'Undo',exact:true});
   await expect(undo).toBeVisible();
+  await expect(toast).toContainText(mode==='absence'?'Absence removed':'Overtime removed');
+  await expect(toast).toContainText(target.name);
   await expect(record).toHaveCount(0);
   if(outcome==='offline before Undo'){
     await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline','Showing saved roster')});

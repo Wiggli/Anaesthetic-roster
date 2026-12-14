@@ -2891,12 +2891,13 @@ for(const [width,theme,removed,keepClose] of [[320,'dark',false,false],[390,'dar
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
 });
 
-for(const [width,theme,stepAway] of [[320,'dark',false],[440,'light',true]])test(`removing one overtime row preserves focus on the intended control ${width} @iphone`,async({page},info)=>{
+for(const [width,theme,stepAway,name] of [[320,'dark',false,'Andre Seychell'],[320,'light',false,'Andre Seychell Mifsud Camilleri'],[440,'light',true,'Andre Seychell']])test(`removing one overtime row preserves focus on the intended control ${width} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:620});await page.emulateMedia({reducedMotion:'reduce'});
  await sevenAssignmentFixture(page,{absence:true});
- const date=await page.evaluate(theme=>{
+ const date=await page.evaluate(({theme,name})=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   const date=cur().date;
+  nightOvertime[date].find(record=>record.id==='two').nurse_name=name;
   window.removalWrites=[];window.confirm=()=>true;
   const previous=supa.rpc;
   supa.rpc=async(name,args)=>{
@@ -2909,11 +2910,11 @@ for(const [width,theme,stepAway] of [[320,'dark',false],[440,'light',true]])test
    render();return true;
   };
   render();show('today');return date;
- },theme);
+ },{theme,name});
  await expect(page.locator('#nightStatusRow')).toContainText('5 rostered − 1 absent + 3 overtime = 7 working');
  await page.locator('.bottom [data-v=changes]').press('Enter');
  const list=page.locator('#overtimeList');
- const removing=list.getByRole('button',{name:'More actions for Andre Seychell'});
+ const removing=list.getByRole('button',{name:`More actions for ${name}`});
  const next=list.getByRole('button',{name:'More actions for Third Cover Nurse'});
  await removing.press('Enter');
  const menu=page.locator('#recordActionSheet');
@@ -2926,7 +2927,34 @@ for(const [width,theme,stepAway] of [[320,'dark',false],[440,'light',true]])test
  await expect(removing).toHaveCount(0);
  await expect(stepAway?other:next).toBeFocused();
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
- await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+ const feedback=page.locator('#toast');
+ const undo=feedback.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(feedback).toContainText('Overtime removed');
+ await expect(feedback).toContainText(name);
  expect(await page.evaluate(()=>window.removalWrites)).toEqual(['two']);
  await page.screenshot({path:info.outputPath('overtime-after-removal.png')});
+ const layout=await feedback.evaluate(el=>{
+  const bounds=el.getBoundingClientRect();
+  const message=el.querySelector('span');
+  const range=document.createRange();range.selectNodeContents(message);
+  const fragments=Array.from(range.getClientRects());
+  const action=el.querySelector('button').getBoundingClientRect();
+  const focused=document.activeElement.getBoundingClientRect();
+  const group=document.activeElement.closest('.changesRecordGroup')?.getBoundingClientRect();
+  const dock=document.querySelector('.bottom').getBoundingClientRect();
+  return {height:bounds.height,focusContained:!group||focused.right<=group.right,
+   messageContained:fragments.every(part=>part.left>=bounds.left&&part.right<=action.left&&part.top>=bounds.top&&part.bottom<=bounds.bottom),
+   undo:action.width>=44&&action.height>=44,
+   contained:action.top>=bounds.top&&action.bottom<=bounds.bottom&&action.right<=bounds.right,
+   overlapsFocus:bounds.top<focused.bottom&&bounds.bottom>focused.top&&bounds.left<focused.right&&bounds.right>focused.left,
+   aboveDock:bounds.bottom<=dock.top};
+ });
+ expect(layout.undo).toBe(true);
+ expect(layout.contained).toBe(true);
+ expect(layout.messageContained).toBe(true);
+ expect(layout.focusContained).toBe(true);
+ expect(layout.aboveDock).toBe(true);
+ expect(layout.height).toBeLessThanOrEqual(name.length>25 ? 128 : 112);
+ if(!stepAway)expect(layout.overlapsFocus).toBe(false);
 });

@@ -124,7 +124,15 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
     const actions = list?.querySelectorAll<HTMLButtonElement>('.recordMoreButton');
     const next = actions?.length ? actions[Math.min(row.index, actions.length - 1)] :
       document.querySelector<HTMLButtonElement>(`[data-staffing-open="${row.kind}"]`);
-    next?.focus();
+    if (!next) return;
+    next.focus();
+    requestAnimationFrame(() => {
+      const undo = document.querySelector<HTMLElement>('#toast.hasDetail.hasAction');
+      if (!undo?.offsetHeight || document.activeElement !== next || document.body.dataset.view !== 'changes') return;
+      const bottom = undo.offsetHeight + (parseFloat(getComputedStyle(undo).bottom) || 0);
+      const gap = next.getBoundingClientRect().bottom + 8 - (window.innerHeight - bottom);
+      if (gap > 0) window.scrollBy({ top: gap, behavior: 'instant' });
+    });
   }, [date, records]);
   if (!records.length) return null;
 
@@ -137,7 +145,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
           subtitle={<><span>{record.meta.split(' · Updated by ')[0]}</span></>}
           trailing={<Pressable
             type="button"
-            className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
+            className="recordMoreButton tw:grid tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
             onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
             onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
             aria-label={`More actions for ${record.name}`}
@@ -154,7 +162,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
           trailing={<span>
             <Pressable
               type="button"
-              className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
+              className="recordMoreButton tw:grid tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
               onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
               onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
               aria-label={`More actions for ${record.name}`}
