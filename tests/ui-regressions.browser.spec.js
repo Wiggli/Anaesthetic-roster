@@ -2341,3 +2341,94 @@ for(const [width,height,theme,mode] of [[320,425,'dark','saved'],[440,650,'light
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>window.breakReadOnlyWrites)).toEqual([]);
 });
+
+for(const [width,height,theme,view,standalone] of [[320,420,'dark','changes',true],[360,470,'light','today',false],[320,420,'dark','today',true],[360,470,'light','changes',false]])test(`Short saved-roster recovery stays in view ${view} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date('2026-10-08T22:00:00Z'));await ready(page);
+ await page.evaluate(({theme,standalone})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  if(standalone){
+   document.documentElement.setAttribute('data-ios-standalone','');
+   document.documentElement.style.setProperty('--app-safe-top','47px');
+   document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  }
+  currentUser={id:'review-short-reconnect',email:'review@example.test'};
+  currentUserProfile={...currentUser,display_name:'Review Nurse',active:true,user_role:'member'};
+  schemaVersion=EXPECTED_SCHEMA_VERSION;lastObservedSyncRevision=10;lastObservedAccessEpoch=1;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  nightOvertime={};nightChanges={};nightRoleOverrides={};nightTeamIdentities={};
+  saveOfflineSnapshot();forcedOfflineSession=true;
+  if(!restoreOfflineSnapshot())throw new Error('Review snapshot did not restore');
+  setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
+  window.shortRecoveryReads=0;window.shortRecoveryWrites=0;
+  supa.auth={getSession:async()=>({data:{session:{user:currentUser}}})};
+  supa.rpc=async(name)=>{if(/^(record|add|remove|finalise|set|apply)_night_/.test(name))shortRecoveryWrites++;return{data:new Date().toISOString(),error:null}};
+  preferCompatibilityStartup=()=>false;
+  requestStartupWithSessionRecovery=async()=>{
+   const request=++shortRecoveryReads;
+   await new Promise(resolve=>{window.finishShortRecovery=resolve});
+   if(request===1){const err=new Error('Synthetic roster temporarily unavailable');err.startupSessionFailed=true;throw err;}
+   return{profile:currentUserProfile,schema_version:EXPECTED_SCHEMA_VERSION,sync_revision:11,access_epoch:1,
+    night_changes:[],night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[],
+    roster_settings:rosterSettings,rotation_versions:rotationVersions,compatibility:{write_allowed:true,write_status:'allowed'}};
+  };
+  subscribeToChanges=()=>{realtimeSubscribed=true};
+ },{theme,standalone});
+ if(view==='changes')await page.locator('.bottom [data-v=changes]').tap();
+ const scope=page.locator('#'+view),stem=view==='today'?'night':'changes';
+ const input=scope.locator(view==='today'?'#datePick':'#changesDatePick');
+ const initialDate=await input.inputValue();
+ await scope.getByRole('button',{name:'Next roster night',exact:true}).tap();
+ const date=await input.inputValue();expect(date).not.toBe(initialDate);
+ const row=scope.locator('#'+stem+'InlineRefresh'),button=row.getByRole('button',{name:'Refresh roster',exact:true}),feedback=row.getByRole('status');
+ const status=scope.locator(view==='today'?'#nightFreshnessSignal':'#syncStatus');
+ const visible=el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader').getBoundingClientRect();
+  return {top:Math.round(r.top),bottom:Math.round(r.bottom),chrome:Math.round(header.bottom),dock:Math.round(dock.top),visible:r.top>=header.bottom&&r.bottom<=dock.top};
+ };
+ // Near-bottom controls are often activated where they first appear, just above the dock.
+ await expect(button).toBeVisible();
+ await button.evaluate(async el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom');
+  const top=window.scrollY+r.bottom-dock.getBoundingClientRect().top+9;
+  const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  window.scrollTo({top,behavior:'instant'});await painted();
+  // As when the browser toolbar or viewport resizes, the dock is visible.
+  window.dispatchEvent(new Event('resize'));await painted();
+ });
+ await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+ const activate=async()=>{
+  if(standalone){await button.evaluate(el=>el.focus({preventScroll:true}));await page.keyboard.press('Enter');}
+  else await button.tap();
+ };
+ await activate();
+ await expect.poll(()=>page.evaluate(()=>shortRecoveryReads)).toBe(1);
+ await expect(button).toHaveAttribute('aria-disabled','true');
+ if(standalone)await page.keyboard.press('Enter');
+ else { const rect=await button.boundingBox();await page.touchscreen.tap(rect.x+rect.width/2,rect.y+rect.height/2); }
+ await page.evaluate(()=>finishShortRecovery());await expect(feedback).toHaveText('Could not refresh. Still showing the saved roster.');
+ if(standalone)await expect(button).toBeFocused();
+ await expect(button).toHaveAttribute('aria-disabled','false');
+ await page.screenshot({path:info.outputPath('short-reconnect-failure.png')});
+ console.log('short recovery failure',view,width,await row.evaluate(visible));
+ await expect.configure({soft:true}).poll(async()=>(await row.evaluate(visible)).visible,{timeout:1600}).toBe(true);
+ await activate();await expect.poll(()=>page.evaluate(()=>shortRecoveryReads)).toBe(2);
+ const elsewhere=standalone&&view==='changes'?scope.locator('#changesInfoBtn'):null;
+ if(elsewhere){
+  await elsewhere.focus();
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ }
+ const focused=await button.evaluate(el=>document.activeElement===el);
+ await page.evaluate(()=>finishShortRecovery());await expect(button).toBeHidden();
+ if(elsewhere){
+  await expect(elsewhere).toBeFocused();
+  expect(await page.evaluate(()=>scrollY)).toBe(0);
+ }else{
+  if(focused)await expect(status).toBeFocused();
+  console.log('short recovery success',view,width,await status.evaluate(visible));
+  await expect.configure({soft:true}).poll(async()=>(await status.evaluate(visible)).visible,{timeout:1600}).toBe(true);
+ }
+ await page.screenshot({path:info.outputPath('short-reconnect-success.png')});
+ await expect(input).toHaveValue(date);
+ expect(await page.evaluate(()=>[shortRecoveryReads,shortRecoveryWrites,forcedOfflineSession,lastObservedSyncRevision])).toEqual([2,0,false,11]);
+});

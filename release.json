@@ -1,10 +1,10 @@
 {
-  "version": "88.120",
+  "version": "88.121",
   "date": "14 December 2026",
-  "title": "Shorter four-nurse review",
-  "summary": "Reach theatre choices faster on small phones.",
+  "title": "Keep roster refresh feedback visible",
+  "summary": "See why a refresh failed without scrolling past the dock.",
   "changes": [
-    "Four-nurse Assignments shows the nurses present in a compact list on short phones, so there is less scrolling before the theatre choices."
+    "Night and Changes keep the retry and its message in view when a saved roster cannot be refreshed."
   ],
   "update_policy": "normal"
 }
