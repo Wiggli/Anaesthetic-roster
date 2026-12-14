@@ -86,7 +86,10 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-hidden.png')});
  await page.evaluate(()=>scrollTo(0,240));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-returned.png')});
- await page.evaluate(()=>scrollTo(0,320));await expect(dock).toHaveClass(/dockScrollHidden/);
+ // The short wide fixture can end at 323px. Stay clear of the 24px
+ // page-end zone, where the dock is intentionally revealed.
+ await page.evaluate(()=>scrollTo(0,Math.min(320,document.documentElement.scrollHeight-innerHeight-32)));
+ await expect(dock).toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').focus();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').click();await expect(page.locator('#today')).toBeVisible();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
