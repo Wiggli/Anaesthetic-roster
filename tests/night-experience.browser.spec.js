@@ -4308,3 +4308,94 @@ test('A verified Pager save does not retire its own draft while Night is still r
  await expect(sheet).toBeHidden();
  await expect(page.locator('#datePick')).toHaveValue('2026-11-21');
 });
+
+for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[440,550,'light','breaks','maintenance']])test(`Seven-nurse Pager keeps a draft through a connection or editing interruption ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  window.pagerDeviceOnline=true;window.pagerRecoveryWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>pagerDeviceOnline});
+  runRosterMutation=async()=>{pagerRecoveryWrites++;return {error:{message:'Fixture Pager save interrupted'}}};
+  window.pagerRecoveryReads=[];
+  loadSharedData=({background})=>{
+   pagerRecoveryReads.push(background);
+   setSharedSyncState('starting','Checking the shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishPagerRead=live=>{
+     forcedOfflineSession=!live;sharedLoadPromise=null;realtimeSubscribed=live;
+     setSharedSyncState(live?'live':'offline',live?'':'Showing the last loaded roster');
+     resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  render();return date;
+ },theme);
+ await page.locator(`.bottom [data-v="${tab}"]`).press('Enter');
+ const opener=tab==='today'?page.locator('#nightPagerAction .pagerDrawLauncher'):page.locator('#breakDate').getByRole('button',{name:/Set Pager times/});
+ await opener.press('Enter');
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of names.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ const save=pane.getByRole('button',{name:'Save Pager times',exact:true});
+ await expect(save).toBeEnabled();await save.focus();
+ const liveFill=await save.evaluate(el=>getComputedStyle(el).backgroundColor);
+ await page.evaluate(mode=>{
+  if(mode==='offline'){
+   pagerDeviceOnline=false;forcedOfflineSession=true;
+   window.dispatchEvent(new Event('offline'));
+  }else setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'});
+ },mode);
+ await page.screenshot({path:info.outputPath('pager-writing-unavailable.png')});
+ await expect(save).toBeDisabled({timeout:1800});
+ const status=pane.locator('[data-pager-write-notice]');
+ await expect(status).toHaveText(mode==='offline'?'Offline · reconnect to save.':'Shared editing is paused for this fixture.');
+ await expect(status).toBeFocused();
+ await expect(status).toBeInViewport();
+ expect(await save.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(liveFill);
+ await page.screenshot({path:info.outputPath('pager-writing-protected.png')});
+ for(const [i,name] of names.entries())await expect(pane.getByRole('combobox').nth(i)).toHaveValue(name);
+ await expect(pane.locator('time')).toHaveAttribute('datetime',date);
+ const refresh=pane.getByRole('button',{name:'Refresh roster',exact:true});
+ if(mode==='offline'){
+  await expect(refresh).toHaveCount(0);
+  await page.evaluate(()=>{pagerDeviceOnline=true;updateNetworkStatus()});
+  await expect(status).toHaveText('Showing saved roster. Refresh to save.');
+  await expect(save).toBeDisabled();
+  await refresh.press('Enter');
+  await expect(refresh).toHaveAttribute('aria-disabled','true');
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(()=>pagerRecoveryReads)).toEqual([true]);
+  await page.evaluate(()=>finishPagerRead(false));
+  const feedback=pane.getByRole('status').filter({hasText:'Refresh failed. Try again.'});
+  await expect(feedback).toBeVisible();
+  await expect(refresh).toBeFocused();
+  await expect(refresh).toHaveAccessibleDescription('Refresh failed. Try again.');
+  const visible=locator=>locator.evaluate(el=>{
+   const box=el.getBoundingClientRect(),area=el.closest('.pagerDrawContent').getBoundingClientRect();
+   return box.top>=area.top-1&&box.bottom<=Math.min(area.bottom,innerHeight)+1;
+  });
+  await expect.poll(()=>visible(feedback)).toBe(true);
+  await expect.poll(()=>visible(refresh)).toBe(true);
+  expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.screenshot({path:info.outputPath('pager-refresh-failed.png')});
+  await expect(save).toBeDisabled();
+  await page.keyboard.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>pagerRecoveryReads)).toEqual([true,true]);
+  await page.evaluate(()=>finishPagerRead(true));
+  await expect(refresh).toHaveCount(0);
+ }else{
+  await expect(refresh).toHaveCount(0);
+  await page.evaluate(()=>setAppCompatibility({write_allowed:true,write_status:'allowed'}));
+ }
+ expect(await page.evaluate(()=>pagerRecoveryWrites)).toBe(0);
+ await expect(save).toBeEnabled();
+ await expect(save).toBeFocused();
+ for(const [i,name] of names.entries())await expect(pane.getByRole('combobox').nth(i)).toHaveValue(name);
+ await expect(pane.locator('time')).toHaveAttribute('datetime',date);
+ await save.press('Enter');
+ await expect(pane.getByRole('alert')).toContainText('could not confirm');
+ expect(await page.evaluate(()=>pagerRecoveryWrites)).toBe(1);
+});

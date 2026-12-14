@@ -1,10 +1,10 @@
 {
-  "version": "88.126",
+  "version": "88.127",
   "date": "14 December 2026",
-  "title": "Keep Pager drafts current",
-  "summary": "Stop showing old Pager choices when the team or order changes.",
+  "title": "Reconnect without losing Pager choices",
+  "summary": "Pager shows when saving is paused and keeps the selected order.",
   "changes": [
-    "Hide stale Pager choices after staffing or order changes."
+    "Refresh the saved roster from Pager times without starting over."
   ],
   "update_policy": "normal"
 }

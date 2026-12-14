@@ -142,6 +142,14 @@
 .pagerDrawFlyingToken { position: fixed; }
 
 .pagerDrawActions { display: grid; justify-items: center; gap: 8px; margin-top: 12px; }
+.pagerDrawSheet .pagerDrawActions .primary:disabled {
+  background: var(--surface-elevated);
+  color: var(--text-secondary);
+  -webkit-text-fill-color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  opacity: 1;
+  box-shadow: none;
+}
 .pagerDrawChoices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
 .pagerDrawChoices button { flex: 1 1 120px; min-height: 44px; margin: 0; }
 .pagerDrawChoices .pagerDrawQuiet { flex-basis: 100%; }

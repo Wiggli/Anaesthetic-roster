@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.127","14 December 2026","Reconnect without losing Pager choices",["Refresh the saved roster from Pager times without starting over."],"normal"],
   ["88.126","14 December 2026","Keep Pager drafts current",["Hide stale Pager choices after staffing or order changes."],"normal"],
   ["88.125","14 December 2026","Staffing recovery",["Explain a failed roster refresh without losing the staffing draft.","Return focus to the absence row or Add absence."],"normal"],
   ["88.124","14 December 2026","Review the plan even when offline",["Night offers Review plan while the roster is offline or not current."],"normal"],
