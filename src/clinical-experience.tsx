@@ -456,8 +456,13 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
         ? { title: 'Not listed for this night', detail: 'There’s no personal break listed for you on this roster.' }
         : null;
   const coordinated = duty === 'fullLW' || duty === 'sharedPagerThree' || duty === 'seventh';
-  const assignment = notice?.title ?? (model.provisionalFour ? (first ? 'First break · provisional' : second ? 'Second break · provisional' : 'Coordinate your break') : model.pending ? 'Awaiting allocation' : first ? 'First break' : second ? 'Second break' : coordinated ? 'Coordinate your break' : 'No fixed break shown');
-  const hasGroup = Boolean(mine) && (first || second);
+  const group = first ? 'First break' : second ? 'Second break' : '';
+  const hasGroup = Boolean(mine && group);
+  const provisionalGroup = hasGroup && (model.provisionalFour || (model.pending && model.labourPending));
+  const assignment = notice?.title ?? (provisionalGroup ? group + ' · provisional'
+    : model.provisionalFour ? 'Coordinate your break'
+    : model.pending ? 'Awaiting allocation'
+    : group || (coordinated ? 'Coordinate your break' : 'No fixed break shown'));
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
@@ -465,7 +470,7 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
       <strong>Your break</strong> · {mine}
     </section>;
   }
-  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby="personalBreakAssignment" data-break-night={model.date} tabIndex={-1}>
+  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby={provisionalGroup ? "personalBreakAssignment breakDate" : "personalBreakAssignment"} data-break-night={model.date} tabIndex={-1}>
     <span className="personalBreakEyebrow">Your break</span>
     <div className="personalBreakMain">
       <div><h2 id="personalBreakAssignment">{assignment}</h2><p>{notice?.detail ?? mine}</p></div>

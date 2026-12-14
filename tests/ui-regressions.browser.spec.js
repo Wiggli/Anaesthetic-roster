@@ -2087,3 +2087,44 @@ for(const [width,theme,pending] of [[320,'dark',true],[440,'light',false]]) {
   await page.screenshot({path:testInfo.outputPath('pager-break-shortcut.png')});
  });
 }
+
+for(const [width,theme,firstPart] of [[320,'dark',false],[440,'light',true]]) {
+ test(`Theatre break identity survives a pending Pager order ${theme} @iphone`,async({page},info)=>{
+  await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+  const date=await page.evaluate(({periods,theme,firstPart})=>{
+   rotationVersions=periods;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+   const date=cur().date;
+   nightSelectionMode='manual';setThemePreference(theme);nightChanges={};nightOvertime={};labourOrders={};
+   nightOvertime[date]=[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];
+   const r=applyChanges(cur());
+   appStorage.setItem('anaes_my_name',firstPart?r.first1:r.second1);
+   window.recordedBreakWrites=[];supa.rpc=async(name)=>{if(/^(record|add|remove|finalise|set)_night_/.test(name))window.recordedBreakWrites.push(name);return{data:[],error:null}};
+   render();return date;
+  },{periods:require('./fixtures/establishment-periods.json'),theme,firstPart});
+  const label=firstPart?'Second break':'First break';
+  const shortcut=page.locator('#personalNightCard .personalFactButton').first();
+  await expect(shortcut).toContainText(label);
+  await shortcut.press('Enter');
+  const personal=page.getByRole('region',{name:'Your break',exact:true});
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  await expect(page.locator('#breakDate')).toContainText('Review the Labour Ward allocation');
+  const row=page.locator('#breakList .breakPerson.mine');
+  await expect(row).toHaveAttribute('aria-label',new RegExp(label));
+  await page.screenshot({path:info.outputPath('pending-pager-theatre-break.png')});
+  await expect(personal.getByRole('heading')).toHaveText(label+' · provisional',{timeout:2000});
+  await expect(personal).toHaveAccessibleDescription(/provisional.*Review the Labour Ward allocation/);
+  await expect(personal.locator('.personalBreakPeriod')).toHaveCount(0);
+  await personal.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
+  await expect(row).toBeFocused();
+  await page.evaluate(date=>{
+   const duty=applyChanges(cur());
+   labourOrders[date]={roster_date:date,first_part_name:duty.pager,second_part_name:duty.reliever};
+   render();
+  },date);
+  await expect(personal.getByRole('heading')).toHaveText(label);
+  await expect(personal.locator('.personalBreakPeriod')).toBeVisible();
+  await expect(page.locator('#breakDate')).toBeHidden();
+  await expect(page.locator('#breakDatePick')).toHaveValue(date);
+  expect(await page.evaluate(()=>window.recordedBreakWrites)).toEqual([]);
+ });
+}

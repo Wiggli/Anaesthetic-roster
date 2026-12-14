@@ -1,8 +1,8 @@
 {
-  "version": "88.60",
+  "version": "88.61",
   "date": "14 December 2026",
-  "title": "Your break",
-  "summary": "Go straight to your break.",
-  "changes": ["Night focuses your break card."],
+  "title": "Provisional break",
+  "summary": "Show your draft break group.",
+  "changes": ["Keep theatre breaks visible."],
   "update_policy": "normal"
 }
