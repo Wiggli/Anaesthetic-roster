@@ -360,6 +360,14 @@
   line-height: 1.35;
 }
 #nightFreshnessSignal[data-status-tone="warning"] { color: var(--status-warning); }
+/* Give the connection label its own line when enlarged text needs the space. */
+@media (max-width: 600px) {
+  #today .nightIntelligenceCentre { container: night-controls / inline-size; }
+  @container night-controls (max-width: 13em) {
+    #today .nightIntelligenceSignalRow { grid-column: 1 / -1; }
+    #today #nightCalmToggle { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+  }
+}
 #nightInlineRefresh:not([hidden]) {
   display: flex;
   grid-column: 1 / -1;

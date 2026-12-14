@@ -1825,10 +1825,17 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Focus shows 
  await page.evaluate(()=>setSharedSyncState('starting','Refreshing roster'));
  await expect(freshness).toHaveText('Roster may be out of date');
  await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('reconnecting','Reconnecting live updates…')});
- await expect(freshness).toContainText('Offline');
+ await expect(freshness).toHaveText('Saved roster · read-only');
  await checkFreshness();
  await expect(freshness).toHaveAttribute('data-status-tone','warning');
- await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await page.evaluate(()=>{
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+  updateNetworkStatus();
+ });
+ await expect(freshness).toHaveText('Offline · saved roster');
+ await checkFreshness();
+ await expect(freshness).toHaveAttribute('data-status-tone','warning');
+ await page.evaluate(()=>{delete navigator.onLine;forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('reconnecting','Reconnecting live updates…')});
  await expect(freshness).toHaveText('Reconnecting');
  await checkFreshness();
  await expect(freshness).not.toHaveAttribute('data-status-tone','warning');
