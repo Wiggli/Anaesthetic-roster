@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.131';
+var APP_VERSION = '88.132';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -94,6 +94,13 @@ function nightDutyTiming(date){
 function versionForDate(date){var found=rotationVersions[0];rotationVersions.forEach(function(v){if(v.effective_from<=date)found=v});return found}
 function establishmentSize(version){return Number(version&&version.base_size||6)}
 function baseEstablishmentSize(base){return establishmentSize(versionForDate(base.date))}
+function staffingCalculation(base,plan){
+  var rostered=baseEstablishmentSize(base),absent=plan.absentKeys.length,overtime=plan.overtime.length;
+  var replacements=plan.count-rostered+absent-overtime;
+  if(!absent&&!overtime&&!replacements)return '';
+  return rostered+' rostered'+(absent?' − '+absent+' absent':'')+(replacements?' + '+replacements+' replacement cover':'')+(overtime?' + '+overtime+' overtime':'')+' = '+plan.count+' working';
+}
+
 function establishmentKeys(size){return size===5?CORE_ALLOCATION_KEYS.slice(0,5):CORE_ALLOCATION_KEYS.slice()}
 function validEstablishment(version){var size=establishmentSize(version),names=establishmentKeys(size).map(function(key){return String(version[key]||'').trim()});return(size===5||size===6)&&names.every(function(name){return name.length>0&&name.length<=80&&name!=='OT Nurse'})&&new Set(names.map(canonicalNurseName)).size===size&&(size!==5||!version.reliever)}
 function calculateNight(date,versions){var list=(versions||rotationVersions).slice().sort(function(a,b){return a.effective_from.localeCompare(b.effective_from)}),v=list[0];list.forEach(function(x){if(x.effective_from<=date)v=x});var size=establishmentSize(v),steps=Math.floor(daysBetween(v.effective_from,date)/4),base=[v.first1,v.first2,v.second1,v.second2,v.pager];if(size===6)base.push(v.reliever);var shift=((steps%size)+size)%size,seq=base.map(function(_,i){return base[(i-shift+size)%size]}),cycle=Array.isArray(v.seventh_cycle)&&v.seventh_cycle.length?v.seventh_cycle:ORIGINAL_SEVENTH,anchor=cycle.indexOf(v.seventh_anchor);if(anchor<0)anchor=0;var seventh=cycle[((anchor-steps)%cycle.length+cycle.length)%cycle.length];return{date:date,first1:seq[0],first2:seq[1],second1:seq[2],second2:seq[3],pager:seq[4],reliever:size===6?seq[5]:null,fullLW:seq[4],seventh:seventh,mode:String(size),notes:'',calculated:true}}
