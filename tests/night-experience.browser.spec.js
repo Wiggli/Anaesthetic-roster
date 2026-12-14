@@ -675,7 +675,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await pager.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pager.getByRole('status')).toHaveText('Saved');
  await pager.getByRole('button',{name:'Done',exact:true}).click();
- await expect(night).toContainText('Confirm plan');
+ await expect(night).toContainText('Plan to confirm');
 
  await page.evaluate(()=>{
    show('changes');
@@ -4030,4 +4030,53 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Con
  await expect(entry).toBeFocused();
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme,offline] of [[320,420,'dark',true],[440,600,'light',false]])test(`Night offers review without promising confirmation on a saved roster ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));
+ await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};initialNightChosen=true;
+  window.planReviewOnline=true;window.planReviewWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>planReviewOnline});
+  runRosterMutation=async()=>{planReviewWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  nightSelectionMode='automatic';automaticSelectedDate=date;render();show('today');return date;
+ },{periods,theme});
+ const intro=page.getByRole('region',{name:'Tonight at a glance'}),task=intro.locator('.nightSignalTask');
+ await expect(task).toHaveAccessibleName(/Review and confirm/);
+ await task.focus();
+ await page.evaluate(offline=>{
+  planReviewOnline=!offline;forcedOfflineSession=true;
+  if(offline)window.dispatchEvent(new Event('offline'));else updateNetworkStatus();
+ },offline);
+ await expect(intro).toContainText(offline?/Offline|saved roster/i:/saved roster.*read-only/i);
+ await page.screenshot({path:info.outputPath('night-pending-read-only.png')});
+ await expect(intro.locator('.nightSignalState b')).toHaveText('Plan to confirm');
+ await expect(task).toHaveAccessibleName(/^Review plan(?: →)?$/);
+ await expect(task).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.keyboard.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Relief Nurse');
+ await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeDisabled();
+ await expect(sheet.locator('#assignmentConnection')).toHaveText(offline?'Offline · reconnect to save.':'Showing saved roster. Refresh to save.');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(task).toHaveAccessibleName(/^Review plan(?: →)?$/);
+ await page.evaluate(()=>{
+  planReviewOnline=true;forcedOfflineSession=false;realtimeSubscribed=true;
+  updateNetworkStatus();
+ });
+ await expect(task).toHaveAccessibleName(/Review and confirm/);
+ await task.press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
+ expect(await page.evaluate(()=>planReviewWrites)).toBe(0);
 });
