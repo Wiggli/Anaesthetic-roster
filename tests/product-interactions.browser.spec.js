@@ -830,7 +830,7 @@ test('An absence save failure keeps the draft and retry reachable @iphone',async
  await expect(sheet).toBeHidden();
 });
 
-for(const [width,theme,mode,title,field] of [[320,'dark','overtime','Add overtime nurse','#overtimeName'],[440,'light','absence','Add absence','#absentName']])test(`An outside tap cannot discard a staffing draft ${mode} @iphone`,async({page},info)=>{
+for(const [width,theme,mode,title,field] of [[320,'dark','overtime','Add overtime','#overtimeName'],[440,'light','absence','Add absence','#absentName']])test(`An outside tap cannot discard a staffing draft ${mode} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -1275,7 +1275,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  },theme);
  await page.locator('.bottom [data-v=changes]').click();
  await page.getByRole('button',{name:'Add overtime',exact:true}).click();
- const sheet=page.getByRole('dialog',{name:'Add overtime nurse',exact:true}),name=sheet.locator('#overtimeName'),options=sheet.locator('#overtimeSuggestions option');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true}),name=sheet.locator('#overtimeName'),options=sheet.locator('#overtimeSuggestions option');
  const save=sheet.getByRole('button',{name:'Add overtime',exact:true}),feedback=sheet.locator('#overtimeFormMessage');
  const listValues=()=>options.evaluateAll(items=>items.map(item=>item.value).sort());
  await expect.poll(listValues).toEqual(['Fixture Alternative','Fixture Available']);
@@ -1338,7 +1338,7 @@ for(const [width,height,kbd,theme] of [[320,740,290,'dark'],[440,880,340,'light'
  await expect.poll(async()=>{const r=await measure();return r.header[0]>=r.viewport[0]&&r.scroller[1]<=r.viewport[1]&&r.name[0]>=r.scroller[0]-1&&r.feedback[1]<=r.scroller[1]+1;}).toBe(true);
  await expect(field).toHaveValue(reason);
  await expect(sheet.locator('.staffingSheetDate')).toContainText('08 Oct');
- await expect(sheet.getByRole('button',{name:'Close Add overtime nurse'})).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Close Add overtime'})).toBeVisible();
  await page.screenshot({path:info.outputPath('compact-overtime.png')});
 });
 
@@ -1863,7 +1863,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes points to 
  await expect(assignment).toBeHidden();
  await expect(shortage).toContainText('Add overtime before choosing theatre positions');
  await overtime.press('Enter');
- const entry=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ const entry=page.getByRole('dialog',{name:'Add overtime',exact:true});
  await expect(entry).toHaveAttribute('data-roster-night',date);
  await expect(sheet).toBeHidden();
  await page.keyboard.press('Escape');
@@ -1998,7 +1998,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Populated staffing
   await page.touchscreen.tap(bounds.x,bounds.y);
   const sheet=page.locator('dialog.staffingSheet[open]');
   await expect(sheet).toHaveAttribute('data-roster-night',date);
-  await expect(sheet).toHaveAccessibleName(mode==='absence'?'Add absence':'Add overtime nurse');
+  await expect(sheet).toHaveAccessibleName(mode==='absence'?'Add absence':'Add overtime');
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
   await expect(opener).toBeFocused();
@@ -2210,4 +2210,46 @@ for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'li
  await expect(page.locator('#datePick')).toHaveValue(date);
  await expect(back).toBeHidden();
  expect(await page.evaluate(()=>window.focusReturnWrites)).toBe(0);
+});
+
+for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Short staffing forms keep the selected night and save controls in view ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightChanges[date]=[{id:'away',absent_name:activeNames(cur())[0],reason:'Leave'}];
+  window.compactStaffingWrites=0;runRosterMutation=async()=>{window.compactStaffingWrites++;return {error:{message:'Unexpected write in fixture'}}};render();
+ },theme);
+ await page.locator('.bottom [data-v="changes"]').tap();
+ const date=await page.locator('#changesDatePick').inputValue(), dialog=page.locator('.staffingSheet[open]');
+ for(const mode of ['absence','overtime']){
+  const trigger=page.locator(`[data-staffing-open="${mode}"]`);
+  if(mode==='absence'){await trigger.focus();await page.keyboard.press('Enter');}else await trigger.tap();
+  await expect(dialog.locator('.staffingSheetDate')).toHaveText('08 Oct 2026');
+  await expect(dialog).toHaveAttribute('data-roster-night',date);
+  await page.screenshot({path:info.outputPath(mode+'-short-sheet.png')});
+  const save=dialog.locator(mode==='absence'?'#saveChangeBtn':'#addOvertimeBtn');
+  const fit=()=>save.evaluate(el=>{
+   const r=el.getBoundingClientRect(),scroll=el.closest('.staffingSheetBody').getBoundingClientRect();
+   const heading=el.closest('dialog').querySelector('h3');
+   const font=getComputedStyle(heading),input=el.closest('dialog').querySelector('#overtimeName');
+   let hintFits=true;
+   if(input){
+    const c=document.createElement('canvas').getContext('2d'),style=getComputedStyle(input,'::placeholder'),s=getComputedStyle(input);
+    c.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+    hintFits=c.measureText(input.placeholder).width+14<=input.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);
+   }
+   return {saveVisible:r.top>=scroll.top&&r.bottom<=scroll.bottom+1,minTarget:r.height>=44,titleOneLine:heading.offsetHeight<=Math.ceil(parseFloat(font.lineHeight))+1,hintFits};
+  });
+  await expect.configure({soft:true}).poll(fit,{timeout:2000}).toEqual({saveVisible:true,minTarget:true,titleOneLine:true,hintFits:true});
+  if(mode==='absence'){
+   const name=dialog.locator('#absentName'),option=await name.locator('option:not([value=""])').first().getAttribute('value');
+   await name.selectOption(option);
+   await expect(name).toHaveValue(option);
+   await page.keyboard.press('Escape');
+  }else await dialog.getByRole('button',{name:/^Close Add overtime/}).tap();
+  await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();
+ }
+ expect(await page.evaluate(()=>window.compactStaffingWrites)).toBe(0);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
 });

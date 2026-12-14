@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.119","14 December 2026","More room in staffing forms",["Changes gives absence and overtime forms more room for their fields and save buttons, without shrinking the text or touch targets."],"normal"],
   ["88.118","14 December 2026","Keep Night Focus in view",["Returning from Team assignments brings the full colleague button into view, including on short phones and with larger text."],"normal"],
   ["88.117","14 December 2026","Plan review from Breaks",["Breaks now flags plans awaiting confirmation and opens the existing review for the selected night."],"normal"],
   ["88.116","14 December 2026","Pager status on Breaks",["Breaks now labels agreed six-nurse Pager parts, while keeping pending and saved seven-nurse times distinct."],"normal"],

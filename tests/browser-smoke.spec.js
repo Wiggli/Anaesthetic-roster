@@ -1368,7 +1368,7 @@ test('typed Changes records render live staffing and expose stable actions', asy
   await page.locator('#absenceFormExperience .staffingSheetClose').evaluate(button => button.click());
   await expect(page.locator('#absenceFormExperience .staffingSheet')).toHaveCount(0);
   await page.locator('#overtimeFormExperience .staffingAddButton').click();
-  await expect(page.locator('#overtimeFormExperience #overtimeName')).toHaveAttribute('placeholder', "Type the nurse's name");
+  await expect(page.locator('#overtimeFormExperience #overtimeName')).toHaveAttribute('placeholder', "Enter a name");
   await page.locator('#overtimeFormExperience .staffingSheetClose').evaluate(button => button.click());
   await expect(page.locator('#overtimeFormExperience .staffingSheet')).toHaveCount(0);
   await expect(page.locator('#nightRoleOverrideStep')).toContainText('Theatre and Pager assignments');
