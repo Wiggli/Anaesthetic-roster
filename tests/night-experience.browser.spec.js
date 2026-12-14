@@ -3474,3 +3474,42 @@ for(const [width,theme,stacked] of [[320,'dark',true],[375,'light',true],[440,'l
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,tab,moves] of [[320,460,'dark','changes',false],[440,600,'light','today',true]])test(`Share refresh keeps keyboard focus and retries on the same night ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({theme,tab})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  currentUser={id:'review',email:'review@example.test'};show(tab);
+  window.shareReads=0;window.shareCopies=[];
+  loadSharedData=async()=>{
+   if(++shareReads===1)return false;
+   const ok=await new Promise(resolve=>{window.finishShare=resolve});
+   if(ok)setSharedSyncState('live','');return ok;
+  };
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  return cur().date;
+ },{theme,tab});
+ await page.getByRole('button',{name:'Quick actions'}).click();await page.getByRole('button',{name:'Share night plan'}).click();
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ await expect(status).toContainText('Could not refresh');await expect(copy).toBeDisabled();
+ await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>shareReads)).toBe(2);
+ await expect(status).toHaveText('Refreshing live roster…');
+ // Let layout settle, including browsers that blur newly disabled native buttons.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await page.screenshot({path:info.outputPath('share-refresh-keyboard.png')});
+ await expect(refresh).toBeFocused({timeout:1500});
+ await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>shareReads)).toBe(2);
+ if(moves)await close.focus();
+ await page.evaluate(()=>finishShare(false));
+ await expect(status).toContainText('Try again');
+ await expect(refresh).toBeEnabled();await expect(moves?close:refresh).toBeFocused();
+ await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>shareReads)).toBe(3);
+ await page.evaluate(()=>finishShare(true));
+ await expect(copy).toBeEnabled();await expect(refresh).toBeFocused();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>shareCopies)).toEqual([]);
+});
