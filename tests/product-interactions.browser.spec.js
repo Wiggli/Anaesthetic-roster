@@ -1297,10 +1297,21 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  });
  await expect.poll(listValues).toEqual(['Fixture Alternative']);
  await expect(name).toHaveValue('Fixture Available');
- await name.press('Enter');
- await expect(feedback).toContainText('already on the overtime list');
- await expect(name).toHaveAttribute('aria-invalid','true');
+ const conflict=sheet.getByRole('status').filter({hasText:'Fixture Available is already on the overtime list'});
+ await expect(conflict).toBeVisible();
+ await expect(name).toHaveAccessibleDescription(/already on the overtime list/);
  await expect(name).toBeFocused();
+ await expect(save).toBeDisabled();
+ await name.press('Enter');
+ expect(await page.evaluate(()=>window.overtimeMutationCount)).toBe(0);
+ await page.evaluate(()=>{
+  const date=cur().date;
+  nightOvertime[date]=nightOvertime[date].filter(row=>row.id!=='updated-ot');render();
+ });
+ await expect(conflict).toHaveCount(0);
+ await expect(name).toHaveValue('Fixture Available');
+ await expect(name).toBeFocused();
+ await expect(save).toBeEnabled();
  expect(await page.evaluate(()=>window.overtimeMutationCount)).toBe(0);
  await expect(page.locator('#changes')).toBeVisible();
  expect(failures).toEqual([]);
@@ -1880,4 +1891,36 @@ for(const [width,theme,safeBottom] of [[320,'dark',34],[440,'light',0]])for(cons
  await expect(page.locator('#chat')).toBeVisible();
  await bar.locator('[data-v="today"]').tap();
  await expect(page.locator('#today')).toBeVisible();
+});
+
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An absence draft names the nurse a colleague already recorded ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.absenceWrites=0;supa.rpc=async name=>{if(/record_night_absence/.test(name))window.absenceWrites++;return{data:[],error:null}};
+ },theme);
+ await page.locator('.bottom [data-v=changes]').tap();
+ await page.getByRole('button',{name:'Add absence',exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:'Add absence'}),nurse=sheet.locator('#absentName'),reason=sheet.locator('#changeReason');
+ const save=sheet.getByRole('button',{name:'Save absence'});
+ await nurse.selectOption({index:1});await reason.selectOption('Sick leave');await reason.focus();
+ await expect(save).toBeEnabled();
+ const fixture=await nurse.evaluate(el=>({key:el.value,label:el.selectedOptions[0].textContent,date:el.closest('dialog').dataset.rosterNight}));
+ await page.evaluate(({date,key})=>{
+  nightChanges[date]=[{id:'colleague-fixture',absent_name:key,reason:'Leave'}];render();
+ },fixture);
+ await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
+ await expect(sheet.getByRole('status').filter({hasText:fixture.label+' is already marked absent'})).toBeVisible();
+ await expect(nurse).toHaveAccessibleDescription(/already marked absent/);
+ await expect(nurse).toHaveValue('');
+ await expect(reason).toHaveValue('Sick leave');
+ await expect(reason).toBeFocused();
+ await expect(save).toBeDisabled();
+ await page.screenshot({path:info.outputPath('absence-already-recorded.png')});
+ await nurse.selectOption({index:1});
+ await expect(nurse).not.toHaveValue(fixture.key);
+ await expect(reason).toHaveValue('Sick leave');
+ await expect(save).toBeEnabled();
+ expect(await page.evaluate(()=>window.absenceWrites)).toBe(0);
 });
