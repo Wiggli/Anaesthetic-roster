@@ -1,8 +1,8 @@
 {
-  "version": "88.82",
+  "version": "88.83",
   "date": "14 December 2026",
-  "title": "Pager order",
-  "summary": "Changes shows each nurse beside their saved Pager time.",
-  "changes": ["Saved turns."],
+  "title": "Sign-in feedback",
+  "summary": "Sign-in and recovery feedback stays visible on compact phones.",
+  "changes": ["Visible errors."],
   "update_policy": "normal"
 }

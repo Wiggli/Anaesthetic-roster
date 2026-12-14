@@ -439,8 +439,8 @@ button.soft{box-shadow:none}
 .authSwitch button.active{background:var(--apple-surface);color:var(--apple-label);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .authFields{display:grid;gap:13px}.authFields label{display:grid}.authPrimary{min-height:50px;margin-top:18px;border-radius:var(--apple-radius-small);font-size:15px}
 .authTextButton{display:block;width:auto;min-height:36px;margin:7px auto 0;padding:6px 10px;border:0;background:transparent;box-shadow:none;margin-top:8px;color:var(--apple-accent);font-size:13px;font-weight:650}
-.authMessage{min-height:0;margin:12px 2px 0;padding:0;color:var(--apple-secondary);font-size:12px;font-weight:550;line-height:1.45}
-.authMessage:not(:empty){padding:10px 11px;border-radius:10px;background:var(--apple-accent-soft);color:#155f5b}
+.authMessage{min-height:0;margin:0;padding:0;scroll-margin-block:14px;color:var(--apple-secondary);font-size:12px;font-weight:550;line-height:1.45}
+.authMessage:not(:empty){margin-bottom:14px;padding:10px 11px;border-radius:10px;background:var(--apple-accent-soft);color:#155f5b}
 .authMessage.error{background:#fff0f1;color:#9f2430}
 .authPrivacy{margin:16px 0 0;color:var(--apple-tertiary);font-size:10.5px;text-align:center}
 
