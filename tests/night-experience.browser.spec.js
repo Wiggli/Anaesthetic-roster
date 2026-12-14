@@ -172,6 +172,52 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Long names remain 
  expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(0);
 });
 
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`A saved four-nurse provisional Pager order can be changed without copying the draft ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:740});await fourNight(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.copiedProvisional=[];
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedProvisional.push(text)}}});
+ },theme);
+ const editor=page.locator('#sharedPagerEditor'),turns=editor.getByRole('combobox');
+ if(!await turns.first().isVisible())await page.locator('#changesWorkflowExperience').getByRole('button',{name:'Assignments',exact:true}).click();
+ const saved=['Shaun','Michael G','Andre','Michael D'];
+ for(const [index,name] of saved.entries())await turns.nth(index).selectOption(name);
+ const submit=editor.getByRole('button',{name:'Save shared Pager order',exact:true});
+ const copy=editor.getByRole('button',{name:'Copy plan',exact:true});
+ const email=editor.getByRole('button',{name:'Email plan',exact:true});
+ await submit.press('Enter');await expect(editor.getByRole('status')).toContainText('Saved by Review nurse');
+ await expect(copy).toBeEnabled();await copy.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.copiedProvisional.length)).toBe(1);
+ await turns.nth(1).scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('provisional-order-saved.png')});
+ const clear=turns.nth(0).locator('option[value=""]');
+ await expect(turns.first()).toHaveAccessibleDescription(/Clear turn/);
+ await expect(clear).toHaveText('Clear turn');
+ await expect(clear).not.toHaveAttribute('disabled','',{timeout:2500});
+ await turns.nth(0).focus();await turns.nth(0).selectOption('');
+ await expect(turns.nth(0)).toBeFocused();
+ await expect(submit).toBeDisabled();
+ await expect(copy).toBeDisabled();await expect(email).toBeDisabled();
+ await expect(editor.getByRole('status')).toContainText('Unsaved Pager changes');
+ expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(1);
+ // Restoring the exact saved order is not a new edit.
+ await turns.nth(0).selectOption('Shaun');
+ await expect(copy).toBeEnabled();
+ await turns.nth(0).selectOption('');
+ await turns.nth(1).selectOption('Shaun');await turns.nth(0).selectOption('Michael G');
+ await expect(submit).toBeEnabled();
+ await expect(copy).toBeDisabled();
+ await page.screenshot({path:info.outputPath('provisional-order-changed.png')});
+ await submit.press('Enter');await expect(editor.getByRole('status')).toContainText('Saved by Review nurse');
+ await copy.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>window.copiedProvisional.length)).toBe(2);
+ const result=await page.evaluate(()=>({writes:window.testPagerSaves.map(a=>[a.p_roster_date,a.p_nurse_order]),copies:window.copiedProvisional}));
+ expect(result.writes).toEqual([['2026-10-24',saved],['2026-10-24',['Michael G','Shaun','Andre','Michael D']]]);
+ expect(result.copies[0]).toContain('1. Shaun Galea');
+ expect(result.copies[1]).toContain('1. Michael Galea');
+});
+
 test('The Pager main action keeps focus through a background hero refresh @iphone',async({page})=>{
  await page.clock.install({time:new Date('2026-10-24T19:40:00Z')});
  await page.setViewportSize({width:440,height:956});
@@ -2269,6 +2315,48 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Same date at Malta
  await expect(page.locator('#datePick')).toHaveValue('2026-10-08');
  await page.screenshot({path:info.outputPath('after-1900.png')});
  await expect(page.locator('.personalChangedBadge')).toHaveText('Changed this night',{timeout:3000});
+ expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
+});
+
+test('Night, Changes and Breaks keep one shift through Malta midnight, then protect an open draft at 07:00 @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:760});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.install({time:new Date('2026-10-08T21:57:30Z')});await openReview(page);
+ const nextDate=await page.evaluate(()=>{
+  queueClockChangeAttention=()=>{};appNow=()=>new Date();appNowMs=()=>Date.now();setThemePreference('dark');
+  document.body.dataset.textScale='xlarge';
+  nightChanges={'2026-10-08':[{id:'previous-shift',absent_name:'Andre',reason:'Leave'}]};nightOvertime={};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;window.rolloverWrites=[];
+  supa.rpc=name=>{if(!['app_server_clock_v47','night_history_page_v50','chat_unread_counts'].includes(name))window.rolloverWrites.push(name);return Promise.resolve({data:[],error:null})};
+  goToAutomaticNight();
+  return R.find(row=>row.date>='2026-10-09').date;
+ });
+ const dock=tab=>page.locator(`.bottom [data-v="${tab}"]`);
+ const tabs=[['today','#datePick'],['changes','#changesDatePick'],['breaks','#breakDatePick']];
+ await expect(page.locator('.personalChangedBadge')).toHaveText('Changed this night');
+ await dock('changes').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-10-08');
+ await page.clock.fastForward(240000);
+ for(const [tab,input] of tabs){
+  await dock(tab).press('Enter');
+  await expect(page.locator(input)).toHaveValue('2026-10-08');
+ }
+ await page.screenshot({path:info.outputPath('same-night-after-midnight.png')});
+ await page.clock.fastForward(6*3600000+56*60000);
+ await dock('changes').press('Enter');
+ const opener=page.locator('#overtimeFormExperience .staffingAddButton');
+ await opener.press('Enter');
+ const sheet=page.locator('#overtimeFormExperience .staffingSheet'),field=sheet.locator('#overtimeName');
+ await expect(sheet).toBeVisible();await field.fill('Unsent fixture draft');
+ await page.clock.fastForward(240000);
+ await expect(page.locator('#changesDatePick')).toHaveValue(nextDate);
+ await expect(sheet.getByRole('status')).toContainText('Nothing was saved to the new night.');
+ await expect(sheet.getByRole('button',{name:'Return to draft night'})).toBeVisible();
+ await page.screenshot({path:info.outputPath('draft-after-morning-rollover.png')});
+ await sheet.getByRole('button',{name:'Return to draft night'}).press('Enter');
+ await expect(field).toHaveValue('Unsent fixture draft');
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-10-08');
+ await sheet.getByRole('button',{name:'Close Add overtime'}).press('Enter');
+ for(const [tab,input] of tabs){await dock(tab).press('Enter');await expect(page.locator(input)).toHaveValue('2026-10-08');}
  expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
 });
 

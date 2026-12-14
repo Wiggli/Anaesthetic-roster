@@ -1,8 +1,8 @@
 {
-  "version": "88.73",
+  "version": "88.74",
   "date": "14 December 2026",
-  "title": "Readable provisional Pager names",
-  "summary": "Show the full selected name when it would be cut off.",
-  "changes": ["Keep full names visible in the four-nurse provisional Pager order."],
+  "title": "Editable provisional Pager order",
+  "summary": "Change a complete Pager order without sharing an unsaved draft.",
+  "changes": ["Clear a turn to reorder; save before copying or emailing."],
   "update_policy": "normal"
 }
