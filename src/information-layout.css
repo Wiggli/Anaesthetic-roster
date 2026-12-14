@@ -590,6 +590,16 @@
 .assignmentEntryButton strong { font-size: var(--unified-type-body); font-weight: 600; }
 .assignmentEntryButton small { color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 400; line-height: 1.4; }
 .assignmentEntryButton > span:last-child { color: var(--text-secondary); font-size: 24px; }
+#changes .assignmentEntryShortage {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px 16px 0 0;
+  background: var(--unified-surface);
+  color: var(--status-warning);
+}
+.assignmentEntryShortage strong { font-size: var(--unified-type-body); font-weight: 600; }
+.assignmentEntryShortage span { color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
 body:has(#assignmentSheet[open]) { overflow: hidden; }
 #changes .assignmentSheet { box-sizing: border-box; width: min(600px,calc(100% - 24px)); max-width: none; max-height: calc(var(--app-viewport-height,100dvh) - 32px); padding: 0; border: 1px solid var(--border-subtle); border-radius: 20px; background: var(--bg); color: var(--text-primary); overflow: hidden; }
 .assignmentSheet::backdrop { background: rgb(0 0 0 / .45); }

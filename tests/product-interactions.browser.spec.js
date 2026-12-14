@@ -1787,3 +1787,40 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Focus shows 
  await expect(page.locator('#nightCalmToggle')).toBeVisible();
  expect(await freshness.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes points to overtime before Assignments below four nurses (${width}px) @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,names=activeNames(cur());
+  nightChanges[date]=names.slice(0,names.length-3).map((absent_name,i)=>({id:'cover-short-'+i,absent_name,reason:'Leave'}));
+  window.shortChangeWrites=0;runRosterMutation=async()=>{window.shortChangeWrites++;return{error:{message:'Unexpected write in fixture'}}};render();
+ },theme);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const date=await page.locator('#changesDatePick').inputValue(),assignment=page.locator('#continueToAllocationBtn');
+ const overtime=page.getByRole('button',{name:'Add overtime',exact:true}),sheet=page.locator('#assignmentSheet'),shortage=page.locator('#changesShortageNotice');
+ await expect(page.locator('#changesStaffingCalculation')).toContainText('= 3 working');
+ await page.screenshot({path:info.outputPath('changes-shortage.png')});
+ await expect(assignment).toBeHidden();
+ await expect(shortage).toContainText('Add overtime before choosing theatre positions');
+ await overtime.press('Enter');
+ const entry=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ await expect(entry).toHaveAttribute('data-roster-night',date);
+ await expect(sheet).toBeHidden();
+ await page.keyboard.press('Escape');
+ await expect(entry).toBeHidden();
+ await page.evaluate(()=>{nightOvertime[cur().date]=[{id:'shortage-cover',nurse_name:'Fixture Relief Nurse'}];render()});
+ await expect(assignment).toBeVisible();
+ await expect(shortage).toBeHidden();
+ await assignment.press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.evaluate(()=>{nightOvertime={};render()});
+ await expect(sheet).toBeVisible();
+ await expect(sheet.locator('#continueToConfirmReason')).toContainText('This night remains provisional');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(overtime).toBeFocused();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.shortChangeWrites)).toBe(0);
+});

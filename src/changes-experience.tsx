@@ -63,6 +63,7 @@ type SevenNurseReview = {
 };
 
 export type ChangesExperience = {
+  shortage?: boolean;
   currentAssignments?: { label: string; value: string; detail: string }[];
   sevenNurseReview?: SevenNurseReview | null;
   groupPager?: boolean;
@@ -557,6 +558,14 @@ function RoleOverrideEditor({ model }: { model: RoleOverride }) {
 
 export function renderChangesExperience(model: ChangesExperience) {
   currentChangesModel = model;
+  const entry = document.getElementById('continueToAllocationBtn');
+  const shortage = document.getElementById('changesShortageNotice');
+  if (entry && shortage) {
+    const returnFocus = model.shortage && document.activeElement === entry;
+    entry.hidden = Boolean(model.shortage);
+    shortage.hidden = !model.shortage;
+    if (returnFocus) (document.querySelector<HTMLElement>('[data-staffing-open=overtime]') || document.getElementById('changesStaffingPane'))?.focus();
+  }
   const parts = model.availableParts;
   const coverFormExplainsParts = model.allocations.length > 0 && !parts?.conditional && !parts?.coverageChoices.length && !parts?.shortage && !parts?.extras;
   rootFor('changesAvailableParts')?.render(model.simplifiedCover || coverFormExplainsParts ? null : <AvailableParts model={parts} hideWhenComplete />);

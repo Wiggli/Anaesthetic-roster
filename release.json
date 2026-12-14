@@ -1,11 +1,10 @@
 {
-  "version": "88.35",
+  "version": "88.36",
   "date": "14 December 2026",
-  "title": "Clearer night shifts",
-  "summary": "Read staffing feedback more easily and get to pending cover from Breaks. Settings and Full roster now fit smaller phones better.",
+  "title": "Show the next step when cover is short",
+  "summary": "Changes points to overtime before Assignments when fewer than four nurses are working.",
   "changes": [
-    "Larger staffing labels and clearer feedback in Changes.",
-    "Breaks keeps pending actions and navigation in reach. Settings and roster dates fit narrow phones."
+    "Assignments returns when four nurses are working."
   ],
   "update_policy": "normal"
 }
