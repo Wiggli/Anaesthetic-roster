@@ -58,6 +58,76 @@ test('Four-nurse provisional Pager keeps keyboard focus on the turn just chosen 
  expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(0);
 });
 
+test('A four-nurse provisional Pager save can retry after the editor refreshes @iphone',async({page},info)=>{
+ await page.setViewportSize({width:320,height:680});await fourNight(page);
+ await page.evaluate(()=>{
+  setThemePreference('dark');document.body.dataset.textScale='xlarge';
+  window.sharedPagerAttempts=[];
+  const save=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name!=='set_night_shared_pager_order_v56')return save(name,args);
+   window.sharedPagerAttempts.push(args);
+   if(window.sharedPagerAttempts.length===1)return new Promise(resolve=>{window.finishProvisionalPager=()=>resolve({error:{message:'Fixture connection interrupted'}})});
+   return save(name,args);
+  };
+ });
+ const editor=page.locator('#sharedPagerEditor'),turns=editor.getByRole('combobox');
+ if(!await turns.first().isVisible())await page.locator('#changesWorkflowExperience').getByRole('button',{name:'Assignments',exact:true}).click();
+ const order=['Shaun','Michael G','Andre','Michael D'];
+ for(const [index,name] of order.entries())await turns.nth(index).selectOption(name);
+ const submit=editor.getByRole('button',{name:'Save shared Pager order',exact:true});
+ const pendingButton=editor.locator('[data-shared-pager-save]');
+ await submit.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishProvisionalPager))).toBe(true);
+ await pendingButton.evaluate(node=>{window.saveBeforeRefresh=node});
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('roster:changes')));
+ await expect.poll(()=>pendingButton.evaluate(node=>node!==window.saveBeforeRefresh)).toBe(true);
+ await expect(pendingButton).toBeDisabled();
+ const savingStatus=editor.getByRole('status');
+ await expect(savingStatus).toContainText('Saving shared Pager order');
+ for(const select of await turns.all())await expect(select).toBeDisabled();
+ await page.evaluate(()=>window.finishProvisionalPager());
+ await expect(savingStatus).toContainText('could not be saved');
+ await page.screenshot({path:info.outputPath('provisional-pager-retry.png')});
+ await expect(submit).toBeEnabled({timeout:2000});
+ await expect(submit).toBeFocused();
+ for(const [index,name] of order.entries())await expect(turns.nth(index)).toHaveValue(name);
+ expect(await page.evaluate(()=>window.sharedPagerAttempts.length)).toBe(1);
+ await submit.press('Enter');
+ await expect(editor.getByRole('status')).toContainText('Saved by Review nurse');
+ expect(await page.evaluate(()=>window.sharedPagerAttempts.map(args=>[args.p_roster_date,args.p_nurse_order]))).toEqual([
+  ['2026-10-24',order],['2026-10-24',order]
+ ]);
+});
+
+for(const mismatch of ['turn order','night'])test(`A provisional Pager acknowledgement must match the selected ${mismatch} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:440,height:820});await fourNight(page);
+ await page.evaluate(mismatch=>{
+  const save=supa.rpc;
+  window.pagerAcknowledgements=0;
+  supa.rpc=async(name,args)=>{
+   if(name!=='set_night_shared_pager_order_v56'||++window.pagerAcknowledgements>1)return save(name,args);
+   return {data:{roster_date:mismatch==='night'?'2026-10-25':args.p_roster_date,
+    nurse_order:mismatch==='turn order'?[...args.p_nurse_order].reverse():args.p_nurse_order,
+    updated_by:'Fixture other response',updated_at:new Date().toISOString()},error:null};
+  };
+ },mismatch);
+ const editor=page.locator('#sharedPagerEditor'),turns=editor.getByRole('combobox');
+ if(!await turns.first().isVisible())await page.locator('#changesWorkflowExperience').getByRole('button',{name:'Assignments',exact:true}).click();
+ const order=['Shaun','Michael G','Andre','Michael D'];
+ for(const [index,name] of order.entries())await turns.nth(index).selectOption(name);
+ const submit=editor.getByRole('button',{name:'Save shared Pager order',exact:true});
+ await submit.press('Enter');
+ await expect(editor.getByRole('status')).toContainText('Could not confirm the Pager order',{timeout:2500});
+ await expect(editor.getByRole('button',{name:'Copy plan'})).toBeDisabled();
+ for(const [index,name] of order.entries())await expect(turns.nth(index)).toHaveValue(name);
+ expect(await page.evaluate(()=>window.pagerAcknowledgements)).toBe(1);
+ await page.screenshot({path:info.outputPath('pager-not-confirmed.png')});
+ await submit.press('Enter');
+ await expect(editor.getByRole('status')).toContainText('Saved by Review nurse');
+ expect(await page.evaluate(()=>window.testPagerSaves.map(args=>[args.p_roster_date,args.p_nurse_order]))).toEqual([['2026-10-24',order]]);
+});
+
 test('The Pager main action keeps focus through a background hero refresh @iphone',async({page})=>{
  await page.clock.install({time:new Date('2026-10-24T19:40:00Z')});
  await page.setViewportSize({width:440,height:956});
