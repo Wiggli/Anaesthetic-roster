@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.64';
+var APP_VERSION = '88.65';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -119,18 +119,20 @@ if(checking){
   if(effectiveState==='offline')text=fresh&&fresh.label||'Offline';
   else if(effectiveState==='stale')text='Roster may be out of date · '+(refreshing?'refreshing':'reconnecting');
 }
-if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;byId('syncText').textContent=text||liveLabel}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel;header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel;renderBreakConnection(effectiveState,fresh,online);renderNightConnection(effectiveState,fresh,online)}
-function renderNightConnection(state,fresh,online){
+var savedCopy=navigator.onLine&&!online&&!['access-lost','error','saving'].includes(state)?'Saved roster · read-only':'';
+if(savedCopy){effectiveState='offline';text=savedCopy}
+if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;byId('syncText').textContent=text||liveLabel}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=savedCopy||(refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel);header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=savedCopy||(state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel);renderBreakConnection(effectiveState,fresh,online,savedCopy);renderNightConnection(effectiveState,fresh,online,savedCopy)}
+function renderNightConnection(state,fresh,online,savedCopy){
   var host=byId('nightStatusRow');if(!host)return;
-  var warning=!online||state==='offline'?(fresh&&fresh.state==='offline'?fresh.label:'Offline · saved roster'):state==='stale'?'Roster may be out of date':state==='error'?'Roster sync not confirmed':'';
+  var warning=savedCopy||(!online||state==='offline'?(fresh&&fresh.state==='offline'?fresh.label:'Offline · saved roster'):state==='stale'?'Roster may be out of date':state==='error'?'Roster sync not confirmed':'');
   if((host.dataset.rosterWarning||'')===warning)return;
   host.dataset.rosterWarning=warning;
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:night-connection'));
 }
-function renderBreakConnection(state,fresh,online){
+function renderBreakConnection(state,fresh,online,savedCopy){
   var badge=byId('breakPlanLive'),label=byId('breakConnectionText');if(!badge||!label)return;
   var tone='info',copy='Checking roster';
-  if(!online||state==='offline'){tone='warning';copy=fresh&&fresh.state==='offline'?fresh.label:'Offline'}
+  if(!online||state==='offline'){tone='warning';copy=savedCopy||(fresh&&fresh.state==='offline'?fresh.label:'Offline')}
   else if(state==='stale'){tone='warning';copy='Roster may be out of date'}
   else if(state==='access-lost'){tone='danger';copy='Roster access unavailable'}
   else if(state==='error'){tone='warning';copy='Roster sync not confirmed'}

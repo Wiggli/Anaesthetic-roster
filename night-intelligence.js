@@ -52,9 +52,10 @@ function niPhase(){
 }
 function niSyncAge(){var stamp=niSafe(function(){return lastSuccessfulSyncAt},'');var value=stamp?new Date(stamp).getTime():0;return value?Math.max(0,niNow()-value):null}
 function niFreshnessSignal(){
-  if(navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false))return{text:'Offline · saved roster',tone:'warning'};
+  if(navigator.onLine===false)return{text:'Offline · saved roster',tone:'warning'};
   var roster=niEl('nightStatusRow'),warning=roster&&roster.dataset.rosterWarning;
   if(warning)return{text:warning,tone:'warning'};
+  if(niSafe(function(){return !!forcedOfflineSession},false))return{text:'Saved roster · read-only',tone:'warning'};
   var status=niSafe(function(){return sharedSyncState},'live');
   if(status==='stale')return{text:'Roster may be out of date',tone:'warning'};
   if(status==='reconnecting')return{text:'Reconnecting',tone:'neutral'};
@@ -87,7 +88,8 @@ function niWriteSafeIntent(intent){try{niStorage().setItem(INTENT_KEY,JSON.strin
 function niClearSafeIntent(){try{niStorage().removeItem(INTENT_KEY)}catch(error){}}
 function niAttentionItems(){
   var items=niConflictItems();
-  if(navigator.onLine===false||niSafe(function(){return !!forcedOfflineSession},false))items.push({id:'offline',severity:'info',title:'Read-only offline mode',detail:'Saved roster information is available. Shared changes will not be queued or sent until you reconnect.',action:'health'});
+  if(navigator.onLine===false)items.push({id:'offline',severity:'info',title:'Read-only offline mode',detail:'Saved roster information is available. Shared changes will not be queued or sent until you reconnect.',action:'health'});
+  else if(niSafe(function(){return !!forcedOfflineSession},false))items.push({id:'offline',severity:'info',title:'Saved roster is read-only',detail:'Refresh the shared roster before making a change.',action:'health'});
   var intent=niReadSafeIntent();if(intent)items.push({id:'safe-intent',severity:'info',title:'Action ready to continue',detail:intent.label+' is saved as a private reminder only. It will never auto-submit.',action:'resume-intent',intent:intent});
   var unread=niChatUnread();if(unread)items.push({id:'chat-unread',severity:'info',title:unread+' unread chat message'+(unread===1?'':'s'),detail:'Open Team Chat to review new messages.',action:'chat'});
   if(state.undo&&Date.now()-state.undo.createdAt<20000)items.unshift({id:'undo',severity:'info',title:'Undo last change',detail:state.undo.label||'A recent shared change can still be reversed.',action:'undo'});
@@ -235,9 +237,10 @@ function niStartPrivatePresence(){
 }
 function niHealthChecks(){
   var checks=[];function add(label,ok,detail,action){checks.push({label:label,ok:ok,detail:detail,action:action})}
-  var online=navigator.onLine!==false&&!niSafe(function(){return !!forcedOfflineSession},false);add('Connection',online,online?'Online':'Using saved read-only roster','connection');
-  var age=niSyncAge(),signal=niFreshnessSignal(),fresh=age!==null&&age<180000&&niSafe(function(){return sharedSyncState==='live'},false);add('Roster freshness',online&&fresh,signal.text,'freshness');
-  add('Shared sync',niSafe(function(){return sharedSyncState==='live'},false),String(niSafe(function(){return sharedSyncState},'starting')),'sync');
+  var online=navigator.onLine!==false,saved=niSafe(function(){return !!forcedOfflineSession},false);add('Connection',online,online?'Online':'Offline · using saved read-only roster','connection');
+  var age=niSyncAge(),signal=niFreshnessSignal(),fresh=age!==null&&age<180000&&niSafe(function(){return sharedSyncState==='live'},false);add('Roster freshness',online&&!saved&&fresh,signal.text,'freshness');
+  var sync=niSafe(function(){return sharedSyncState},'starting'),syncLabel={live:'Up to date',offline:'Offline',starting:'Checking roster',reconnecting:'Reconnecting',stale:'Refresh needed','access-lost':'Access unavailable'};
+  add('Shared sync',online&&!saved&&sync==='live',online&&saved&&sync!=='access-lost'?'Not synced':syncLabel[sync]||'Not confirmed','sync');
   add('Service worker','serviceWorker'in navigator,'serviceWorker'in navigator?'Supported':'Not supported on this browser','worker');
   var standalone=matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;add('Installed app',standalone,standalone?'Running as installed PWA':'Running in the browser','install');
   var notification='Notification'in window?Notification.permission:'unsupported';add('Notifications',notification!=='denied',notification==='granted'?'Allowed':notification==='denied'?'Blocked in device settings':'Not enabled','notifications');

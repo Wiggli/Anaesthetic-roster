@@ -141,7 +141,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
       const close=bounds('.nightIntelligenceDialogHead button'),body=el.querySelector('#nightHealthBody'),status=bounds('.nightHealthRefreshStatus'),retry=bounds('.nightHealthFooter button');
       return close.top>=dialog.top&&close.height>=44&&body.scrollHeight>body.clientHeight&&status.top>=dialog.top&&status.bottom<=retry.top&&retry.height>=44&&retry.bottom<=dialog.bottom;
     })).toBe(true);
-    await expect(dialog.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Offline · saved roster');
+    await expect(dialog.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Saved roster · read-only');
     await page.screenshot({path:info.outputPath('focus-health-saved-roster.png')});
     await refresh.press('Enter');
     await page.evaluate(()=>window.finishHealthRead(true));
@@ -210,7 +210,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
     await refresh.focus();
     await context.setOffline(true);
     await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
-    await expect(sheet.locator('.nightHealthRow').filter({hasText:'Connection'})).toContainText('Using saved read-only roster',{timeout:3000});
+    await expect(sheet.locator('.nightHealthRow').filter({hasText:'Connection'})).toContainText('using saved read-only roster',{timeout:3000});
     await expect(refresh).toBeDisabled();
     await expect(refresh).toBeFocused();
     await expect(status).toHaveText('Offline. Reconnect to refresh.');
@@ -244,3 +244,59 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
     expect(await page.evaluate(()=>[window.healthReads,window.healthWrites])).toEqual([width===440?[true,false]:[true],[]]);
   });
 }
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night, Changes and Breaks separate saved roster from connection ${width} @iphone`,async({page,context},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:760});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.locator('#datePick').inputValue();
+ await page.evaluate(({date,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+  window.savedRosterReads=[];window.savedRosterWrites=[];
+  supa.rpc=name=>{
+   if(!['night_history_page_v50','chat_overview_v2','chat_unread_counts','app_server_clock_v47'].includes(name))savedRosterWrites.push(name);
+   return Promise.resolve({data:[],error:null});
+  };
+  window.addEventListener('offline',()=>{forcedOfflineSession=true},{once:true,capture:true});
+  startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  loadSharedData=({background})=>{
+   savedRosterReads.push(background);setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishSavedRoster=(ok=false)=>{
+     sharedLoadPromise=null;
+     if(!ok){setSharedSyncState('offline','Showing the last loaded roster');resolve(true);return}
+     nightOvertime[date]=[{id:'test-cover',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];
+     forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();render();setSharedSyncState('live','');resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','');
+ },{theme,date});
+ const freshness=page.locator('#nightFreshnessSignal'),dock=page.locator('.bottom');
+ await context.setOffline(true);await expect(freshness).toContainText('Offline');
+ await context.setOffline(false);await expect.poll(()=>page.evaluate(()=>savedRosterReads)).toEqual([true]);
+ await page.evaluate(()=>finishSavedRoster(false));
+ await page.screenshot({path:info.outputPath('night-saved-after-reconnection.png')});
+ await expect(freshness).toContainText('Saved roster · read-only',{timeout:3000});
+ await expect(page.locator('#nightStatusRow')).toContainText('Saved roster · read-only');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changesHeaderLive')).toContainText('Saved roster · read-only');
+ await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
+ await dock.locator('[data-v=today]').press('Enter');await freshness.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'App health'});
+ await expect(sheet.locator('.nightHealthRow').filter({hasText:'Connection'})).toContainText('Online');
+ await expect(sheet.locator('.nightHealthRow').filter({hasText:'Roster freshness'})).toContainText('Saved roster · read-only');
+ await expect(sheet.locator('.nightHealthRow').filter({hasText:'Shared sync'})).toContainText('Not synced');
+ await page.screenshot({path:info.outputPath('health-online-with-saved-roster.png')});
+ const refresh=sheet.getByRole('button',{name:'Refresh latest roster'});
+ await refresh.press('Enter');await expect(refresh).toBeDisabled();
+ await page.evaluate(()=>finishSavedRoster(true));
+ await expect(sheet.getByRole('status')).toHaveText('Live roster refreshed.');
+ await sheet.getByRole('button',{name:'Close',exact:true}).first().press('Enter');
+ await expect(freshness).toContainText('Live · just refreshed');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[savedRosterReads,savedRosterWrites])).toEqual([[true,false],[]]);
+});
