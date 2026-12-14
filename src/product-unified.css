@@ -992,6 +992,12 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 .nightPlanSummaryDialog pre:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
 .nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}
 .nightPlanSummaryActions button,.nightPlanSummaryDialog [data-close]{min-height:44px}
+.nightPlanSummaryBody label{display:flex;align-items:center;gap:10px;min-height:44px}
+.nightPlanSummaryBody input[data-breaks]{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--control-primary)}
+.nightPlanSummaryActions button:is(:disabled,[aria-disabled="true"]){background:var(--surface-elevated);color:var(--text-secondary);-webkit-text-fill-color:var(--text-secondary);cursor:default}
+.nightPlanSummaryBody:has(pre[hidden]) [data-refresh]:not(:disabled){background:var(--control-primary);color:var(--on-accent);-webkit-text-fill-color:var(--on-accent)}
+.nightPlanSummaryActions button:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+
 @media(max-width:600px){
  #today .nightSectionHead,#changes .changesHeader,#breaks .breaksHeader{margin-block:12px}
  #today .clockChangeNotice{padding:12px;gap:10px}

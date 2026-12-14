@@ -2669,3 +2669,46 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Long similar names
  await expect(sheet.locator('time')).toBeInViewport();
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([1,0]);
 });
+
+for(const [width,theme,tab,offline] of [[320,'dark','changes',true],[440,'light','today',false]])test(`Share withdraws a preview when its roster is no longer live ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:700});
+ await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const selected=await page.evaluate(({theme,tab})=>{
+  setThemePreference(theme);show(tab);currentUser={id:'review',email:'review@example.test'};
+  window.shareReads=0;window.shareCopies=[];
+  loadSharedData=async()=>{window.shareReads++;forcedOfflineSession=false;setSharedSyncState('live','');return true};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.shareCopies.push(text)}}});
+  return cur().date;
+ },{theme,tab});
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'});
+ const copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ const email=dialog.locator('[data-email]'),refresh=dialog.getByRole('button',{name:'Refresh roster'});
+ const status=dialog.getByRole('status'),preview=dialog.locator('pre');
+ await expect(copy).toBeEnabled();await expect(preview).toBeVisible();
+ await copy.focus();
+ await page.screenshot({path:info.outputPath('share-before-loss.png')});
+ await page.evaluate(offline=>{
+  if(offline){Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))}
+  else{forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')}
+ },offline);
+ await expect(status).toContainText('Refresh the live roster before sharing.',{timeout:4000});
+ await expect(copy).toBeDisabled();await expect(email).toBeDisabled();await expect(preview).toBeHidden();
+ await expect(refresh).toBeFocused();
+ expect(await dialog.evaluate(el=>{
+  const color=selector=>getComputedStyle(el.querySelector(selector)).backgroundColor;
+  const checkbox=el.querySelector('[data-breaks]');
+  return color('[data-refresh]')!==color('[data-copy]')&&color('[data-copy]')===color('[data-email]')&&
+    checkbox.getBoundingClientRect().height<24&&checkbox.closest('label').getBoundingClientRect().height>=44;
+ })).toBe(true);
+ await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
+ await page.screenshot({path:info.outputPath('share-needs-refresh.png')});
+ await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:true});forcedOfflineSession=false;setSharedSyncState('live','')});
+ await expect(copy).toBeDisabled();await expect(preview).toBeHidden();
+ expect(await page.evaluate(()=>({reads:window.shareReads,copies:window.shareCopies}))).toEqual({reads:1,copies:[]});
+ await refresh.press('Enter');await expect(copy).toBeEnabled();
+ await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
+ await copy.press('Enter');
+ expect(await page.evaluate(()=>window.shareCopies)).toEqual([await preview.textContent()]);
+});

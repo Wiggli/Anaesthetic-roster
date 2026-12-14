@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.77","date":"14 December 2026","title":"Refresh saved roster from Night","changes":["Retry from Night without opening App health."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.77 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.78","date":"14 December 2026","title":"Pause Share offline","changes":["Ask for a fresh roster before sharing."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.78 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.77" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.78" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1374,8 +1374,9 @@ function showNightPlanSummary(){
   if(!currentUser||!currentUserProfile||accessLossInFlight||document.body.classList.contains('authPending')||byId('nightPlanSummaryDialog'))return;
   var date=cur().date,session=currentUser,attempt=startupAttempt,preview='',ready=false,previewRevision=0;
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
-  var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
-  var nightDate=dialog.querySelector('[data-night-date]');nightDate.dateTime=date;nightDate.textContent=fmt(date);
+  var find=key=>dialog.querySelector('[data-'+key+']');
+  var pre=dialog.querySelector('pre'),status=find('status'),breaks=find('breaks'),copy=find('copy'),email=find('email'),refresh=find('refresh'),nightDate=find('night-date');
+  nightDate.dateTime=date;nightDate.textContent=fmt(date);
   function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
   function clearPreview(){previewRevision++;enable(false);preview='';pre.textContent='';pre.hidden=true}
   function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
@@ -1403,7 +1404,8 @@ function showNightPlanSummary(){
     }catch(error){if(active())status.textContent='Could not refresh the live roster. Reconnect and try again.'}
     finally{refresh.disabled=false}
   }
-  dialog.querySelector('[data-close]').onclick=dismissNightPlanSummary;
+  dialog.invalidatePreview=clearPreview;
+  find('close').onclick=dismissNightPlanSummary;
   dialog.onclose=function(){clearPreview();dialog.remove()};
   breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
   refresh.onclick=reload;

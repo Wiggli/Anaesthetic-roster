@@ -1,8 +1,8 @@
 {
-  "version": "88.77",
+  "version": "88.78",
   "date": "14 December 2026",
-  "title": "Refresh saved roster from Night",
-  "summary": "Check for the live roster directly from the saved copy.",
-  "changes": ["Retry from Night without opening App health."],
+  "title": "Pause Share offline",
+  "summary": "Withdraw the night plan preview if it is no longer live.",
+  "changes": ["Ask for a fresh roster before sharing."],
   "update_policy": "normal"
 }
