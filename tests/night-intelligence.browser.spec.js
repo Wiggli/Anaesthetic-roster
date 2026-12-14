@@ -429,3 +429,55 @@ test.describe('App health on short screens',()=>{
   expect(await page.evaluate(()=>[window.healthReviewReads,window.healthReviewWrites])).toEqual([[false],[]]);
  });
 });
+
+for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`Changes can retry a saved roster without leaving the selected night ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:670});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+  window.changesRecoveryReads=[];window.changesRecoveryWrites=[];
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};
+  subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  runRosterMutation=async(key)=>{changesRecoveryWrites.push(key);return{error:{message:'Unexpected write in fixture'}}};
+  window.fixtureOnline=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  loadSharedData=({background})=>{
+    changesRecoveryReads.push(background);setSharedSyncState('starting','Opening shared roster');
+    sharedLoadPromise=new Promise(resolve=>{window.finishChangesRecovery=(ok)=>{
+      sharedLoadPromise=null;forcedOfflineSession=!ok;
+      if(ok)lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+      setSharedSyncState(ok?'live':'offline',ok?'':'Showing the last loaded roster');resolve(true);
+    }});return sharedLoadPromise;
+  };
+  return cur().date;
+ },theme);
+ const dock=page.locator('.bottom');await dock.locator('[data-v=changes]').press('Enter');
+ const sync=page.locator('#syncStatus'),screen=page.locator('#changes');
+ const refresh=screen.getByRole('button',{name:'Refresh roster',exact:true});
+ const status=screen.getByRole('status').filter({hasText:'Could not refresh'});
+ await expect(sync).toContainText(/offline/i);await expect(refresh).toBeHidden();
+ await page.evaluate(()=>{fixtureOnline=true;setSharedSyncState('offline','Showing the last loaded roster')});
+ await expect(sync).toHaveText('Saved roster · read-only');
+ await page.screenshot({path:info.outputPath('changes-saved-copy.png')});
+ await expect(refresh).toBeVisible({timeout:1800});expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>changesRecoveryReads)).toEqual([true]);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');await expect(refresh).toBeFocused();
+ await page.keyboard.press('Enter');expect(await page.evaluate(()=>changesRecoveryReads)).toEqual([true]);
+ if(moves){
+  await dock.locator('[data-v=today]').press('Enter');
+  const night=page.locator('#nightInlineRefreshButton');
+  await expect(night).toHaveAttribute('aria-disabled','true');await night.press('Enter');
+  expect(await page.evaluate(()=>changesRecoveryReads)).toEqual([true]);
+  await dock.locator('[data-v=changes]').press('Enter');await refresh.focus();
+ }
+ await page.evaluate(()=>finishChangesRecovery(false));
+ await expect(status).toHaveText('Could not refresh. Still showing the saved roster.');await expect(refresh).toBeFocused();await expect(refresh).toBeEnabled();
+ await page.screenshot({path:info.outputPath('changes-saved-copy-retry.png')});
+ await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>changesRecoveryReads)).toEqual([true,true]);
+ if(moves)await screen.locator('#changesInfoBtn').focus();
+ await page.evaluate(()=>finishChangesRecovery(true));
+ await expect(refresh).toBeHidden();await expect(sync).toContainText('Live');
+ await expect(moves?screen.locator('#changesInfoBtn'):sync).toBeFocused();
+ await expect(screen.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>changesRecoveryWrites)).toEqual([]);
+});

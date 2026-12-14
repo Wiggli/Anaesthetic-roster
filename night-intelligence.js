@@ -140,21 +140,24 @@ function niCanRefreshFromNight(){
   },false);
 }
 function niRenderInlineRefresh(){
-  var row=niEl('nightInlineRefresh'),button=niEl('nightInlineRefreshButton'),feedback=niEl('nightInlineRefreshFeedback');
-  if(!row||!button||!feedback)return;
   var request=state.nightRead;
   if(request&&(request.user!==currentUser||request.attempt!==startupAttempt))state.nightRead=request=null;
   var available=niCanRefreshFromNight();
   if(!available&&request&&!request.pending)state.nightRead=request=null;
-  if(!available&&document.activeElement===button&&document.body.dataset.view==='today')
-    niEl('nightFreshnessSignal')?.focus({preventScroll:true});
-  row.hidden=!available;
-  button.setAttribute('aria-disabled',String(Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null))));
+  var pending=String(Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null)));
   var text=available&&request?(request.pending?'Refreshing roster…':request.message):'';
-  if(feedback.textContent!==text)feedback.textContent=text;
+  [['night','today','nightFreshnessSignal'],['changes','changes','syncStatus']].forEach(function(surface){
+    var id=surface[0]+'InlineRefresh',row=niEl(id),button=niEl(id+'Button'),feedback=niEl(id+'Feedback');
+    if(!row||!button||!feedback)return;
+    if(!available&&document.activeElement===button&&document.body.dataset.view===surface[1])
+      niEl(surface[2])?.focus({preventScroll:true});
+    row.hidden=!available;
+    button.setAttribute('aria-disabled',pending);
+    if(feedback.textContent!==text)feedback.textContent=text;
+  });
 }
 async function niRefreshFromNight(){
-  if(!niCanRefreshFromNight()||state.nightRead?.pending||sharedLoadPromise||
+  if(!['today','changes'].includes(document.body.dataset.view)||!niCanRefreshFromNight()||state.nightRead?.pending||sharedLoadPromise||
     Object.keys(rosterCommandInFlight).length||typeof reconcileApplication!=='function')return;
   var request={user:currentUser,attempt:startupAttempt,pending:true,message:''};
   state.nightRead=request;niRenderInlineRefresh();
@@ -164,7 +167,7 @@ async function niRefreshFromNight(){
   request.pending=false;
   if(loaded&&!forcedOfflineSession&&sharedSyncState==='live'){
     state.nightRead=null;
-    if(document.body.dataset.view==='today')niAnnounce('Live roster refreshed.');
+    if(['today','changes'].includes(document.body.dataset.view))niAnnounce('Live roster refreshed.');
   }else if(niCanRefreshFromNight())request.message='Could not refresh. Still showing the saved roster.';
   else state.nightRead=null;
   niRenderCentre();
@@ -414,6 +417,7 @@ function niObserve(){
  state.observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-view','aria-hidden']})
 }
 function niBindLifecycle(){
+  niEl('changesInlineRefreshButton')?.addEventListener('click',niRefreshFromNight);
   var healthTimer;
   function refreshHealth(){
     if(!niEl('nightHealthDialog')?.open)return;

@@ -1,8 +1,8 @@
 {
-  "version": "88.108",
+  "version": "88.109",
   "date": "14 December 2026",
-  "title": "Share preview focus",
-  "summary": "Show the refreshed plan.",
-  "changes": ["Bring the refreshed plan into view."],
+  "title": "Changes roster refresh",
+  "summary": "Refresh from Changes.",
+  "changes": ["Retry without leaving Changes."],
   "update_policy": "normal"
 }
