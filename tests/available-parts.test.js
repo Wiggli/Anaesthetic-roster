@@ -83,8 +83,12 @@ assert.equal(c.savedNightReviewLabel(shared,agreed.staffing,agreed.effective),'P
 c.nightRoleOverrides[shared.date].reason=c.PAGER_MANUAL_REASON;
 assert.equal(c.pagerTombolaModel(shared,night.staffing,night.effective).saved,true);
 assert.match(c.selectedNightSummary(shared.date),/Pager Extra · 02:00–04:30\nPager Third · 04:30–07:00/);
-delete c.nightRoleOverrides[shared.date];
 assert.equal(c.personalAllocation(shared,night.effective,pagerThird.nurse_name).period,'04:30–07:00');
+delete c.nightRoleOverrides[shared.date];
+const personalPending=c.personalAllocation(shared,night.effective,pagerThird.nurse_name);
+assert.equal(personalPending.period,'Pending');
+assert.equal(personalPending.detail,'Pager times not set');
+assert.equal(personalPending.pagerPending,true);
 
 c.nightChanges[shared.date]=[{absent_name:shared.first1}];
 c.nightOvertime[shared.date].push({id:'theatre',nurse_name:'Theatre Cover',allocation_key:'first1'});
