@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.73","14 December 2026","Readable provisional Pager names",["Keep full names visible in the four-nurse provisional Pager order."],"normal"],
   ["88.72","14 December 2026","Provisional Pager save recovery",["Verify the night and turn order before reporting a provisional Pager save."],"normal"],
   ["88.71","14 December 2026","Easier Pager review",["Compact Pager header without smaller text.","Keep focus on the selected provisional Pager turn."],"normal"],
   ["88.70","14 December 2026","Readable Pager names",["Show the selected Pager nurse's full name when it would be cut off."],"normal"],

@@ -1,8 +1,8 @@
 {
-  "version": "88.72",
+  "version": "88.73",
   "date": "14 December 2026",
-  "title": "Provisional Pager save recovery",
-  "summary": "Keep the agreed Pager order and retry after an interrupted save.",
-  "changes": ["Verify the night and turn order before reporting a provisional Pager save."],
+  "title": "Readable provisional Pager names",
+  "summary": "Show the full selected name when it would be cut off.",
+  "changes": ["Keep full names visible in the four-nurse provisional Pager order."],
   "update_policy": "normal"
 }
