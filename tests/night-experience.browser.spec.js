@@ -3367,3 +3367,70 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Assignments separa
  await expect(save).toBeEnabled();
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,theme,leave] of [[320,'dark',false],[440,'light',false],[440,'dark',true]])test(`Assignments can refresh its saved roster without writing ${width}${leave?' after dismissal':''} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:width===320?568:760});
+ await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.addStyleTag({content:':root {font-size:24px!important}'});
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'fixture-assignment-recovery',email:'review@example.test'};
+  window.deviceConnected=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>deviceConnected});
+  forcedOfflineSession=true;window.assignmentReads=[];
+  loadSharedData=({background})=>{
+   assignmentReads.push(background);
+   setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishAssignmentRead=(live)=>{
+     forcedOfflineSession=!live;sharedLoadPromise=null;render();
+     setSharedSyncState(live?'live':'offline',live?'':'Showing the last loaded roster');
+     resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  window.dispatchEvent(new Event('offline'));
+ },theme);
+ const entry=page.getByRole('button',{name:'Assignments',exact:true});
+ await entry.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
+ const notice=sheet.locator('#assignmentConnection'),save=sheet.getByRole('button',{name:'Save assignments',exact:true});
+ const result=sheet.locator('#assignmentRefreshResult');
+ await expect(notice).toHaveText('Offline · reconnect to save.');
+ await expect(refresh).toBeHidden();
+ await page.evaluate(()=>{deviceConnected=true;updateNetworkStatus()});
+ await expect(notice).toHaveText('Showing saved roster. Refresh to save.');
+ await page.screenshot({path:info.outputPath('assignments-before-recovery.png')});
+ await expect(refresh).toBeVisible();
+ await expect(save).toBeDisabled();
+ await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>assignmentReads)).toEqual([true]);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await expect(notice).toHaveText('Checking the shared roster…');
+ await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>assignmentReads)).toEqual([true]);
+ if(leave){
+  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+  await expect(sheet).toBeHidden();
+  await page.evaluate(()=>finishAssignmentRead(true));
+  await expect(entry).toBeFocused();
+  await expect(result).toHaveText('');
+ }else{
+  await page.evaluate(()=>finishAssignmentRead(false));
+  await expect(result).toHaveText('Refresh failed. Try again.');
+  await expect(refresh).toHaveAttribute('aria-disabled','false');
+  await expect(refresh).toBeFocused();
+  await expect(save).toBeDisabled();
+  await page.screenshot({path:info.outputPath('assignments-refresh-failed.png')});
+  await page.keyboard.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>assignmentReads)).toEqual([true,true]);
+  await page.evaluate(()=>finishAssignmentRead(true));
+  await expect(result).toHaveText('Live roster refreshed.');
+  await expect(refresh).toBeHidden();
+  await expect(sheet.getByRole('heading',{name:'Assignments',exact:true})).toBeFocused();
+  await expect(save).toBeEnabled();
+  await page.screenshot({path:info.outputPath('assignments-refresh-verified.png')});
+ }
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
