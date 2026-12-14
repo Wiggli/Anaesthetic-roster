@@ -1,8 +1,8 @@
 {
-  "version": "88.104",
+  "version": "88.105",
   "date": "14 December 2026",
-  "title": "Share retry",
-  "summary": "Keep refresh in reach.",
-  "changes": ["Keep focus when refreshing a share preview."],
+  "title": "Night staffing",
+  "summary": "Keep the staffing count.",
+  "changes": ["Keep absences and cover visible on Night."],
   "update_policy": "normal"
 }
