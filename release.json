@@ -1,8 +1,8 @@
 {
-  "version": "88.62",
+  "version": "88.63",
   "date": "14 December 2026",
-  "title": "Colleague chat shortcut",
-  "summary": "Check private chat from Night.",
-  "changes": ["Load chat for the right colleague before leaving Night."],
+  "title": "Night starts on time",
+  "summary": "Refresh the current-night label.",
+  "changes": ["Update Night’s label when the shift starts without changing the selected date."],
   "update_policy": "normal"
 }
