@@ -80,23 +80,59 @@ window.addEventListener('roster:plan-confirmed', event => {
 });
 
 const coverSave = document.getElementById('saveCoverAllocationsBtn');
-let pagerSaveDate = '';
+let coverSaveDate = '';
+let stopPagerHandoff: (() => void) | undefined;
 coverSave?.addEventListener('click', () => {
-  pagerSaveDate = assignmentSheet?.open ? assignmentSheet.dataset.rosterNight ?? '' : '';
+  stopPagerHandoff?.();
+  coverSaveDate = assignmentSheet?.open ? assignmentSheet.dataset.rosterNight ?? '' : '';
 }, { capture: true });
-assignmentSheet?.addEventListener('close', () => { pagerSaveDate = ''; });
+assignmentSheet?.addEventListener('close', () => {
+  coverSaveDate = '';
+  stopPagerHandoff?.();
+});
 
-window.addEventListener('roster:pager-order-saved', event => {
-  const { date, trigger } = (event as CustomEvent<{ date: string; trigger: HTMLElement }>).detail;
-  if (!date || date !== pagerSaveDate || trigger !== coverSave) return;
-  pagerSaveDate = '';
-  requestAnimationFrame(() => {
+window.addEventListener('roster:cover-saved', event => {
+  const { date, trigger, pager } = (event as CustomEvent<{ date: string; trigger: HTMLElement; pager: boolean }>).detail;
+  if (!date || date !== coverSaveDate || trigger !== coverSave || !assignmentSheet) return;
+  coverSaveDate = '';
+  const sheet = assignmentSheet;
+  const stillHere = () => {
     const active = document.activeElement;
-    if (active !== coverSave && active !== document.body && active !== assignmentSheet) return;
-    if (!assignmentSheet?.open || assignmentSheet.dataset.rosterNight !== date
-      || document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date
-      || document.body.dataset.view !== 'changes') return;
-    const heading = assignmentSheet.querySelector<HTMLElement>('#coverAssignmentsHeading');
+    return (active === coverSave || active === document.body || active === sheet)
+      && sheet.open && sheet.dataset.rosterNight === date
+      && document.querySelector<HTMLInputElement>('#changesDatePick')?.value === date
+      && document.body.dataset.view === 'changes';
+  };
+  if (!pager) {
+    // The verified legacy save can finish before React mounts the next action.
+    const host = sheet.querySelector('#sevenNurseAssignmentReview');
+    if (!host || !stillHere()) return;
+    const controller = new AbortController();
+    const observer = new MutationObserver(reveal);
+    const timeout = window.setTimeout(stop, 1000);
+    stopPagerHandoff = stop;
+    function stop() {
+      controller.abort();
+      observer.disconnect();
+      window.clearTimeout(timeout);
+      stopPagerHandoff = undefined;
+    }
+    function reveal() {
+      if (!stillHere()) { stop(); return; }
+      const next = host?.querySelector<HTMLButtonElement>('[data-pager-next]:not(:disabled)');
+      if (!next?.getClientRects().length) return;
+      stop();
+      next.focus({ preventScroll: true });
+      next.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    document.addEventListener('focusin', reveal, { signal: controller.signal });
+    observer.observe(host, { childList: true, subtree: true });
+    reveal();
+    return;
+  }
+  requestAnimationFrame(() => {
+    if (!stillHere()) return;
+    const heading = sheet.querySelector<HTMLElement>('#coverAssignmentsHeading');
     if (heading?.textContent !== 'Pager parts saved' || !heading.getClientRects().length) return;
     heading.tabIndex = -1;
     heading.focus({ preventScroll: true });

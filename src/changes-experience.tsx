@@ -283,7 +283,7 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
         <p>Draw the order at random or choose a nurse for each turn.</p>
         <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
       </>}
-      {review.saved && <Pressable type="button" className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
+      {review.saved && <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
     </div>
   </section>;
 }
