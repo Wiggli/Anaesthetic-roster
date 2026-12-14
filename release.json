@@ -1,8 +1,8 @@
 {
-  "version": "88.42",
+  "version": "88.43",
   "date": "14 December 2026",
-  "title": "Keep the share preview date visible",
-  "summary": "The selected night and Close stay visible while you review or copy a long night plan.",
-  "changes": ["Share night plan keeps the date in view at larger text sizes."],
+  "title": "Open the right night from a roster alert",
+  "summary": "Roster alerts open the selected shift without waiting for notification settings to load.",
+  "changes": ["If the linked night is unavailable, the current selection stays put."],
   "update_policy": "normal"
 }

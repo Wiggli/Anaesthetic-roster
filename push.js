@@ -350,9 +350,13 @@ async function pushRemoveDevice(id,endpoint){
   }catch(error){pushSetStatus('That notification device could not be removed.',true)}
   finally{pushSetBusy(false);pushRender()}
 }
+function pushRosterReady(){
+  var profile=pushProfile();
+  return !!(pushUser()&&profile&&profile.active!==false&&!document.body.matches('.authPending,.dataRefreshing')&&typeof initialNightChosen!=='undefined'&&initialNightChosen);
+}
 function pushScheduleStart(){
   clearTimeout(pushState.startTimer);pushState.startTimer=setTimeout(async function(){
-    if(pushUser()&&pushProfile()){await pushStartSession();return}
+    if(pushRosterReady()){await pushStartSession();return}
     if(pushUser())pushScheduleStart();
   },450);
 }
@@ -361,15 +365,25 @@ async function pushStartSession(){
   if(pushState.startedFor!==user.id){
     pushState.startedFor=user.id;pushState.subscription=null;pushState.devices=[];pushResetPreferenceUi();
   }
-  await pushRefreshState();
   pushOpenFromUrl();
+  await pushRefreshState();
+}
+function pushOpenRosterNight(date){
+  if(typeof show==='function')show('today');
+  if(!date)return;
+  var input=pushEl('datePick');
+  if(!input||typeof chooseDate!=='function'||!R.some(function(night){return night.date===date})){
+    if(typeof toast==='function')toast('The night in this alert is not available. Your selected night has not changed.');
+    return;
+  }
+  input.value=date;chooseDate('datePick');
 }
 function pushOpenNotification(data){
   data=data||{};var notificationType=data.notificationType||data.type;
   if(notificationType==='chat'&&data.conversationId&&window.openChatFromPush){window.openChatFromPush(data.conversationId);return}
   if(notificationType==='roster'){
-    if(data.rosterDate&&typeof chooseDate==='function'){var input=pushEl('datePick');if(input){input.value=data.rosterDate;chooseDate('datePick')}}
-    if(typeof show==='function')show('today');
+    if(!pushRosterReady())return;
+    pushOpenRosterNight(data.rosterDate);
     if(typeof loadSharedData==='function')loadSharedData({background:true}).catch(function(){});
     return;
   }
@@ -388,8 +402,7 @@ function pushOpenFromUrl(){
       else if(window.openChatView)window.openChatView({force:true});
     }
     else if(view==='night'){
-      if(date&&typeof chooseDate==='function'){var input=pushEl('datePick');if(input){input.value=date;chooseDate('datePick')}}
-      if(typeof show==='function')show('today');
+      pushOpenRosterNight(date);
     }else if(view==='admin'&&pushProfile()&&pushProfile().user_role==='admin'){
       if(typeof show==='function')show('admin');if(tab&&typeof switchAdminTab==='function')switchAdminTab(tab,false);
     }else return;

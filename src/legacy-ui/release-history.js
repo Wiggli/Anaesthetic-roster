@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.43","14 December 2026","Open the right night from a roster alert",["If the linked night is unavailable, the current selection stays put."],"normal"],
   ["88.42","14 December 2026","Keep the share preview date visible",["Share night plan keeps the date in view at larger text sizes."],"normal"],
   ["88.41","14 December 2026","Keep night plan copies in order",["Changing breaks or refreshing no longer overlaps copies."],"normal"],
   ["88.40","14 December 2026","Show when a staffing removal is still refreshing",["Removal confirms the night and flags an old list."],"normal"],
