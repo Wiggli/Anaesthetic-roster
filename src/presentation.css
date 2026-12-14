@@ -9096,6 +9096,12 @@ html[data-theme="dark"] #today .nightOverviewBoard{
   margin-top:3px;
   font-size:10.5px;
 }
+#changes #syncStatus[data-status-tone="warning"]{
+  opacity:1;
+  font-size:var(--unified-type-caption);
+  line-height:1.35;
+}
+
 
 #changes .staffingSection{
   margin:0;

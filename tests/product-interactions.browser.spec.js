@@ -1703,7 +1703,21 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  },theme);
  const team=page.locator('#nightStatusRow .nightSignalState'),date=await page.locator('#datePick').inputValue();
  await expect(team.locator('b')).toHaveText('Roster may be out of date');
- await page.evaluate(()=>setSharedSyncState('reconnecting','Reconnecting live updates…'));
+ // An open transport does not make a nearly two-hour-old roster fresh.
+ await page.evaluate(()=>{realtimeSubscribed=true;setSharedSyncState('live','')});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#syncStatus').scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('changes-stale-idle.png')});
+ await expect(page.locator('#syncText')).toHaveText('Roster may be out of date');
+ await expect(page.locator('#syncStatus')).toHaveAttribute('role','status');
+ await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
+ await expect(page.locator('#syncStatus')).toBeInViewport();
+ expect(await page.locator('#changes .changePanel').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.evaluate(()=>setSync('stale','Saved · refresh pending'));
+ await expect(page.locator('#syncText')).toHaveText('Saved · refresh pending');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
  await expect(team.locator('b')).toHaveText('Roster may be out of date',{timeout:3500});
  await expect(team.locator('svg')).toHaveCount(0);
  await page.locator('.bottom [data-v=changes]').press('Enter');
