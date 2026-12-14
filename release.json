@@ -1,8 +1,8 @@
 {
-  "version": "88.83",
+  "version": "88.84",
   "date": "14 December 2026",
-  "title": "Sign-in feedback",
-  "summary": "Sign-in and recovery feedback stays visible on compact phones.",
-  "changes": ["Visible errors."],
+  "title": "Roster freshness",
+  "summary": "Changes warns when the roster is old even if the device is online.",
+  "changes": ["Clear warning."],
   "update_policy": "normal"
 }
