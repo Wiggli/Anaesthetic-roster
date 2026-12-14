@@ -1032,3 +1032,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Break left focus behind on the Night screen when opening Breaks. Move focus to the existing personal break card on the same roster night, so a keyboard user can continue directly to Jump to me. Identify the break outcome or pending explanation for assistive technology while leaving ordinary tab navigation and the team list unchanged ([WCAG focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html)).
 - Walk the touch and keyboard paths at 320px dark with larger text and 440px light, check focus and visibility, then jump to the right First/Second break row. Check the five-person Pager and six-person pending Pager variants keep their own wording and do not show a false group. Emulated Chromium/WebKit only; no roster or timing rules changed.
+
+## Release 88.61, 14 December 2026
+
+- In a six-person shift with theatre assignments already shown and only the Pager order pending, Night and the team list showed a theatre nurse’s First or Second break, but the personal Breaks card said only “Awaiting allocation.” Keep the already-known group in the heading, marked provisional, with the existing explanation. Don’t imply the plan or personal time is confirmed ([WCAG headings and labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html)).
+- On 320px dark and 440px light, open Breaks from Night as a nurse in each theatre group, jump to the same-date row, and simulate the saved Pager order. Confirm that the provisional label and pending notice clear and the normal personal time returns. Check the Pager nurse with no group, five-person full cover and existing four-person handling; no staffing rules or writes changed.
