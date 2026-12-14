@@ -86,7 +86,10 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-hidden.png')});
  await page.evaluate(()=>scrollTo(0,240));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-returned.png')});
- await page.evaluate(()=>scrollTo(0,320));await expect(dock).toHaveClass(/dockScrollHidden/);
+ // The short wide fixture can end at 323px. Stay clear of the 24px
+ // page-end zone, where the dock is intentionally revealed.
+ await page.evaluate(()=>scrollTo(0,Math.min(320,document.documentElement.scrollHeight-innerHeight-32)));
+ await expect(dock).toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').focus();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').click();await expect(page.locator('#today')).toBeVisible();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
@@ -116,7 +119,7 @@ test('navigation fallback keeps all labels clear while its module is unavailable
  for(const view of ['changes','breaks','chat','today']){
   await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
   const labels=await page.locator('.bottom button').evaluateAll(ns=>ns.map(n=>{const label=n.querySelector('.navLabel'),a=label.getBoundingClientRect(),b=n.getBoundingClientRect();return{font:parseFloat(getComputedStyle(label).fontSize),left:a.left,right:a.right,slotLeft:b.left,slotRight:b.right}}));
-  expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBe(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
+  expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBeGreaterThanOrEqual(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
  }
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-fallback.png')});
 });
@@ -138,4 +141,45 @@ for(const dark of [false,true])test(`Night team names use readable contrast ${da
  });
  expect(comparison.count).toBeGreaterThan(3);expect(comparison.allPrimary).toBe(true);expect(comparison.minRatio).toBeGreaterThanOrEqual(4.5);
  await rows.last().scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('night-team-name-contrast.png')});
+});
+
+for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320,'dark',true],[440,'light',true]])test(`Dock labels stay readable and focus stays inside the control ${width} ${fallback?'fallback':'normal'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/navigation-*.js',route=>route.abort());
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  finishLaunch(false);prepareAuthorisedShell({...currentUserProfile,active:true});document.getElementById('launchScreen').style.display='none';
+  document.querySelector('main').style.display='block';document.querySelector('.bottom').style.display='grid';
+  show('today');render();
+ },theme);
+ const bar=page.locator('.bottom');
+ await expect(bar.locator('[data-react-navigation]')).toHaveCount(fallback?0:1);
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
+ const night=bar.locator('[data-v=today]'),changes=bar.locator('[data-v=changes]'),actions=bar.getByRole('button',{name:'Quick actions',exact:true});
+ await expect(night).toHaveAttribute('aria-current','page');
+ await expect(actions).not.toHaveAttribute('aria-current','page');
+ await actions.press('Tab');
+ await expect(bar.locator('[data-v=breaks]')).toBeFocused();
+ await bar.screenshot({path:info.outputPath('dock-visible.png')});
+ const controls=await bar.locator('button').evaluateAll(nodes=>nodes.map(el=>{
+  const label=el.querySelector('.navLabel'),style=getComputedStyle(el),b=el.getBoundingClientRect(),r=new Range();
+  r.selectNodeContents(label);const t=r.getBoundingClientRect();
+  return {font:parseFloat(getComputedStyle(label).fontSize),height:b.height,width:b.width,fit:t.left>=b.left-.5&&t.right<=b.right+.5,
+   weight:Number(getComputedStyle(label).fontWeight),current:el.getAttribute('aria-current')==='page',
+   focus:el.matches(':focus-visible'),outline:style.outlineStyle,inset:parseFloat(style.outlineOffset)+parseFloat(style.outlineWidth)<=0,
+   transparent:style.backgroundColor==='rgba(0, 0, 0, 0)'};
+ }));
+ expect(controls).toHaveLength(5);
+ expect(controls.every(c=>c.font>=12&&c.fit&&c.height>=44&&c.width>=44)).toBe(true);
+ expect(controls.find(c=>c.focus)).toMatchObject({outline:'solid',inset:true});
+ expect(controls.find(c=>c.current).weight).toBeGreaterThan(controls.find(c=>!c.current).weight);
+ if(fallback)expect(controls.find(c=>c.current).transparent).toBe(false);
+ await changes.press('Enter');await expect(page.locator('#changes')).toBeVisible();
+ await expect(changes).toHaveAttribute('aria-current','page');
+ await actions.press('Enter');await expect(page.locator('#quickActionsSheet')).toBeVisible();
+ await expect(changes).toHaveAttribute('aria-current','page');
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#quickActionsSheet')).toBeHidden();
+ await expect(actions).toBeFocused();
 });
