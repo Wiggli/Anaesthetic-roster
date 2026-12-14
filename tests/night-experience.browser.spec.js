@@ -1984,6 +1984,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse do
  await expect(hero.locator('.pagerTimelineMine')).toContainText('04:30–07:00');
  await page.locator('.bottom [data-v=breaks]').press('Enter');
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
- await expect(page.locator('#breakList')).toContainText('Pager turn 3: Andre Seychell');
+ const turn=page.getByRole('region',{name:'Labour Ward / Pager'}).getByText('Pager turn 3',{exact:true}).locator('..');
+ await expect(turn).toContainText('Andre Seychell');
+ await expect(turn).toContainText('04:30–07:00');
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
