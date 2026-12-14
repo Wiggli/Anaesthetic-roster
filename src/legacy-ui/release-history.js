@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.44","14 December 2026","Explain why staffing changes cannot be saved",["Your entry stays on the selected night while you wait."],"normal"],
   ["88.43","14 December 2026","Open the right night from a roster alert",["If the linked night is unavailable, the current selection stays put."],"normal"],
   ["88.42","14 December 2026","Keep the share preview date visible",["Share night plan keeps the date in view at larger text sizes."],"normal"],
   ["88.41","14 December 2026","Keep night plan copies in order",["Changing breaks or refreshing no longer overlaps copies."],"normal"],

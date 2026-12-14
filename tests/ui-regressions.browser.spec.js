@@ -354,7 +354,7 @@ test('staffing sheets confirm writes independently of refresh and retain an unco
   const retryMessage=page.locator('#overtimeFormMessage'),retryButton=page.locator('#addOvertimeBtn');
   await expect(retryMessage).toContainText('couldn’t confirm');
   await expect(overtime).toHaveValue('Review Cover Nurse');
-  await expect(retryButton).toHaveAttribute('aria-describedby','overtimeFormMessage');
+  await expect(retryButton).toHaveAttribute('aria-describedby','overtimeFormMessage overtimeConnection');
   await expect.poll(()=>page.evaluate(()=>['overtimeName','addOvertimeBtn'].includes(document.activeElement.id))).toBe(true);
   await expect.poll(()=>retryMessage.evaluate(el=>{
     const r=el.getBoundingClientRect(),dialog=el.closest('dialog').getBoundingClientRect();
@@ -1832,4 +1832,79 @@ test('a late staffing removal does not update another account @iphone',async({pa
  await expect.poll(()=>page.evaluate(()=>Object.keys(pendingRemovals).length)).toBe(0);
  expect(await page.evaluate(()=>window.lateRemovalEffects)).toEqual([]);
  await expect(page.locator('#toast')).not.toContainText('Fixture Cover Nurse');
+});
+
+for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']])test(`staffing draft explains a disabled save after returning ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);schemaVersion=58;
+  currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();render();
+  window.staffingWrites=[];window.resumeReads=0;window.releaseResume=()=>{};
+  const authorised={id:'fixture-return',email:'return@example.test'};
+  currentUser=authorised;currentUserProfile={...authorised,display_name:'Review Nurse',active:true,user_role:'member'};
+  supa.auth={getSession:async()=>({data:{session:{user:authorised}}})};
+  rosterCapabilities=()=>({freshnessBarrier:false});syncServerClock=async()=>true;
+  subscribeToChanges=()=>{realtimeSubscribed=true};realtimeSubscribed=true;
+  loadSharedData=async()=>{
+   if(forcedOfflineSession){window.resumeReads++;await new Promise(resolve=>{window.releaseResume=resolve});forcedOfflineSession=false;updateNetworkStatus();render();}
+   return true;
+  };
+  scheduleSharedReload=()=>{};window.dispatchRosterPush=()=>{};
+  supa.rpc=async(name,params)=>{
+   if(/^(record_night_absence|add_night_overtime)_/.test(name))window.staffingWrites.push(params);
+   return {data:[],error:null};
+  };
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v="changes"]').tap();
+ const datePicker=page.locator('#changesDatePick');
+ await datePicker.fill('2026-10-12');
+ const date=await datePicker.inputValue();
+ const add=mode==='absence'?'Add absence':'Add overtime';
+ await page.getByRole('button',{name:add,exact:true}).click();
+ const sheet=page.locator('dialog.staffingSheet[open]');
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const reason=sheet.locator('#changeReason');
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ if(mode==='absence'){await field.selectOption({index:1});await reason.selectOption('Sick leave');await reason.focus();}
+ else{await field.fill('Return Fixture Nurse');await field.focus();}
+ const draft=await field.inputValue(), focused=mode==='absence'?'#changeReason':'#overtimeName';
+ await expect(save).toBeEnabled();
+ // Transport is on again, but the saved roster is still on screen while the
+ // ordinary focus reconciliation reads the authorised snapshot.
+ await page.evaluate(()=>{forcedOfflineSession=true;updateNetworkStatus();window.dispatchEvent(new Event('focus'));});
+ await expect.poll(()=>page.evaluate(()=>window.resumeReads)).toBe(1);
+ await expect(save).toBeDisabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(field).toHaveValue(draft);
+ await page.screenshot({path:info.outputPath('returning-with-staffing-draft.png')});
+ const status=sheet.getByRole('status').filter({hasText:'Offline · reconnect to save.'});
+ await expect(status).toBeVisible({timeout:2000});
+ await expect(sheet.locator(focused)).toBeFocused();
+ await expect(save).toHaveAccessibleDescription(/Offline · reconnect to save\./);
+ if(mode==='overtime'){
+  const previousToast=await page.locator('#toast').textContent();
+  await field.press('Enter');
+  await expect(page.locator('#toast')).toHaveText(previousToast);
+ }
+ expect(await page.evaluate(()=>window.staffingWrites)).toEqual([]);
+ await page.evaluate(()=>window.releaseResume());
+ await expect(save).toBeEnabled();
+ await expect(status).toHaveCount(0);
+ await page.evaluate(()=>setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'}));
+ await expect(save).toBeDisabled();
+ await expect(sheet.getByRole('status').filter({hasText:'Shared editing is paused for this fixture.'})).toBeVisible();
+ await page.evaluate(()=>setAppCompatibility({write_allowed:true,write_status:'allowed'}));
+ await expect(save).toBeEnabled();
+ await expect(field).toHaveValue(draft);
+ if(mode==='absence')await expect(reason).toHaveValue('Sick leave');
+ await expect(sheet.locator(focused)).toBeFocused();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await save.click();
+ await expect(sheet).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>window.staffingWrites.map(item=>item.p_roster_date))).toEqual([date]);
+ await expect(datePicker).toHaveValue(date);
+ await page.evaluate(()=>scrollTo(0,0));
+ await dock.locator('[data-v="today"]').tap();
+ await expect(page.locator('#datePick')).toHaveValue(date);
 });

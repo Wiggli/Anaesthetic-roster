@@ -239,12 +239,13 @@
   padding: 4px;
 }
 #changes .staffingSheetBody label > span,
-#changes .staffingRetryArea .formMessage:not(:empty) {
+#changes .staffingRetryArea :is(.formMessage, .staffingConnection):not(:empty) {
   font-size: max(14px, var(--unified-type-caption));
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-#changes .staffingSheetBody label > span { color: var(--text-secondary); }
+#changes .staffingSheetBody label > span,
+#changes .staffingConnection { color: var(--text-secondary); }
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }
