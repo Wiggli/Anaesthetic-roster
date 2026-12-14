@@ -2958,3 +2958,47 @@ for(const [width,theme,stepAway,name] of [[320,'dark',false,'Andre Seychell'],[3
  expect(layout.height).toBeLessThanOrEqual(name.length>25 ? 128 : 112);
  if(!stepAway)expect(layout.overlapsFocus).toBe(false);
 });
+
+for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],[320,'light',20,true,'keyboard'],[320,'dark',26,true,'keyboard'],[440,'light',16,true,'touch'],[320,'dark',20,false,'keyboard']])test(`Staffing Add action fits its labels and opens the right night ${width} ${theme} ${font} ${staffing} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(({theme,font,staffing})=>{
+  setThemePreference(theme);document.body.dataset.textScale=font>16?'xlarge':'standard';document.documentElement.style.fontSize=`${font}px`;
+  const date=cur().date;
+  if(!staffing){nightChanges[date]=[];nightOvertime[date]=[]}
+  render();show('today');return date;
+ },{theme,font,staffing});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const run=async(mode,label,expected)=>{
+  const add=page.getByRole('button',{name:label,exact:true});
+  await add.scrollIntoViewIfNeeded();
+  await expect(add).toBeInViewport();
+  if(staffing)await expect(add).toHaveAccessibleDescription(expected);
+  await page.screenshot({path:info.outputPath(mode+'-add.png')});
+  const metrics=await add.evaluate(el=>{
+   const bounds=el.getBoundingClientRect();
+   const pieces=Array.from(el.querySelectorAll(':scope > span')).map(node=>{
+    const range=document.createRange();range.selectNodeContents(node.querySelector('strong')||node);
+    return Array.from(range.getClientRects()).map(rect=>[rect.left,rect.right,rect.top,rect.bottom]);
+   });
+   return {height:bounds.height,left:bounds.left,right:bounds.right,top:bounds.top,bottom:bounds.bottom,pieces};
+  });
+  const targets=metrics.pieces.flat();
+  expect(metrics.height).toBeGreaterThanOrEqual(44);
+  if(input==='touch')await add.tap(); else await add.press('Enter');
+  const dialog=page.getByRole('dialog',{name:mode==='overtime'?'Add overtime nurse':'Add absence',exact:true});
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('data-roster-night',date);
+  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+  if(input==='touch')await dialog.getByRole('button',{name:mode==='overtime'?'Close Add overtime nurse':'Close Add absence'}).tap();
+  else await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  if(input==='keyboard')await expect(add).toBeFocused();
+  expect(targets.every(([left,right,top,bottom])=>left>=metrics.left&&right<=metrics.right&&top>=metrics.top&&bottom<=metrics.bottom)).toBe(true);
+  expect(metrics.pieces.every(parts=>parts.length===1)).toBe(true);
+  if(font<=20&&staffing)expect(Math.abs(metrics.pieces[0][0][2]-metrics.pieces[1][0][2])).toBeLessThan(8);
+  if(font===20&&staffing)expect(metrics.height).toBeLessThan(56);
+ };
+ await run('overtime','Add overtime','3 recorded');
+ await run('absence','Add absence','1 recorded');
+});
