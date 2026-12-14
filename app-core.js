@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.111';
+var APP_VERSION = '88.112';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -422,7 +422,16 @@ function setExtendRange(months){var target=snapRosterDate(addMonths(rosterSettin
 function selectByDate(){chooseDate('datePick')}
 function selectBreakDate(){chooseDate('breakDatePick')}
 function selectTeamEffectiveDate(){clearTeamPeriodPreview();renderEstablishmentEditor(false)}
-function changeNight(step){var next=Math.max(0,Math.min(R.length-1,idx+step));if(next===idx)return;if(typeof nightSelectionMode!=='undefined')nightSelectionMode='manual';document.body.setAttribute('data-date-direction',step>0?'next':'previous');idx=next;render();setTimeout(function(){document.body.removeAttribute('data-date-direction')},360)}
+function changeNight(step){
+  var next=Math.max(0,Math.min(R.length-1,idx+step));if(next===idx)return;
+  var arrow=document.activeElement,control=arrow&&arrow.matches('.rosterDateControl > button')&&arrow.parentElement;
+  if(typeof nightSelectionMode!=='undefined')nightSelectionMode='manual';
+  document.body.setAttribute('data-date-direction',step>0?'next':'previous');idx=next;render();
+  if(control&&arrow.disabled&&(document.activeElement===arrow||document.activeElement===document.body)&&control.getClientRects().length){
+    control.focus({preventScroll:true});control.scrollIntoView({block:'nearest'});
+  }
+  setTimeout(function(){document.body.removeAttribute('data-date-direction')},360);
+}
 function changeMyName(){var n=byId('myNamePick').value;if(n)appStorage.setItem('anaes_my_name',n);else appStorage.removeItem('anaes_my_name');render();toast(n?'Highlighting '+professionalName(n):'Name highlighting removed')}
 function show(v){
   if(v==='admin'&&(!currentUserProfile||currentUserProfile.user_role!=='admin')){toast('Administrator access only');return}
