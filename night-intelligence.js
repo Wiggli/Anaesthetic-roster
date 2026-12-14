@@ -130,46 +130,60 @@ function niEnsureCentre(){
   refresh.type='button';refresh.id='nightInlineRefreshButton';
   feedback.id='nightInlineRefreshFeedback';feedback.setAttribute('role','status');
   recovery.append(refresh,feedback);section.insertBefore(recovery,niEl('nightMyNightAction'));
-  refresh.onclick=niRefreshFromNight;
+  refresh.onclick=niRefreshInlineRoster;
   niEl('nightCalmToggle').onclick=function(){niSetCalm(!state.calm)};
 }
-function niCanRefreshFromNight(){
+var inlineRecoverySurfaces=[['night','today','nightFreshnessSignal'],['changes','changes','syncStatus'],['breaks','breaks','breakPlanLive']];
+function niInRecoveryView(){return inlineRecoverySurfaces.some(function(surface){return document.body.dataset.view===surface[1]})}
+function niCanRefreshInlineRoster(){
   return navigator.onLine&&!document.body.classList.contains('authPending')&&niSafe(function(){
     return !!(currentUser&&currentUserProfile&&forcedOfflineSession)
       && !['access-lost','error','saving'].includes(sharedSyncState);
   },false);
 }
+function niRevealBreakRecovery(target,whole){
+  if(!target||!target.getClientRects().length)return;
+  var rect=target.getBoundingClientRect(),chrome=document.querySelector('.scrollGlassHeader:not([hidden])');
+  var top=chrome?chrome.getBoundingClientRect().bottom:0,dock=document.querySelector('.bottom');
+  var bottom=Math.min(innerHeight,dock?dock.getBoundingClientRect().top:innerHeight);
+  if(rect.top<top+4||(whole?rect.bottom:rect.top+44)>bottom-4)
+    window.scrollBy({top:rect.top-Math.max(top,64)-16,behavior:'instant'});
+}
 function niRenderInlineRefresh(){
-  var request=state.nightRead;
-  if(request&&(request.user!==currentUser||request.attempt!==startupAttempt))state.nightRead=request=null;
-  var available=niCanRefreshFromNight();
-  if(!available&&request&&!request.pending)state.nightRead=request=null;
+  var request=state.inlineRosterRead;
+  if(request&&(request.user!==currentUser||request.attempt!==startupAttempt))state.inlineRosterRead=request=null;
+  var available=niCanRefreshInlineRoster();
+  if(!available&&request&&!request.pending)state.inlineRosterRead=request=null;
   var pending=String(Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null)));
   var text=available&&request?(request.pending?'Refreshing roster…':request.message):'';
-  [['night','today','nightFreshnessSignal'],['changes','changes','syncStatus']].forEach(function(surface){
+  inlineRecoverySurfaces.forEach(function(surface){
     var id=surface[0]+'InlineRefresh',row=niEl(id),button=niEl(id+'Button'),feedback=niEl(id+'Feedback');
     if(!row||!button||!feedback)return;
-    if(!available&&document.activeElement===button&&document.body.dataset.view===surface[1])
-      niEl(surface[2])?.focus({preventScroll:true});
+    var focused=document.activeElement===button&&document.body.dataset.view===surface[1];
     row.hidden=!available;
     button.setAttribute('aria-disabled',pending);
     if(feedback.textContent!==text)feedback.textContent=text;
+    if(!available&&focused){
+      var target=(surface[1]==='breaks'&&document.querySelector('#breakPersonalSummary [data-break-night]'))||niEl(surface[2]);
+      target?.focus({preventScroll:true});
+      if(surface[1]==='breaks')niRevealBreakRecovery(target,false);
+    }else if(available&&focused&&request&&surface[1]==='breaks')niRevealBreakRecovery(row,true);
   });
 }
-async function niRefreshFromNight(){
-  if(!['today','changes'].includes(document.body.dataset.view)||!niCanRefreshFromNight()||state.nightRead?.pending||sharedLoadPromise||
+async function niRefreshInlineRoster(){
+  if(!niInRecoveryView()||!niCanRefreshInlineRoster()||state.inlineRosterRead?.pending||sharedLoadPromise||
     Object.keys(rosterCommandInFlight).length||typeof reconcileApplication!=='function')return;
   var request={user:currentUser,attempt:startupAttempt,pending:true,message:''};
-  state.nightRead=request;niRenderInlineRefresh();
+  state.inlineRosterRead=request;niRenderInlineRefresh();
   var loaded=false;
   try{loaded=await reconcileApplication('night-refresh')}catch(error){}
-  if(state.nightRead!==request||request.user!==currentUser||request.attempt!==startupAttempt)return;
+  if(state.inlineRosterRead!==request||request.user!==currentUser||request.attempt!==startupAttempt)return;
   request.pending=false;
   if(loaded&&!forcedOfflineSession&&sharedSyncState==='live'){
-    state.nightRead=null;
-    if(['today','changes'].includes(document.body.dataset.view))niAnnounce('Live roster refreshed.');
-  }else if(niCanRefreshFromNight())request.message='Could not refresh. Still showing the saved roster.';
-  else state.nightRead=null;
+    state.inlineRosterRead=null;
+    if(niInRecoveryView())niAnnounce('Live roster refreshed.');
+  }else if(niCanRefreshInlineRoster())request.message='Could not refresh. Still showing the saved roster.';
+  else state.inlineRosterRead=null;
   niRenderCentre();
 }
 function niDialog(id,title){
@@ -417,7 +431,7 @@ function niObserve(){
  state.observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class','data-view','aria-hidden']})
 }
 function niBindLifecycle(){
-  niEl('changesInlineRefreshButton')?.addEventListener('click',niRefreshFromNight);
+  ['changes','breaks'].forEach(function(surface){niEl(surface+'InlineRefreshButton')?.addEventListener('click',niRefreshInlineRoster)});
   var healthTimer;
   function refreshHealth(){
     if(!niEl('nightHealthDialog')?.open)return;

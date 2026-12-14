@@ -509,3 +509,61 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Assignments descri
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>assignmentLabelWrites)).toEqual([]);
 });
+
+for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`Breaks can refresh a saved plan on the same night ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:695});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'20px':'18px';
+  currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+  window.breakReads=[];window.breakWrites=[];
+  runRosterMutation=async(key)=>{breakWrites.push(key);return{error:{message:'Unexpected write in fixture'}}};
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};
+  subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  window.fixtureOnline=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  loadSharedData=({background})=>{
+    breakReads.push(background);setSharedSyncState('starting','Opening shared roster');
+    sharedLoadPromise=new Promise(resolve=>{window.finishBreakRefresh=(ok)=>{
+      sharedLoadPromise=null;forcedOfflineSession=!ok;
+      if(ok)lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+      setSharedSyncState(ok?'live':'offline',ok?'':'Showing the last loaded roster');resolve(true);
+    }});return sharedLoadPromise;
+  };
+  return cur().date;
+ },theme);
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ const screen=page.locator('#breaks'),sync=screen.locator('#breakPlanLive'),planned=screen.getByRole('region',{name:'Your break',exact:true});
+ const refresh=screen.getByRole('button',{name:'Refresh roster',exact:true});
+ const status=screen.getByRole('status').filter({hasText:'Could not refresh'});
+ await expect(sync).toContainText(/offline/i);await expect(refresh).toBeHidden();
+ await page.evaluate(()=>{fixtureOnline=true;setSharedSyncState('offline','Showing the last loaded roster')});
+ await expect(sync).toHaveText('Saved roster · read-only');
+ await expect(planned).toHaveAccessibleDescription(/Saved roster · read-only/);
+ await page.screenshot({path:info.outputPath('breaks-roster-retry-start.png')});
+ await expect(refresh).toBeVisible({timeout:1800});expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>breakReads)).toEqual([true]);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');await expect(refresh).toBeFocused();
+ await page.keyboard.press('Enter');expect(await page.evaluate(()=>breakReads)).toEqual([true]);
+ await page.evaluate(()=>finishBreakRefresh(false));
+ await expect(status).toHaveText('Could not refresh. Still showing the saved roster.');
+ await expect(refresh).toBeFocused();await expect(refresh).toBeEnabled();
+ await expect.poll(()=>screen.locator('#breaksInlineRefresh').evaluate(el=>{
+  const box=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;
+  return box.top>=top-1&&box.bottom<=Math.min(innerHeight,dock.top)+1;
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('breaks-roster-retry-failed.png')});
+ await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>breakReads)).toEqual([true,true]);
+ if(moves)await screen.locator('#breaksInfoBtn').focus();
+ await page.evaluate(()=>finishBreakRefresh(true));
+ await expect(refresh).toBeHidden();await expect(sync).toHaveText('Roster synced');
+ await expect(moves?screen.locator('#breaksInfoBtn'):planned).toBeFocused();
+ if(!moves)await expect.poll(()=>planned.evaluate(el=>{
+  const heading=el.querySelector('h2').getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;
+  return heading.top>=top&&heading.bottom<=Math.min(dock.top,innerHeight);
+ })).toBe(true);
+ await expect(planned).not.toHaveAccessibleDescription(/Saved roster · read-only/);
+ await expect(screen.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>breakWrites)).toEqual([]);
+});

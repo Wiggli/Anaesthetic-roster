@@ -69,7 +69,7 @@ export function composeOperationalContexts() {
     const panel = document.querySelector<HTMLElement>(selector);
     if (!panel) continue;
     if (selector.startsWith('#breaks') && panel.dataset.contextComposed !== 'true') {
-      const content = ['breakPersonalSummary', 'breakClockChange', 'breakSummaryRow', 'breakDate', 'breakList'];
+      const content = ['breakPersonalSummary', 'breaksInlineRefresh', 'breakClockChange', 'breakSummaryRow', 'breakDate', 'breakList'];
       let anchor: Element = panel;
       for (const id of content) {
         const node = document.getElementById(id);
