@@ -1,8 +1,8 @@
 {
-  "version": "88.98",
+  "version": "88.99",
   "date": "14 December 2026",
-  "title": "Night on reconnect",
-  "summary": "Show the right night while reconnecting after 07:00.",
-  "changes": ["Keep manual dates unchanged."],
+  "title": "Saved roster notices",
+  "summary": "Tell nurses when to refresh and when to reconnect.",
+  "changes": ["Clarify why editing is unavailable."],
   "update_policy": "normal"
 }

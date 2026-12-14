@@ -1931,7 +1931,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes help match
  expect(await page.evaluate(()=>window.helpFixtureWrites)).toBe(0);
 });
 
-for(const [width,theme,mode] of [[320,'dark','offline'],[440,'light','maintenance']])test(`Pager recovers the same draft when saving becomes available ${mode} @iphone`,async({page},info)=>{
+for(const [width,theme,mode] of [[320,'dark','offline'],[320,'dark','saved'],[440,'light','maintenance']])test(`Pager recovers the same draft when saving becomes available ${mode} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({periods,theme})=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -1949,7 +1949,8 @@ for(const [width,theme,mode] of [[320,'dark','offline'],[440,'light','maintenanc
  const selected=await first.inputValue(),preview=(await status.textContent()).trim();
  expect(selected).toBeTruthy();expect(preview).toContain('Not saved. Second Part:');
  await page.evaluate(mode=>{
-  if(mode==='offline')forcedOfflineSession=true;
+  if(mode==='offline')Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+  else if(mode==='saved')forcedOfflineSession=true;
   else appCompatibility={write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'};
   renderChanges(cur());
  },mode);
@@ -1957,9 +1958,10 @@ for(const [width,theme,mode] of [[320,'dark','offline'],[440,'light','maintenanc
  await expect(page.locator('#pagerBriefDate')).toHaveAttribute('datetime','2026-11-21');
  await expect(first).toHaveValue(selected);
  await expect(status).toContainText(preview);
- await expect(status).toContainText(mode==='offline'?'Offline. Reconnect to save Pager order.':'Shared editing is paused for this fixture.');
+ await expect(status).toContainText(mode==='offline'?'Offline · reconnect to save.':mode==='saved'?'Showing saved roster. Refresh to save.':'Shared editing is paused for this fixture.');
  await page.screenshot({path:info.outputPath('pager-unavailable.png')});
  await page.evaluate(()=>{
+  if(Object.hasOwn(navigator,'onLine'))delete navigator.onLine;
   forcedOfflineSession=false;appCompatibility={write_allowed:true,write_status:'allowed'};
   updateOfflineControls();
  });
@@ -3319,4 +3321,49 @@ for(const [width,theme,mode] of [[320,'dark','automatic'],[440,'light','manual']
  await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
  expect(await page.evaluate(()=>[lockedReads,fixtureWrites])).toEqual([1,0]);
  await page.screenshot({path:info.outputPath('read-failed-breaks-at-0700.png')});
+});
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Assignments separates a saved roster from true offline ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:700});
+ await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ await page.addStyleTag({content:':root {font-size:24px!important}'});
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.assignmentOnline=false;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>assignmentOnline});
+  forcedOfflineSession=true;window.dispatchEvent(new Event('offline'));
+ },theme);
+ await page.getByRole('button',{name:'Assignments',exact:true}).press('Enter');
+ const sheet=page.locator('#assignmentSheet'),status=sheet.locator('#assignmentConnection');
+ const save=sheet.getByRole('button',{name:'Save assignments',exact:true});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(status).toHaveText('Offline · reconnect to save.');
+ await expect(save).toBeDisabled();
+ await page.evaluate(()=>{
+  assignmentOnline=true;
+  sharedLoadPromise=new Promise(()=>{});
+  setSharedSyncState('starting','Opening shared roster');
+ });
+ await page.screenshot({path:info.outputPath('assignments-connected-with-saved-copy.png')});
+ await expect(status).toHaveText('Checking the shared roster…');
+ await expect(save).toBeDisabled();
+ await page.evaluate(()=>{
+  sharedLoadPromise=null;setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
+ });
+ await expect(status).toHaveText('Showing saved roster. Refresh to save.');
+ const fits=await status.evaluate(p=>{
+  const r=p.getBoundingClientRect(),h=p.closest('header,.assignmentSheetHeader').getBoundingClientRect();
+  return p.scrollWidth<=p.clientWidth+1&&r.top>=h.top&&r.bottom<=h.bottom;
+ });
+ expect(fits).toBe(true);
+ await expect(save).toBeDisabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.screenshot({path:info.outputPath('assignments-saved-still-read-only.png')});
+ await page.evaluate(()=>{
+  forcedOfflineSession=false;render();setSharedSyncState('live','');
+ });
+ await expect(status).toBeHidden();
+ await expect(save).toBeEnabled();
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });

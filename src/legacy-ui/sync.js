@@ -7,6 +7,7 @@ function setSharedSyncState(state,message){
     runtime.state.sync.set(runtimeState,{message:sharedSyncMessage});
   }
   setSync(state==='live'?'':state,message||'');renderDiagnostics();
+  if(forcedOfflineSession&&state==='starting')updateOfflineControls();
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:sync-state',{detail:{state:sharedSyncState}}));
 }
 async function syncServerClock(force){
@@ -329,10 +330,14 @@ async function reconcileApplication(reason){
   }catch(error){recordAppDiagnostic('lifecycle','resume',error&&error.code||'failed');setSharedSyncState('reconnecting','Reconnecting live updates…');scheduleRealtimeReconnect();return false}
 }
 
+function writeHelp(){
+  return !navigator.onLine?'Offline · reconnect to save.':forcedOfflineSession?(sharedLoadPromise||sharedSyncState==='starting'?'Checking the shared roster…':'Showing saved roster. Refresh to save.'):sharedWritesBlocked()?sharedWriteNotice():'';
+}
+
 function updateOfflineControls(){
   var offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked(),ids=['saveAllocationsBtn','saveCoverAllocationsBtn','saveNightRolesBtn','resetNightRolesBtn','saveTeamVersionBtn','confirmTeamVersionBtn','previewExtendBtn','extendBtn'];
   ids.forEach(function(id){var el=byId(id);if(el)el.disabled=offline||writeBlocked||((id==='saveTeamVersionBtn'||id==='confirmTeamVersionBtn')&&teamPeriodSaving)||el.dataset.workflowBlocked==='true'});
-  var connection=byId('assignmentConnection');if(connection){connection.hidden=!offline&&!writeBlocked;connection.textContent=offline?'Offline · reconnect to save.':writeBlocked?sharedWriteNotice():'';}
+  var connection=byId('assignmentConnection');if(connection){connection.hidden=!offline&&!writeBlocked;connection.textContent=writeHelp();}
   updateTeamSavingControls();
   var addAccount=byId('addAccountBtn');if(addAccount)addAccount.disabled=offline;
   var cover=byId('saveFiveCoverBtn');if(cover)cover.disabled=offline||writeBlocked;
