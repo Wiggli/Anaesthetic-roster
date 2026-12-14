@@ -1710,3 +1710,55 @@ test('Dark Settings and staffing labels fit a narrow phone with larger type @iph
   await expect(label).toBeVisible();
   expect(await label.evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(14);
 });
+
+for(const [width,theme,recovers] of [[320,'dark',true],[440,'light',false]])test(`returning to the saved roster retries a live read ${width} @iphone`,async({page})=>{
+ await page.setViewportSize({width,height:844});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-10-09T04:59:00Z'));
+ await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));
+ await ready(page);
+ await page.evaluate(async({theme,recovers})=>{
+  setThemePreference(theme);currentUser={id:'fixture-resume',email:'resume@example.test'};
+  currentUserProfile={...currentUser,display_name:'Fixture Nurse',active:true,user_role:'member'};
+  schemaVersion=EXPECTED_SCHEMA_VERSION;lastObservedSyncRevision=10;lastObservedAccessEpoch=1;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  nightOvertime={};nightChanges={};nightRoleOverrides={};nightTeamIdentities={};
+  saveOfflineSnapshot();forcedOfflineSession=true;
+  if(!restoreOfflineSnapshot())throw new Error('Review snapshot did not restore');
+  setSharedSyncState('offline','Showing the last loaded roster');
+  updateOfflineControls();
+  window.resumeRequests=0;window.resumeWrites=0;window.resumeSubscribed=0;
+  let release;const result=new Promise(resolve=>{release=resolve});window.finishResumeRead=()=>release();
+  supa.auth={getSession:async()=>({data:{session:{user:currentUser}}})};
+  supa.rpc=async(name)=>{if(/^apply_|^set_night_|^finalise_/.test(name))window.resumeWrites++;return{data:new Date().toISOString(),error:null}};
+  preferCompatibilityStartup=()=>false;
+  requestStartupWithSessionRecovery=async()=>{
+   window.resumeRequests++;await result;
+   if(!recovers){const error=new Error('Fixture roster unavailable');error.code='42501';throw error;}
+   return{profile:currentUserProfile,schema_version:EXPECTED_SCHEMA_VERSION,sync_revision:11,access_epoch:1,
+    night_changes:[],night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[],
+    roster_settings:rosterSettings,rotation_versions:rotationVersions,compatibility:{write_allowed:true,write_status:'allowed'}};
+  };
+  subscribeToChanges=()=>{window.resumeSubscribed++;realtimeSubscribed=true};
+  realtimeSubscribed=false;
+ },{theme,recovers});
+ await expect(page.locator('#nightFreshnessSignal')).toContainText('Offline');
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v="changes"]').tap();
+ const date=await page.locator('#changesDatePick').inputValue();
+ await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ await expect.poll(()=>page.evaluate(()=>window.resumeRequests)).toBe(1);
+ await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
+ await page.evaluate(()=>{window.dispatchEvent(new Event('pageshow'));window.finishResumeRead()});
+ await expect.poll(()=>page.evaluate(()=>({requests:window.resumeRequests,writes:window.resumeWrites,revision:lastObservedSyncRevision,offline:forcedOfflineSession,subscribed:window.resumeSubscribed}))).toEqual({
+  requests:1,writes:0,revision:recovers?11:10,offline:!recovers,subscribed:recovers?1:0
+ });
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await dock.locator('[data-v="today"]').tap();
+ if(recovers)await expect(page.locator('#nightFreshnessSignal')).not.toContainText('Offline');
+ else{
+  await expect(page.locator('#nightFreshnessSignal')).toContainText('Offline');
+  await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
+ }
+});
