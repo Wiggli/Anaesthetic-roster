@@ -1,8 +1,8 @@
 {
-  "version": "88.55",
+  "version": "88.56",
   "date": "14 December 2026",
-  "title": "Review staffing",
-  "summary": "Open draft review first.",
-  "changes": ["Stale drafts blocked."],
+  "title": "Roster health",
+  "summary": "Check roster refresh.",
+  "changes": ["Clear retry and status."],
   "update_policy": "normal"
 }
