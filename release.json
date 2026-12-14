@@ -1,8 +1,8 @@
 {
-  "version": "88.53",
+  "version": "88.54",
   "date": "14 December 2026",
-  "title": "Keep allocated Pager times with extra cover",
-  "summary": "Preserve Pager turns with eight or more nurses.",
-  "changes": ["Seven still needs a saved order."],
+  "title": "Explain staffing changes in Pager",
+  "summary": "Pager stays open with an explanation if staffing changes.",
+  "changes": ["Outdated choices cannot be saved."],
   "update_policy": "normal"
 }

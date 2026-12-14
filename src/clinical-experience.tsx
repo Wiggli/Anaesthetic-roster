@@ -1008,14 +1008,13 @@ function FivePersonArrangement({ model }: { model: NightSummary }) {
 export function renderNightExperience(model: NightSummary) {
   const notice = model.nextShiftClockChange;
   rootFor('nightClockChange')?.render(notice ? <ClockChangeNotice info={notice.info} context="night" nextShiftDate={notice.dateLabel} /> : null);
-  rootFor('nightPagerAction')?.render(model.pagerTombola
-    ? <PagerTombola key={model.pagerTombola.date} model={model.pagerTombola} />
-    : model.pagerDrawFlow && model.pagerCoverPending
+  rootFor('nightPagerAction')?.render(<PagerTombola key={model.date} model={model.pagerTombola ?? null}
+    fallback={model.pagerDrawFlow && model.pagerCoverPending
       ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} onClick={() => goToChanges('allocation', model.date)}>
           <span><strong>{model.firstTask || 'Assignments'}</strong><small>{model.firstTask ? 'Open Assignments to review cover and Pager' : 'Check theatre cover and the three Pager nurses'}</small></span>
           <span aria-hidden="true">›</span>
         </Pressable>
-      : null);
+      : null} />);
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   rootFor('roles')?.render(<NightRoles model={model} />);

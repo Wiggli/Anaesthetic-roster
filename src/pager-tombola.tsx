@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { productHaptic, useProductReducedMotion } from './product-motion';
 import { Pressable } from './ui-system';
 import './pager-tombola.css';
@@ -35,13 +35,27 @@ function playChime(context: AudioContext | undefined, frequency: number) {
   oscillator.stop(time + .5);
 }
 
-export function PagerTombola({ model }: { model: PagerTombolaModel }) {
+export function PagerTombola({ model, fallback }: { model: PagerTombolaModel | null; fallback?: ReactNode }) {
+  // Retain an open sheet long enough to explain why it can no longer be used.
+  const [openingModel, setOpeningModel] = useState<PagerTombolaModel | null>(null);
+  const shown = model ?? openingModel;
+  return <>
+    {!model && fallback}
+    {shown && <PagerTombolaSheet model={shown} available={model !== null} onOpen={setOpeningModel} onClosed={() => setOpeningModel(null)} />}
+  </>;
+}
+
+function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
+  model: PagerTombolaModel; available: boolean; onOpen: (model: PagerTombolaModel) => void; onClosed: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
   const feedbackId = useId();
+  const staffingChangeId = feedbackId + '-staffing';
   const tokens = useRef(new Map<string, HTMLSpanElement>());
   const results = useRef<(HTMLElement | null)[]>([]);
   const effects = useRef<HTMLDivElement>(null);
@@ -55,16 +69,21 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
   const [phase, setPhase] = useState<DrawPhase>('ready');
   const [sound, setSound] = useState(true);
   const [error, setError] = useState('');
+  const [invalidated, setInvalidated] = useState(false);
   const [revealed, setRevealed] = useState<string[]>([]);
   const drawing = phase === 'shuffling' || phase === 'revealing';
   const busy = drawing || phase === 'saving';
   const rosterChanged = model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
-  const canEdit = model.canDraw && !rosterChanged;
+  const unavailable = !available || invalidated;
+  const canEdit = model.canDraw && !rosterChanged && !unavailable;
   const label = (name: string) => pool.labels[pool.names.indexOf(name)] || name;
 
   useEffect(() => {
     alive.current = true;
+    const clear = () => { dialog.current?.close(); setManualOrder(null); };
+    window.addEventListener('roster:clear-staffing', clear);
     return () => {
+      window.removeEventListener('roster:clear-staffing', clear);
       alive.current = false;
       void audio.current?.close().catch(() => {});
     };
@@ -85,7 +104,17 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
     else if (top < bounds.top + padding) area.scrollTop -= bounds.top + padding - top;
   }, [error]);
 
+  useLayoutEffect(() => {
+    if (!available) setInvalidated(true);
+    if (unavailable && !busy && dialog.current?.open) {
+      if (scrollArea.current) scrollArea.current.scrollTop = 0;
+      closeButton.current?.focus({ preventScroll: true });
+    }
+  }, [available, busy, unavailable]);
+
   function open() {
+    if (!available || running.current) return;
+    setInvalidated(false);
     setError('');
     setPool(model);
     setManualOrder(null);
@@ -93,6 +122,7 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
     setRevealed(model.saved ? model.names : []);
     setPhase(model.saved ? 'complete' : 'ready');
     dialog.current?.showModal();
+    onOpen(model);
     if (scrollArea.current) scrollArea.current.scrollTop = 0;
   }
 
@@ -180,26 +210,34 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
   }
 
   return <>
-    <Pressable ref={launcher} type="button" className="pagerDrawLauncher" data-pager-draw-date={model.date} onClick={open}>
+    {available && <Pressable ref={launcher} type="button" className="pagerDrawLauncher" data-pager-draw-date={model.date} onClick={open}>
       <span><strong>{model.saved ? 'View Pager times' : 'Pager times'}</strong><small>{model.saved ? 'Saved for this night' : 'Draw or choose the three Pager turns'}</small></span>
       <span aria-hidden="true">›</span>
-    </Pressable>
+    </Pressable>}
     <dialog
       className="pagerDrawSheet"
       ref={dialog}
       aria-labelledby="pagerDrawTitle"
-      aria-describedby="pagerDrawNightDate"
+      aria-describedby={unavailable ? `pagerDrawNightDate ${staffingChangeId}` : 'pagerDrawNightDate'}
       onCancel={event => { if (running.current) event.preventDefault(); }}
-      onClose={() => launcher.current?.focus()}
+      onClose={() => {
+        if (!document.body.classList.contains('authPending') && document.body.dataset.view === 'today') {
+          (launcher.current ?? document.getElementById('nightSectionTitle'))?.focus({ preventScroll: true });
+        }
+        onClosed();
+      }}
     >
       <div className="pagerDrawHeader">
         <div>
           <h2 id="pagerDrawTitle">Pager times</h2>
           <time id="pagerDrawNightDate" className="pagerDrawDate" dateTime={model.date}>{nightDate.format(new Date(model.date + 'T12:00:00Z'))}</time>
         </div>
-        <Pressable type="button" className="pagerDrawClose" aria-label="Close Pager times" disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
+        <Pressable ref={closeButton} type="button" className="pagerDrawClose" aria-label="Close Pager times" aria-describedby={unavailable ? staffingChangeId : undefined} disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
       <div ref={scrollArea} className="pagerDrawContent">
+        {unavailable ? <p id={staffingChangeId} className="pagerDrawStatus" role="status">
+          Staffing changed. {busy ? 'Checking the last save…' : 'Close this sheet and review the current assignments.'}
+        </p> : <>
         {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
           <span className="pagerDrawTeamLabel">Pager team</span>
           <ul className="pagerDrawTeam" aria-label="Pager team">
@@ -256,6 +294,7 @@ export function PagerTombola({ model }: { model: PagerTombolaModel }) {
             {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}
           </>}
         </div>
+        </>}
       </div>
       <div ref={effects} className="pagerDrawEffects" aria-hidden="true" />
     </dialog>
