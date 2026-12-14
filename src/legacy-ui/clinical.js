@@ -348,9 +348,9 @@ function showNightPlanSummary(){
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
   var pre=dialog.querySelector('pre'),status=dialog.querySelector('[data-status]'),breaks=dialog.querySelector('[data-breaks]'),copy=dialog.querySelector('[data-copy]'),email=dialog.querySelector('[data-email]'),refresh=dialog.querySelector('[data-refresh]');
   var nightDate=dialog.querySelector('[data-night-date]');nightDate.dateTime=date;nightDate.textContent=fmt(date);
-  function enable(v){ready=v;copy.disabled=!v;copy.removeAttribute('aria-disabled');email.disabled=!v;breaks.disabled=!v}
+  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
   function clearPreview(){previewRevision++;enable(false);preview='';pre.textContent='';pre.hidden=true}
-  function renderPreview(){previewRevision++;copy.removeAttribute('aria-disabled');preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
+  function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
   function authorised(){return currentUser===session&&startupAttempt===attempt&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
   function nightExists(){return R.some(function(night){return night.date===date})}
@@ -385,10 +385,11 @@ function showNightPlanSummary(){
     copy.setAttribute('aria-disabled','true');status.textContent='Copying the preview…';
     try{await navigator.clipboard.writeText(preview);message='Copied. Open Messenger and paste into your conversation.'}
     catch(error){message='Copy unavailable. Select and copy the message above.'}
+    copy.removeAttribute('aria-disabled');
     if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
-    copy.removeAttribute('aria-disabled');status.textContent=message;
+    status.textContent=message;
   };
-  email.onclick=function(){if(!canSend())return;previewRevision++;copy.removeAttribute('aria-disabled');location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
+  email.onclick=function(){if(!canSend())return;previewRevision++;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
   document.body.appendChild(dialog);dialog.showModal();reload();
 }
 
