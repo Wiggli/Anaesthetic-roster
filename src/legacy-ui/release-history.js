@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.63","14 December 2026","Night starts on time",["Update Night’s label when the shift starts without changing the selected date."],"normal"],
   ["88.62","14 December 2026","Colleague chat shortcut",["Load chat for the right colleague before leaving Night."],"normal"],
   ["88.61","14 December 2026","Provisional break",["Keep theatre breaks visible."],"normal"],
   ["88.60","14 December 2026","Your break",["Night focuses your break card."],"normal"],

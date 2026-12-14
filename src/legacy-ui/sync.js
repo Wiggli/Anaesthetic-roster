@@ -319,7 +319,7 @@ async function reconcileApplication(reason){
       if(!ready||forcedOfflineSession){forcedOfflineSession=true;updateNetworkStatus();return false}
       startSharedSyncMonitor();
     }else check=await checkSharedRevision({reloadNow:true});
-    if(nightSelectionMode==='automatic')refreshAutomaticNightOnReturn();
+    refreshAutomaticNightOnReturn();
     if(!realtimeSubscribed)subscribeToChanges();
     if(typeof verifyRuntimeHealth==='function')verifyRuntimeHealth();
     updateNetworkStatus();

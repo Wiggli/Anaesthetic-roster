@@ -2103,3 +2103,65 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes leads to t
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Same date at Malta evening start ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.install({time:new Date('2026-10-08T16:58:30Z')});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  queueClockChangeAttention=()=>{};appNow=()=>new Date();appNowMs=()=>Date.now();
+  nightChanges={'2026-10-08':[{id:'personal-away',absent_name:'Andre',reason:'Leave'}]};nightOvertime={};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;window.rolloverWrites=[];
+  supa.rpc=name=>{if(!['app_server_clock_v47','night_history_page_v50','chat_unread_counts'].includes(name))window.rolloverWrites.push(name);return Promise.resolve({data:[],error:null})};
+  goToAutomaticNight();
+ },theme);
+ await expect(page.locator('#datePick')).toHaveValue('2026-10-08');
+ await expect(page.locator('.personalChangedBadge')).toHaveText('Changed for next night');
+ await page.screenshot({path:info.outputPath('before-1900.png')});
+ await page.clock.fastForward(145000);
+ await expect(page.locator('#datePick')).toHaveValue('2026-10-08');
+ await page.screenshot({path:info.outputPath('after-1900.png')});
+ await expect(page.locator('.personalChangedBadge')).toHaveText('Changed this night',{timeout:3000});
+ expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
+});
+
+for(const mode of ['automatic','manual'])test(`The 07:00 Malta rollover respects ${mode} date selection @iphone`,async({page})=>{
+ await page.setViewportSize({width:320,height:800});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.install({time:new Date('2026-10-09T04:57:30Z')});await openReview(page);
+ const nextDate=await page.evaluate(mode=>{
+  queueClockChangeAttention=()=>{};appNow=()=>new Date();appNowMs=()=>Date.now();setThemePreference('dark');
+  nightChanges={'2026-10-08':[{id:'personal-away',absent_name:'Andre',reason:'Leave'}]};nightOvertime={};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;window.rolloverWrites=[];
+  supa.rpc=name=>{if(!['app_server_clock_v47','night_history_page_v50','chat_unread_counts'].includes(name))window.rolloverWrites.push(name);return Promise.resolve({data:[],error:null})};
+  goToAutomaticNight();
+  if(mode==='manual'){const input=document.getElementById('datePick');input.value='2026-10-08';input.dispatchEvent(new Event('change',{bubbles:true}))}
+  return R.find(row=>row.date>='2026-10-09').date;
+ },mode);
+ await expect(page.locator('#datePick')).toHaveValue('2026-10-08');
+ await expect(page.locator('.personalChangedBadge')).toHaveText('Changed this night');
+ await page.clock.fastForward(240000);
+ await expect(page.locator('#datePick')).toHaveValue(mode==='manual'?'2026-10-08':nextDate);
+ await expect(page.locator('#changesDatePick')).toHaveValue(mode==='manual'?'2026-10-08':nextDate);
+ await expect(page.locator('#breakDatePick')).toHaveValue(mode==='manual'?'2026-10-08':nextDate);
+ if(mode==='manual')await expect(page.locator('.personalChangedBadge')).toHaveText('Changed for this night');
+ expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
+});
+
+test('A Changes draft keeps its date and focus at the evening transition @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.install({time:new Date('2026-10-08T16:56:30Z')});await openReview(page);
+ await page.evaluate(()=>{
+  appNow=()=>new Date();appNowMs=()=>Date.now();setThemePreference('dark');document.body.dataset.textScale='xlarge';
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;window.rolloverWrites=0;
+  runRosterMutation=async()=>{window.rolloverWrites++;throw new Error('Unexpected fixture write')};
+  goToAutomaticNight();
+ });
+ await page.getByRole('button',{name:'Staffing changes',exact:true}).press('Enter');
+ await page.locator('#overtimeFormExperience .staffingAddButton').press('Enter');
+ const sheet=page.locator('#overtimeFormExperience .staffingSheet'),field=sheet.locator('#overtimeName');
+ await expect(sheet).toBeVisible();await field.fill('Unsent fixture draft');
+ await expect(field).toBeFocused();
+ await page.clock.fastForward(270000);
+ await expect(sheet).toBeVisible();await expect(field).toBeFocused();await expect(field).toHaveValue('Unsent fixture draft');
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-10-08');
+ await expect(sheet.getByText('08 Oct 2026',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>window.rolloverWrites)).toBe(0);
+});
