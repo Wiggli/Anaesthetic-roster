@@ -1,8 +1,8 @@
 {
-  "version": "88.102",
+  "version": "88.103",
   "date": "14 December 2026",
-  "title": "Break status",
-  "summary": "Saved roster on Breaks.",
-  "changes": ["See roster warnings beside your break."],
+  "title": "Pager from Breaks",
+  "summary": "Stay on Breaks for Pager.",
+  "changes": ["Set Pager times without leaving Breaks."],
   "update_policy": "normal"
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { productHaptic, useProductReducedMotion } from './product-motion';
+import { createPortal } from 'react-dom';
+import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { Pressable, SelectedAssignmentName } from './ui-system';
 import './pager-tombola.css';
 
@@ -19,6 +20,16 @@ type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 const frequencies = [466.16, 587.33, 698.46];
 const nightDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+let openForBreaks: ((date: string, opener: HTMLButtonElement) => boolean) | undefined;
+
+export function openPagerFromBreaks(date: string, opener: HTMLButtonElement) {
+  if (document.body.dataset.view !== 'breaks' || document.body.classList.contains('authPending') ||
+    (document.getElementById('breakDatePick') as HTMLInputElement | null)?.value !== date ||
+    !opener.isConnected || document.querySelector('dialog[open]')) return;
+  if (!openForBreaks?.(date, opener)) {
+    (window as Window & { openPagerDrawForNight?: (date: string) => void }).openPagerDrawForNight?.(date);
+  }
+}
 
 function playChime(context: AudioContext | undefined, frequency: number) {
   if (context?.state !== 'running') return;
@@ -50,6 +61,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const breaksOpener = useRef<HTMLButtonElement | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLParagraphElement>(null);
@@ -80,7 +92,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
 
   useEffect(() => {
     alive.current = true;
-    const clear = () => { dialog.current?.close(); setManualOrder(null); };
+    const clear = () => { breaksOpener.current = null; dialog.current?.close(); setManualOrder(null); };
     window.addEventListener('roster:clear-staffing', clear);
     return () => {
       window.removeEventListener('roster:clear-staffing', clear);
@@ -112,8 +124,16 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     }
   }, [available, busy, unavailable]);
 
-  function open() {
-    if (!available || running.current) return;
+  useLayoutEffect(() => {
+    const openFromBreaks = (date: string, opener: HTMLButtonElement) => date === model.date && open(opener);
+    openForBreaks = openFromBreaks;
+    return () => { if (openForBreaks === openFromBreaks) openForBreaks = undefined; };
+  });
+
+  function open(opener: HTMLButtonElement | null = null) {
+    const sheet = dialog.current;
+    if (!available || running.current || !sheet || sheet.open) return false;
+    breaksOpener.current = opener;
     setInvalidated(false);
     setError('');
     setPool(model);
@@ -121,9 +141,10 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     setConfirmRedraw(false);
     setRevealed(model.saved ? model.names : []);
     setPhase(model.saved ? 'complete' : 'ready');
-    dialog.current?.showModal();
+    sheet.showModal();
     onOpen(model);
     if (scrollArea.current) scrollArea.current.scrollTop = 0;
+    return true;
   }
 
   async function sendToken(name: string, slot: number) {
@@ -210,18 +231,33 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }
 
   return <>
-    {available && <Pressable ref={launcher} type="button" className="pagerDrawLauncher" data-pager-draw-date={model.date} onClick={open}>
+    {available && <Pressable ref={launcher} type="button" className="pagerDrawLauncher" data-pager-draw-date={model.date} onClick={() => open()}>
       <span><strong>{model.saved ? 'View Pager times' : 'Pager times'}</strong><small>{model.saved ? 'Saved for this night' : 'Draw or choose the three Pager turns'}</small></span>
       <span aria-hidden="true">›</span>
     </Pressable>}
-    <dialog
+    {createPortal(<dialog
       className="pagerDrawSheet"
       ref={dialog}
       aria-labelledby="pagerDrawTitle"
       aria-describedby={unavailable ? `pagerDrawNightDate ${staffingChangeId}` : 'pagerDrawNightDate'}
       onCancel={event => { if (running.current) event.preventDefault(); }}
       onClose={() => {
-        if (!document.body.classList.contains('authPending') && document.body.dataset.view === 'today') {
+        const opener = breaksOpener.current;
+        breaksOpener.current = null;
+        const view = document.body.dataset.view;
+        const pending = document.body.classList.contains('authPending');
+        if (opener && !pending && view === 'breaks' && (document.getElementById('breakDatePick') as HTMLInputElement | null)?.value === model.date) {
+          if (opener.getClientRects().length) {
+            opener.focus({ preventScroll: true });
+          } else {
+            const heading = document.getElementById('breakNotesTitle');
+            if (heading?.getClientRects().length) {
+              heading.tabIndex = -1;
+              heading.focus({ preventScroll: true });
+              scrollToProductElement(heading);
+            }
+          }
+        } else if (!opener && !pending && view === 'today') {
           (launcher.current ?? document.getElementById('nightSectionTitle'))?.focus({ preventScroll: true });
         }
         onClosed();
@@ -295,6 +331,6 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
         </>}
       </div>
       <div ref={effects} className="pagerDrawEffects" aria-hidden="true" />
-    </dialog>
+    </dialog>, document.body)}
   </>;
 }

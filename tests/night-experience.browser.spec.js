@@ -2863,6 +2863,13 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  if(info.project.name.startsWith('mobile')&&width===440)await action.tap();else await action.press('Enter');
  const pager=page.getByRole('dialog',{name:'Pager times'});
  await expect(pager).toBeVisible();
+ await expect(page.locator('body')).toHaveAttribute('data-view','breaks');
+ await expect(pager.locator('time')).toHaveAttribute('datetime',date);
+ await pager.getByRole('button',{name:'Close Pager times'}).press('Enter');
+ await expect(pager).toBeHidden();
+ await expect(action).toBeFocused();
+ await action.press('Enter');
+ await expect(pager).toBeVisible();
  await expect(pager.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>({cover:window.assignmentWrites,pager:window.pagerWrites}))).toEqual({cover:0,pager:0});
  await pager.getByRole('button',{name:'Assign manually'}).click();
@@ -2871,7 +2878,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  await pager.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pager.getByRole('status')).toHaveText('Saved');
  await pager.getByRole('button',{name:'Done',exact:true}).click();
- await page.getByRole('button',{name:'Breaks',exact:true}).click();
+ await page.screenshot({path:info.outputPath('pager-after-done.png')});
+ await expect(page.locator('body')).toHaveAttribute('data-view','breaks',{timeout:1500});
+ await expect(list.getByRole('heading',{name:'Labour Ward / Pager',exact:true})).toBeFocused();
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  await expect(list.getByRole('region',{name:'Labour Ward / Pager',exact:true})).toContainText('Times saved');
  await expect(action).toBeHidden();

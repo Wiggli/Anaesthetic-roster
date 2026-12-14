@@ -1,4 +1,4 @@
-import { PagerTombola, type PagerTombolaModel } from './pager-tombola';
+import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -369,11 +369,7 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   if (model.pager === 'pending') return <>
     <b>Pager times pending</b>
     <span>The theatre break groups are shown below.</span>
-    <Pressable type="button" className="pendingShortcut" onClick={() => {
-      if (document.body.dataset.view !== 'breaks' ||
-          (document.getElementById('breakDatePick') as HTMLInputElement | null)?.value !== model.date) return;
-      (window as Window & { openPagerDrawForNight?: (date: string) => void }).openPagerDrawForNight?.(model.date);
-    }}>Set Pager times <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" onClick={event => openPagerFromBreaks(model.date, event.currentTarget)}>Set Pager times <i aria-hidden="true">›</i></Pressable>
   </>;
   if (!model.pending) return null;
   const needsStaffing = model.nurseCount < 4;

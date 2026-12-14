@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.103","14 December 2026","Pager from Breaks",["Set Pager times without leaving Breaks."],"normal"],
   ["88.102","14 December 2026","Break status",["See roster warnings beside your break."],"normal"],
   ["88.101","14 December 2026","Readable team rows",["Read the team at larger text sizes."],"normal"],
   ["88.100","14 December 2026","Assignment refresh",["Stay in Assignments to refresh."],"normal"],
