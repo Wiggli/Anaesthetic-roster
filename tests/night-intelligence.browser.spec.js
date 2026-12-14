@@ -340,3 +340,41 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`App health keeps r
  await page.keyboard.press('Escape');await expect(sheet).toBeHidden();
  await page.locator('#nightFreshnessSignal').press('Enter');await expect(checks).not.toHaveAttribute('open');
 });
+
+test.describe('Enlarged Night connection strip',()=>{
+ test.use({serviceWorkers:'block'});
+for(const [width,font,theme] of [[320,32,'dark'],[320,26,'light'],[440,20,'light']])test(`Night connection and Focus controls wrap without breaking words ${width}px / ${font}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:820});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  render();show('today');realtimeSubscribed=false;forcedOfflineSession=false;
+  lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  setSharedSyncState('reconnecting','Reconnecting live updates…');
+ },theme);
+ await page.addStyleTag({content:`:root {font-size: ${font}px !important;}`});
+ await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.documentElement).fontSize)).toBe(font+'px');
+ const date=await page.locator('#datePick').inputValue(),freshness=page.locator('#nightFreshnessSignal'),toggle=page.locator('#nightCalmToggle');
+ const assertFits=async()=>{
+  await expect(freshness).toHaveText('Reconnecting');
+  await freshness.scrollIntoViewIfNeeded();
+  const values=await freshness.evaluate(el=>{
+   const focus=document.querySelector('#nightCalmToggle');
+   const a=el.getBoundingClientRect(),b=focus.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(el);
+   const text=Array.from(range.getClientRects());return {
+    words:text.length,fit:text.every(r=>r.left>=a.left&&r.right<=a.right&&r.bottom<=a.bottom),
+    separated:a.right<=b.left||a.bottom<=b.top,stacked:a.bottom<=b.top,
+    targets:a.height>=44&&b.height>=44,scroll:document.documentElement.scrollWidth,
+   };
+  });
+  await page.screenshot({path:info.outputPath((await toggle.getAttribute('aria-pressed'))==='true'?'connection-focus.png':'connection.png')});
+  expect(values).toMatchObject({words:1,fit:true,separated:true,stacked:width===320,targets:true,scroll:width});
+ };
+ await assertFits();
+ await toggle.press('Enter');await expect(toggle).toHaveAttribute('aria-pressed','true');await assertFits();
+ await freshness.press('Enter');await expect(page.locator('#nightHealthDialog')).toBeVisible();
+ await page.keyboard.press('Escape');await expect(page.locator('#nightHealthDialog')).toBeHidden();
+ await expect(freshness).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+});
+});

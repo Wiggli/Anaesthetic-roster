@@ -1,8 +1,8 @@
 {
-  "version": "88.91",
+  "version": "88.92",
   "date": "14 December 2026",
-  "title": "Readable night header",
-  "summary": "Keep the shift name and date readable at larger text sizes.",
-  "changes": ["The header reflows."],
+  "title": "Night connection",
+  "summary": "Keep the connection label readable beside Focus.",
+  "changes": ["Connection labels fit."],
   "update_policy": "normal"
 }
