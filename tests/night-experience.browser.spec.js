@@ -1958,3 +1958,32 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,1]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse does not hide an allocated Pager turn on Night ${width}px @iphone`,async({page})=>{
+ await page.setViewportSize({width,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.evaluate(theme=>{
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  nightOvertime[date].push({id:'extra',nurse_name:'Fixture Additional Nurse'});
+  const selected=nightOvertime[date][1].nurse_name;
+  currentPrivateProfile={profile_name:professionalName(selected)};appStorage.setItem('anaes_my_name',selected);
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  render();
+ },theme);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(page.locator('#modeStatus')).toContainText('8 nurses');
+ await expect(page.locator('#today .additionalStaff')).toContainText('Fixture Additional Nurse');
+ await expect(page.locator('#roles [data-part=pager] .nightNurseLine').last()).toContainText('04:30–07:00');
+ const hero=page.locator('#personalNightCard .personalHeroSurface');
+ await expect(hero).toContainText('Pager turn 3 of 3');
+ await expect(hero.locator('.pagerTimelineMine')).toContainText('04:30–07:00');
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakList')).toContainText('Pager turn 3: Andre Seychell');
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});

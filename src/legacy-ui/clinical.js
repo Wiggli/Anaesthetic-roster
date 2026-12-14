@@ -1019,9 +1019,9 @@ function personalAllocation(base,r,name){
     var turnIndex=pagerTeam.findIndex(function(nurse){return nurse!=='Unassigned'&&sameNurse(nurse,name)});
     if(turnIndex>=0){
       var colleagues=pagerTeam.filter(function(nurse){return nurse!=='Unassigned'&&!sameNurse(nurse,name)}).map(professionalName);
-      var pagerPending=!pagerTombolaModel(base,staffingPlan(base),r)?.saved;
+      var plan=staffingPlan(base),pagerPending=r.pendingAllocations?.some(isSharedPagerSlot)||plan.count===7&&!pagerTombolaModel(base,plan,r)?.saved;
       var turnPeriod=threeWayPagerPeriods(r.date)[turnIndex];
-      return{key:'sharedPagerThree',icon:'pager',title:'Shared Labour Ward / Pager',detail:pagerPending?'Pager times not set':'Pager turn '+(turnIndex+1)+' of 3 · '+turnPeriod,period:pagerPending?'Pending':turnPeriod,pagerPending:pagerPending,breakLabel:THREE_WAY_PAGER_GUIDANCE,context:colleagues.length?'With '+colleagues.join(' and '):'Cover pending',pending:false};
+      return{key:'sharedPagerThree',icon:'pager',title:'Shared Labour Ward / Pager',detail:pagerPending?'Pager times not set':'Pager turn '+(turnIndex+1)+' of 3 · '+turnPeriod,period:pagerPending?'Pending':turnPeriod,pagerPending,breakLabel:THREE_WAY_PAGER_GUIDANCE,context:colleagues.length?'With '+colleagues.join(' and '):'Cover pending',pending:false};
     }
   }
   if(!r.sharedPagerThree&&r.mode!=='5'&&(sameNurse(r.pager,name)||sameNurse(r.reliever,name))){

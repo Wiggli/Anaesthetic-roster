@@ -100,6 +100,9 @@ delete c.allocationDrafts[shared.date];
 assert.equal(night.staffing.complete,true);
 c.nightOvertime[shared.date].push({id:'extra',nurse_name:'Additional Cover'});
 assert.deepEqual(clone(c.additionalNurses(c.staffingPlan(shared)).map(x=>x.nurse_name)),['Additional Cover']);
+const eight=c.buildNightPlan(shared);
+assert.equal(eight.staffing.count,8);
+assert.equal(c.personalAllocation(shared,eight.effective,pagerThird.nurse_name).period,'04:30–07:00');
 
 delete c.nightChanges[shared.date];
 c.nightOvertime[shared.date]=[pagerExtra,pagerThird];
