@@ -1824,3 +1824,60 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes points to 
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>window.shortChangeWrites)).toBe(0);
 });
+
+for(const [width,theme,safeBottom] of [[320,'dark',34],[440,'light',0]])for(const renderer of ['css','worker'])test(`dock selection frames icon and label ${renderer} ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:844});
+ if(renderer==='css')await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const post=Worker.prototype.postMessage;
+  Worker.prototype.postMessage=function(message,...args){
+   if(message?.type==='paint'&&message.paint?.target)window.dockTestPaint=message.paint;
+   return post.call(this,message,...args);
+  };
+ });
+ await openReview(page);
+ await page.evaluate(({theme,safeBottom})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom',safeBottom+'px','important');
+ },{theme,safeBottom});
+ const bar=page.locator('.bottom');
+ const changes=bar.locator('[data-v="changes"]');
+ await changes.tap();
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(changes).toHaveAttribute('aria-current','page');
+ await expect(bar).toHaveAttribute('data-feedback-renderer',renderer);
+ await expect(bar).not.toHaveAttribute('data-feedback-animating');
+ const measure=()=>changes.evaluate((button,renderer)=>{
+  const dock=button.closest('.bottom'),d=dock.getBoundingClientRect(),b=button.getBoundingClientRect();
+  const lens=dock.querySelector('.dockSelectionLens').getBoundingClientRect();
+  const icon=button.querySelector('.navIconWrap svg').getBoundingClientRect(),label=button.querySelector('.navLabel').getBoundingClientRect();
+  const c=dock.querySelector('canvas'),p=window.dockTestPaint;
+  const layer=c?.getBoundingClientRect();
+  const frame=renderer==='worker'&&p
+   ? {top:layer.top+p.target.y,bottom:layer.top+p.target.y+p.target.height,left:layer.left+p.target.x,width:p.target.width}
+   : lens;
+  return {top:icon.top-frame.top,bottom:frame.bottom-label.bottom,center:frame.left+frame.width/2-b.left-b.width/2,
+   labelLeft:label.left-frame.left,labelRight:frame.left+frame.width-label.right,
+   safe:d.bottom-b.bottom,canvasSafe:layer?d.bottom-layer.bottom:null,drawFits:layer&&p?p.target.y+p.target.height<=layer.height:null};
+ },renderer);
+ await expect.poll(async()=>{
+  const geometry=await measure();
+  return {...geometry,balanced:geometry.top>=3&&geometry.bottom>=3&&Math.abs(geometry.top-geometry.bottom)<=3,
+    labelFits:geometry.labelLeft>=0.5&&geometry.labelRight>=0.5};
+ }).toMatchObject({balanced:true,labelFits:true});
+ const g=await measure();
+ expect(Math.abs(g.center)).toBeLessThan(1);
+ expect(g.safe).toBeGreaterThanOrEqual(safeBottom+2);
+ if(renderer==='worker'){expect(g.canvasSafe).toBeGreaterThanOrEqual(safeBottom);expect(g.drawFits).toBe(true);}
+ await bar.screenshot({path:info.outputPath('dock-selection.png')});
+ await bar.locator('[data-quick-rudder]').tap();
+ await expect(page.locator('#quickActionsSheet')).toBeVisible();
+ await page.locator('#closeQuickActionsSheet').click();
+ await expect(changes).toHaveAttribute('aria-current','page');
+ await bar.locator('[data-v="breaks"]').tap();
+ await expect(page.locator('#breaks')).toBeVisible();
+ await bar.locator('[data-v="chat"]').tap();
+ await expect(page.locator('#chat')).toBeVisible();
+ await bar.locator('[data-v="today"]').tap();
+ await expect(page.locator('#today')).toBeVisible();
+});

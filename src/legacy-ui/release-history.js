@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.38","14 December 2026","Centre the dock highlight",["The highlight fits the tab without changing the home-gesture space."],"normal"],
   ["88.37","14 December 2026","Make the bottom dock easier to read",["The dock stays legible if its enhancement loads slowly."],"normal"],
   ["88.36","14 December 2026","Show the next step when cover is short",["Assignments returns when four nurses are working."],"normal"],
   ["88.35","14 December 2026","Clearer night shifts",["Larger staffing labels and clearer feedback in Changes.","Breaks keeps pending actions and navigation in reach. Settings and roster dates fit narrow phones."],"normal"],
