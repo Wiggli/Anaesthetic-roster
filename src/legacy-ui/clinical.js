@@ -1418,14 +1418,15 @@ async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSa
     if(onSaved)onSaved();
     staffingSaveState(mode,true,true);
     setSync('','Saved · refreshing');
-    toast(success);
+    var nightLabel=fmt(base.date);
+    toast(success,{detail:nightLabel});
     if(!result.recovered)try{notifyRosterUpdate('staffing',base.date)}catch(error){recordAppDiagnostic('mutation',mode,'notification-failed')}
     var refreshed=false;
     try{refreshed=!!(await loadSharedData({background:true}))&&!forcedOfflineSession&&sharedSyncState==='live'}
     catch(error){recordAppDiagnostic('mutation',mode,'post-save-refresh-failed')}
     if(currentUser!==owner||startupAttempt!==session)return;
     if(!refreshed||!verify()){scheduleSharedReload();setSync('stale','Saved · refresh pending')}
-    else if(undo&&!result.recovered)toast(success,{label:'Undo',run:undo});
+    else if(undo&&!result.recovered)toast(success,{label:'Undo',detail:nightLabel,run:undo});
   }finally{staffingSaveState(mode,false,false)}
 }
 

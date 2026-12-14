@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.115","date":"14 December 2026","title":"Dates on staffing Undo","changes":["Absence and overtime removals show the original night beside Undo, even if you have moved to another date."],"policy":"normal"}];
+var RELEASE_HISTORY=[{"version":"88.115","date":"14 December 2026","title":"Dates on staffing updates","changes":["Absence and overtime updates and their Undo notices show the original night, even if you have moved to another date."],"policy":"normal"}];
 /* Anaesthetic Night Roster V88.115 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
@@ -2446,14 +2446,15 @@ async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSa
     if(onSaved)onSaved();
     staffingSaveState(mode,true,true);
     setSync('','Saved · refreshing');
-    toast(success);
+    var nightLabel=fmt(base.date);
+    toast(success,{detail:nightLabel});
     if(!result.recovered)try{notifyRosterUpdate('staffing',base.date)}catch(error){recordAppDiagnostic('mutation',mode,'notification-failed')}
     var refreshed=false;
     try{refreshed=!!(await loadSharedData({background:true}))&&!forcedOfflineSession&&sharedSyncState==='live'}
     catch(error){recordAppDiagnostic('mutation',mode,'post-save-refresh-failed')}
     if(currentUser!==owner||startupAttempt!==session)return;
     if(!refreshed||!verify()){scheduleSharedReload();setSync('stale','Saved · refresh pending')}
-    else if(undo&&!result.recovered)toast(success,{label:'Undo',run:undo});
+    else if(undo&&!result.recovered)toast(success,{label:'Undo',detail:nightLabel,run:undo});
   }finally{staffingSaveState(mode,false,false)}
 }
 

@@ -3729,3 +3729,56 @@ for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']
  const calls=await page.evaluate(()=>window.fixtureRemovalCalls);
  expect(calls).toEqual(mode==='absence'?[['remove_night_absence_v49',source.id],['record_night_absence_v49',source.date]]:[['remove_night_overtime_v49',source.id],['add_night_overtime_v49',source.date]]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Adding and undoing a seventh nurse keeps the selected night and six-nurse Pager order ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:750});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const {infoDate,originalLabel}=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  const base=cur(),date=base.date;
+  currentUser={id:'fixture-roundtrip',email:'review@example.test'};nightSelectionMode='manual';realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};nightChanges={};nightRoleOverrides={};nightPlanStatuses={};
+  labourOrders={[date]:{first_part_name:'Fixture Sixth Nurse',second_part_name:base.pager}};
+  window.staffActions=[];runRosterMutation=(_key,work)=>work('mock-operation',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  supa.rpc=async(name,args)=>{
+   if(name==='add_night_overtime_v49'||name==='remove_night_overtime_v49')window.staffActions.push([name,args.p_roster_date||args.p_overtime_id]);
+   if(name==='add_night_overtime_v49')nightOvertime[date].push({id:'seventh',nurse_name:args.p_nurse_name,allocation_key:null});
+   if(name==='remove_night_overtime_v49')nightOvertime[date]=nightOvertime[date].filter(r=>r.id!==args.p_overtime_id);
+   return {data:null,error:null};
+  };
+  notifyRosterUpdate=()=>{};setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  setSharedSyncState('live','');render();show('today');return {infoDate:date,originalLabel:fmt(date)};
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#modeStatus')).toContainText('6 nurses');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate);
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const entry=page.getByRole('dialog',{name:'Add overtime nurse',exact:true});
+ await entry.getByLabel('Overtime nurse',{exact:true}).fill('Fixture Seventh Nurse');
+ await entry.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ await expect(entry).toBeHidden();
+ await expect(page.locator('#changesModeStatus')).toHaveText('7 nurses');
+ await expect(page.locator('#overtimeList')).toContainText('Fixture Seventh Nurse');
+ const toast=page.locator('#toast');
+ const undo=toast.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(toast).toContainText(originalLabel);
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#modeStatus')).toContainText('7 nurses');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate);
+ await expect(page.locator('#roles')).not.toContainText('23:30–02:00');
+ await page.screenshot({path:info.outputPath('seventh-pager-not-yet-set.png')});
+ await undo.press('Enter');
+ await expect(toast).toContainText('Overtime addition undone');
+ await expect(toast).toContainText(originalLabel);
+ await expect(page.locator('#modeStatus')).toContainText('6 nurses');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate);
+ await expect(page.locator('#roles')).toContainText('Fixture Sixth Nurse');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate);
+ await expect(page.locator('#breakList')).toContainText('Fixture Sixth Nurse');
+ await expect(page.locator('#breakList')).not.toContainText('Fixture Seventh Nurse');
+ await page.screenshot({path:info.outputPath('returned-to-six-break-plan.png')});
+ expect(await page.evaluate(()=>window.staffActions)).toEqual([['add_night_overtime_v49',infoDate],['remove_night_overtime_v49','seventh']]);
+});

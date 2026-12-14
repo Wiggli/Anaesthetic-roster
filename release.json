@@ -1,10 +1,10 @@
 {
   "version": "88.115",
   "date": "14 December 2026",
-  "title": "Dates on staffing Undo",
-  "summary": "Show which night a staffing Undo affects.",
+  "title": "Dates on staffing updates",
+  "summary": "Show the night that a staffing change affects.",
   "changes": [
-    "Absence and overtime removals show the original night beside Undo, even if you have moved to another date."
+    "Absence and overtime updates and their Undo notices show the original night, even if you have moved to another date."
   ],
   "update_policy": "normal"
 }
