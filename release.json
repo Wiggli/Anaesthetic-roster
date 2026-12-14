@@ -1,8 +1,8 @@
 {
-  "version": "88.80",
+  "version": "88.81",
   "date": "14 December 2026",
-  "title": "Pager status",
-  "summary": "Breaks distinguishes pending Pager turns from a saved order.",
-  "changes": ["Set turns."],
+  "title": "Plan confirmed",
+  "summary": "A verified confirmation shows one result beside View breaks.",
+  "changes": ["Less repeat."],
   "update_policy": "normal"
 }

@@ -13,6 +13,7 @@ function Feedback({ model }: { model: ChangesFeedbackModel }) {
     const host = document.getElementById('allocationFormMessage');
     const date = host?.dataset.confirmationRetryDate;
     if (!host || !date) return;
+    // Reveal the retry only after the new error has mounted.
     delete host.dataset.confirmationRetryDate;
     window.dispatchEvent(new CustomEvent('roster:confirmation-retry', { detail: { date } }));
   }, [model]);
