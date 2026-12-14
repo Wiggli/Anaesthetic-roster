@@ -1451,12 +1451,12 @@ function buildNightPlan(base,savedOnly){
 function breakData(r,nightPlan){
   var base=nightPlan&&nightPlan.base||baseForDate(r.date),plan=nightPlan&&nightPlan.staffing||staffingPlan(base),timing=nightPlan&&nightPlan.timing||nightDutyTiming(r.date);
   if(plan.count<5)return{first:[],second:[],notes:['Breaks cannot be finalised while only '+plan.count+' nurses are recorded. Add sufficient overtime cover and complete the allocations first.']};
-  var first=[r.second1,r.second2],second=[r.first1,r.first2],notes=[];
+  var first=[r.second1,r.second2],second=[r.first1,r.first2],notes=[],pager;
   if(r.mode==='5')notes.push(professionalName(r.fullLW)+' covers Labour Ward / Pager for the full night. Their break is coordinated during the shift when clinical cover allows.');
   else if(r.sharedPagerThree){
     var draw=plan.count===7?pagerTombolaModel(base,plan,r):null;
-    if(plan.count===7&&(!draw||!draw.saved))notes.push('Pager times have not been assigned yet.');
-    else{var periods=threeWayPagerPeriods(r.date);threeWayPagerNames(r).forEach(function(name,index){notes.push('Pager turn '+(index+1)+': '+professionalName(name)+' • '+periods[index]+'.')})}
+    if(plan.count===7&&(!draw||!draw.saved)){pager='pending';notes.push('Pager times have not been assigned yet.')}
+    else{if(draw)pager='set';var periods=threeWayPagerPeriods(r.date);threeWayPagerNames(r).forEach(function(name,index){notes.push('Pager turn '+(index+1)+': '+professionalName(name)+' • '+periods[index]+'.')})}
     notes.push(THREE_WAY_PAGER_GUIDANCE+'.');
   }
   else{
@@ -1472,7 +1472,7 @@ function breakData(r,nightPlan){
     if(r.mode==='7')notes.push(professionalName(r.seventh)+' is the seventh nurse and coordinates a break as required.');
   }
   var extras=additionalNurses(plan);if(extras.length)notes.push(extras.map(function(o){return o.nurse_name}).join(' + ')+' remain additional staff and take breaks as required.');
-  return{first:first,second:second,notes:notes};
+  return{first:first,second:second,notes:notes,pager:pager};
 }
 
 function renderBreaks(nightPlan){
@@ -1481,7 +1481,7 @@ function renderBreaks(nightPlan){
   byId('breakDatePick').value=r.date;byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
   var name=myName(),personal=personalAllocation(base,r,name),duty=personal.key;
   if(duty==='unallocated'&&!nightWorkingNames(base).some(n=>sameNurse(n,name)))duty='off';
-  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),revision:model.revision,confirmed:model.confirmed};
+  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),revision:model.revision,confirmed:model.confirmed};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:breaks',{detail:detail}));
 }
 

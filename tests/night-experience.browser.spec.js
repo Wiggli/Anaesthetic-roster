@@ -330,7 +330,7 @@ for(const theme of ['light','dark'])test(`seven nurses share Pager cover in ${th
 });
 
 
-for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} nurses`,async({page})=>{
+for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} nurses @iphone`,async({page})=>{
  await openReview(page);
  await page.evaluate(({periods,count})=>{
   rotationVersions=periods;schemaVersion=57;rebuildCalculatedRoster();
@@ -345,6 +345,17 @@ for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} n
  const pagerTimeline=page.getByRole('region',{name:'Pager timeline'});
  await expect(pagerTimeline.locator('li b')).toHaveText(count===5?['00:00–07:00']:['00:00–03:30','03:30–07:00']);
  await expect(page.locator('#roles')).toContainText('00:00–03:30');
+ const date=await page.locator('#datePick').inputValue();
+ await page.getByRole('button',{name:'Breaks',exact:true}).click();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ const notes=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
+ await expect(notes).toContainText(count===5?'Full night':'First part');
+ await expect(page.getByRole('button',{name:'Set Pager times',exact:true})).toBeHidden();
+ if(count===6){
+  await page.evaluate(()=>{delete labourOrders[cur().date];render()});
+  await expect(page.locator('#breakDate').getByRole('button',{name:'Resolve now',exact:true})).toBeVisible();
+  await expect(notes).toContainText('still need to decide');
+ }
 });
 
 async function openSevenNursePagerReview(page){
@@ -2739,4 +2750,45 @@ for(const [width,theme,tab,offline] of [[320,'dark','changes',true],[440,'light'
  await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
  await copy.press('Enter');
  expect(await page.evaluate(()=>window.shareCopies)).toEqual([await preview.textContent()]);
+});
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguishes pending Pager turns from a saved order ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name.startsWith('desktop')?1280:width,height:820});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);if(theme==='dark')document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  render();show('breaks');return date;
+ },theme);
+ const notice=page.locator('#breakDate');
+ const list=page.locator('#breakList');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(list).toContainText('Pager times have not been assigned yet.');
+ await expect(list.getByRole('heading',{name:'First break',exact:true})).toBeVisible();
+ await page.screenshot({path:info.outputPath('breaks-pager-before.png')});
+ const action=notice.getByRole('button',{name:'Set Pager times',exact:true});
+ await expect(action).toBeVisible({timeout:4000});
+ expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(info.project.name.startsWith('mobile')&&width===440)await action.tap();else await action.press('Enter');
+ const pager=page.getByRole('dialog',{name:'Pager times'});
+ await expect(pager).toBeVisible();
+ await expect(pager.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>({cover:window.assignmentWrites,pager:window.pagerWrites}))).toEqual({cover:0,pager:0});
+ await pager.getByRole('button',{name:'Assign manually'}).click();
+ const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of names.entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ await pager.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pager.getByRole('status')).toHaveText('Saved');
+ await pager.getByRole('button',{name:'Done',exact:true}).click();
+ await page.getByRole('button',{name:'Breaks',exact:true}).click();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(list.getByRole('region',{name:'Labour Ward / Pager',exact:true})).toContainText('Times saved');
+ await expect(action).toBeHidden();
+ await expect(list).toContainText('23:30–02:00');
+ await expect(list).not.toContainText('Pager times have not been assigned yet.');
+ expect(await page.evaluate(()=>({cover:window.assignmentWrites,pager:window.pagerWrites}))).toEqual({cover:0,pager:1});
+ await page.screenshot({path:info.outputPath('breaks-pager-saved.png')});
 });

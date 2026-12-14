@@ -80,6 +80,8 @@
 #breaks .breakPerson{min-height:48px;padding:10px 14px}
 #breaks .breakNotesHeading{margin-top:16px}
 #breaks .breakNotesHeading h3{font-size:var(--unified-type-body)}
+#breaks .breakNotesHeading:has(.breakPagerSaved) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+#breaks .breakPagerSaved { color: var(--status-success); font-size: var(--unified-type-caption); font-weight: 650; }
 #breaks .coverageRow{padding:12px}
 #quickActionsSheet .quickActionsExperience{gap:10px}
 #quickActionsSheet .quickPrimaryGrid,#quickActionsSheet .quickCommunicationGrid{grid-template-columns:minmax(0,1fr);gap:0;border:1px solid var(--border-subtle);border-radius:var(--unified-radius-card);overflow:hidden;background:var(--surface-secondary)}
