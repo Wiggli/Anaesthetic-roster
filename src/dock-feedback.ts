@@ -134,7 +134,8 @@ export function setupDockFeedback(bar: HTMLElement) {
     const bounds = bar.getBoundingClientRect();
     const rect = active.getBoundingClientRect();
     if (!bounds.width || !rect.width) return;
-    const width = Math.min(76, rect.width - 4);
+    // The small overlap uses at most 1px of the 4px gap on narrow docks.
+    const width = Math.min(76, rect.width + 2);
     // Leave room around enlarged labels without changing the controls. The
     // visible icon starts slightly below its wrapper, so centre the frame
     // half a pixel lower. Absolute layers start inside the dock border.

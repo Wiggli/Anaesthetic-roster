@@ -1857,12 +1857,14 @@ for(const [width,theme,safeBottom] of [[320,'dark',34],[440,'light',0]])for(cons
    ? {top:layer.top+p.target.y,bottom:layer.top+p.target.y+p.target.height,left:layer.left+p.target.x,width:p.target.width}
    : lens;
   return {top:icon.top-frame.top,bottom:frame.bottom-label.bottom,center:frame.left+frame.width/2-b.left-b.width/2,
+   labelLeft:label.left-frame.left,labelRight:frame.left+frame.width-label.right,
    safe:d.bottom-b.bottom,canvasSafe:layer?d.bottom-layer.bottom:null,drawFits:layer&&p?p.target.y+p.target.height<=layer.height:null};
  },renderer);
  await expect.poll(async()=>{
   const geometry=await measure();
-  return {...geometry,balanced:geometry.top>=3&&geometry.bottom>=3&&Math.abs(geometry.top-geometry.bottom)<=3};
- }).toMatchObject({balanced:true});
+  return {...geometry,balanced:geometry.top>=3&&geometry.bottom>=3&&Math.abs(geometry.top-geometry.bottom)<=3,
+    labelFits:geometry.labelLeft>=0.5&&geometry.labelRight>=0.5};
+ }).toMatchObject({balanced:true,labelFits:true});
  const g=await measure();
  expect(Math.abs(g.center)).toBeLessThan(1);
  expect(g.safe).toBeGreaterThanOrEqual(safeBottom+2);
