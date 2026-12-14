@@ -1,8 +1,8 @@
 {
-  "version": "88.100",
+  "version": "88.101",
   "date": "14 December 2026",
-  "title": "Assignment refresh",
-  "summary": "Refresh within Assignments.",
-  "changes": ["Stay in Assignments to refresh."],
+  "title": "Readable team rows",
+  "summary": "Keep theatre times together.",
+  "changes": ["Read the team at larger text sizes."],
   "update_policy": "normal"
 }

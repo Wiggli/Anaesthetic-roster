@@ -3434,3 +3434,34 @@ for(const [width,theme,leave] of [[320,'dark',false],[440,'light',false],[440,'d
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,theme,stacked] of [[320,'dark',true],[375,'light',true],[440,'light',false]])test(`Seven-nurse team rows keep theatre times readable at ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:710});
+ await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge'},theme);
+ await page.addStyleTag({content:`:root {font-size:${stacked?24:20}px!important}`});
+ await page.getByRole('button',{name:'Assignments',exact:true}).press('Enter');
+ const sheet=page.locator('#assignmentSheet'),review=sheet.getByRole('region',{name:'Seven-nurse assignments'});
+ const first=review.locator('.sevenAssignmentGroups > div').first();
+ await expect(review).toContainText('Proposed assignments · not saved yet');
+ await expect(review.locator('dd span')).toHaveCount(7);
+ await first.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('seven-team-theatre-time.png')});
+ const rows=review.locator('.sevenAssignmentGroups > div');
+ for(const row of [rows.nth(0),rows.nth(1)]){
+  const layout=await row.evaluate(row=>{
+   const label=row.querySelector('dt'),names=row.querySelector('dd'),time=label.querySelector('small');
+   const range=new Range();range.selectNodeContents(time);
+   return {stacked:names.getBoundingClientRect().top>=label.getBoundingClientRect().bottom+4,
+    timeLines:range.getClientRects().length,overflow:row.scrollWidth-row.clientWidth};
+  });
+  expect(layout.stacked).toBe(stacked);
+  expect(layout.timeLines).toBe(1);
+  expect(layout.overflow).toBeLessThanOrEqual(1);
+ }
+ await expect(rows.nth(0).locator('dt small')).toHaveText('00:00–03:30');
+ await expect(rows.nth(1).locator('dt small')).toHaveText('03:30–07:00');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

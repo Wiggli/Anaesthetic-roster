@@ -124,6 +124,17 @@ window.addEventListener('roster:cover-saved', event => {
       stop();
       next.focus({ preventScroll: true });
       next.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      // WebKit can settle the sheet's scroll position after laying out the saved rows.
+      requestAnimationFrame(() => {
+        if (!sheet.open || sheet.dataset.rosterNight !== date || document.activeElement !== next) return;
+        const body = next.closest<HTMLElement>('.assignmentSheetBody');
+        if (!body) return;
+        const viewport = body.getBoundingClientRect();
+        const target = next.getBoundingClientRect();
+        const above = target.top - viewport.top - 8;
+        const below = target.bottom - viewport.bottom + 8;
+        if (above < 0 || below > 0) body.scrollTop += above < 0 ? above : below;
+      });
     }
     document.addEventListener('focusin', reveal, { signal: controller.signal });
     observer.observe(host, { childList: true, subtree: true });
