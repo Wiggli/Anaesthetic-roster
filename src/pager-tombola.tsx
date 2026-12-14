@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { readRosterWriteNotice, subscribeRosterWriteNotice } from './product-interactions';
 import { Pressable, SelectedAssignmentName } from './ui-system';
 import './pager-tombola.css';
 
@@ -23,26 +24,10 @@ const nightDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'num
 let openForBreaks: ((date: string, opener: HTMLButtonElement) => boolean) | undefined;
 let pagerRefreshSequence = 0;
 const pagerRuntime = window as Window & {
-  writeHelp?: () => string;
   forcedOfflineSession?: boolean;
   sharedLoadPromise?: Promise<unknown>;
   cur?: () => { date: string };
 };
-
-function readPagerWriteNotice() { return pagerRuntime.writeHelp?.() ?? null; }
-
-function subscribePagerWriteNotice(onChange: () => void) {
-  const events = ['online', 'offline', 'roster:sync-state'];
-  for (const event of events) window.addEventListener(event, onChange);
-  // A permissions/maintenance change may not alter the transport state.
-  const observer = new MutationObserver(onChange);
-  const banner = document.getElementById('writeGuardBanner');
-  if (banner) observer.observe(banner, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
-  return () => {
-    observer.disconnect();
-    for (const event of events) window.removeEventListener(event, onChange);
-  };
-}
 
 export function openPagerFromBreaks(date: string, opener: HTMLButtonElement) {
   if (document.body.dataset.view !== 'breaks' || document.body.classList.contains('authPending') ||
@@ -93,7 +78,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const refreshFeedback = useRef<HTMLParagraphElement>(null);
   const readAttempt = useRef<string | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
-  const writeNotice = useSyncExternalStore(subscribePagerWriteNotice, readPagerWriteNotice);
+  const writeNotice = useSyncExternalStore(subscribeRosterWriteNotice, readRosterWriteNotice);
   const scrollArea = useRef<HTMLDivElement>(null);
   const feedbackId = useId();
   const staffingChangeId = feedbackId + '-staffing';
@@ -285,7 +270,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }
 
   async function save(order?: string[]) {
-    if (running.current || !canEdit || readPagerWriteNotice()) return;
+    if (running.current || !canEdit || readRosterWriteNotice()) return;
     running.current = true;
     setError('');
     setConfirmRedraw(false);

@@ -1,4 +1,6 @@
 import { useProductReducedMotion } from './product-motion';
+import { useSyncExternalStore } from 'react';
+import { readRosterWriteNotice, subscribeRosterWriteNotice } from './product-interactions';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Pressable } from './ui-system';
@@ -39,6 +41,7 @@ function PrimaryAction({ action, icon, title, disabled }: {
     type="button"
     className="quickPrimaryAction"
     disabled={disabled}
+    data-quick-edit={action === 'absence' || action === 'overtime' ? action : undefined}
     aria-label={title}
     onClick={() => act(action)}
   >
@@ -60,8 +63,9 @@ function CompactAction({ action, icon, title }: {
 
 function QuickActions({ model }: { model: QuickActionsModel }) {
   const reduced = useProductReducedMotion();
-  const blocked = !model.canEdit;
-  const editReason = model.editReason || 'Shared editing is temporarily unavailable.';
+  const notice = useSyncExternalStore(subscribeRosterWriteNotice, readRosterWriteNotice);
+  const blocked = notice === null ? !model.canEdit : !!notice;
+  const editReason = notice || model.editReason || 'Shared editing is temporarily unavailable.';
   const contextAria = model.contextLabel + ', ' + model.dateLabel + ', ' + model.staffingLabel + ', ' + model.planLabel;
 
   return <motion.div
@@ -84,7 +88,7 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
       <span className="quickActionChevron" aria-hidden="true">›</span>
     </Pressable>
 
-    {blocked && <p className="quickEditRestriction" role="status">{editReason}</p>}
+    <p className="quickEditRestriction" role="status" tabIndex={-1} data-quick-write-notice hidden={!blocked}>{blocked ? editReason : ''}</p>
     <section className="quickPrimaryGrid" aria-label="This night">
       <PrimaryAction action="absence" icon="absence" title="Add absence" disabled={blocked} />
       <PrimaryAction action="overtime" icon="overtime" title="Add overtime" disabled={blocked} />

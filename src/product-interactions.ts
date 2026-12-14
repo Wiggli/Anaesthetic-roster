@@ -19,6 +19,23 @@ export function closeProductDialog(dialog: HTMLDialogElement) {
 }
 (window as Window & { closeProductDialog?: typeof closeProductDialog }).closeProductDialog = closeProductDialog;
 
+export function readRosterWriteNotice() {
+  return (window as Window & { writeHelp?: () => string }).writeHelp?.() ?? null;
+}
+
+export function subscribeRosterWriteNotice(onChange: () => void) {
+  const events = ['online', 'offline', 'roster:sync-state'];
+  for (const event of events) window.addEventListener(event, onChange);
+  // A permissions/maintenance change may not alter the transport state.
+  const observer = new MutationObserver(onChange);
+  const banner = document.getElementById('writeGuardBanner');
+  if (banner) observer.observe(banner, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+  return () => {
+    observer.disconnect();
+    for (const event of events) window.removeEventListener(event, onChange);
+  };
+}
+
 function setupActionsDismissal() {
   const dialog = document.getElementById('quickActionsSheet') as HTMLDialogElement | null;
   dialog?.addEventListener('cancel', event => { event.preventDefault(); closeProductDialog(dialog); });
@@ -27,6 +44,53 @@ function setupActionsDismissal() {
     const rect = dialog.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeProductDialog(dialog);
   });
+}
+
+function followActionsAvailability() {
+  const dialog = document.querySelector<HTMLDialogElement>('#quickActionsSheet');
+  if (!dialog) return;
+  const selector = 'button[data-quick-edit],#quickAbsenceFallback,#quickOvertimeFallback';
+  let previous: HTMLButtonElement | null = null;
+  let previousNotice: HTMLElement | null = null;
+  dialog.addEventListener('focusin', ({ target }) => {
+    if (target instanceof HTMLElement && target.matches('[data-quick-write-notice]')) {
+      previousNotice = target;
+      return;
+    }
+    previous = target instanceof HTMLButtonElement && target.matches(selector) ? target : null;
+    previousNotice = null;
+  });
+  const sync = () => {
+    if (!dialog.open || document.body.classList.contains('authPending')) return;
+    const message = readRosterWriteNotice();
+    if (message === null) return;
+    const fallback = dialog.querySelector('.quickActionsFallback');
+    const status = dialog.querySelector<HTMLElement>('[data-quick-write-notice]');
+    if (fallback && status) {
+      // The static fallback does not subscribe through React.
+      if (status.textContent !== message) status.textContent = message;
+      if (status.hidden !== !message) status.hidden = !message;
+      for (const button of fallback.querySelectorAll<HTMLButtonElement>(selector)) {
+        if (button.disabled !== !!message) button.disabled = !!message;
+        const ariaDisabled = String(!!message);
+        if (button.getAttribute('aria-disabled') !== ariaDisabled) button.setAttribute('aria-disabled', ariaDisabled);
+      }
+    }
+    if (!previous?.isConnected || !status?.isConnected) return;
+    const active = document.activeElement;
+    if (previous.disabled && message && status.getClientRects().length &&
+        (active === previous || active === document.body || active === dialog)) {
+      status.focus({ preventScroll: true });
+      status.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    } else if (!previous.disabled && !message && (active === status ||
+        (active === document.body && previousNotice === status))) {
+      previous.focus({ preventScroll: true });
+      previous.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  };
+  dialog.addEventListener('close', () => { if (!dialog.open) { previous = null; previousNotice = null; } });
+  subscribeRosterWriteNotice(sync);
+  new MutationObserver(sync).observe(dialog, { attributes: true, attributeFilter: ['open', 'disabled', 'hidden'], childList: true, subtree: true });
 }
 
 export function inlinePagerHeading(date?: string) {
@@ -380,6 +444,7 @@ function watchShareFreshness() {
 }
 
 setupActionsDismissal();
+followActionsAvailability();
 keepInlinePagerFocus();
 setupRefresh();
 watchShareFreshness();

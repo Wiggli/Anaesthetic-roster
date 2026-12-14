@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.129","15 December 2026","Live status in Actions",["Actions disables unavailable staffing buttons."],"normal"],
   ["88.128","15 December 2026","Direct six-nurse Pager review",["Open the Pager choice from Actions and retain focus if editing pauses."],"normal"],
   ["88.127","14 December 2026","Reconnect without losing Pager choices",["Refresh the saved roster from Pager times without starting over."],"normal"],
   ["88.126","14 December 2026","Keep Pager drafts current",["Hide stale Pager choices after staffing or order changes."],"normal"],
