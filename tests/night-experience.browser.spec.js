@@ -2165,3 +2165,72 @@ test('A Changes draft keeps its date and focus at the evening transition @iphone
  await expect(sheet.getByText('08 Oct 2026',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>window.rolloverWrites)).toBe(0);
 });
+
+for(const [width,theme,focused] of [[320,'dark','choice'],[440,'light','save']])test(`Night cover editor reveals a changed staffing draft ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:640});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ const date=await page.locator('#datePick').inputValue();
+ await expect(page.locator('#nightStatusRow .nightTeamStaffing')).toContainText('7');
+ await page.locator('#nightPagerAction [data-night-cover-date]').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const choice=sheet.locator('[data-final-allocation="first1"]'),save=sheet.getByRole('button',{name:'Save assignments',exact:true});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await choice.selectOption('one');await expect(save).toBeEnabled();
+ const target=focused==='choice'?choice:save;
+ await target.focus();await expect(target).toBeFocused();
+ await page.evaluate(()=>{nightChanges[R[idx+1].date]=[{id:'unrelated',reason:'Leave',absent_name:R[idx+1].first1}];render()});
+ await expect(target).toBeFocused();await expect(save).toBeEnabled();
+ await page.evaluate(()=>{nightChanges[cur().date][0].reason='Updated absence';render()});
+ await expect(save).toBeDisabled();await expect(choice).toHaveValue('one');
+ await page.screenshot({path:info.outputPath('cover-changed.png')});
+ const review=sheet.getByRole('button',{name:'Discard draft and review',exact:true});
+ await expect(review).toBeFocused({timeout:3000});
+ await expect(review).toHaveAccessibleDescription(/Cover changed while you were editing/);
+ expect(await review.evaluate(el=>{
+  const r=el.getBoundingClientRect(),scroll=el.closest('.assignmentSheetBody').getBoundingClientRect();
+  const reason=el.closest('#allocationDraftReview').querySelector('p').getBoundingClientRect();
+  return reason.top>=scroll.top-1&&r.top>=scroll.top&&r.bottom<=scroll.bottom+1;
+ })).toBe(true);
+ await review.press('Enter');await expect(choice).toHaveValue('');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${count}-nurse role draft stays reviewable after a staffing change @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:710});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ await page.evaluate(({theme,count})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  if(count===5)nightOvertime={};
+  render();
+ },{theme,count});
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(page.locator('#nightStatusRow .nightTeamStaffing')).toContainText(String(count));
+ const date=await page.locator('#datePick').inputValue();
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ if(count===7)await sheet.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
+ const editor=sheet.locator('.nightRoleEditor');await editor.locator('summary').press('Enter');
+ const choice=sheet.locator('[data-night-role="first1"]'),reason=sheet.locator('#nightRoleReason');
+ const {name,prev}=await page.evaluate(()=>({name:cur().first2,prev:assignmentWrites}));
+ await choice.selectOption(name);
+ await reason.fill('Earlier fixture draft');
+ await expect(reason).toHaveValue('Earlier fixture draft');
+ await page.evaluate(count=>{
+  const date=cur().date;
+  nightChanges[date]=[{id:'new-absence',absent_name:cur().first1,reason:'Fixture leave'}];
+  if(count===5)nightOvertime[date]=[{id:'new-cover',nurse_name:'Fixture Relief Nurse'}];
+  render();
+ },count);
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.screenshot({path:info.outputPath('role-draft-after-staffing.png')});
+ const discard=sheet.getByRole('button',{name:'Discard old draft',exact:true});
+ await expect(discard).toBeVisible({timeout:3000});
+ await expect(reason).toHaveValue('Earlier fixture draft');
+ await expect(sheet.locator('#saveNightRolesBtn')).toBeDisabled();
+ await discard.press('Enter');
+ await expect(discard).toBeHidden();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([prev,0]);
+});
