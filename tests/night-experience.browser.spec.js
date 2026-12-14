@@ -4569,3 +4569,42 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'lig
  await expect(form).toBeHidden();
  expect(await page.evaluate(()=>actionsAvailabilityWrites)).toBe(0);
 });
+
+for(const [width,height,theme,fallback] of [[320,420,'dark',false],[430,490,'light',true]])test(`Actions keeps Done reachable while reviewing the lower rows ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.addInitScript(()=>{
+  const dispatch=window.dispatchEvent;
+  window.dispatchEvent=function(event){return event.type==='roster:quick-actions'?true:dispatch.call(window,event)};
+ });
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.body.classList.add('appStandalone');
+  document.documentElement.style.fontSize='20px';window.quickHeaderWrites=0;
+  runRosterMutation=async()=>{quickHeaderWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  show('today');
+ },theme);
+ await page.addStyleTag({content:'body{--app-safe-bottom:34px!important;--app-header-top:42px!important}'});
+ const date=await page.locator('#datePick').inputValue(),opener=page.locator('.bottom').getByRole('button',{name:'Quick actions'});
+ await opener.press('Enter');
+ const quick=page.locator('#quickActionsSheet');
+ if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ const done=quick.getByRole('button',{name:'Done',exact:true});
+ const share=fallback?quick.locator('[data-quick-action="share"]'):quick.getByRole('button',{name:'Share the app',exact:true});
+ await expect(done).toBeFocused();
+ await share.focus();
+ await expect(share).toBeFocused();
+ await page.screenshot({path:info.outputPath('actions-bottom-rows.png')});
+ const fullyVisible=locator=>locator.evaluate(el=>{
+  const box=el.getBoundingClientRect(),sheet=el.closest('dialog').getBoundingClientRect();
+  return box.top>=Math.max(sheet.top,0)-1&&box.bottom<=Math.min(sheet.bottom,innerHeight)+1;
+ });
+ await expect.poll(()=>fullyVisible(done),{timeout:1700}).toBe(true);
+ await expect.poll(()=>fullyVisible(share),{timeout:1700}).toBe(true);
+ await expect.poll(()=>fullyVisible(quick.getByRole('heading',{name:'Actions',exact:true})),{timeout:1700}).toBe(true);
+ expect((await done.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(theme==='dark')await done.tap();else await page.keyboard.press('Escape');
+ await expect(quick).toBeHidden();
+ await expect(opener).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>quickHeaderWrites)).toBe(0);
+});

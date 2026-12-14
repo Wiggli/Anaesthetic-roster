@@ -623,7 +623,18 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 /* Actions owns both typed and fallback content, including bounded line icons. */
 .quickActionsSheet[open] { transform-origin: 50% 100%; animation: actions-enter 260ms var(--unified-ease); position: fixed; inset: auto 0 max(8px,var(--app-safe-bottom)); width: min(calc(100% - 16px),520px); max-width: 520px; max-height: calc(100dvh - var(--app-header-top) - var(--app-safe-bottom) - 24px); margin: 0 auto; padding: 8px 16px 16px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--unified-border); box-shadow: var(--unified-shadow); }
 .quickActionsSheet::backdrop { background: var(--overlay-dim); }
-.quickActionsHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0 16px; }
+.quickActionsSheet[open] { scroll-padding-block-start: max(68px, calc(var(--unified-type-title) * 1.2 + 28px)); }
+.quickActionsHead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0 16px;
+  background: var(--unified-surface);
+}
 .quickActionsHead > div { min-width: 0; }
 .quickActionsHead > div > span { color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
 .quickActionsHead h2 { margin: 4px 0 0; font-size: var(--unified-type-title); line-height: 1.2; }
