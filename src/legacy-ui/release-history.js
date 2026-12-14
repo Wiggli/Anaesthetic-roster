@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.81","14 December 2026","Plan confirmed",["Less repeat."],"normal"],
   ["88.80","14 December 2026","Pager status",["Set turns."],"normal"],
   ["88.79","14 December 2026","Confirm and view breaks",["View breaks beside Plan confirmed."],"normal"],
   ["88.78","14 December 2026","Pause Share offline",["Ask for a fresh roster before sharing."],"normal"],

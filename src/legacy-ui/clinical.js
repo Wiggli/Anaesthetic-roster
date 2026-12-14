@@ -1790,7 +1790,6 @@ function setConfirmationRefreshAction(date,busy){
 }
 function reflowConfirmationRetry(date,feedback){
   if(!feedback)return;
-  // The typed feedback restores visibility after the error content has rendered.
   feedback.dataset.confirmationRetryDate=date;
   if(feedback.dataset.reactReady!=='true')window.dispatchEvent(new CustomEvent('roster:confirmation-retry',{detail:{date:date}}));
 }
@@ -1888,8 +1887,8 @@ async function saveFinalAllocationsV2510(event){
     if(pagerOrder)clearCoverDraft(base.date);
     notifyRosterUpdate('allocation',base.date);var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
     var success=pagerOrder?'Pager parts saved for everyone':plan.unresolved.length?(saved?saved+' allocation'+(saved===1?'':'s')+' saved':'No allocation saved')+' • '+plan.unresolved.length+' still to decide':confirmationOnly?'This night\'s plan confirmed for everyone':additionalNurses(plan).length?'Core plan published; additional staff remain as required':'This night\'s plan published for everyone';
-    if(confirmationOnly&&currentUser===owner&&startupAttempt===session)window.dispatchEvent(new CustomEvent('roster:plan-confirmed',{detail:base.date}));
-    formMessage('allocationFormMessage',success,'success');showButtonConfirmation(button,buttonLabel);toast(success);return false;
+    if(confirmationOnly&&currentUser===owner&&startupAttempt===session&&!window.dispatchEvent(new CustomEvent('roster:plan-confirmed',{detail:base.date,cancelable:true})))success='';
+    formMessage('allocationFormMessage',success,success?'success':'');if(success){showButtonConfirmation(button,buttonLabel);toast(success)}return false;
   }catch(error){setSync('error','Save failed');formMessage('allocationFormMessage','Save stopped: '+(error&&error.message==='timeout'?'the connection timed out. Your selections are still here.':'the allocations could not be confirmed. Your selections are still here.'),'error');toast('The allocations could not be confirmed.',base?{label:'Review',run:function(){
     if(currentUser!==owner||startupAttempt!==session||!currentUserProfile)return;
     var sheet=byId('assignmentSheet');if(sheet&&sheet.open)sheet.close();

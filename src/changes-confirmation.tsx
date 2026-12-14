@@ -45,12 +45,13 @@ function Confirmation({ model }: { model: ConfirmationModel }) {
 
 const confirmButton = document.getElementById('saveAllocationsBtn');
 const assignmentSheet = document.querySelector<HTMLDialogElement>('#assignmentSheet');
-let pendingFocusDate = '';
+let pendingDate = '';
+let confirmHadFocus = false;
 confirmButton?.addEventListener('click', () => {
-  pendingFocusDate = assignmentSheet?.open && document.activeElement === confirmButton
-    ? assignmentSheet.dataset.rosterNight ?? '' : '';
+  pendingDate = assignmentSheet?.open ? assignmentSheet.dataset.rosterNight ?? '' : '';
+  confirmHadFocus = document.activeElement === confirmButton;
 }, { capture: true });
-assignmentSheet?.addEventListener('close', () => { pendingFocusDate = ''; });
+assignmentSheet?.addEventListener('close', () => { pendingDate = ''; });
 const confirmedStatus = document.getElementById('confirmationStatus');
 confirmedStatus?.addEventListener('focus', () => {
   requestAnimationFrame(() => {
@@ -61,14 +62,21 @@ confirmedStatus?.addEventListener('focus', () => {
 });
 
 window.addEventListener('roster:plan-confirmed', event => {
-  if ((event as CustomEvent).detail !== pendingFocusDate) return;
-  const status = confirmedStatus?.matches('.isShared:not(.hidden)') ? confirmedStatus : null;
-  const active = document.activeElement;
-  if (!pendingFocusDate || !status || !assignmentSheet?.open) return;
+  const date = (event as CustomEvent<string>).detail;
+  if (!date || date !== pendingDate) return;
+  pendingDate = '';
+  const status = confirmedStatus;
   const selected = document.querySelector<HTMLInputElement>('#changesDatePick');
-  const sameNight = pendingFocusDate === assignmentSheet.dataset.rosterNight && pendingFocusDate === selected?.value;
-  pendingFocusDate = '';
-  if (sameNight && (active === confirmButton || active === document.body || active === assignmentSheet)) status.focus();
+  const sameSheet = assignmentSheet?.open && date === assignmentSheet.dataset.rosterNight
+    && date === selected?.value && document.body.dataset.view === 'changes';
+  if (!sameSheet || !status?.matches('.isShared:not(.hidden)') || !status.getClientRects().length) return;
+  const active = document.activeElement;
+  const atSubmit = active === confirmButton || active === document.body || active === assignmentSheet;
+  if (!atSubmit) return;
+  // This verified, dated result replaces the mirrored feedback and toast.
+  event.preventDefault();
+  if (confirmHadFocus) status.focus();
+  else status.closest('.confirmationResult')?.scrollIntoView({ block: 'nearest' });
 });
 
 export function renderChangesConfirmation(model: ConfirmationModel) {

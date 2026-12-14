@@ -601,7 +601,7 @@ async function sevenAssignmentFixture(page,{absence=false,fail=false}={}){
   render();show('changes');
  },{periods,absence,fail});
 }
-for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',true]])test(`a saved seven-nurse Pager order leads to a reachable, verified plan confirmation ${width} @iphone`, async ({page},info) => {
+for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[390,'dark',false,'leave'],[430,'light',false,'touch'],[440,'light',true]])test(`a saved seven-nurse Pager order leads to a reachable, verified plan confirmation ${width} @iphone`, async ({page},info) => {
  test.setTimeout(60_000);
  await page.setViewportSize({width:390,height:700});
  await page.emulateMedia({reducedMotion:'reduce'});
@@ -799,10 +799,29 @@ for(const [width,theme,refreshFindsSaved] of [[320,'dark',false],[440,'light',tr
  await expect(page.locator('#changesWorkflowState')).toHaveText('Review and confirm plan');
  await page.getByRole('button',{name:'Assignments',exact:true}).click();
  await expect(confirm).toBeEnabled();
- await page.evaluate(()=>{window.verifyConfirmation=true});
- await confirm.press('Enter');
+ await page.evaluate(leave=>{
+  window.verifyConfirmation=true;
+  if(leave){window.pauseConfirmation=true;window.finishConfirmation=null}
+ },touchOrLeave==='leave');
+ if(touchOrLeave==='touch'){
+  if(info.project.name==='desktop-chromium')await confirm.click();
+  else await confirm.tap();
+ }else await confirm.press('Enter');
+ if(touchOrLeave==='leave'){
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishConfirmation))).toBe(true);
+  await sheet.getByRole('button',{name:'Close assignments'}).click();
+  await page.evaluate(()=>{show('today');window.finishConfirmation()});
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#toast').filter({hasText:"This night's plan confirmed for everyone"})).toBeVisible();
+  expect(await page.evaluate(()=>({writes:window.planWriteCount,date:cur().date}))).toEqual({writes:priorWrites+1,date:original});
+  return;
+ }
  await expect(sheet.getByText('Plan confirmed',{exact:true})).toBeVisible();
- await expect(sheet.locator('#confirmationStatus')).toBeFocused();
+ if(touchOrLeave!=='touch')await expect(sheet.locator('#confirmationStatus')).toBeFocused();
+ await page.screenshot({path:info.outputPath('confirmed-feedback.png')});
+ await expect(page.locator('#toast')).not.toContainText("This night's plan confirmed for everyone");
+ await expect(sheet.locator('#coverAllocationFeedback')).toBeEmpty();
+ await expect(sheet.locator('#allocationFormMessage')).toBeEmpty();
  expect(await page.evaluate(()=>window.finalConfirm.p_assignments)).toEqual({});
  }
  expect(await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())))).toEqual(names.slice().reverse());
