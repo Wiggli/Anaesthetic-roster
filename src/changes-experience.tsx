@@ -103,10 +103,33 @@ function dispatchAction(detail: Record<string, unknown>) {
 }
 
 function RecordList({ date, records, empty: _empty, review }: { date: string; records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
+  const focusedRow = useRef<{ date: string; index: number; kind: StaffingRecord['kind']; trigger: HTMLButtonElement } | null>(null);
+  useEffect(() => {
+    const handleFocus = ({ target }: FocusEvent) => {
+      if (focusedRow.current && target instanceof Element && target !== focusedRow.current.trigger &&
+          target !== document.body && !target.closest('#recordActionSheet')) focusedRow.current = null;
+    };
+    document.addEventListener('focusin', handleFocus);
+    return () => document.removeEventListener('focusin', handleFocus);
+  }, []);
+  useLayoutEffect(() => {
+    const row = focusedRow.current;
+    if (!row) return;
+    if (row.date !== date) { focusedRow.current = null; return; }
+    if (row.trigger.isConnected) return;
+    focusedRow.current = null;
+    if (document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+        document.activeElement !== document.body || document.querySelector('dialog[open]')) return;
+    const list = document.getElementById(row.kind === 'absence' ? 'changeList' : 'overtimeList');
+    const actions = list?.querySelectorAll<HTMLButtonElement>('.recordMoreButton');
+    const next = actions?.length ? actions[Math.min(row.index, actions.length - 1)] :
+      document.querySelector<HTMLButtonElement>(`[data-staffing-open="${row.kind}"]`);
+    next?.focus();
+  }, [date, records]);
   if (!records.length) return null;
 
   return <GroupedList className="changesRecordGroup tw:shadow-none">
-    {records.map(record => record.kind === 'absence'
+    {records.map((record, index) => record.kind === 'absence'
       ? <ListRow
           key={`absence-${record.id}`}
           className="changeItem"
@@ -115,6 +138,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
           trailing={<Pressable
             type="button"
             className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
+            onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
             onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
             aria-label={`More actions for ${record.name}`}
           ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>}
@@ -131,6 +155,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
             <Pressable
               type="button"
               className="recordMoreButton tw:grid tw:min-h-11 tw:min-w-11 tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
+              onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
               onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
               aria-label={`More actions for ${record.name}`}
             ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>

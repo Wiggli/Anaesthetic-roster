@@ -1,8 +1,8 @@
 {
-  "version": "88.85",
+  "version": "88.86",
   "date": "14 December 2026",
-  "title": "Absence review",
-  "summary": "Keep keyboard focus on the review when an open absence changes.",
-  "changes": ["Focus recovery."],
+  "title": "Staffing focus",
+  "summary": "After removal, keyboard focus stays in the staffing list.",
+  "changes": ["Stay in list."],
   "update_policy": "normal"
 }
