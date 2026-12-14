@@ -3832,3 +3832,53 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,1]);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks flags a previously confirmed plan for renewed review after a staffing change ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'before',nurse_name:'Fixture First Cover',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  nightPlanStatuses={[date]:{published_at:'2026-11-25T22:00:00Z',revision:1}};
+  window.breakReviewWrites=[];
+  supa.rpc=async(name,args)=>{if(/^(finalise|apply|record|remove|add)_night/.test(name))window.breakReviewWrites.push(args);return {data:[],error:null}};
+  render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const review=page.getByRole('button',{name:/Review plan/});
+ await expect(page.locator('#breakList')).toContainText('Fixture First Cover');
+ await expect(review).toHaveCount(0);
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'after',nurse_name:'Fixture Replacement Cover',allocation_key:'first1',updated_at:'2026-11-25T22:02:00Z'}];
+  render();
+ },date);
+ await expect(page.locator('#breakList')).toContainText('Fixture Replacement Cover');
+ await expect(page.locator('#breakList')).not.toContainText('Fixture First Cover');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('changed-plan-in-breaks.png')});
+ await expect(page.locator('#breakDate')).toContainText('Plan to confirm');
+ await expect(review).toBeVisible();
+ expect((await review.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await review.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
+ await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Replacement Cover');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.breakReviewWrites)).toEqual([]);
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(review).toBeVisible();
+ const title=page.locator('#breaks .breakPlanTitle h2');
+ if(width===320)await review.focus();
+ else await page.locator('#breaksInfoBtn').focus();
+ await page.evaluate(date=>{nightPlanStatuses[date]={published_at:'2026-11-25T22:05:00Z',revision:2};render()},date);
+ await expect(review).toHaveCount(0);
+ await expect(width===320?title:page.locator('#breaksInfoBtn')).toBeFocused();
+ if(width===320)await expect(title).toBeInViewport();
+ await expect(page.locator('#breakList')).toContainText('Fixture Replacement Cover');
+ expect(await page.evaluate(()=>window.breakReviewWrites)).toEqual([]);
+});

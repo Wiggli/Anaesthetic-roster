@@ -36,6 +36,7 @@ type BreakSummary = {
   pending: boolean;
   pendingReason: string;
   labourPending: boolean;
+  confirm?: boolean;
   pager?: 'pending' | 'set';
   agreed?: boolean;
   first: string[];
@@ -381,6 +382,14 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   </>;
 }
 
+function BreakConfirmationNotice({ date }: { date: string }) {
+  return <>
+    <b role="status">Plan to confirm</b>
+    <span>Check the latest assignments in Changes.</span>
+    <Pressable type="button" className="pendingShortcut" data-break-review={date} onClick={() => goToChanges('confirm', date)}>Review plan <i aria-hidden="true">›</i></Pressable>
+  </>;
+}
+
 function BreakScheduleSection({
   className,
   title,
@@ -534,8 +543,23 @@ export function renderBreaksExperience(model: BreakSummary) {
   rootFor('breakClockChange')?.render(<ClockChangeNotice info={model.clockChange} context="breaks" />);
   rootFor('breakSummaryRow')?.render(<BreakSummaryItems model={model} />);
   const notice = document.getElementById('breakDate');
-  if (notice) notice.classList.toggle('hidden', !model.pending && model.pager !== 'pending');
-  rootFor('breakDate')?.render(<PendingBreakPlan model={model} />);
+  if (notice) {
+    const hide = !model.pending && model.pager !== 'pending' && !model.confirm;
+    const active = document.activeElement as HTMLElement | null;
+    if (hide && active?.dataset.breakReview === model.date && document.body.dataset.view === 'breaks'
+      && !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]')) {
+      const title = document.querySelector<HTMLElement>('#breaks .breakPlanTitle h2');
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+        scrollToProductElement(title, 'nearest');
+      }
+    }
+    notice.classList.toggle('hidden', hide);
+  }
+  rootFor('breakDate')?.render(model.pending || model.pager === 'pending'
+    ? <PendingBreakPlan model={model} />
+    : model.confirm ? <BreakConfirmationNotice date={model.date} /> : null);
   rootFor('breakList')?.render(<BreakPlan model={model} />);
 }
 

@@ -2129,7 +2129,8 @@ for(const [width,theme,firstPart] of [[320,'dark',false],[440,'light',true]]) {
   },date);
   await expect(personal.getByRole('heading')).toHaveText(label);
   await expect(personal.locator('.personalBreakPeriod')).toBeVisible();
-  await expect(page.locator('#breakDate')).toBeHidden();
+  await expect(page.locator('#breakDate')).toContainText('Plan to confirm');
+  await expect(page.locator('#breakDate').getByRole('button',{name:/Review plan/})).toBeVisible();
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
   expect(await page.evaluate(()=>window.recordedBreakWrites)).toEqual([]);
  });
