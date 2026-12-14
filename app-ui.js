@@ -2426,7 +2426,7 @@ function staffingSaveState(mode,saving,saved){
 
 var staffingRetryCopy='We couldn’t confirm the save. Your entry is still here. Try again.';
 
-async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSaved){
+async function saveStaffingRecord(mode,base,key,execute,verify,success,name,undo,onSaved){
   var messageId=mode==='absence'?'absenceFormMessage':'overtimeFormMessage',owner=currentUser,session=startupAttempt,result;
   staffingSaveState(mode,true,false);
   formMessage(messageId,'Saving…','');
@@ -2446,15 +2446,15 @@ async function saveStaffingRecord(mode,base,key,execute,verify,success,undo,onSa
     if(onSaved)onSaved();
     staffingSaveState(mode,true,true);
     setSync('','Saved · refreshing');
-    var nightLabel=fmt(base.date);
-    toast(success,{detail:nightLabel});
+    var receipt=professionalName(name)+' · '+fmt(base.date);
+    toast(success,{detail:receipt});
     if(!result.recovered)try{notifyRosterUpdate('staffing',base.date)}catch(error){recordAppDiagnostic('mutation',mode,'notification-failed')}
     var refreshed=false;
     try{refreshed=!!(await loadSharedData({background:true}))&&!forcedOfflineSession&&sharedSyncState==='live'}
     catch(error){recordAppDiagnostic('mutation',mode,'post-save-refresh-failed')}
     if(currentUser!==owner||startupAttempt!==session)return;
     if(!refreshed||!verify()){scheduleSharedReload();setSync('stale','Saved · refresh pending')}
-    else if(undo&&!result.recovered)toast(success,{label:'Undo',detail:nightLabel,run:undo});
+    else if(undo&&!result.recovered)toast(success,{label:'Undo',detail:receipt,run:undo});
   }finally{staffingSaveState(mode,false,false)}
 }
 
@@ -2640,7 +2640,7 @@ async function saveNightChange(){
     return supa.rpc('record_night_absence_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_absent_name:absent,p_reason:reason});
   },function(){
     return changesFor(base.date).some(function(entry){return sameNurse(entry.absent_name,absent)&&entry.reason===reason});
-  },'Absence saved for '+professionalName(absent),editing?null:function(){return undoAddedAbsence(base.date,absent)});
+  },'Absence saved',absent,editing?null:function(){return undoAddedAbsence(base.date,absent)});
 }
 
 function recordAlreadyRemoved(result){
@@ -2734,7 +2734,7 @@ async function saveOvertime(){
     return supa.rpc('add_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_nurse_name:name});
   },function(){
     return overtimeFor(base.date).some(function(entry){return sameNurse(entry.nurse_name,name)});
-  },name+' added for overtime',function(){return undoAddedOvertime(base.date,name)},function(){rememberOvertimeName(name)});
+  },'Overtime added',name,function(){return undoAddedOvertime(base.date,name)},function(){rememberOvertimeName(name)});
 }
 
 

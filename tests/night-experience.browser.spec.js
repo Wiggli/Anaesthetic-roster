@@ -3763,7 +3763,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Adding and undoing
  const toast=page.locator('#toast');
  const undo=toast.getByRole('button',{name:'Undo',exact:true});
  await expect(undo).toBeVisible();
+ await expect(toast).toContainText('Overtime added');
+ await expect(toast).toContainText('Fixture Seventh Nurse');
  await expect(toast).toContainText(originalLabel);
+ expect((await toast.boundingBox()).height).toBeLessThanOrEqual(112);
  await dock.locator('[data-v=today]').press('Enter');
  await expect(page.locator('#modeStatus')).toContainText('7 nurses');
  await expect(page.locator('#datePick')).toHaveValue(infoDate);
