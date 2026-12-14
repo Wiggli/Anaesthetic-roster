@@ -128,6 +128,50 @@ for(const mismatch of ['turn order','night'])test(`A provisional Pager acknowled
  expect(await page.evaluate(()=>window.testPagerSaves.map(args=>[args.p_roster_date,args.p_nurse_order]))).toEqual([['2026-10-24',order]]);
 });
 
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Long names remain distinguishable in the four-nurse provisional Pager order ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height:760});await fourNight(page);
+ const labels=['Fixture Alexandra Marie Camilleri Zammit North','Fixture Alexandra Marie Camilleri Zammit South'];
+ await page.evaluate(({labels,theme})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const original=window.professionalName;
+  window.professionalName=name=>name==='Shaun'?labels[0]:name==='Michael G'?labels[1]:original(name);
+  window.dispatchEvent(new CustomEvent('roster:changes'));
+ },{labels,theme});
+ const editor=page.locator('#sharedPagerEditor'),first=editor.getByRole('combobox',{name:'Shared Pager turn 1'});
+ if(!await first.isVisible())await page.locator('#changesWorkflowExperience').getByRole('button',{name:'Assignments',exact:true}).click();
+ await expect(first.locator('option[value="Shaun"]')).toHaveText(labels[0]);
+ await first.focus();await first.selectOption('Shaun');
+ await expect(first).toHaveValue('Shaun');await expect(first).toBeFocused();
+ await first.scrollIntoViewIfNeeded();
+ await page.evaluate(()=>document.fonts.ready);
+ const metrics=await first.evaluate(node=>{
+  const style=getComputedStyle(node),text=node.selectedOptions[0].textContent;
+  const canvas=document.createElement('canvas').getContext('2d');
+  canvas.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+  return {text:canvas.measureText(text).width,width:node.clientWidth};
+ });
+ console.log('PROVISIONAL NAME',width,JSON.stringify(metrics));
+ expect(metrics.text).toBeGreaterThan(metrics.width);
+ await page.screenshot({path:info.outputPath('provisional-pager-name.png')});
+ const preview=first.locator('xpath=..').locator('.assignmentSelectedName');
+ await expect(preview).toHaveText(labels[0],{timeout:2500});
+ await expect(preview).toBeVisible();await expect(preview).toHaveAttribute('aria-hidden','true');
+ await first.selectOption('Michael G');
+ await expect(first).toHaveValue('Michael G');await expect(preview).toHaveText(labels[1]);
+ await expect(preview).toBeInViewport();
+ expect(await preview.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+ await page.screenshot({path:info.outputPath('full-provisional-surname.png')});
+ const second=editor.getByRole('combobox',{name:'Shared Pager turn 2'});
+ await expect(second.locator('option[value="Michael G"]')).toHaveAttribute('disabled','');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('roster:changes')));
+ await expect(first).toHaveValue('Michael G');await expect(preview).toHaveText(labels[1]);
+ await first.selectOption('Andre');
+ await expect(preview).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue('2026-10-24');
+ await expect(editor.getByRole('button',{name:'Save shared Pager order'})).toBeDisabled();
+ expect(await page.evaluate(()=>window.testPagerSaves.length)).toBe(0);
+});
+
 test('The Pager main action keeps focus through a background hero refresh @iphone',async({page})=>{
  await page.clock.install({time:new Date('2026-10-24T19:40:00Z')});
  await page.setViewportSize({width:440,height:956});

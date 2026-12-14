@@ -13,7 +13,9 @@ assert.equal(c.applyChanges(base).first1,'Shaun');assert.equal(c.planIsProvision
 assert.doesNotMatch(JSON.stringify(c.confirmationChangedRows(base,c.applyChanges(base),null)),/\+ null/);
 c.addEventListener=()=>{};c.dispatchEvent=()=>{};c.window=c;c.exports={};c.require=()=>({});c.MutationObserver=class{observe(){}};c.document.addEventListener=()=>{};c.document.body.classList.contains=()=>false;
 const source=fs.readFileSync(require.resolve('../src/shared-pager.ts'),'utf8');
-vm.runInContext('(function(){'+stripTypeScriptTypes(source.replace(/import '\.\/shared-pager.css';/, '').replace(/export \{[^}]*\};/, ''),{mode:'transform'})+';exports.pager={sharedPagerState,segments,summaryText,fetchOrder,status,resetPrivateState};})()',c);
+const nameFit=fs.readFileSync(require.resolve('../src/select-name-fit.ts'),'utf8').replace('export function ', 'function ');
+const pagerSource=source.replace("import './shared-pager.css';", '').replace("import { observeAssignmentNameFit } from './select-name-fit';", '').replace(/export \{[^}]*\};/, '');
+vm.runInContext('(function(){'+stripTypeScriptTypes(nameFit+'\n'+pagerSource,{mode:'transform'})+';exports.pager={sharedPagerState,segments,summaryText,fetchOrder,status,resetPrivateState};})()',c);
 const pager=c.exports.pager;
 assert.equal(pager.sharedPagerState(date).ready,true,'saved theatre override must open Pager setup');
 const turns=pager.segments(date,['Shaun','Michael G','Andre','Michael D']);
