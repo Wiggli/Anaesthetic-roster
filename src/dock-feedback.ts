@@ -76,6 +76,7 @@ export function setupDockFeedback(bar: HTMLElement) {
     try {
       canvas = document.createElement('canvas');
       canvas.className = 'dockFeedbackCanvas';
+      canvas.style.height = paint.height + 'px';
       canvas.setAttribute('aria-hidden', 'true');
       bar.prepend(canvas);
       worker = new Worker(new URL('./dock-feedback.worker.ts', import.meta.url), { type: 'module' });
@@ -134,10 +135,17 @@ export function setupDockFeedback(bar: HTMLElement) {
     const rect = active.getBoundingClientRect();
     if (!bounds.width || !rect.width) return;
     const width = Math.min(76, rect.width - 4);
-    const target: Rect = { x: rect.left - bounds.left + (rect.width - width) / 2, y: 3, width, height: 46 };
+    // Leave room around enlarged labels without changing the controls. The
+    // visible icon starts slightly below its wrapper, so centre the frame
+    // half a pixel lower. Absolute layers start inside the dock border.
+    const target: Rect = {
+      x: rect.left - bounds.left - bar.clientLeft + (rect.width - width) / 2,
+      y: rect.top - bounds.top - bar.clientTop - 0.5,
+      width, height: rect.height + 2
+    };
     const styles = getComputedStyle(bar);
     const next: Paint = {
-      width: bounds.width, height: 54, ratio: Math.min(3, window.devicePixelRatio || 1), target,
+      width: bar.clientWidth, height: Math.ceil(target.y + target.height + 0.5), ratio: Math.min(3, window.devicePixelRatio || 1), target,
       fill: styles.getPropertyValue('--unified-accent-soft').trim(),
       stroke: styles.getPropertyValue('--unified-border').trim(),
       animate: animate && !motionIsReduced()
@@ -148,7 +156,8 @@ export function setupDockFeedback(bar: HTMLElement) {
     fallback.style.borderColor = next.stroke;
     next.stroke = getComputedStyle(fallback).borderColor;
     fallback.style.width = width + 'px';
-    fallback.style.transform = `translate3d(${target.x}px,0,0)`;
+    fallback.style.height = target.height + 'px';
+    fallback.style.transform = `translate3d(${target.x}px,${target.y}px,0)`;
     bar.dataset.feedbackRenderer ||= 'css';
     const previous = lastPaint;
     lastPaint = next;
@@ -159,12 +168,14 @@ export function setupDockFeedback(bar: HTMLElement) {
       stopBoost();
       return;
     }
-    const changed = paused || !previous || previous.target.x !== target.x || previous.target.width !== width ||
+    const changed = paused || !previous || previous.target.x !== target.x || previous.target.y !== target.y ||
+      previous.target.width !== width || previous.target.height !== target.height ||
       previous.fill !== next.fill || previous.stroke !== next.stroke || previous.width !== next.width;
     if (!changed && ready) return;
     paused = false;
     if (animate) startWorker(previous || next);
     if (worker) {
+      if (canvas) canvas.style.height = next.height + 'px';
       worker.postMessage({ type: 'paint', paint: next });
       if (ready) bar.dataset.feedbackRenderer = 'worker';
     }
