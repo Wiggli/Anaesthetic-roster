@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.112';
+var APP_VERSION = '88.113';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -419,6 +419,18 @@ function updateExtensionSummary(){var input=byId('extendDate'),start=addDays(ros
 function selectExtendDate(){var input=byId('extendDate'),value=input.value,start=addDays(rosterSettings.published_until,4);clearExtensionPreview();if(!value||value<start)value=start;var chosen=snapRosterDate(value);if(chosen<start)chosen=start;input.value=chosen;updateExtensionSummary();if(chosen!==value)toast('Publish date moved to the next rostered night: '+fmt(chosen))}
 function changeExtendNight(step){var input=byId('extendDate'),start=addDays(rosterSettings.published_until,4),current=input.value&&input.value>=start?input.value:start,next=addDays(current,step*4);if(next<start)next=start;input.value=next;clearExtensionPreview();updateExtensionSummary()}
 function setExtendRange(months){var target=snapRosterDate(addMonths(rosterSettings.published_until,months));byId('extendDate').value=target;clearExtensionPreview();updateExtensionSummary();toast('Publish range set to '+months+' months')}
+// The date engine deliberately falls back to the last record after the published range ends.
+function lastPublishedNightOnly(context){return !!context.automaticDate&&context.automaticDate<context.operationalDate}
+
+function selectedNightCopy(date,value){
+  var context=resolveNightContext(value,date),automatic=context.automaticDate;
+  if(context.isCurrent&&date===automatic)return{label:'Current night',assignment:'Current night’s assignment',changed:'Changed this night'};
+  if(date===automatic&&lastPublishedNightOnly(context))return{label:'Latest published night',assignment:'Latest published assignment',changed:'Changed for this night'};
+  if(date===automatic&&!context.isCurrent)return{label:'Next night',assignment:'Next night’s assignment',changed:'Changed for next night'};
+  if(date===context.calendarDate)return{label:'Tonight',assignment:'Tonight’s assignment',changed:'Changed tonight'};
+  return{label:'Selected night',assignment:'Selected night’s assignment',changed:'Changed for this night'};
+}
+
 function selectByDate(){chooseDate('datePick')}
 function selectBreakDate(){chooseDate('breakDatePick')}
 function selectTeamEffectiveDate(){clearTeamPeriodPreview();renderEstablishmentEditor(false)}

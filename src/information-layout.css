@@ -1070,6 +1070,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 :is(#today, #changes, #breaks) .appNightContext .nightTeamIdentityContext { grid-template-columns: 28px minmax(0, 1fr); align-items: center; min-height: 32px; }
 :is(#today, #changes, #breaks) .appNightContext .shiftIdentityCopy strong { font-size: var(--unified-type-caption); }
 :is(#today, #changes, #breaks) .appNightContext .dateResetBtn { color: var(--accent-primary); }
+.publishedNightStatus:not([hidden]) { display:block; margin:4px 0 8px; color:var(--text-secondary); font-size:.9rem; line-height:1.35; text-align:center; }
 #changes #changesActivity { background: transparent; margin-block-start: 12px; }
 #changes #changesActivity > summary { padding-inline: 0; }
 #changes #changesActivity .historySummaryIcon { display: none; }

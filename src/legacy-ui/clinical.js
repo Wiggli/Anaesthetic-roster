@@ -109,16 +109,8 @@ function resolveNightContext(value,selectedDate){
 function startingIndex(value){return R.length?resolveNightContext(value).index:0}
 
 function automaticNightState(value){
-  var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic';
-  return{index:context.index,isCurrent:context.isCurrent,selected:selected,label:selected?(context.isCurrent?'Current night selected':'Next night selected'):(context.isCurrent?'Return to current night':'Return to next roster night')};
-}
-
-function selectedNightCopy(date,value){
-  var context=resolveNightContext(value,date),automatic=context.automaticDate;
-  if(context.isCurrent&&date===automatic)return{label:'Current night',assignment:'Current night’s assignment',changed:'Changed this night'};
-  if(date===automatic&&!context.isCurrent)return{label:'Next night',assignment:'Next night’s assignment',changed:'Changed for next night'};
-  if(date===context.calendarDate)return{label:'Tonight',assignment:'Tonight’s assignment',changed:'Changed tonight'};
-  return{label:'Selected night',assignment:'Selected night’s assignment',changed:'Changed for this night'};
+  var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic',past=lastPublishedNightOnly(context);
+  return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:past?(selected?'Latest published night selected':'Return to latest published night'):selected?(context.isCurrent?'Current night selected':'Next night selected'):(context.isCurrent?'Return to current night':'Return to next roster night')};
 }
 
 function savedNightReviewLabel(base,plan,r){
@@ -401,18 +393,19 @@ function updateSmartNightButtons(){
   ['smartNightBtn','changesSmartNightBtn','breaksSmartNightBtn'].forEach(function(id){
     var button=byId(id);if(!button)return;var label=button.querySelector('span');if(label)label.textContent=state.label;else button.textContent=state.label;
     button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
+    var note=button.parentElement?.querySelector('.publishedNightStatus');if(note)note.hidden=!(state.past&&state.selected);
   });
 }
 
 function goToAutomaticNight(){
-  nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':'Next available roster night opened');
+  nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next available roster night opened');
 }
 
 function refreshAutomaticNightOnReturn(){
   if(document.visibilityState!=='visible'||!initialNightChosen||!currentUserProfile||!R.length)return;
   if(nightSelectionMode==='automatic'){
     var context=resolveNightContext(),nextDate=R[context.index].date;if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');
-    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Roster moved to the current night':'Roster moved to the next available night');return}
+    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Roster moved to the current night':lastPublishedNightOnly(context)?'Latest published night opened':'Roster moved to the next available night');return}
   }
   var base=cur(),host=byId('personalNightCard');
   if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label){renderPersonalNight(base,applyChanges(base));updateSmartNightButtons()}

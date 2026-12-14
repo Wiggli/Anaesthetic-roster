@@ -2127,3 +2127,47 @@ for(const [width,theme,step] of [[320,'dark',-1],[440,'light',1]])test(`Keyboard
  }
  expect(await page.evaluate(()=>window.boundaryWrites)).toBe(0);
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The last published night is not presented as an upcoming shift ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:720});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-10-13T04:55:00Z'));await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  R=R.filter(night=>night.date<='2026-10-12');idx=R.findIndex(night=>night.date==='2026-10-08');nightSelectionMode='manual';initialNightChosen=true;
+  window.publishedFixtureWrites=0;runRosterMutation=async()=>{window.publishedFixtureWrites++;return{error:{message:'Unexpected write in fixture'}}};render();
+ },theme);
+ await page.locator('#today').getByRole('button',{name:'Return to current night',exact:true}).press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue('2026-10-12');
+ await expect(page.locator('#personalNightCard')).toHaveAttribute('data-night-context','Current night');
+ await page.clock.setFixedTime(new Date('2026-10-13T05:01:00Z'));
+ await page.evaluate(()=>refreshAutomaticNightOnReturn());
+ await expect(page.locator('#today .publishedNightStatus')).toBeVisible();
+ await page.screenshot({path:info.outputPath('latest-published-night.png')});
+ await expect.soft(page.locator('#personalNightCard')).toHaveAttribute('data-night-context','Latest published night',{timeout:2000});
+ for(const [view,input] of [['today','datePick'],['changes','changesDatePick'],['breaks','breakDatePick']]){
+  await page.evaluate(()=>window.scrollTo(0,0));await page.locator(`.bottom [data-v="${view}"]`).click();
+  const surface=page.locator('#'+view);
+  await surface.getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
+  await expect(page.locator('#'+input)).toHaveValue('2026-10-08');
+  await page.screenshot({path:info.outputPath(view+'-older-published-date.png')});
+  await expect.soft(surface.getByRole('button',{name:'Return to next roster night',exact:true})).toBeHidden({timeout:2000});
+  const go=surface.getByRole('button',{name:'Return to latest published night',exact:true});
+  await expect(go).toBeVisible({timeout:3000});
+  expect(await go.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().height>=44)).toBe(true);
+  await page.screenshot({path:info.outputPath(view+'-latest-published-return.png')});
+  await go.press('Enter');
+  await expect(page.locator('#'+input)).toHaveValue('2026-10-12');
+  await expect(page.locator('#toast')).toContainText('Latest published night opened');
+  await expect(go).toBeHidden();
+  await expect(surface.getByText('No upcoming night in this roster.',{exact:true})).toBeVisible();
+ }
+ await page.getByRole('button',{name:'Quick actions',exact:true}).click();
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+ await expect(actions).toContainText('Latest published night');
+ await actions.locator('#closeQuickActionsSheet').click();
+ await page.evaluate(()=>{R.push(calculateNight('2026-10-16'));refreshAutomaticNightOnReturn()});
+ await expect(page.locator('#breakDatePick')).toHaveValue('2026-10-16');
+ await expect(page.locator('#breaks .publishedNightStatus')).toBeHidden();
+ await expect(page.locator('#personalNightCard')).toHaveAttribute('data-night-context','Next night');
+ expect(await page.evaluate(()=>window.publishedFixtureWrites)).toBe(0);
+});
