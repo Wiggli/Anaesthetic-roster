@@ -1,10 +1,10 @@
 {
-  "version": "88.115",
+  "version": "88.116",
   "date": "14 December 2026",
-  "title": "Dates on staffing updates",
-  "summary": "Show the night that a staffing change affects.",
+  "title": "Pager status on Breaks",
+  "summary": "Label agreed six-nurse Pager parts.",
   "changes": [
-    "Absence and overtime updates and their Undo notices show the original night, even if you have moved to another date."
+    "Breaks now labels agreed six-nurse Pager parts, while keeping pending and saved seven-nurse times distinct."
   ],
   "update_policy": "normal"
 }
