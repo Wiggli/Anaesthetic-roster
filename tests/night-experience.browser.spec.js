@@ -991,6 +991,48 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
  await expect(dialog).toHaveCount(0);
 });
 
+for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'light','today']])test(`A changed Share preview returns the reader to the updated plan ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const selected=await page.evaluate(({theme,tab})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};show(tab);
+  const date=cur().date;
+  nightOvertime[date]=[{id:'share-cover',nurse_name:'Fixture Original Cover',allocation_key:'reliever'}];render();
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  window.copiedNightPlans=[];window.previewWrites=0;
+  runRosterMutation=async()=>{window.previewWrites++;return {error:{message:'Unexpected write'}}};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedNightPlans.push(text)}}});
+  return date;
+ },{theme,tab});
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre'),body=dialog.locator('.nightPlanSummaryBody');
+ const date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ await expect(copy).toBeEnabled();
+ await expect(preview).toContainText('Fixture Original Cover');
+ await dialog.getByRole('checkbox').check();
+ await copy.scrollIntoViewIfNeeded();
+ await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await page.evaluate(date=>{nightOvertime[date][0].nurse_name='Fixture Revised Cover'},selected);
+ await copy.press('Enter');
+ await expect(dialog.getByRole('status')).toContainText('Roster changed. Review the updated message before sharing.');
+ await expect(preview).toContainText('Fixture Revised Cover');
+ expect(await page.evaluate(()=>window.copiedNightPlans)).toEqual([]);
+ await page.screenshot({path:info.outputPath('share-revised-review.png')});
+ await expect(preview).toBeFocused({timeout:2000});
+ await expect.poll(()=>preview.evaluate(el=>{
+  const bounds=el.getBoundingClientRect(),scroll=el.parentElement.getBoundingClientRect();
+  return bounds.top>=scroll.top-1&&bounds.top<scroll.top+48;
+ })).toBe(true);
+ await expect(date).toHaveAttribute('datetime',selected);
+ await expect(date).toBeInViewport();
+ await copy.press('Enter');
+ await expect(dialog.getByRole('status')).toContainText('Copied.');
+ expect(await page.evaluate(()=>window.copiedNightPlans)).toEqual([await preview.textContent()]);
+ expect(await page.evaluate(()=>window.previewWrites)).toBe(0);
+});
+
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback stays beside Copy on a long preview ${width} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{

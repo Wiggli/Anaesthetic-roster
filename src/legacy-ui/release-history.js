@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.76","14 December 2026","Review changed Share previews",["Focus the updated preview instead of leaving it above Copy."],"normal"],
   ["88.75","14 December 2026","Staffing save feedback after rollover",["Return to the draft night to see an unconfirmed save and retry."],"normal"],
   ["88.74","14 December 2026","Editable provisional Pager order",["Clear a turn to reorder; save before copying or emailing."],"normal"],
   ["88.73","14 December 2026","Readable provisional Pager names",["Keep full names visible in the four-nurse provisional Pager order."],"normal"],

@@ -1,8 +1,8 @@
 {
-  "version": "88.75",
+  "version": "88.76",
   "date": "14 December 2026",
-  "title": "Staffing save feedback after rollover",
-  "summary": "Keep the save error with the original absence or overtime draft.",
-  "changes": ["Return to the draft night to see an unconfirmed save and retry."],
+  "title": "Review changed Share previews",
+  "summary": "Bring a changed night plan back into view before sharing.",
+  "changes": ["Focus the updated preview instead of leaving it above Copy."],
   "update_policy": "normal"
 }
