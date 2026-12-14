@@ -1708,3 +1708,41 @@ for (const width of [320,390]) test(`Phone team jump preserves the selected nigh
  await expect(jump).toHaveCount(0);
  await expect(date).toHaveValue(selected);
 });
+
+for(const [width,theme,source] of [[320,'dark','changes'],[440,'light','today']])test(`revising a past night preview does not overlap clipboard writes ${width} @iphone`,async({page})=>{
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,source})=>{
+  setThemePreference(theme);show(source);currentUser={id:'review',email:'review@example.test'};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  window.clipboardAttempts=[];
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>new Promise(resolve=>window.clipboardAttempts.push({text,resolve}))}});
+ },{theme,source});
+ const selected=await page.evaluate(()=>cur().date);
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),status=dialog.getByRole('status'),preview=dialog.locator('pre');
+ const copy=dialog.getByRole('button',{name:'Copy for Messenger'});
+ await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
+ await expect(copy).toBeEnabled();await copy.press('Enter');
+ await expect(status).toContainText('Copying the preview');
+ await expect(copy).toBeFocused();
+ await dialog.getByRole('checkbox').check();
+ await expect(preview).toContainText('First break:');
+ await copy.press('Enter');
+ expect(await page.evaluate(()=>window.clipboardAttempts.length)).toBe(1);
+ await dialog.getByRole('button',{name:'Refresh roster'}).click();
+ await expect(status).toContainText('Live roster refreshed');
+ await expect(copy).toBeDisabled();
+ await page.evaluate(()=>window.clipboardAttempts[0].resolve());
+ await expect(copy).toBeEnabled();
+ await expect(status).toContainText('Live roster refreshed');
+ await copy.press('Enter');
+ const attempts=await page.evaluate(()=>window.clipboardAttempts.map(each=>each.text));
+ expect(attempts).toHaveLength(2);expect(attempts[0]).not.toContain('First break:');
+ expect(attempts[1]).toBe(await preview.textContent());
+ await page.evaluate(()=>window.clipboardAttempts[1].resolve());
+ await expect(status).toContainText('Copied. Open Messenger');
+ await dialog.getByRole('button',{name:'Close night plan'}).click();
+ await expect(dialog).toHaveCount(0);
+ await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
+});

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.41","14 December 2026","Keep night plan copies in order",["Changing breaks or refreshing no longer overlaps copies."],"normal"],
   ["88.40","14 December 2026","Show when a staffing removal is still refreshing",["Removal confirms the night and flags an old list."],"normal"],
   ["88.39","14 December 2026","Reconnect on return",["Returning retries a saved roster."],"normal"],
   ["88.38","14 December 2026","Centre the dock highlight",["The highlight fits the tab without changing the home-gesture space."],"normal"],
