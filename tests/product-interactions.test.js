@@ -93,6 +93,14 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.changesHeaderLive.textContent,'offline');
  env.navigator.onLine = true;
+ env.forcedOfflineSession = true;
+ env.setSync('starting','Opening shared roster');
+ for(const id of ['headerLiveText','changesHeaderLive','breakConnectionText'])assert.equal(elements[id].textContent,'Saved roster · read-only');
+ assert.equal(elements.nightStatusRow.dataset.rosterWarning,'Saved roster · read-only');
+ assert.equal(elements.syncStatus.dataset.statusTone,'warning');
+ env.setSync('error','Sign-in needs attention');
+ assert.equal(elements.syncText.textContent,'Sign-in needs attention','the saved-roster label does not hide a sign-in error');
+ env.forcedOfflineSession = false;
  status = 'live';
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'');

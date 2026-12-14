@@ -60,7 +60,7 @@ for(const dark of [false,true])test(`failed shared refresh preserves the roster 
  },dark);
  expect(result).toEqual({loaded:true,preserved:true,offline:true,revision:20});
  await expect(page.locator('#syncStatus')).toContainText(/offline|saved|last loaded/i);
- await expect(page.locator('#nightFreshnessSignal')).toContainText('Offline');
+ await expect(page.locator('#nightFreshnessSignal')).toContainText('Saved roster · read-only');
  await expect(page.locator('#personalNightCard')).toBeVisible();
  await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
  expect(await page.locator('body').evaluate(el=>el.scrollWidth<=innerWidth+1)).toBe(true);
@@ -907,7 +907,7 @@ test(`Breaks shows roster freshness without implying the break plan is confirmed
  });
  await expectState('Roster synced','success');
  await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline')});
- await expectState('Offline · saved','warning');
+ await expectState('Saved roster · read-only','warning');
  await expect(page.locator('#breakList .breakScheduleBoard')).toBeVisible();
  expect(await page.locator('#breaks').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await page.screenshot({path:testInfo.outputPath('breaks-offline.png')});
@@ -1742,7 +1742,7 @@ for(const [width,theme,recovers] of [[320,'dark',true],[440,'light',false]])test
   subscribeToChanges=()=>{window.resumeSubscribed++;realtimeSubscribed=true};
   realtimeSubscribed=false;
  },{theme,recovers});
- await expect(page.locator('#nightFreshnessSignal')).toContainText('Offline');
+ await expect(page.locator('#nightFreshnessSignal')).toContainText('Saved roster · read-only');
  const dock=page.locator('.bottom');
  await dock.locator('[data-v="changes"]').tap();
  const date=await page.locator('#changesDatePick').inputValue();
@@ -1758,7 +1758,7 @@ for(const [width,theme,recovers] of [[320,'dark',true],[440,'light',false]])test
  await dock.locator('[data-v="today"]').tap();
  if(recovers)await expect(page.locator('#nightFreshnessSignal')).not.toContainText('Offline');
  else{
-  await expect(page.locator('#nightFreshnessSignal')).toContainText('Offline');
+  await expect(page.locator('#nightFreshnessSignal')).toContainText('Saved roster · read-only');
   await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
  }
 });
