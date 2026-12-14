@@ -1399,3 +1399,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 - Opening Share night plan without a connection, or losing it during refresh, gave the same generic retry instruction as an online failure. Explain that the phone needs to reconnect. Keep the date, keyboard retry and approval to export unchanged; do not make a read or a copy while offline.
 - Walk from Night to Breaks and through both Actions menus with a freshly changed synthetic plan; cover failed online reads, reconnect and explicit refresh, original date, updated cover, and focus returned to Actions. Check 320×420 dark and 440×600 light with enlarged type and no live writes or sends. See [W3C Error Suggestion](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html).
 - Keep the break option on one line at enlarged text on a 320px phone. The existing 44px label target and authorised-recipient reminder remain.
+
+## Release 88.132, 15 December 2026
+
+- Share: the enabled Include breaks option looked functional even when a provisional or unallocated plan could not include any breaks. In that case explain the existing limit in place of the option. After refreshing a completed plan, the option returns. Do not change which plans are eligible, what the message contains or what the nurse must do before copying it.
+- Follow a six-nurse night from Breaks through Actions, verify the preview and explanation while Pager order is pending, then refresh a mock agreed order and explicitly include breaks. Check original date, no live reads or writes and no clipboard use at 320×420 dark and 440×600 light in Chromium and WebKit. See [W3C Labels or Instructions](https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html).

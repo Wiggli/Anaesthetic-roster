@@ -1119,17 +1119,19 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
 for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'light','today']])test(`A changed Share preview returns the reader to the updated plan ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width:info.project.name==='desktop-chromium'?1280:width,height});
  await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- const selected=await page.evaluate(({theme,tab})=>{
-  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+ const selected=await page.evaluate(({periods,theme,tab})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   currentUser={id:'review',email:'review@example.test'};show(tab);
   const date=cur().date;
-  nightOvertime[date]=[{id:'share-cover',nurse_name:'Fixture Original Cover',allocation_key:'reliever'}];render();
+  nightChanges[date]=[{id:'fixture-leave',absent_name:cur().first1,reason:'Leave'}];
+  nightOvertime[date]=[{id:'share-cover',nurse_name:'Fixture Original Cover',allocation_key:'first1'}];render();
   loadSharedData=async()=>{setSharedSyncState('live','');return true};
   window.copiedNightPlans=[];window.previewWrites=0;
   runRosterMutation=async()=>{window.previewWrites++;return {error:{message:'Unexpected write'}}};
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedNightPlans.push(text)}}});
   return date;
- },{theme,tab});
+ },{periods,theme,tab});
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre'),body=dialog.locator('.nightPlanSummaryBody');
@@ -1137,6 +1139,7 @@ for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'ligh
  await expect(copy).toBeEnabled();
  await expect(preview).toContainText('Fixture Original Cover');
  await dialog.getByRole('checkbox').check();
+ await expect(preview).toContainText('First break:');
  await copy.scrollIntoViewIfNeeded();
  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await page.evaluate(date=>{nightOvertime[date][0].nurse_name='Fixture Revised Cover'},selected);
@@ -3570,7 +3573,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sha
  const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
  const fits=()=>sheet.evaluate(el=>{
    const scroller=el.querySelector('.nightPlanSummaryBody'),body=scroller.getBoundingClientRect();
-   const required=[...el.querySelectorAll('.nightPlanSummaryBody > p,[data-refresh]')];
+   const required=[...el.querySelectorAll('.nightPlanSummaryBody > p:not([hidden]),[data-refresh]')];
    return required.every(x=>{const r=x.getBoundingClientRect();return r.top>=body.top-1&&r.bottom<=body.bottom+1})&&scroller.scrollWidth<=scroller.clientWidth+1;
  });
  await expect(status).toContainText('Could not refresh');await expect(copy).toBeDisabled();
@@ -4700,4 +4703,48 @@ for(const [width,height,theme,losesConnection] of [[320,420,'dark',false],[440,6
  await expect(sheet.locator('pre')).toBeVisible();
  await expect(sheet.locator('time')).toHaveAttribute('datetime',selected);
  expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([Number(losesConnection)+1,[]]);
+});
+
+for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Share explains when Pager decisions keep breaks out of the preview ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  currentUser={id:'review',email:'review@example.test'};
+  window.shareReads=0;window.shareCopies=[];
+  realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  loadSharedData=async()=>{++shareReads;render();setSharedSyncState('live','');return true};
+  runRosterMutation=async()=>{throw new Error('Unexpected roster write')};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  render();show('today');return date;
+ },{periods,theme});
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'});
+ const breaks=sheet.locator('[data-breaks]'),notice=sheet.getByText('Finish allocations to include breaks.');
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ await expect(preview).toContainText('Parts to agree');
+ await expect(preview).not.toContainText('First break:');
+ await page.screenshot({path:info.outputPath('share-provisional-before-inclusion.png')});
+ await expect(breaks).toBeDisabled();
+ await expect(notice).toBeVisible();
+ await expect.poll(()=>preview.evaluate(el=>{
+  const first=document.createRange(),area=el.closest('.nightPlanSummaryBody').getBoundingClientRect();
+  first.setStart(el.firstChild,0);first.setEnd(el.firstChild,1);
+  return first.getBoundingClientRect().bottom<=area.bottom;
+ })).toBe(true);
+ await expect(copy).toBeEnabled();
+ await page.evaluate(date=>{labourOrders[date]={first_part_name:'Fixture Sixth Nurse',second_part_name:cur().pager}},date);
+ await refresh.press('Enter');
+ await expect(breaks).toBeEnabled();await expect(notice).toBeHidden();
+ await expect(preview).not.toContainText('Parts to agree');
+ await breaks.check();await expect(preview).toContainText('First break:');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([2,[]]);
+ await page.screenshot({path:info.outputPath('share-complete-with-breaks.png')});
 });

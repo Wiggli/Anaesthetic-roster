@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.132","15 December 2026","Explain missing breaks",["Breaks become available once staffing and Pager choices are complete."],"normal"],
   ["88.131","15 December 2026","Sharing offline",["Reconnect before refreshing a night plan."],"normal"],
   ["88.130","15 December 2026","Keep Done in view",["Done stays visible while you scroll through Actions."],"normal"],
   ["88.129","15 December 2026","Live status in Actions",["Actions disables unavailable staffing buttons."],"normal"],

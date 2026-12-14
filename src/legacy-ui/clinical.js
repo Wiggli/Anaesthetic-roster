@@ -301,11 +301,12 @@ async function savePagerTurns(date,expected,manualOrder){
 }
 window.savePagerTurns=savePagerTurns;
 
-function selectedNightSummary(date,includeBreaks){
+function selectedNightSummary(date,includeBreaks,onBreaksPending){
   var model=buildNightPlan(baseForDate(date),true),r=model.effective,t=model.timing;
   var draw=model.staffing.count===7&&r.sharedPagerThree?pagerTombolaModel(model.base,model.staffing,r):null;
   var drawPending=model.staffing.count===7&&r.sharedPagerThree&&!(draw&&draw.saved);
   var pending=model.provisional||model.labourPending||drawPending,review=workflowNeedsConfirmation(model.base,model.tasks.length);
+  if(onBreaksPending)onBreaksPending(pending);
   function name(n){return n?professionalName(n):'Unassigned'}
   function role(key){return (r.pendingAllocations||[]).indexOf(key)>=0?'Unassigned':name(r[key])}
   var lines=['Anaesthetic Night Roster',fmt(date),'','Staff on duty: '+model.staffing.count,'Absent: '+(changesFor(date).map(function(c){return name(c.absent_name)}).join(', ')||'None'),'Overtime: '+(overtimeFor(date).map(function(o){return name(o.nurse_name)}).join(', ')||'None')];
@@ -341,10 +342,12 @@ function showNightPlanSummary(){
   var dialog=byId('nightPlanSummaryTemplate').content.firstElementChild.cloneNode(true);
   var find=key=>dialog.querySelector('[data-'+key+']');
   var pre=dialog.querySelector('pre'),status=find('status'),breaks=find('breaks'),copy=find('copy'),email=find('email'),refresh=find('refresh'),nightDate=find('night-date');
+  var breakLabel=breaks.closest('label'),breakNotice=find('breaks-unavailable');
   nightDate.dateTime=date;nightDate.textContent=fmt(date);
-  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v}
-  function clearPreview(){previewRevision++;enable(false);preview='';pre.textContent='';pre.hidden=true}
-  function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked);pre.textContent=preview;pre.hidden=false}
+  function showBreakAvailability(pending){breakLabel.hidden=!!pending;breakNotice.hidden=!pending;breaks.disabled=!ready||pending}
+  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v||!breakNotice.hidden}
+  function clearPreview(){previewRevision++;enable(false);showBreakAvailability(false);preview='';pre.textContent='';pre.hidden=true}
+  function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked,showBreakAvailability);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
   function authorised(){return currentUser===session&&startupAttempt===attempt&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
   function nightExists(){return R.some(function(night){return night.date===date})}
@@ -508,13 +511,6 @@ function fourNurseTheatreRoles(base){
   if(a&&a.mode==='4'&&validRoleAssignmentsForNight(base,a))return a;
   var raw=rawBaseForDate(base.date),working=nightWorkingNames(base);
   return FOUR_NIGHT_ROLE_KEYS.every(function(key){return working.some(function(name){return sameNurse(name,raw[key])})})?Object.assign({mode:'4'},raw):null;
-}
-
-function staffingCalculation(base,plan){
-  var rostered=baseEstablishmentSize(base),absent=plan.absentKeys.length,overtime=plan.overtime.length;
-  var replacements=plan.count-rostered+absent-overtime;
-  if(!absent&&!overtime&&!replacements)return '';
-  return rostered+' rostered'+(absent?' − '+absent+' absent':'')+(replacements?' + '+replacements+' replacement cover':'')+(overtime?' + '+overtime+' overtime':'')+' = '+plan.count+' working';
 }
 
 function canGroupPagerCover(plan){
