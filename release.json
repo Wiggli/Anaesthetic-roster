@@ -1,10 +1,10 @@
 {
-  "version": "88.130",
+  "version": "88.131",
   "date": "15 December 2026",
-  "title": "Keep Done in view",
-  "summary": "Close Actions without scrolling back.",
+  "title": "Sharing offline",
+  "summary": "Reconnect to share.",
   "changes": [
-    "Done stays visible while you scroll through Actions."
+    "Reconnect before refreshing a night plan."
   ],
   "update_policy": "normal"
 }

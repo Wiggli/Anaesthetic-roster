@@ -367,7 +367,7 @@ function showNightPlanSummary(){
         if(!pagerReady||!authorised()||!nightExists())throw new Error('Pager order unavailable');
       }
       renderPreview();enable(true);status.textContent='Live roster refreshed. Review before sharing.';
-    }catch(error){if(active())status.textContent='Could not refresh. Try again.'}
+    }catch(error){if(active())status.textContent=navigator.onLine?'Could not refresh. Try again.':'Offline. Reconnect.'}
     finally{refresh.ariaDisabled=null}
   }
   dialog.invalidatePreview=clearPreview;

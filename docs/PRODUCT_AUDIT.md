@@ -1393,3 +1393,9 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Actions: on short phones and with larger text, scrolling to roster and communication controls could move Done entirely out of view. Pin the existing header within the sheet and leave scroll room for focused rows. Retain the same action ordering, safe-area spacing and return focus; nothing is sent by viewing or closing the menu.
 - Check 320×420 dark and 430×490 light with enlarged type and simulated installed insets. Reach Share the app by keyboard without invoking it; verify that both the current row and the 44px Done target remain visible. Close by touch or Escape and verify the original dock control and date. Check both enhanced and static menus in Chromium and WebKit. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.131, 15 December 2026
+
+- Opening Share night plan without a connection, or losing it during refresh, gave the same generic retry instruction as an online failure. Explain that the phone needs to reconnect. Keep the date, keyboard retry and approval to export unchanged; do not make a read or a copy while offline.
+- Walk from Night to Breaks and through both Actions menus with a freshly changed synthetic plan; cover failed online reads, reconnect and explicit refresh, original date, updated cover, and focus returned to Actions. Check 320×420 dark and 440×600 light with enlarged type and no live writes or sends. See [W3C Error Suggestion](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html).
+- Keep the break option on one line at enlarged text on a 320px phone. The existing 44px label target and authorised-recipient reminder remain.

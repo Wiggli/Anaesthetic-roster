@@ -4608,3 +4608,96 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[430,490,'lig
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>quickHeaderWrites)).toBe(0);
 });
+
+for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'light',true]])test(`Night through Breaks and Share returns to Actions after Close ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme,fallback})=>{
+  if(fallback){const dispatch=window.dispatchEvent;window.dispatchEvent=function(event){return event.type==='roster:quick-actions'||dispatch.call(window,event)}}
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'before',nurse_name:'Fixture First Cover',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  nightPlanStatuses={[date]:{published_at:'2026-11-25T22:00:00Z',revision:1}};
+  currentUser={id:'review',email:'review@example.test'};window.shareAttempts=0;window.shareOutput=[];
+  loadSharedData=async()=>{if(++shareAttempts===1){
+   nightOvertime[date]=[{id:'after',nurse_name:'Fixture Replacement Cover',allocation_key:'first1',updated_at:'2026-11-25T22:02:00Z'}];render();return false;
+  }setSharedSyncState('live','');return true};
+  runRosterMutation=async()=>{throw new Error('Unexpected fixture write')};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareOutput.push(text)}});
+  render();show('today');return date;
+ },{periods,theme,fallback});
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakList')).toContainText('Fixture First Cover');
+ const opener=page.getByRole('button',{name:'Quick actions'});
+ await opener.press('Enter');
+ const quick=page.locator('#quickActionsSheet');
+ if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ const share=fallback?quick.locator('[data-quick-action="night-plan"]'):quick.getByRole('button',{name:'Share night plan'});
+ await share.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Share night plan'});
+ await expect(sheet.getByRole('status')).toContainText('Could not refresh');
+ await expect(sheet.getByRole('button',{name:'Copy for Messenger'})).toBeDisabled();
+ await sheet.getByRole('button',{name:'Refresh roster'}).press('Enter');
+ await expect(sheet.locator('pre')).toContainText('Fixture Replacement Cover');
+ await expect(sheet.locator('pre')).not.toContainText('Fixture First Cover');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ if(fallback)await page.keyboard.press('Escape');
+ else await sheet.getByRole('button',{name:'Close night plan'}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakList')).toContainText('Fixture Replacement Cover');
+ await page.screenshot({path:info.outputPath('share-return-to-breaks.png')});
+ await expect(opener).toBeFocused();
+ await expect(opener).toBeInViewport();
+ expect(await page.evaluate(()=>[shareAttempts,shareOutput])).toEqual([2,[]]);
+});
+
+for(const [width,height,theme,losesConnection] of [[320,420,'dark',false],[440,600,'light',true]])test(`Share explains when the phone must reconnect before refreshing ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const selected=await page.evaluate(({theme,losesConnection})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review',email:'review@example.test'};window.shareReads=0;window.shareCopies=[];
+  loadSharedData=async()=>{
+   if(++shareReads===1&&losesConnection)return new Promise(resolve=>{window.finishRead=resolve});
+   setSharedSyncState('live','');return true;
+  };
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  if(!losesConnection)Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+  return cur().date;
+ },{theme,losesConnection});
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ if(losesConnection){
+  await expect(status).toHaveText('Refreshing live roster…');
+  await page.evaluate(()=>{
+   Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'));finishRead(false);
+  });
+ }
+ await expect(copy).toBeDisabled();
+ await page.screenshot({path:info.outputPath('share-when-offline.png')});
+ await expect(status).toHaveText('Offline. Reconnect.');
+ const breaks=sheet.getByRole('checkbox',{name:'Include breaks',exact:true});
+ await expect(breaks).toBeDisabled();
+ expect(await breaks.evaluate(el=>{
+  const label=el.closest('label'),text=document.createRange(),area=label.closest('.nightPlanSummaryBody').getBoundingClientRect();
+  text.selectNode(label.lastChild);
+  const target=label.getBoundingClientRect(),retry=area.bottom-label.closest('dialog').querySelector('[data-refresh]').getBoundingClientRect().bottom;
+  return {lines:text.getClientRects().length,target:target.height>=44,retry:retry>=-1};
+ })).toEqual({lines:1,target:true,retry:true});
+ await refresh.press('Enter');
+ await expect(refresh).toBeFocused();
+ await expect(status).toHaveText('Offline. Reconnect.');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',selected);
+ expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([Number(losesConnection),[]]);
+ await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:true}));
+ await refresh.press('Enter');
+ await expect(copy).toBeEnabled();
+ await expect(sheet.locator('pre')).toBeVisible();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',selected);
+ expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([Number(losesConnection)+1,[]]);
+});
