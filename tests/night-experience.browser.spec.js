@@ -6137,3 +6137,39 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[fourToFiveReads,fourToFiveWrites])).toEqual([1,0]);
 });
+
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Assignments leaves a stale View breaks shortcut for the same-night Pager task ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date,stamp='2026-11-25T22:00:00Z';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';nightOvertime[date]=[cover];window.lateSeventh=extra;
+  labourOrders[date]={first_part_name:base.pager,second_part_name:cover.nurse_name,updated_at:stamp};
+  nightPlanStatuses[date]={published_at:stamp,revision:1};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  forcedOfflineSession=false;setSharedSyncState('live','');render();show('changes');return date;
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),viewBreaks=sheet.getByRole('button',{name:'View breaks',exact:true});
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true}),next=sheet.getByRole('button',{name:'Set Pager times',exact:true});
+ await viewBreaks.focus();await expect(viewBreaks).toBeFocused();
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await page.screenshot({path:info.outputPath('six-before-pager-handoff.png')});
+ if(move)await close.focus();
+ await page.evaluate(date=>{
+  const now='2026-11-25T22:05:00Z';
+  nightOvertime[date].push({...lateSeventh,allocation_key:'seventh',updated_at:now});
+  nightPlanStatuses[date]={published_at:now,revision:2};
+  realtimeSubscribed=true;setSharedSyncState('live','');render();
+ },date);
+ await expect(next).toBeVisible();await expect(viewBreaks).toBeHidden();
+ await page.screenshot({path:info.outputPath('seven-after-pager-handoff.png')});
+ await expect(move?close:next).toBeFocused();
+ if(!move)await expect.poll(()=>next.evaluate(el=>{
+  const bounds=el.getBoundingClientRect(),area=el.closest('#assignmentSheetContent').getBoundingClientRect();
+  return bounds.top>=area.top-1&&bounds.bottom<=area.bottom+1;
+ })).toBe(true);
+ await expect(page.getByRole('dialog',{name:'Pager times'})).toBeHidden();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
