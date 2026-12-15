@@ -1755,3 +1755,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Assignments: while loading Night’s Pager shortcut, the delayed sheet could open over a Night brief that the nurse opened in the meantime. Cancel the delayed handoff if a newer sheet is open or the session changed. The normal same-night shortcut still opens Pager times; no changes to timing, rosters or save rules.
 - At 320×490 dark with enlarged text and 440×620 light, open Set Pager times from Assignments and delay the launcher. Open the Night brief in one case and wait on Night in the other. Verify only the intended sheet opens, the selected date stays fixed and no writes occur. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.203, 15 December 2026
+
+- Night: at 390 CSS pixels with enlarged text, the two-column theatre groups broke realistic similar names across six lines each. Stack the two groups at enlarged text on phone widths. Keep ordinary-size two-column comparison at wider widths and leave role shortcuts in place.
+- At 320/390 dark enlarged and 440 light standard, test two synthetic same-night replacements whose first names differ by one character. Verify names fit in at most three lines on enlarged text, shortcuts retain 44px targets, and Changes shows both on the same night. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).

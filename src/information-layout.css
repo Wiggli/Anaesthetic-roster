@@ -1074,6 +1074,12 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   #today #roles > .nightSituationTimeline { grid-template-columns: minmax(0, 1fr); }
   #today #roles [data-part="second"] { border-inline-start: 0; border-top: 1px solid var(--border-subtle); }
 }
+/* At enlarged text sizes, give each theatre group the full phone width. */
+@media (max-width: 27.5rem) {
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #today #roles > .nightSituationTimeline { grid-template-columns: minmax(0, 1fr); }
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #today #roles [data-part="second"] { border-inline-start: 0; }
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #today #roles [data-part="second"] .rosterRow { padding-inline-start: 10px; }
+}
 #changes #pagerBrief:not([hidden]) + .assignmentEntry #changesWorkflowState {
   position: absolute;
   inline-size: 1px;
