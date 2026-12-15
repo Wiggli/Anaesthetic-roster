@@ -1575,3 +1575,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Chat dock: a delayed unread response could re-add a cleared badge after a newer zero result or after sign-out reset the Chat state. Keep only the current read for the same account and client; invalidate pending reads during session teardown. Do not send messages or change read receipts, membership, notification policy or backend.
 - Verify mocked 3 → 0 → late 2 → fresh 1 in the actual dock at 320×490 dark. At 440×620 light, clear the session with a request still pending, ignore its result, then show the next account’s count. Use both browsers and neighbouring Chat navigation and Settings tests. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.167, 15 December 2026
+
+- Changes: the four-nurse Pager Retry refresh button appeared unchanged while waiting, then disappeared or was rebuilt, dropping keyboard focus. Keep the existing action focused and unavailable during the read. Return to Retry after a failure or focus the settled status after success, only for the same open sheet if the nurse stayed on the retry control.
+- Run a delayed successful read on 320×490 dark, another failed read on 440×620 light and a case where focus has moved to Close. Check the original date, visible focus, one requested read, no writes, and Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

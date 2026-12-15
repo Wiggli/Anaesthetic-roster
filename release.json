@@ -1,11 +1,11 @@
 {
-  "version": "88.166",
+  "version": "88.167",
   "date": "15 December 2026",
-  "title": "Keep the Chat badge from showing an old unread count",
-  "summary": "An older Chat count no longer replaces a newer badge or reappears after sign-out.",
+  "title": "Keep your place while retrying the four-nurse Pager order",
+  "summary": "Retry refresh stays reachable and shows what happened without losing keyboard focus.",
   "changes": [
-    "The navigation badge ignores a delayed count after a newer refresh or after leaving the signed-in session.",
-    "The current account can still show new unread messages normally."
+    "When you retry, the existing button shows that the Pager order is being checked.",
+    "Focus moves to the result on success, returns to Retry on failure, and stays where you moved it if you left the control."
   ],
   "update_policy": "normal"
 }
