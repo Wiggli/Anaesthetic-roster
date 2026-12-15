@@ -3924,6 +3924,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks flags a pre
  const review=page.getByRole('button',{name:/Review plan/});
  await expect(page.locator('#breakList')).toContainText('Fixture First Cover');
  await expect(review).toHaveCount(0);
+ await expect(page.locator('#breakPlanChangeAnnouncement')).toBeEmpty();
+ const selectedDate=page.locator('#breaksSelectedNightControl');
+ await selectedDate.focus();
  await page.evaluate(date=>{
   nightOvertime[date]=[{id:'after',nurse_name:'Fixture Replacement Cover',allocation_key:'first1',updated_at:'2026-11-25T22:02:00Z'}];
   render();
@@ -3934,6 +3937,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks flags a pre
  await page.screenshot({path:info.outputPath('changed-plan-in-breaks.png')});
  await expect(page.locator('#breakDate')).toContainText('Plan to confirm');
  await expect(review).toBeVisible();
+ await expect(page.locator('#breakPlanChangeAnnouncement')).toHaveText('The break plan has changed and needs confirmation.');
+ await expect(selectedDate).toBeFocused();
  expect((await review.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await review.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Assignments'});
@@ -3950,6 +3955,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks flags a pre
  else await page.locator('#breaksInfoBtn').focus();
  await page.evaluate(date=>{nightPlanStatuses[date]={published_at:'2026-11-25T22:05:00Z',revision:2};render()},date);
  await expect(review).toHaveCount(0);
+ await expect(page.locator('#breakPlanChangeAnnouncement')).toBeEmpty();
  await expect(width===320?title:page.locator('#breaksInfoBtn')).toBeFocused();
  if(width===320)await expect(title).toBeInViewport();
  await expect(page.locator('#breakList')).toContainText('Fixture Replacement Cover');
