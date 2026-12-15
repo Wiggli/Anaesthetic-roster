@@ -1750,3 +1750,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: saving a reason correction could return keyboard focus to the right row without moving it clear of the confirmation message or fixed controls. Use the same guarded focus return on save and dismissal, revealing the row when needed. Never move focus back to a different night or over another open sheet.
 - Edit a synthetic record through More at 320×490 dark with enlarged text and 440×620 light. Verify that only the original absence changes, the date stays fixed, and the focused row can be hit and seen above the receipt and dock. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.202, 15 December 2026
+
+- Assignments: while loading Night’s Pager shortcut, the delayed sheet could open over a Night brief that the nurse opened in the meantime. Cancel the delayed handoff if a newer sheet is open or the session changed. The normal same-night shortcut still opens Pager times; no changes to timing, rosters or save rules.
+- At 320×490 dark with enlarged text and 440×620 light, open Set Pager times from Assignments and delay the launcher. Open the Night brief in one case and wait on Night in the other. Verify only the intended sheet opens, the selected date stays fixed and no writes occur. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

@@ -7088,3 +7088,44 @@ for(const [width,height,theme,mode] of [[320,490,'dark','review'],[440,620,'ligh
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>replacementWrites)).toBe(0);
 });
+
+for(const [width,height,theme,leave] of [[320,490,'dark',true],[440,620,'light',false]])test(`A delayed Assignments to Pager handoff respects a newer sheet ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';extra.allocation_key='seventh';
+  setSharedSyncState('live','');render();show('changes');return date;
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.evaluate(()=>{
+  window.holdPagerLauncher=true;window.pagerHandoff=[];
+  const query=document.querySelector.bind(document),set=window.setTimeout.bind(window);
+  document.querySelector=selector=>holdPagerLauncher && /^\.pagerDrawLauncher\[data-pager-draw-date=/.test(selector)?null:query(selector);
+  window.setTimeout=(fn,delay,...args)=>delay===100&&fn.name==='openWhenMounted'?(pagerHandoff.push(()=>fn(...args)),set(()=>{},10000)):set(fn,delay,...args);
+ });
+ await sheet.getByRole('button',{name:'Set Pager times',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('body')).toHaveAttribute('data-view','today');
+ await expect.poll(()=>page.evaluate(()=>pagerHandoff.length)).toBe(1);
+ const infoButton=page.getByRole('button',{name:'Night brief and allocation explanations'});
+ const pager=page.getByRole('dialog',{name:'Pager times'});
+ if(leave)await infoButton.press('Enter');
+ await page.evaluate(()=>{holdPagerLauncher=false;pagerHandoff.splice(0).forEach(f=>f())});
+ if(leave){
+  await expect(pager).toBeHidden();
+  await expect(page.locator('dialog[open]')).toHaveCount(1);
+  await expect(page.locator('dialog[open]')).not.toHaveClass(/pagerDrawSheet/);
+  await page.screenshot({path:info.outputPath('latest-night-brief-stays-in-front.png')});
+ }else{
+  await expect(pager).toBeVisible();
+  await expect(pager.locator('time')).toHaveAttribute('datetime',date);
+  await pager.getByRole('button',{name:'Close Pager times'}).press('Enter');
+  await expect(pager).toBeHidden();
+ }
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
