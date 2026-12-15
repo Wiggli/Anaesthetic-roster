@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.239","15 December 2026","Chat",["Move the count below the draft."],"normal"],
   ["88.238","15 December 2026","Pager",["Keep the button in reach."],"normal"],
   ["88.237","15 December 2026","Pager edits",["Swap draft turns before saving."],"normal"],
   ["88.236","15 December 2026","Actions",["Keep menu text below the header."],"normal"],
