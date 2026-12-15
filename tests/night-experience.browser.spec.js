@@ -6677,3 +6677,48 @@ for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'li
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'light','absence']])test(`A slow staffing shortcut never covers an opened account sheet ${width} @iphone`,async({page},info)=>{
+ let release;
+ const delay=new Promise(resolve=>{release=resolve});
+ await page.route('**/changes-experience-*.js',async route=>{await delay;await route.continue()});
+ try{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const date=await page.evaluate(theme=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+   realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+   window.unexpectedStaffWrites=0;runRosterMutation=async()=>{unexpectedStaffWrites++;throw new Error('Unexpected fixture write')};
+   syncPrimaryHeaderActions();setSharedSyncState('live','');render();show('today');return cur().date;
+  },theme);
+  const title=mode==='absence'?'Add absence':'Add overtime';
+  await page.getByRole('button',{name:'Quick actions'}).click();
+  await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:title,exact:true}).click();
+  await expect(page.locator('#changes')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>Boolean(cancelQuickStaffing))).toBe(true);
+  await page.locator('#changes [data-shell-account]').click();
+  const account=page.locator('#accountSheet'),sheet=page.getByRole('dialog',{name:title,exact:true});
+  await expect(account).toBeVisible();
+  const before=await account.evaluate(el=>el.contains(document.activeElement)&&document.activeElement?.outerHTML);
+  expect(before).toBeTruthy();
+  if(mode==='absence'){
+   await account.locator('#closeAccountSheet').click();
+   await expect(account).toBeHidden();
+  }
+  release();
+  const add=page.locator('[data-staffing-open="'+mode+'"]');
+  await expect(add).toHaveAttribute('data-staffing-night',date);
+  await expect.poll(()=>page.evaluate(()=>Boolean(cancelQuickStaffing))).toBe(false);
+  await page.screenshot({path:info.outputPath('account-not-interrupted-by-staffing.png')});
+  await expect(sheet).toBeHidden({timeout:1800});
+  if(mode==='overtime'){
+   expect(await account.evaluate(el=>el.contains(document.activeElement)&&document.activeElement?.outerHTML)).toBe(before);
+   await account.locator('#closeAccountSheet').click();
+  }
+  await expect(account).toBeHidden();await expect(sheet).toBeHidden();
+  await add.click();
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  await expect(sheet).toBeVisible();
+  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+ }finally{release()}
+});

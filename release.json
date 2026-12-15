@@ -1,10 +1,10 @@
 {
-  "version": "88.184",
+  "version": "88.185",
   "date": "15 December 2026",
-  "title": "Explain reconnecting in staffing drafts",
-  "summary": "Open staffing forms show when live updates are reconnecting.",
+  "title": "Keep a slow staffing shortcut from interrupting another sheet",
+  "summary": "A delayed staffing form stays closed if another sheet is open.",
   "changes": [
-    "Absence and overtime forms keep your draft visible and explain when live updates are reconnecting."
+    "A slow absence or overtime shortcut won’t open over the Account sheet."
   ],
   "update_policy": "normal"
 }

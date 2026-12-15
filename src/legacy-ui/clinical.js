@@ -163,11 +163,12 @@ function openQuickStaffing(action,date){
   }
   function open(){
     if(!check())return;
+    if(document.querySelector('dialog[open]')){stop();return}
     var button=document.querySelector('[data-staffing-open="'+action+'"][data-staffing-night="'+date+'"]');
     if(button){stop();if(!button.disabled)button.click()}
   }
   cancelQuickStaffing=stop;
-  observer=new MutationObserver(open);observer.observe(byId('changesStaffingPane'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-staffing-night']});
+  observer=observeStaffingShortcut(open);
   window.addEventListener('roster:viewchange',stop);window.addEventListener('roster:night',check);
   timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
   open();
