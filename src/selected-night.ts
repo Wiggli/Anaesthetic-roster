@@ -56,10 +56,9 @@ export function composeSelectedNight(panel: HTMLElement, staffingSelector: strin
         team.open = true;
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
-        if (focus) {
-          highlightProductFocus(heading);
-          revealDatedRosterTarget(heading, 'today', date);
-        } else heading.scrollIntoView({ block: 'start' });
+        // A shortcut isn't a scroll gesture: keep the dock available in either view.
+        highlightProductFocus(heading);
+        revealDatedRosterTarget(heading, 'today', date);
       });
     }
   }

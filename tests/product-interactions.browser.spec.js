@@ -3414,3 +3414,36 @@ for(const [width,height,view] of [[320,420,'breaks'],[440,620,'changes']])test(`
   {theme:'dark',root:'rgb(14, 20, 30)',body:'rgb(17, 17, 19)',transitions:[]}
  ]);
 });
+
+for(const [width,height,theme,source] of [[320,420,'dark','keyboard'],[440,620,'light','touch']])test(`Night team jump keeps the dock reachable in Full view ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,source})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.classList.remove('nightCalmMode');
+  if(source==='keyboard'){
+   document.documentElement.setAttribute('data-ios-standalone','');
+   document.documentElement.style.setProperty('--app-safe-top','47px');
+   document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  }
+  window.teamJumpFixtureWrites=0;runRosterMutation=()=>{teamJumpFixtureWrites++;throw new Error('Unexpected mocked write')};
+  show('today');window.scrollTo({top:0,behavior:'instant'});
+ },{theme,source});
+ const selected=await page.locator('#datePick').inputValue(),jump=page.getByRole('button',{name:/Show team assignments/});
+ await expect(jump).toBeVisible();
+ const dock=page.locator('.bottom'),changes=dock.locator('[data-v=changes]'),heading=page.locator('#nightSummaryHeading');
+ if(source==='keyboard')await jump.press('Enter');else await jump.tap();
+ await expect(heading).toBeFocused();
+ await expect(page.locator('#today .nightTeamDetails')).toHaveAttribute('open','');
+ await expect(page.locator('#datePick')).toHaveValue(selected);
+ await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ const metrics=()=>heading.evaluate(el=>{
+  const h=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),nav=dock.querySelector('[data-v=changes]'),n=nav.getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const pt=(e,r)=>e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  return {hitHeading:pt(el,h),hitNav:pt(nav,n),top:h.top,bottom:h.bottom,header:header?.getBoundingClientRect().bottom??0,dock:dock.getBoundingClientRect().top,y:scrollY,hidden:dock.classList.contains('dockScrollHidden')};
+ });
+ await expect.poll(async()=>{const r=await metrics();return r.hitHeading&&r.hitNav&&!r.hidden&&r.top>=r.header-1&&r.bottom<=r.dock+1;}).toBe(true);
+ await page.screenshot({path:info.outputPath('team-jump.png')});
+ await changes.tap();await expect(page.locator('#changes')).toBeVisible();await expect(page.locator('#changesDatePick')).toHaveValue(selected);
+ expect(await page.evaluate(()=>window.teamJumpFixtureWrites)).toBe(0);
+});
