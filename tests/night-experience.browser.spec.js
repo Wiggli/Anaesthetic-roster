@@ -7147,7 +7147,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','review'],[440,620,'ligh
  const status=page.locator('#nightStatusRow .nightSignalState'),review=page.locator('#nightStatusRow [data-night-confirm-date]');
  const target=mode==='confirmed'?status:mode==='review'?review:dateControl;
  await expect(button).toHaveCount(0);
- await expect(status.locator('b')).toHaveText(mode==='confirmed'?'Plan ready':'Plan to confirm');
+ await expect(status.locator('b')).toHaveText(mode==='confirmed'?'Plan confirmed':'Plan to confirm');
  await expect(target).toBeFocused({timeout:2600});
  await expect(target).toBeInViewport({ratio:1});
  await page.screenshot({path:info.outputPath('focused-night-after-cover.png')});
@@ -8548,4 +8548,39 @@ for(const [width,height,theme,mode] of [[320,490,'dark','unchanged Pager'],[440,
  expect(await page.evaluate(()=>comparisonWrites)).toBe(0);
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+});
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Night distinguishes a confirmed plan from a ready plan ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightPlanStatuses={};nightRoleOverrides={};nightChanges={};nightOvertime={};
+  window.confirmedLabelWrites=0;runRosterMutation=()=>{confirmedLabelWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return cur().date;
+ },{periods,theme});
+ const dock=page.locator('.bottom'),status=page.locator('#nightStatusRow .nightSignalState b');
+ await expect(status).toHaveText('Plan ready');
+ await page.evaluate(()=>{
+  const base=cur(),date=base.date;
+  nightChanges[date]=[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}];
+  nightOvertime[date]=[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}];
+  nightPlanStatuses[date]={published_at:'2026-11-25T22:01:00Z',revision:1};render();
+ });
+ await status.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('confirmed-plan-night.png')});
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Plan confirmed');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(status).toHaveText('Plan confirmed',{timeout:2500});
+ await page.evaluate(()=>{
+  nightOvertime[cur().date][0].updated_at='2026-11-25T22:11:00Z';render();
+ });
+ await expect(status).toHaveText('Plan to confirm');
+ await status.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('new-edit-needs-confirming.png')});
+ expect(await page.evaluate(()=>confirmedLabelWrites)).toBe(0);
 });

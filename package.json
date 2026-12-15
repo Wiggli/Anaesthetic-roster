@@ -1,7 +1,7 @@
 {
   "name": "anaesthetic-night-roster",
   "private": true,
-  "version": "88.260",
+  "version": "88.261",
   "engines": {
     "node": "22.x"
   },
