@@ -1660,3 +1660,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Break shortcut: the personal break card could say “Now” alongside a saved or stale roster warning. Continue to show the recorded group and time but suppress the live cue until the roster returns live. The warning, Jump to me and focus are unchanged; no break groups or rules changed.
 - Use the saved roster at 320×425 dark and a stale roster at 440×650 light with enlarged text. Keep focus on Your break as the connection recovers, then disconnect again into reconnecting. Confirm the cue appears only during a live snapshot, the date stays fixed and Jump to me still works. Recheck foreground clock updates on a live roster and related Night checks. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.184, 15 December 2026
+
+- Night → Actions → Add overtime or Add absence: when live updates dropped but the phone stayed online, the open form gave no connection status. Show a reconnecting message there without clearing the draft or changing save eligibility. Keep the existing online, offline, saved-roster, saving and edit-paused safeguards.
+- Open the actual dated shortcut on 320×490 dark and 440×620 light with enlarged text. Draft a name or absence reason, drop realtime while online, simulate offline and restore the connection. Check the focus, original night and draft stay put; save is unavailable offline and no mutations occur. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

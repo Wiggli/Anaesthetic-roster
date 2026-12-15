@@ -6639,3 +6639,41 @@ for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[testPagerSaves.length,unexpectedFourWrites])).toEqual([1,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'light','absence']])test(`A staffing draft from Night explains a lost live connection ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+  realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  window.staffOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>staffOnline});
+  window.unexpectedStaffWrites=0;runRosterMutation=async()=>{unexpectedStaffWrites++;throw new Error('Unexpected fixture write')};
+  setSharedSyncState('live','');render();show('today');return cur().date;
+ },theme);
+ const title=mode==='absence'?'Add absence':'Add overtime';
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:title,exact:true}).click();
+ const sheet=page.getByRole('dialog',{name:title,exact:true});
+ const status=sheet.locator('#'+mode+'Connection'),name=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const focus=mode==='absence'?sheet.locator('#changeReason'):name;
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ if(mode==='absence'){await name.selectOption({index:1});await focus.selectOption({label:'Sick leave'})}
+ else await name.fill('Fixture relief drafted in Night');
+ const draft=await name.inputValue();
+ await expect(save).toBeEnabled();await expect(status).toBeEmpty();
+ await focus.focus();
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await sheet.screenshot({path:info.outputPath('staffing-draft-reconnecting.png')});
+ await expect(status).toHaveText('Reconnecting live updates. Your draft is still here.',{timeout:1700});
+ await expect(focus).toBeFocused();
+ await expect(save).toBeEnabled();
+ await page.evaluate(()=>{staffOnline=false;window.dispatchEvent(new Event('offline'))});
+ await expect(status).toHaveText('Offline · reconnect to save.');
+ await expect(save).toBeDisabled();await expect(name).toHaveValue(draft);
+ await page.evaluate(()=>{staffOnline=true;realtimeSubscribed=true;setSharedSyncState('live','')});
+ await expect(status).toBeEmpty();await expect(save).toBeEnabled();await expect(focus).toBeFocused();
+ await expect(name).toHaveValue(draft);
+ if(mode==='absence')await expect(focus).toHaveValue('Sick leave');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+});
