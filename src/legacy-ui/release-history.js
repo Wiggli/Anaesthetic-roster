@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.157","15 December 2026","Distinguish the theatre timeline from pending Pager turns",["First and Second Part on the remaining timeline are labelled as theatre times, not an unsaved personal Pager assignment.","The visible and accessible timeline labels agree. Saved Pager turns and all time calculations are unchanged."],"normal"],
   ["88.156","15 December 2026","Keep focus when Night’s Pager shortcut changes",["If the seven-nurse Pager shortcut disappears while focused, the same night's Pager row receives focus.","If the team is hidden in Focus mode, focus returns to Night without opening it. Focus does not move if you have already gone elsewhere."],"normal"],
   ["88.155","15 December 2026","Keep your place when your break group changes",["After Jump to me, focus follows your updated row or returns to Your break if you no longer have a fixed group.","This applies only on the same roster night and does not interrupt someone who has already moved elsewhere."],"normal"],
   ["88.154","15 December 2026","Show personal Pager times only once saved",["When the seven-nurse order is pending, Night keeps the theatre timeline and says that Pager times are not set.","Once saved, the Pager timeline shows the assigned turns and highlights your own."],"normal"],

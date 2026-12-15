@@ -98,6 +98,7 @@ type NightSummary = {
 type PersonalNight = {
   allocationExplained?: boolean;
   pagerTimeline?: { periods: string[]; mine: number };
+  pagerTimesPending?: boolean;
   date: string;
   displayName: string;
   jobTitle: string;
@@ -764,13 +765,14 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
     ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
     : progress < handoverPct ? 'First Part now' : 'Second Part now';
   const openClockHelp = () => { if (model.clockChange) window.dispatchEvent(new CustomEvent('roster:clock-change-guide')); };
+  const theatre = Boolean(model.pagerTimeline || model.pagerTimesPending);
 
   return <section
     className={'nightProgressRail nightTimeline nightTimelineBlue ' + (model.clockChange ? 'hasClockChange' : '')}
-    aria-label={model.clockChange ? 'Clock-change night timeline with equal-duty handover.' : 'Night timeline from 00:00 to 07:00.'}
+    aria-label={model.clockChange ? `Clock-change ${theatre ? 'theatre' : 'night'} timeline with equal-duty handover.` : `${theatre ? 'Theatre' : 'Night'} timeline from 00:00 to 07:00.`}
   >
     <div className="nightTimelineHead">
-      <span><small>{model.pagerTimeline ? 'Theatre timeline' : 'Night timeline'}</small><b>{currentSide}</b></span>
+      <span><small>{theatre ? 'Theatre timeline' : 'Night timeline'}</small><b>{currentSide}</b></span>
       {liveLabel && <motion.em
         key={liveLabel}
         initial={reduced ? false : { opacity: 0, y: 3 }}
