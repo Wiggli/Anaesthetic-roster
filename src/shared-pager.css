@@ -64,3 +64,6 @@
 #sharedPagerBreaks .sharedPagerHeading{flex-wrap:wrap;gap:6px 12px}
 #sharedPagerBreaks .sharedPagerHeading>div{flex:1 0 min(100%,12em);min-width:0}
 #sharedPagerBreaks .sharedPagerDuration{max-width:100%;overflow-wrap:anywhere}
+
+#sharedPagerEditor [data-pager-retry][aria-disabled="true"] { opacity:.72; }
+#sharedPagerEditor .sharedPagerEditorStatus:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; }

@@ -5956,3 +5956,52 @@ for(const [width,height,theme,findSaved] of [[320,490,'dark',true],[440,620,'lig
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.successfulPagerReads,window.failedPagerWrites])).toEqual([1,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','success'],[440,620,'light','failure'],[390,560,'dark','moves']])test(`Four-nurse Pager refresh keeps keyboard focus through recovery ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme,mode})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.pager,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.pagerRetryWrites=0;runRosterMutation=async()=>{pagerRetryWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  window.pagerRetryArmed=false;window.pagerRetryReads=0;window.pagerRetryFinished=false;
+  const from=supa.from;supa.from=function(table){
+   if(table==='night_shared_pager_order')return {select(){return this},eq(){return this},maybeSingle:async()=>{
+    if(!pagerRetryArmed || pagerRetryFinished && mode==='failure')return {data:null,error:{message:'Fixture Pager read failed'}};
+    pagerRetryReads++;
+    return await new Promise(resolve=>{window.finishPagerRetry=()=>{
+     pagerRetryFinished=true;
+     resolve(mode==='failure'?{data:null,error:{message:'Fixture Pager read still unavailable'}}:{data:{roster_date:date,nurse_order:[base.first1,base.first2,base.second1,base.second2],updated_by:'Review nurse'},error:null});
+    }});
+   }};
+   return from.call(supa,table);
+  };
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme,mode});
+ const personal=page.locator('.personalPagerBrief');
+ await expect(personal).toContainText('Pager order unavailable');
+ await personal.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),editor=sheet.locator('#sharedPagerEditor'),retry=editor.getByRole('button',{name:'Retry refresh'});
+ const status=editor.getByRole('status'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ await expect(editor).toContainText('Pager order could not be refreshed');
+ await retry.focus();await expect(retry).toBeFocused();
+ await page.screenshot({path:info.outputPath('pager-retry-before.png')});
+ await page.evaluate(()=>{window.pagerRetryArmed=true});
+ await retry.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPagerRetry))).toBe(true);
+ const waiting=editor.getByRole('button',{name:'Refreshing Pager order'});
+ await expect.soft(waiting).toBeFocused({timeout:1500});
+ await expect.soft(waiting).toHaveAttribute('aria-disabled','true',{timeout:1500});
+ if(mode==='moves')await close.focus();
+ await page.evaluate(()=>window.finishPagerRetry());
+ await expect(status).toContainText(mode==='failure'?'Pager order could not be refreshed':'Saved by Review nurse');
+ const next=mode==='moves'?close:mode==='failure'?retry:status;
+ await expect(next).toBeFocused();
+ await expect(next).toBeInViewport();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[pagerRetryReads,pagerRetryWrites])).toEqual([1,0]);
+ await page.screenshot({path:info.outputPath('pager-retry-after.png')});
+});

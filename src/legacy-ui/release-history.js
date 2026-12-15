@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.167","15 December 2026","Keep your place while retrying the four-nurse Pager order",["When you retry, the existing button shows that the Pager order is being checked.","Focus moves to the result on success, returns to Retry on failure, and stays where you moved it if you left the control."],"normal"],
   ["88.166","15 December 2026","Keep the Chat badge from showing an old unread count",["The navigation badge ignores a delayed count after a newer refresh or after leaving the signed-in session.","The current account can still show new unread messages normally."],"normal"],
   ["88.165","15 December 2026","Distinguish an unavailable Pager order from an unsaved one",["The personal shortcut distinguishes an ongoing check, a failed read, and a confirmed unsaved order.","Retry refresh in Assignments updates the Night shortcut for the same date without saving or changing a Pager order."],"normal"],
   ["88.164","15 December 2026","Keep your place on Night when cover is confirmed",["If Review and confirm disappears while focused, Night moves focus to the updated readiness status.","The selected night, other controls and existing dock gestures stay in place."],"normal"],
