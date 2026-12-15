@@ -1650,3 +1650,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Breaks: the six-nurse order already marked Parts agreed in its detail but Automatic in the compact summary. Match the two. Reserve Automatic for the established automatic coverage, not unresolved staffing. Keep existing edit actions, group timing and order.
 - Check 320px dark and 440px light through agreed six → pending seven → saved seven → agreed six with one mocked Pager save. Check genuinely automatic five-nurse staffing separately. Recheck Share offline/saved-roster recovery, bringing an older browser assertion in line with its newer, specific connection wording. See [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+
+## Release 88.182, 15 December 2026
+
+- Night, four-nurse exception: the saved Pager card continued calling out a nurse “now” and moving its progress rail after the roster stopped being live. While offline, reconnecting or unable to refresh the Pager order, show the saved names and times without a live marker, countdown or progress rail. Keep the existing Assignments entry and provisional staffing wording.
+- At 320×490 dark with enlarged text, disconnect mid-turn during the repeated October hour. At 440×620 light, hold the live connection in reconnecting. The OLD and NEW clock cues stay intact, and focus remains on Assignments. Resume a live snapshot and check the same date’s current turn returns. No real roster writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
