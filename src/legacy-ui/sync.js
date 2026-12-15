@@ -337,7 +337,7 @@ function writeHelp(){
 function updateOfflineControls(){
   var offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked(),ids=['saveAllocationsBtn','saveCoverAllocationsBtn','saveNightRolesBtn','resetNightRolesBtn','saveTeamVersionBtn','confirmTeamVersionBtn','previewExtendBtn','extendBtn'];
   ids.forEach(function(id){var el=byId(id);if(el)el.disabled=offline||writeBlocked||((id==='saveTeamVersionBtn'||id==='confirmTeamVersionBtn')&&teamPeriodSaving)||el.dataset.workflowBlocked==='true'});
-  var connection=byId('assignmentConnection');if(connection){connection.hidden=!offline&&!writeBlocked;connection.textContent=writeHelp();}
+  renderAssignmentConnection();
   updateTeamSavingControls();
   var addAccount=byId('addAccountBtn');if(addAccount)addAccount.disabled=offline;
   var cover=byId('saveFiveCoverBtn');if(cover)cover.disabled=offline||writeBlocked;

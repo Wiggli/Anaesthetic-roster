@@ -1,11 +1,11 @@
 {
-  "version": "88.169",
+  "version": "88.170",
   "date": "15 December 2026",
-  "title": "Keep confirmation separate from pending Pager times",
-  "summary": "Changes no longer shows Plan confirmed while seven-nurse Pager times are still pending.",
+  "title": "Show live-update reconnection inside Assignments",
+  "summary": "Assignments shows when live updates are reconnecting while your phone is still online.",
   "changes": [
-    "When updated staffing arrives, Assignments only shows the confirmation receipt for a plan that is ready.",
-    "A saved seven-nurse staffing arrangement still points to Set Pager times until the Pager order is saved."
+    "See that the assignments may change while the app reconnects to live updates.",
+    "Offline, saved-roster and editing-paused warnings keep their existing priority. Saving keeps its existing checks."
   ],
   "update_policy": "normal"
 }

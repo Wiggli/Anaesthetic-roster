@@ -6055,3 +6055,39 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`A r
  await expect(page.locator('#breakDate')).toContainText('Pager times pending');
  expect(await page.evaluate(()=>[reconnectAssignmentReads,assignmentWrites,pagerWrites])).toEqual([1,0,0]);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Assignments shows a live-update reconnect without calling the phone offline ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';nightSelectionMode='manual';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.assignmentSocketOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>assignmentSocketOnline});
+  forcedOfflineSession=false;setSharedSyncState('live','');render();return cur().date;
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),choice=sheet.locator('[data-final-allocation="first1"]'),notice=sheet.locator('#assignmentConnection');
+ await choice.selectOption('three');
+ const save=sheet.getByRole('button',{name:'Save assignments',exact:true});await expect(save).toBeEnabled();
+ await choice.evaluate(el=>{
+  const scroller=el.closest('#assignmentSheetContent');el.focus({preventScroll:true});
+  scroller.scrollTop+=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top-10;
+ });
+ await expect(notice).toBeHidden();await expect(choice).toBeFocused();
+ await page.screenshot({path:info.outputPath('assignments-connected.png')});
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await page.screenshot({path:info.outputPath('assignments-live-updates-reconnecting.png')});
+ await expect(notice).toHaveText('Reconnecting live updates. Assignments may change.');
+ await expect(notice).toBeVisible();
+ await expect(choice).toBeFocused();await expect(choice).toHaveValue('three');await expect(save).toBeEnabled();
+ await expect.poll(()=>choice.evaluate(el=>{
+  const r=el.getBoundingClientRect(),area=el.closest('#assignmentSheetContent').getBoundingClientRect();
+  return r.top>=area.top-1&&r.bottom<=area.bottom+1;
+ })).toBe(true);
+ await page.evaluate(()=>{assignmentSocketOnline=false;forcedOfflineSession=true;updateNetworkStatus()});
+ await expect(notice).toHaveText('Offline · reconnect to save.');await expect(save).toBeDisabled();
+ await page.evaluate(()=>{assignmentSocketOnline=true;forcedOfflineSession=false;realtimeSubscribed=true;setSharedSyncState('live','');updateOfflineControls()});
+ await expect(notice).toBeHidden();await expect(save).toBeEnabled();await expect(choice).toHaveValue('three');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
