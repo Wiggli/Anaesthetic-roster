@@ -7850,3 +7850,68 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'da
  }
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode,focus] of [[320,420,'dark','absence','field'],[320,420,'dark','overtime','field'],[375,510,'light','overtime','field'],[440,620,'light','absence','close']])test(`Staffing reconnect shows the duplicate found on the same night ${mode} ${focus} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const name='Alexandra Maria Fixture Relief Nurse';
+ const date=await page.evaluate(({theme,name,mode})=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  const date=cur().date;
+  nightSelectionMode='manual';nightOvertime[date].pop();nightChanges={};forcedOfflineSession=true;
+  window.fixtureStaffingReads=0;window.fixtureStaffingWrites=0;
+  runRosterMutation=async()=>{fixtureStaffingWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  loadSharedData=()=>{
+   fixtureStaffingReads++;setSharedSyncState('starting','Checking the shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishFixtureStaffingRead=(live,nurse)=>{
+     forcedOfflineSession=!live;sharedLoadPromise=null;
+     if(live){
+      if(mode==='absence')nightChanges[date]=[{id:'provided-absence',absent_name:nurse,reason:'Leave',updated_at:'2026-11-25T22:04:00Z'}];
+      else nightOvertime[date].push({id:'provided-overtime',nurse_name:name,allocation_key:null,updated_at:'2026-11-25T22:04:00Z'});
+     }
+     render();setSharedSyncState(live?'live':'offline',live?'':'Showing the last loaded roster');
+     resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  setSharedSyncState('offline','Showing the last loaded roster');render();show('changes');updateOfflineControls();
+  return date;
+ },{theme,name,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ const sheet=page.locator(`#${mode}StaffingDialog`);
+ const refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const close=sheet.getByRole('button',{name:new RegExp('^Close Add '+mode+'$')});
+ if(mode==='absence')await field.selectOption({index:1});else await field.fill(name);
+ const draft=await field.inputValue();
+ await expect(save).toBeDisabled();
+ await refresh.press('Enter');await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await page.evaluate(()=>finishFixtureStaffingRead(false));
+ await expect(sheet.getByRole('status').filter({hasText:'Refresh failed. Try again.'})).toBeVisible();
+ await expect(field).toHaveValue(draft);
+ await refresh.press('Enter');await expect(refresh).toHaveAttribute('aria-disabled','true');
+ if(focus==='close')await close.focus();
+ await page.evaluate(draft=>finishFixtureStaffingRead(true,draft),draft);
+ const conflict=sheet.locator('#'+mode+'Conflict');
+ await expect(conflict).toContainText(mode==='absence'?'is already marked absent for this night.':'is already on the overtime list for this night.');
+ await expect(refresh).toHaveCount(0);
+ await expect(focus==='close'?close:mode==='absence'?conflict:field).toBeFocused();
+ await expect(save).toBeDisabled();
+ if(mode==='overtime')await expect(field).toHaveValue(name);
+ else await expect(field).not.toHaveValue(draft);
+ await page.screenshot({path:info.outputPath('staffing-refresh-duplicate.png')});
+ if(focus!=='close')await expect.poll(()=>conflict.evaluate(el=>{
+  const r=el.getBoundingClientRect(),area=el.closest('.staffingSheetBody').getBoundingClientRect();
+  return r.top>=area.top&&r.bottom<=area.bottom?'visible':JSON.stringify({top:area.top,bottom:area.bottom,first:r.top,last:r.bottom});
+ })).toBe('visible');
+ if(mode==='absence'&&focus!=='close'){
+  await page.keyboard.press('Tab');
+  await expect(field).toBeFocused();
+ }
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[fixtureStaffingReads,fixtureStaffingWrites])).toEqual([2,0]);
+});

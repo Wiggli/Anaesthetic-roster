@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.235","15 December 2026","Absence",["Show duplicate absence early."],"normal"],
   ["88.234","15 December 2026","Roster date",["Reveal the selected night."],"normal"],
   ["88.233","15 December 2026","Actions",["See the selected night on reopen."],"normal"],
   ["88.232","15 December 2026","Activity after Retry",["Return to the heading above Undo."],"normal"],
