@@ -352,7 +352,7 @@ function showNightPlanSummary(){
   var breakLabel=breaks.closest('label'),breakNotice=find('breaks-unavailable');
   nightDate.dateTime=date;nightDate.textContent=fmt(date);
   function showBreakAvailability(pending){breakLabel.hidden=!!pending;breakNotice.hidden=!pending;breaks.disabled=!ready||pending}
-  function enable(v){ready=v;copy.disabled=!v;email.disabled=!v;breaks.disabled=!v||!breakNotice.hidden}
+  function enable(v){ready=v;copy.disabled=!v;syncNightPlanCopy(copy);email.disabled=!v;breaks.disabled=!v||!breakNotice.hidden}
   function clearPreview(){previewRevision++;enable(false);showBreakAvailability(false);preview='';pre.textContent='';pre.hidden=true}
   function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked,showBreakAvailability);pre.textContent=preview;pre.hidden=false}
   function active(){return dialog.open&&dialog.isConnected}
@@ -387,12 +387,11 @@ function showNightPlanSummary(){
   breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
   refresh.onclick=reload;
   copy.onclick=async function(){
-    if(copy.getAttribute('aria-disabled')==='true'||!canSend())return;
+    if(nightPlanCopyOwner||!canSend())return;
     var revision=previewRevision,failed;
-    copy.setAttribute('aria-disabled','true');status.textContent='Copying the preview…';
-    try{await navigator.clipboard.writeText(preview)}
+    status.textContent='Copying the preview…';
+    try{await writeNightPlanClipboard(copy,preview)}
     catch(error){failed=true}
-    copy.removeAttribute('aria-disabled');
     if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
     status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
     if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));

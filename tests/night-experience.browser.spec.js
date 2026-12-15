@@ -1209,7 +1209,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback sta
  await page.screenshot({path:info.outputPath('share-copy-feedback.png')});
  await copy.focus();await page.keyboard.press('Enter');
  await expect(copy).toBeFocused();
- await expect(status).toContainText('Copied. Open Messenger');
+ await expect(status).toContainText('Copied. Paste in Messenger.');
  await expect.poll(inView).toBe(true);
  await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
  expect(await page.evaluate(()=>window.copiedPreview)).toBe(await preview.textContent());
@@ -2153,7 +2153,7 @@ for(const [width,theme,source] of [[320,'dark','changes'],[440,'light','today']]
  expect(attempts).toHaveLength(2);expect(attempts[0]).not.toContain('First break:');
  expect(attempts[1]).toBe(await preview.textContent());
  await page.evaluate(()=>window.clipboardAttempts[1].resolve());
- await expect(status).toContainText('Copied. Open Messenger');
+ await expect(status).toContainText('Copied. Paste in Messenger.');
  await dialog.getByRole('button',{name:'Close night plan'}).click();
  await expect(dialog).toHaveCount(0);
  await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
@@ -8373,4 +8373,62 @@ for(const [width,height,theme,mode] of [[320,490,'dark','previous'],[440,620,'li
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>labelWrites)).toBe(0);
+});
+
+for(const [width,height,theme,source] of [[320,490,'dark','changes'],[440,620,'light','today']])test(`Share waits for the previous clipboard copy across reopened dates ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightSelectionMode='manual';initialNightChosen=true;
+  window.otherShareWrites=0;runRosterMutation=()=>{otherShareWrites++;throw Error('Unexpected mocked write')};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  window.clipboardQueue=[];window.fixtureClipboard='';
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>new Promise(resolve=>clipboardQueue.push({
+   text,finish:()=>{fixtureClipboard=text;resolve()}
+  }))}});
+  return {first:cur().date,next:R[idx+1].date};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator(`[data-v=${source}]`).press('Enter');
+ const open=async()=>{
+  await dock.getByRole('button',{name:'Quick actions'}).press('Enter');
+  await page.getByRole('button',{name:'Share night plan'}).tap();
+ };
+ await open();
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ const close=sheet.getByRole('button',{name:'Close night plan'});
+ const copyStatus=sheet.locator('[data-status]');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.first);
+ const firstText=await sheet.locator('pre').textContent();
+ await expect(copy).toBeEnabled();await copy.press('Enter');
+ await expect(copyStatus).toContainText('Copying the preview');
+ expect(await page.evaluate(()=>clipboardQueue.length)).toBe(1);
+ await close.press('Enter');await expect(sheet).toBeHidden();
+ const dateInput=page.locator(source==='today'?'#datePick':'#changesDatePick');
+ await dateInput.fill(dates.next);await expect(dateInput).toHaveValue(dates.next);
+ await open();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.next);
+ const preview=sheet.getByRole('region',{name:'Night plan preview'});
+ await expect(preview).toBeVisible();
+ const nextText=await preview.textContent();expect(nextText).not.toBe(firstText);
+ await copy.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('share-reopened-during-copy.png')});
+ await copy.focus();await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>clipboardQueue.length)).toBe(1);
+ await expect(copy).toBeDisabled();
+ await expect(sheet.getByText('Waiting for the previous copy. Review and copy again when ready.',{exact:true})).toBeVisible();
+ await page.evaluate(()=>clipboardQueue[0].finish());
+ await expect(copy).toBeEnabled();await expect(copy).toBeFocused();
+ await expect(copyStatus).not.toContainText('Copied.');
+ expect(await page.evaluate(()=>fixtureClipboard)).toBe(firstText);
+ await page.keyboard.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>clipboardQueue.length)).toBe(2);
+ await page.evaluate(()=>clipboardQueue[1].finish());
+ await expect(copyStatus).toContainText('Copied.');
+ expect(await page.evaluate(()=>fixtureClipboard)).toBe(nextText);
+ expect(await page.evaluate(()=>otherShareWrites)).toBe(0);
+ await close.press('Enter');await expect(sheet).toBeHidden();
+ await expect(dateInput).toHaveValue(dates.next);
 });

@@ -1008,6 +1008,7 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 @media(max-width:360px){.nightPlanSummaryDialog .dialogHeader{grid-template-areas:"title title" "date close"}}
 .nightPlanSummaryDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--unified-type-caption);line-height:1.65;background:var(--surface-elevated);padding:14px;border-radius:12px;user-select:text}
 .nightPlanSummaryDialog pre:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
+.nightPlanSummaryBody [data-copy-wait]{margin-block:8px;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
 .nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}
 .nightPlanSummaryActions button,.nightPlanSummaryDialog [data-close]{min-height:44px}
 .nightPlanSummaryBody label:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px}
