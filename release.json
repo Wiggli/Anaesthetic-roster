@@ -1,10 +1,10 @@
 {
-  "version": "88.244",
+  "version": "88.245",
   "date": "15 December 2026",
-  "title": "Full plan",
-  "summary": "Keep your place.",
+  "title": "Staffing",
+  "summary": "Explain the wait.",
   "changes": [
-    "Keep the full plan open."
+    "Explain why the next staffing entry waits."
   ],
   "update_policy": "normal"
 }

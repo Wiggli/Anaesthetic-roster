@@ -178,3 +178,64 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',true],[440,620,'ligh
  await expect(preview).not.toContainText('Updated Cover Nurse');
  expect(await page.evaluate(()=>previewWrites)).toBe(0);
 });
+
+for(const [width,height,theme,first] of [[320,420,'dark','absence'],[440,620,'light','overtime']])test(`A second staffing draft explains why Save is briefly unavailable ${first}`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const dates=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date,next=R[idx+1].date;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.concurrentStaffWrites=[];
+  runRosterMutation=(_key,execute)=>execute('fixture-operation',0);
+  supa.rpc=async(name,args)=>{
+   if(name==='record_night_absence_v49'||name==='add_night_overtime_v49'){
+    concurrentStaffWrites.push([name,args.p_roster_date]);
+    if(name==='record_night_absence_v49')nightChanges[args.p_roster_date]=[{id:'test-absence',absent_name:args.p_absent_name,reason:args.p_reason}];
+    else nightOvertime[args.p_roster_date]=[{id:'test-cover',nurse_name:args.p_nurse_name,allocation_key:null}];
+   }
+   return {data:[],error:null};
+  };
+  loadSharedData=options=>{
+   if(!options?.background)return Promise.resolve(true);
+   if(concurrentStaffWrites.length!==1){render();return Promise.resolve(true)}
+   return new Promise(resolve=>{window.finishFirstStaffingRefresh=()=>{render();resolve(true)}});
+  };
+  notifyRosterUpdate=()=>{};scheduleSharedReload=()=>{};
+  setSharedSyncState('live','');render();show('today');return [date,next];
+ },{periods,theme});
+ const second=first==='absence'?'overtime':'absence';
+ const open=async mode=>{
+  const label=mode==='absence'?'Add absence':'Add overtime';
+  await page.getByRole('button',{name:label,exact:true}).press('Enter');
+  const sheet=page.getByRole('dialog',{name:label,exact:true}),input=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+  if(mode==='absence'){await input.selectOption({index:1});await sheet.locator('#changeReason').selectOption('Sick leave')}
+  else await input.fill('Fixture Relief Nurse');
+  return {sheet,input,save:sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true})};
+ };
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const original=await open(first);
+ await expect(original.save).toBeEnabled();await original.save.press('Enter');
+ await expect(original.sheet).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishFirstStaffingRefresh))).toBe(true);
+ await page.locator('#changesDatePick').fill(dates[1]);await page.locator('#changesDatePick').dispatchEvent('change');
+ const next=await open(second);
+ const draft=await next.input.inputValue();
+ const status=next.sheet.locator('#'+second+'Connection');
+ await expect(next.save).toBeDisabled();
+ await next.input.focus();
+ await page.screenshot({path:info.outputPath('next-staffing-draft-while-previous-finishes.png')});
+ await expect(status).toHaveText('Finishing the previous staffing change.');
+ await expect(next.input).toHaveAccessibleDescription(/Finishing the previous staffing change/);
+ await expect(next.sheet).toHaveAttribute('data-roster-night',dates[1]);
+ expect(await page.evaluate(()=>concurrentStaffWrites.map(t=>t[1]))).toEqual([dates[0]]);
+ await page.evaluate(()=>finishFirstStaffingRefresh());
+ await expect(next.save).toBeEnabled();await expect(next.input).toBeFocused();
+ await expect(status).toBeEmpty();await expect(next.input).toHaveValue(draft);
+ await next.save.press('Enter');
+ await expect(next.sheet).toBeHidden();
+ expect(await page.evaluate(()=>concurrentStaffWrites.map(t=>t[1]))).toEqual(dates);
+});
