@@ -3092,3 +3092,39 @@ for(const [width,height,theme,view,method] of [[320,420,'dark','today','keyboard
  })).toBe(true);
  expect(await page.evaluate(()=>fixtureBoundaryWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'light','touch'],[440,620,'light','fallback']])test(`Actions sticky header covers the scrolled menu at the top ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(mode==='fallback')await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  window.fixtureStickyWrites=0;runRosterMutation=async()=>{fixtureStickyWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const action=page.getByRole('button',{name:'Quick actions',exact:true});
+ const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),done=sheet.getByRole('button',{name:'Done',exact:true});
+ const last=sheet.getByRole('button',{name:/Share the app/});
+ if(mode==='touch')await action.tap();else await action.press('Enter');
+ await expect(sheet).toBeVisible();
+ await last.scrollIntoViewIfNeeded();
+ await expect.poll(()=>sheet.evaluate(el=>el.scrollTop)).toBeGreaterThan(60);
+ if(mode==='keyboard')await last.focus();
+ await page.screenshot({path:info.outputPath('actions-sticky-header-scrolled.png')});
+ await expect.poll(()=>sheet.evaluate(el=>{
+  const r=el.getBoundingClientRect(),header=el.querySelector('.quickActionsHead'),h=header.getBoundingClientRect();
+  const uncovered=h.top-r.top-el.clientTop;
+  const hit=header.contains(document.elementFromPoint(h.left+h.width/2,r.top+el.clientTop+3));
+  return uncovered<=1&&hit?'covered':JSON.stringify({uncovered,hit,sheetTop:r.top,headerTop:h.top,scroll:el.scrollTop});
+ })).toBe('covered');
+ if(mode==='keyboard'){
+  await expect(last).toBeFocused();
+  await page.keyboard.press('Escape');
+ }else if(mode==='touch')await done.tap();else await done.press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(action).toBeFocused();
+ expect(await page.evaluate(()=>fixtureStickyWrites)).toBe(0);
+});
