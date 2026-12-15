@@ -148,7 +148,7 @@ function showQuickActions(){
   var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
   noteQuickActionNight('');
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
-  if(dialog.showModal&&!dialog.open)dialog.showModal();
+  if(dialog.showModal&&!dialog.open){dialog.showModal();dialog.scrollTop=0}
 }
 function openQuickStaffing(action,date){
   var owner=currentUser,session=startupAttempt,observer,timeout,finish=trackStaffingShortcut(action);

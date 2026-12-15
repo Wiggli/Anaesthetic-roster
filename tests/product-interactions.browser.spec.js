@@ -2989,3 +2989,61 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Empty Changes Acti
  await expect(summary).toBeFocused();
  expect(await page.evaluate(()=>[fixtureEmptyActivityReads,fixtureEmptyActivityWrites])).toEqual([[date],0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'light','touch'],[440,620,'light','fallback'],[320,420,'light','fallback'],[320,490,'dark','same-date']])test(`Actions reopens with the selected night in view ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(mode==='fallback')await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'fixture-actions-menu',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.fixtureActionsWrites=0;runRosterMutation=async()=>{fixtureActionsWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const action=page.getByRole('button',{name:'Quick actions',exact:true});
+ const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),done=sheet.getByRole('button',{name:'Done',exact:true});
+ const title=page.locator('#quickActionsTitle');
+ const context=sheet.locator(mode==='fallback'?'#quickActionsFallbackContext':'.quickContextNight strong');
+ const last=sheet.getByRole('button',{name:/Share the app/});
+ if(mode==='touch')await action.tap();else await action.press('Enter');
+ await expect(sheet).toBeVisible();
+ await expect(context).toBeVisible();
+ const initial=await context.textContent();
+ const firstDate=await page.locator('#datePick').inputValue();
+ await last.scrollIntoViewIfNeeded();
+ await expect.poll(()=>sheet.evaluate(el=>el.scrollTop)).toBeGreaterThan(60);
+ if(mode==='touch')await done.tap();else await done.press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(action).toBeFocused();
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ if(mode!=='same-date')await page.getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
+ const date=await page.locator('#changesDatePick').inputValue();
+ if(mode==='same-date')expect(date).toBe(firstDate);else expect(date).not.toBe(firstDate);
+ if(mode==='touch')await action.tap();else await action.press('Enter');
+ await expect(sheet).toBeVisible();
+ if(mode==='same-date')await expect(context).toHaveText(initial);else await expect(context).not.toHaveText(initial);
+ const correct=await page.evaluate(date=>fmt(date),date);
+ await expect(context).toContainText(correct);
+ await page.screenshot({path:info.outputPath('actions-reopened-with-selected-night.png')});
+ await expect.poll(()=>context.evaluate(el=>{
+  const sheet=el.closest('dialog'),r=el.getBoundingClientRect(),header=sheet.querySelector('.quickActionsHead').getBoundingClientRect(),visible=sheet.getBoundingClientRect();
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  return r.top>=header.bottom&&r.bottom<=visible.bottom&&hit?'visible':JSON.stringify({top:r.top,bottom:r.bottom,header:header.bottom,sheetBottom:visible.bottom,scroll:sheet.scrollTop,hit});
+ })).toBe('visible');
+ if(width===320)expect(await context.evaluate(el=>{
+  const range=document.createRange();range.selectNodeContents(el);
+  return [...range.getClientRects()].filter(r=>r.width>0).length;
+ })).toBeLessThanOrEqual(mode==='fallback'?2:1);
+ if(mode==='fallback')await expect(sheet.locator('.quickActionsContext')).toContainText('6 nurses');
+ await expect(title).toBeVisible();
+ await expect(done).toBeVisible();
+ await expect.poll(()=>sheet.evaluate(el=>el.scrollTop)).toBeLessThanOrEqual(1);
+ if(mode!=='touch')await expect(done).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await expect(action).toBeFocused();
+ expect(await page.evaluate(()=>fixtureActionsWrites)).toBe(0);
+});
