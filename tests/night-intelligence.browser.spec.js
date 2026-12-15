@@ -869,3 +869,93 @@ for(const [width,height,theme,method] of [[320,490,'dark','keyboard'],[440,620,'
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>focusLabelWrites)).toBe(0);
 });
+
+for(const [width,height,font,theme,tab,mustFit] of [
+ [320,490,25,'dark','changes',true],[320,380,32,'dark','changes',false],
+ [390,530,24,'dark','today',true],[956,440,26,'light','breaks',true]
+])test(`A dated staffing Undo leaves roster refresh reachable in ${tab} ${width} × ${height} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:`:root {font-size:${font}px!important}`});
+ const fixture=await page.evaluate(theme=>{
+  const base=cur(),date=base.date,person=base.first1;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  nightSelectionMode='manual';initialNightChosen=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightChanges={[date]:[{id:'test-leave',absent_name:person,reason:'Leave',updated_at:appNow().toISOString()}]};
+  window.recoveryWrites=[];window.recoveryReads=0;window.confirm=()=>true;
+  runRosterMutation=(_key,operation)=>operation('mock-command',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  notifyRosterUpdate=()=>{};
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){recoveryWrites.push(args.p_change_id);nightChanges[date]=[];}
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');render();show('today');
+  return {date,name:professionalName(person)};
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
+ await page.locator('#changeList').getByRole('button',{name:'More actions for '+fixture.name}).press('Enter');
+ await page.getByRole('button',{name:'Remove absence',exact:true}).press('Enter');
+ const receipt=page.locator('#toast'),undo=receipt.getByRole('button',{name:'Undo',exact:true});
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await expect(undo).toBeVisible();
+ await page.evaluate(()=>{
+  // Hold expiry only in this test so assertions don't race the real timeout.
+  clearTimeout(toastTimer);window.receiptTimer=toastTimer;window.savedUndo=document.querySelector('#toast button');
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};
+  subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  loadSharedData=()=>{
+   recoveryReads++;setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{window.finishReceiptRead=(ok)=>{
+    sharedLoadPromise=null;forcedOfflineSession=!ok;
+    if(ok)lastSuccessfulSyncAt=appNow().toISOString();
+    setSharedSyncState(ok?'live':'offline',ok?'':'Showing the last loaded roster');resolve(true);
+   }});return sharedLoadPromise;
+  };
+ });
+ if(tab!=='changes')await dock.locator('[data-v='+tab+']').press('Enter');
+ const ids=tab==='today'?['night','datePick','nightFreshnessSignal']:tab==='breaks'?['breaks','breakDatePick','breakPlanLive']:['changes','changesDatePick','syncStatus'];
+ const date=page.locator('#'+ids[1]),refresh=page.locator('#'+ids[0]+'InlineRefreshButton'),feedback=page.locator('#'+ids[0]+'InlineRefreshFeedback');
+ await expect(date).toHaveValue(fixture.date);
+ const absenceForm=page.getByRole('dialog',{name:'Add absence',exact:true});
+ if(await absenceForm.isVisible())await absenceForm.getByRole('button',{name:'Close Add absence'}).press('Enter');
+ await expect(refresh).toBeVisible();
+ await expect(refresh).not.toHaveAttribute('aria-disabled','true');
+ await refresh.focus();
+ await expect(refresh).toBeFocused();
+ await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>recoveryReads)).toBe(1);
+ await expect(refresh).toBeFocused();
+ // Simulate scrolling the focused action close to the receipt while the read is pending.
+ await refresh.evaluate(el=>{
+  const target=document.getElementById('toast').getBoundingClientRect().top-10;
+  scrollBy({top:el.getBoundingClientRect().top-target,behavior:'instant'});
+ });
+ await page.evaluate(()=>finishReceiptRead(false));
+ await expect(feedback).toHaveText('Could not refresh. Still showing the saved roster.');
+ await expect(refresh).toBeFocused();
+ const hit=el=>{
+  const rect=el.getBoundingClientRect(),chrome=document.querySelector('.scrollGlassHeader:not([hidden])');
+  const top=chrome?.getBoundingClientRect().bottom??0,receipt=document.getElementById('toast').getBoundingClientRect();
+  const x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+  return {center:el.contains(document.elementFromPoint(x,y)),whole:rect.top>=top&&rect.bottom<=receipt.top,rect:[rect.top,rect.bottom],top,undoTop:receipt.top};
+ };
+ await page.screenshot({path:info.outputPath('undo-and-refresh.png')});
+ const buttonBox=await refresh.evaluate(hit),failureBox=await feedback.evaluate(hit);
+ console.log('Button and failure above receipt',JSON.stringify({buttonBox,failureBox}));
+ expect.soft(buttonBox.center).toBe(true);
+ if(mustFit)expect.soft(buttonBox.whole&&failureBox.whole).toBe(true);
+ await expect(refresh).toHaveAccessibleDescription('Could not refresh. Still showing the saved roster.');
+ await expect(undo).toBeVisible();
+ expect(await undo.evaluate(el=>el===savedUndo&&receiptTimer===toastTimer)).toBe(true);
+ if(buttonBox.center){const box=await refresh.boundingBox();await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);}
+ else await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>recoveryReads)).toBe(2);
+ await page.evaluate(()=>finishReceiptRead(true));
+ await expect(refresh).toBeHidden();
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await expect(date).toHaveValue(fixture.date);
+ expect(await page.evaluate(()=>recoveryWrites)).toEqual(['test-leave']);
+});
