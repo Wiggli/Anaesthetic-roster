@@ -665,3 +665,42 @@ test('A previous account’s automatic roster failure is not shown to the next a
  await expect(feedback).toHaveText('');
  expect(await page.evaluate(()=>accountReads)).toBe(1);
 });
+
+for(const [width,height,theme,moves] of [[320,490,'dark',false],[440,620,'light',true]])test(`Breaks keeps a useful focus target if a refreshed plan removes Jump to me ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;nightSelectionMode='manual';
+  window.fixtureOnline=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  window.breakFocusReads=0;window.breakFocusWrites=0;
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  runRosterMutation=async()=>{breakFocusWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  const date=cur().date;
+  loadSharedData=()=>{
+   breakFocusReads++;setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{window.finishBreakFocusRead=()=>{
+    nightChanges[date]=[{id:'fixture-absence',absent_name:myName(),reason:'Leave'}];
+    sharedLoadPromise=null;forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+    setSharedSyncState('live','');render();resolve(true);
+   }});return sharedLoadPromise;
+  };
+  return date;
+ },theme);
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ const planned=page.getByRole('region',{name:'Your break',exact:true}),jump=planned.getByRole('button',{name:'Jump to me'});
+ await expect(jump).toBeVisible();
+ await page.evaluate(()=>{fixtureOnline=true;window.dispatchEvent(new Event('online'))});
+ await expect.poll(()=>page.evaluate(()=>breakFocusReads)).toBe(1);
+ await jump.focus();await expect(jump).toBeFocused();
+ const infoButton=page.locator('#breaksInfoBtn');
+ if(moves)await infoButton.focus();
+ await page.evaluate(()=>finishBreakFocusRead());
+ await expect(planned.getByRole('heading')).toHaveText('Absence recorded');
+ await expect(jump).toBeHidden();
+ await page.screenshot({path:info.outputPath('personal-break-after-reconnect.png')});
+ await expect(moves?infoButton:planned).toBeFocused({timeout:1500});
+ if(!moves)await expect(planned.getByRole('heading')).toBeInViewport();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[breakFocusReads,breakFocusWrites])).toEqual([1,0]);
+});

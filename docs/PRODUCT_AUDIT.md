@@ -1444,3 +1444,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night, Changes and Breaks: if the background refresh failed, its progress label vanished with no explanation. Observe the already-running read, use the same failure message as a manual refresh, and retain the saved/read-only status. Do not start a second read, duplicate an App health announcement, or transfer an earlier signed-in account's result.
 - Interrupt automatic recovery on a 320×490 dark phone, verify failure beside Refresh roster, then switch to Night and explicitly retry. Check the same selected night, exactly two mocked reads and no write. Adjacent successful recovery must clear feedback and retain visible focus in 440×620 light. Check both engines. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.141, 15 December 2026
+
+- Breaks: when a live refresh removed the focused Jump to me button, keyboard focus dropped out of the screen. On the same night, focus the updated Your break section if there is no replacement shortcut. Do not steal focus if the user moved elsewhere, chose another night or has a dialog open.
+- Start from a saved plan, focus Jump to me while reconnecting and apply a mocked staffing change on the same night so the shortcut disappears. Check the visible heading and unchanged date in short 320px dark mode; at 440px light, move to Info before the read settles and verify the app leaves focus there. Exercise Chromium/WebKit and adjacent failed-refresh recovery without live writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
