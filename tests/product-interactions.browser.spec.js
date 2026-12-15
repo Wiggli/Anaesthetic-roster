@@ -747,10 +747,10 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,92
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   ctx.fillStyle=getComputedStyle(el).backgroundColor;ctx.fillRect(0,0,1,1);
   return {sheet:bounds(el),search:bounds(el.querySelector('input')),match:bounds(match),done:bounds(el.querySelector('#chatCloseNewConversation')),
-   opaque:ctx.getImageData(0,0,1,1).data[3]===255,target:match.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
+   scroll:bounds(el.querySelector('#chatMemberPicker')),opaque:ctx.getImageData(0,0,1,1).data[3]===255,target:match.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2))};
  });
  await expect.poll(async()=>{const r=await geometry();
-  return r.sheet[0]>=top&&r.sheet[1]<=top+available+1&&r.search[0]>=top&&r.match[1]<=top+available+1&&r.done[1]-r.done[0]>=44&&r.target;
+  return r.sheet[0]>=top&&r.sheet[1]<=top+available+1&&r.search[0]>=top&&r.match[0]>=r.scroll[0]&&r.match[1]<=Math.min(r.scroll[1],top+available+1)&&r.done[1]-r.done[0]>=44&&r.target;
  }).toBe(true);
  await expect.poll(async()=>(await geometry()).opaque).toBe(true);
  console.log('Recipient picker above keyboard:',width,await geometry());

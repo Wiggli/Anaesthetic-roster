@@ -1580,3 +1580,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the four-nurse Pager Retry refresh button appeared unchanged while waiting, then disappeared or was rebuilt, dropping keyboard focus. Keep the existing action focused and unavailable during the read. Return to Retry after a failure or focus the settled status after success, only for the same open sheet if the nurse stayed on the retry control.
 - Run a delayed successful read on 320×490 dark, another failed read on 440×620 light and a case where focus has moved to Close. Check the original date, visible focus, one requested read, no writes, and Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.168, 15 December 2026
+
+- Chat: on the 320px dark picker with enlarged text and a simulated 360px visual viewport, the first name’s row extended to y=422 below the picker’s y=420 cut-off. Trim only the small-screen keyboard layout spacing, without shrinking text or tap targets, so the first match stays fully inside the scrollable picker.
+- Open Chat → New private chat, type a synthetic recipient, and simulate the keyboard. Check both row edges, centre hit target, opaque background and the 44px Done target in Chromium and WebKit at 320px dark and 440px light. Check the same search after the keyboard closes and no Chat writes. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
