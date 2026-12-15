@@ -14,11 +14,12 @@ export type PagerTombolaModel = {
   canDraw: boolean;
 };
 
-type DrawResult = { order: string[]; error?: never } | { order?: never; error: string };
-type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'confirm' | 'done';
+type DrawResult = { order: string[]; error?: never } | { order?: never; error: string; refresh?: true };
+type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'confirm' | 'done' | 'refresh' | 'retry';
 type DrawPhase = 'ready' | 'shuffling' | 'revealing' | 'saving' | 'complete';
 type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
 
+const VERIFY_SAVE = 'Refresh the roster to check whether the Pager times were saved.';
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
 const frequencies = [466.16, 587.33, 698.46];
 const nightDate = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -100,6 +101,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const [phase, setPhase] = useState<DrawPhase>('ready');
   const [sound, setSound] = useState(true);
   const [error, setError] = useState('');
+  const [unverifiedNight, setUnverifiedNight] = useState<string | null>(null);
   const [invalidated, setInvalidated] = useState<'staffing' | 'order' | null>(null);
   const [revealed, setRevealed] = useState<string[]>([]);
   const drawing = phase === 'shuffling' || phase === 'revealing';
@@ -112,13 +114,15 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   // changed team immediately, but allow the last verified result to render.
   const changed = !available || teamChanged ? 'staffing' : !busy && !awaitingRender && rosterChanged ? 'order' : null;
   const blocked = invalidated ?? changed;
-  const canEdit = (writeNotice === null ? model.canDraw : !writeNotice) && !rosterChanged && !blocked;
-  const canOfferRefresh = navigator.onLine && pagerRuntime.forcedOfflineSession === true;
+  const unverified = unverifiedNight === model.date;
+  const feedbackText = error || (unverified ? VERIFY_SAVE : '');
+  const canEdit = !unverified && (writeNotice === null ? model.canDraw : !writeNotice) && !rosterChanged && !blocked;
+  const canOfferRefresh = navigator.onLine && (unverified || pagerRuntime.forcedOfflineSession === true);
   const label = (name: string) => pool.labels[pool.names.indexOf(name)] || name;
 
   useEffect(() => {
     alive.current = true;
-    const clear = () => { breaksOpener.current = null; dialog.current?.close(); setManualOrder(null); };
+    const clear = () => { breaksOpener.current = null; dialog.current?.close(); setManualOrder(null); setUnverifiedNight(null); };
     window.addEventListener('roster:clear-staffing', clear);
     return () => {
       window.removeEventListener('roster:clear-staffing', clear);
@@ -132,11 +136,17 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       const result = (event as CustomEvent<{ id: string; ok: boolean }>).detail;
       if (!readAttempt.current || result?.id !== readAttempt.current) return;
       readAttempt.current = null;
-      if (dialog.current?.open && pagerRuntime.cur?.().date === model.date && !blocked) setRefreshFailed(!result.ok);
+      if (!dialog.current?.open || pagerRuntime.cur?.().date !== model.date) return;
+      if (!blocked) setRefreshFailed(!result.ok);
+      if (unverified && result.ok) {
+        if (document.activeElement === refreshControl.current) nextFocus.current = 'retry';
+        setUnverifiedNight(null);
+        setError('');
+      }
     };
     window.addEventListener('roster:product-refreshed', onRefreshed);
     return () => window.removeEventListener('roster:product-refreshed', onRefreshed);
-  }, [model.date, blocked]);
+  }, [model.date, blocked, unverified]);
 
   useLayoutEffect(() => {
     const sheet = dialog.current, warning = writeWarning.current, original = preWarningFocus.current;
@@ -179,7 +189,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }, [blocked, busy, refreshFailed]);
 
   function refreshPagerRoster() {
-    if (!dialog.current?.open || blocked || busy || !navigator.onLine || !pagerRuntime.forcedOfflineSession ||
+    if (!dialog.current?.open || blocked || busy || !canOfferRefresh ||
         pagerRuntime.sharedLoadPromise || readAttempt.current || pagerRuntime.cur?.().date !== model.date) return;
     const id = 'pager-refresh-' + (++pagerRefreshSequence);
     readAttempt.current = id;
@@ -191,8 +201,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const sheet = dialog.current;
     const message = feedback.current;
     const area = scrollArea.current;
-    const button = retry.current;
-    if (!error || !sheet?.open || !area || !message || !button || button.disabled) return;
+    const button = unverified && canOfferRefresh ? refreshControl.current : retry.current;
+    if (!feedbackText || !sheet?.open || !area || !message || !button || button.disabled) return;
     if (!sheet.contains(document.activeElement)) button.focus({ preventScroll: true });
     const bounds = area.getBoundingClientRect();
     const top = message.getBoundingClientRect().top;
@@ -200,7 +210,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const padding = 12;
     if (bottom > bounds.bottom - padding) area.scrollTop += bottom - bounds.bottom + padding;
     else if (top < bounds.top + padding) area.scrollTop -= bounds.top + padding - top;
-  }, [error]);
+  }, [feedbackText, unverified, canOfferRefresh]);
 
   useLayoutEffect(() => {
     const target = nextFocus.current;
@@ -210,8 +220,10 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     if (!sheet?.open || busy || blocked) return;
     if (target === 'top') { if (scrollArea.current) scrollArea.current.scrollTop = 0; return; }
     const action = sheet.querySelector<HTMLElement>(`[data-pager-focus="${target}"]:not(:disabled)`);
-    action?.focus();
-  }, [blocked, busy, confirmRedraw, manualOrder, phase]);
+    if (target === 'refresh') refreshControl.current?.focus();
+    else if (target === 'retry') (retry.current?.disabled ? closeButton.current : retry.current)?.focus();
+    else action?.focus();
+  }, [blocked, busy, confirmRedraw, manualOrder, phase, unverified]);
 
   useLayoutEffect(() => {
     if (!preSaveModel) return;
@@ -287,6 +299,18 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     if (running.current || !canEdit || readRosterWriteNotice()) return;
     const source = document.activeElement;
     const startedInSheet = dialog.current?.contains(source);
+    function notConfirmed(message: string, requiresRefresh?: true) {
+      setError(message);
+      if (requiresRefresh) {
+        setUnverifiedNight(model.date);
+        const active = document.activeElement;
+        if (startedInSheet && (active === source || active === document.body || active === dialog.current)) {
+          nextFocus.current = 'refresh';
+        }
+      }
+      setRevealed(pool.saved ? pool.names : []);
+      setPhase(pool.saved ? 'complete' : 'ready');
+    }
     running.current = true;
     setError('');
     setConfirmRedraw(false);
@@ -311,9 +335,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       ]);
       if (!alive.current) return;
       if (!result.order) {
-        setError(result.error);
-        setRevealed(pool.saved ? pool.names : []);
-        setPhase(pool.saved ? 'complete' : 'ready');
+        notConfirmed(result.error, result.refresh);
         return;
       }
       if (!order) {
@@ -338,11 +360,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       }
       setPhase('complete');
     } catch {
-      if (alive.current) {
-        setError('Refresh the roster to check whether the Pager times were saved.');
-        setRevealed(pool.saved ? pool.names : []);
-        setPhase(pool.saved ? 'complete' : 'ready');
-      }
+      if (alive.current) notConfirmed(VERIFY_SAVE, true);
     } finally {
       running.current = false;
     }
@@ -406,7 +424,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           </ul>
         </div>}
         <p className="pagerDrawStatus" role="status">
-          {error ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
+          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
         </p>
         <ol className="pagerDrawTurns" aria-label="Pager turns">
           {model.periods.map((period, index) => {
@@ -432,16 +450,16 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           })}
         </ol>
         <div className="pagerDrawActions">
-          {error && <p ref={feedback} id={feedbackId} className="pagerDrawError" role="alert">{error}</p>}
+          {feedbackText && <p ref={feedback} id={feedbackId} className="pagerDrawError" role="alert">{feedbackText}</p>}
           <div className={writeNotice ? 'pagerDrawStatus' : 'tw:sr-only'} ref={writeWarning}
             tabIndex={-1} aria-live="polite" id={writeNoticeId} data-pager-write-notice>{writeNotice}</div>
           {canOfferRefresh && !busy && <>
             {refreshFailed && <p ref={refreshFeedback} className="pagerDrawStatus" role="status" id={refreshErrorId}>Refresh failed. Try again.</p>}
-            <Pressable ref={refreshControl} type="button" className="pagerDrawQuiet" aria-describedby={refreshFailed ? refreshErrorId : writeNoticeId}
+            <Pressable ref={refreshControl} type="button" className="pagerDrawQuiet" aria-describedby={refreshFailed ? refreshErrorId : unverified ? feedbackId : writeNoticeId}
               aria-disabled={!!pagerRuntime.sharedLoadPromise} onClick={refreshPagerRoster}>Refresh roster</Pressable>
           </>}
           {manualOrder ? <>
-            <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : error ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
+            <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
             <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { nextFocus.current = 'manual'; setManualOrder(null); setError(''); }}>Cancel</Pressable>
           </> : confirmRedraw ? <>
             <p>Redrawing will replace the saved Pager order for everyone.</p>
@@ -451,9 +469,9 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             <div className="pagerDrawChoices">
               {phase === 'complete'
                 ? <Pressable type="button" className="primary" data-pager-focus="done" onClick={() => dialog.current?.close()}>Done</Pressable>
-                : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : error ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
+                : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
               {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
-              {!busy && pool.saved && <Pressable ref={retry} aria-describedby={error ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'confirm'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
+              {!busy && pool.saved && <Pressable ref={retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'confirm'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
             </div>
             {writeNotice === null && !model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
             {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}

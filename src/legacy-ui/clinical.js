@@ -266,6 +266,7 @@ async function savePagerTurns(date,expected,manualOrder){
   var plan=staffingPlan(base),effectivePlan=applyChanges(base),model=pagerTombolaModel(base,plan,effectivePlan);
   if(!model||!model.canDraw)return{error:'Save the seven-nurse team and connect to set Pager times.'};
   var changed='Pager assignments changed. Close this sheet and review the roster.';
+  var unverified={error:'Refresh the roster to check whether the Pager times were saved.',refresh:true};
   if(model.saved!==expected.saved||model.names.some(function(name,index){return name!==expected.names[index]}))return{error:changed};
   if(manualOrder&&!sameNightNameSet(model.names,manualOrder))return{error:'Choose each of the three Pager nurses once.'};
 
@@ -294,13 +295,13 @@ async function savePagerTurns(date,expected,manualOrder){
       if(rosterErrorCode(result.error)==='ROSTER_REVISION_CONFLICT')return{error:conflictNotice(result)};
       return{error:'The roster could not confirm the Pager times. Try again.'};
     }
-    if(!await loadSharedData({background:true})||forcedOfflineSession)return{error:'Refresh the roster to check whether the Pager times were saved.'};
+    if(!await loadSharedData({background:true})||forcedOfflineSession)return unverified;
     var refreshedBase=baseForDate(date),refreshed=pagerTombolaModel(refreshedBase,staffingPlan(refreshedBase),applyChanges(refreshedBase));
     if(!refreshed||!refreshed.saved||!storedOrder())return{error:changed};
     delete nightRoleOverrideDrafts[date];render();notifyRosterUpdate('roles',date);
     return{order:refreshed.names};
   }catch(error){
-    return{error:'Refresh the roster to check whether the Pager times were saved.'};
+    return unverified;
   }finally{
     delete pagerDrawInFlight[date];
   }

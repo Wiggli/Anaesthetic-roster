@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.212","15 December 2026","Check unconfirmed Pager saves",["Check the last Pager save without submitting a second one."],"normal"],
   ["88.211","15 December 2026","Keep Pager keyboard focus",["Keep keyboard focus on the next Pager control."],"normal"],
   ["88.210","15 December 2026","Keep Assignments easy to reach",["Close Assignments without the staffing receipt covering the button. Undo stays available."],"normal"],
   ["88.209","15 December 2026","Respond to the next dock tap",["New taps work right after a swipe. Accidental double activation stays blocked."],"normal"],

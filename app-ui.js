@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.211","date":"15 December 2026","title":"Keep Pager keyboard focus","changes":["Keep keyboard focus on the next Pager control."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.211 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.212","date":"15 December 2026","title":"Check unconfirmed Pager saves","changes":["Check the last Pager save without submitting a second one."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.212 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.211" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.212" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1294,6 +1294,7 @@ async function savePagerTurns(date,expected,manualOrder){
   var plan=staffingPlan(base),effectivePlan=applyChanges(base),model=pagerTombolaModel(base,plan,effectivePlan);
   if(!model||!model.canDraw)return{error:'Save the seven-nurse team and connect to set Pager times.'};
   var changed='Pager assignments changed. Close this sheet and review the roster.';
+  var unverified={error:'Refresh the roster to check whether the Pager times were saved.',refresh:true};
   if(model.saved!==expected.saved||model.names.some(function(name,index){return name!==expected.names[index]}))return{error:changed};
   if(manualOrder&&!sameNightNameSet(model.names,manualOrder))return{error:'Choose each of the three Pager nurses once.'};
 
@@ -1322,13 +1323,13 @@ async function savePagerTurns(date,expected,manualOrder){
       if(rosterErrorCode(result.error)==='ROSTER_REVISION_CONFLICT')return{error:conflictNotice(result)};
       return{error:'The roster could not confirm the Pager times. Try again.'};
     }
-    if(!await loadSharedData({background:true})||forcedOfflineSession)return{error:'Refresh the roster to check whether the Pager times were saved.'};
+    if(!await loadSharedData({background:true})||forcedOfflineSession)return unverified;
     var refreshedBase=baseForDate(date),refreshed=pagerTombolaModel(refreshedBase,staffingPlan(refreshedBase),applyChanges(refreshedBase));
     if(!refreshed||!refreshed.saved||!storedOrder())return{error:changed};
     delete nightRoleOverrideDrafts[date];render();notifyRosterUpdate('roles',date);
     return{order:refreshed.names};
   }catch(error){
-    return{error:'Refresh the roster to check whether the Pager times were saved.'};
+    return unverified;
   }finally{
     delete pagerDrawInFlight[date];
   }
