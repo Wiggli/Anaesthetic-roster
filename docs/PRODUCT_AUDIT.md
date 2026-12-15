@@ -1770,3 +1770,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: a compound surname in an absence record could stretch beyond its own row and crowd the More button. Give absence and overtime the same wrapping rule and keep the action’s separate tap target. No names or staffing logic are changed.
 - At 320×490 dark and 440×620 light with enlarged text, check both rows with synthetic similar names. Verify the last letters stay inside the text area, More remains 44px and opens the correct dated sheet, and cancelling leaves focus on the same row. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.206, 15 December 2026
+
+- Night, Changes and Breaks showed “Saved roster · read-only” even while the automatic read after reconnect was in flight. They now say “Checking roster · read-only” until the read settles, preserving the prior saved-only message on failure. The same status reaches App health and the existing status announcements, without moving focus or changing write guards. At 320px with enlarged text the Night label gets the full row sooner, keeping it to at most two lines. See [WCAG status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+- Open a saved five-nurse night while the service is unreachable, go offline, pick another night using Changes, reconnect with the roster response held, and verify pending then live states on the same night. Drop and restore the connection while editing overtime and check the same unsent draft and save guard. Use 320px dark and 440px light with larger text in phone-sized Chromium/WebKit. No live records, backend settings or real device.

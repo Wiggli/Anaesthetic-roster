@@ -703,3 +703,111 @@ for(const [width,height,theme,moves] of [[320,490,'dark',false],[440,620,'light'
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[breakFocusReads,breakFocusWrites])).toEqual([1,0]);
 });
+
+const offlineLaunchPeriods=require('./fixtures/establishment-periods.json');
+
+const offlineLaunchProfile={email:'fixture@example.test',display_name:'Fixture Nurse',active:true,user_role:'member'};
+const fixturePeriods=offlineLaunchPeriods.map(row=>({...row,...Object.fromEntries(['first1','first2','second1','second2','pager','reliever','seventh_anchor'].filter(k=>row[k]).map(k=>[k,'Fixture '+row[k]])),seventh_cycle:row.seventh_cycle.map(n=>n==='OT Nurse'?n:'Fixture '+n)}));
+const date='2026-11-25';
+const savedAt='2026-11-24T16:30:00Z';
+const compatibility={write_allowed:true,write_status:'allowed',recommended_version:'80.0'};
+const settings={id:1,published_until:'2027-01-31'};
+
+test.describe('Saved roster recovery',()=>{
+ test.use({serviceWorkers:'block'});
+ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Saved roster launch, reconnect and staffing draft ${width} @iphone`,async({page,context},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-25T18:30:00Z'));
+ let paused=true,releaseRead,unexpected=[];
+ await context.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+ await page.addInitScript({content:`
+  window.supabase={createClient(){
+    const profile=${JSON.stringify(offlineLaunchProfile)};
+    const session={access_token:'fixture-token',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:'fixture-session',email:profile.email}};
+    const channel={on(){return this},subscribe(fn){queueMicrotask(()=>fn('SUBSCRIBED'));return this}};
+    return {auth:{getSession:async()=>({data:{session}}),onAuthStateChange:()=>({})},
+     from(table){return {select(){return this},eq(){return this},maybeSingle:async()=>table==='allowed_users'?{error:Error('fixture unavailable')}:{data:table==='app_sync_state'?{revision:2}:table==='app_access_signal'?{access_epoch:1}:null},order(){return this},limit(){return this},then(resolve){resolve({data:[]})}}},
+     rpc:async(name)=>({data:name==='app_server_clock_v47'?new Date().toISOString():[]}),channel:()=>channel,removeChannel:()=>{}};
+  }};`});
+ await page.exposeFunction('offlineFixtureRead', async url=>{
+  if(url.endsWith('/functions/v1/night-roster-ai'))return null;
+  if(!url.endsWith('/rest/v1/rpc/get_roster_startup_v49')){unexpected.push(url);return null}
+  if(paused)return null;
+  if(!releaseRead)await new Promise(resolve=>{releaseRead=resolve});
+  return {profile:offlineLaunchProfile,rotation_versions:fixturePeriods,roster_settings:settings,night_changes:[],night_overtime:[],night_five_cover:[],night_labour_order:[],night_plan_status:[],night_role_overrides:[],schema_version:58,sync_revision:2,access_epoch:1,compatibility};
+ });
+ await context.route('https://*.supabase.co/**',route=>route.abort());
+ await page.addInitScript(({profile,fixturePeriods,settings,savedAt,compatibility})=>{
+  const originalFetch=window.fetch;
+  window.fetch=async (input,init)=>{
+   const url=new URL(typeof input==='string'?input:input.url,location.href);
+   if(!url.hostname.endsWith('.supabase.co'))return originalFetch(input,init);
+   if(!navigator.onLine)throw new TypeError('Fixture offline');
+   const data=await window.offlineFixtureRead(url.href);
+   if(!data)throw new TypeError('Fixture unavailable');
+   return Response.json(data);
+  };
+  localStorage.setItem('anaes_cached_profile',JSON.stringify(profile));
+  localStorage.setItem('anaes_offline_snapshot',JSON.stringify({saved_at:savedAt,rotationVersions:fixturePeriods,rosterSettings:settings,nightChanges:{},nightOvertime:{},fiveCoverChoices:{},labourOrders:{},nightPlanStatuses:{},nightRoleOverrides:{},schemaVersion:58,syncRevision:1,accessEpoch:1,compatibility}));
+  localStorage.setItem('anaes_my_name','Fixture Andre');
+  localStorage.setItem('anaes_selected_date','2026-11-24');
+ },{profile:offlineLaunchProfile,fixturePeriods,settings,savedAt,compatibility});
+ await page.goto('/index.html');
+ await expect(page.locator('#launchScreen')).toBeHidden();
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ await page.screenshot({path:info.outputPath('launch-saved.png')});
+ await expect(page.locator('#nightFreshnessSignal')).toHaveText(/read-only|Offline/);
+ const dock=page.locator('.bottom');
+ await dock.locator('button[data-v=changes]').click();
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#overtimeFormExperience [data-staffing-open=overtime]')).toBeAttached();
+ await context.setOffline(true);
+ await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#changesNextNightBtn').click();
+ const selected='2026-11-29';
+ await expect(page.locator('#changesDatePick')).toHaveValue(selected);
+ await dock.locator('button[data-v=today]').click();
+ await expect(page.locator('#datePick')).toHaveValue(selected);
+ paused=false;
+ await context.setOffline(false);
+ await expect.poll(()=>Boolean(releaseRead)).toBe(true);
+ const freshness=page.locator('#nightFreshnessSignal');
+ await expect(freshness).toHaveText('Checking roster · read-only');
+ await freshness.scrollIntoViewIfNeeded();
+ await expect(freshness).toBeInViewport({ratio:0.99});
+ if(width===320)expect(await freshness.evaluate(el=>{
+  const range=new Range();range.selectNodeContents(el);return range.getClientRects().length;
+ })).toBeLessThanOrEqual(2);
+ await page.screenshot({path:info.outputPath('checking.png')});
+ await dock.locator('button[data-v=changes]').click();
+ await expect(page.locator('#changesHeaderLive')).toHaveText('Checking roster · read-only');
+ await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
+ await dock.locator('button[data-v=breaks]').click();
+ await expect(page.locator('#breakConnectionText')).toHaveText('Checking roster · read-only');
+ await expect(page.locator('#breakDatePick')).toHaveValue(selected);
+ await dock.locator('button[data-v=today]').click();
+ releaseRead();
+ await expect(freshness).toContainText('Live');
+ await dock.locator('button[data-v=changes]').click();
+ await expect.poll(()=>page.evaluate(()=>lastObservedSyncRevision)).toBe(2);
+ await expect(page.locator('#changesDatePick')).toHaveValue(selected);
+ await dock.getByRole('button',{name:'Quick actions'}).click();
+ await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:'Add overtime',exact:true}).click();
+ const form=page.getByRole('dialog',{name:'Add overtime',exact:true}),name=form.locator('#overtimeName'),save=form.getByRole('button',{name:'Add overtime',exact:true});
+ await name.fill('Fixture Relief',{timeout:12000});
+ await expect(save).toBeEnabled();
+ await context.setOffline(true);
+ await expect(save).toBeDisabled();
+ await expect(form.locator('#overtimeConnection')).toContainText('Offline');
+ await expect(name).toHaveValue('Fixture Relief');
+ await context.setOffline(false);
+ await expect(save).toBeEnabled();
+ await expect(name).toHaveValue('Fixture Relief');
+ await expect(form).toHaveAttribute('data-roster-night',selected);
+ expect(unexpected).toEqual([]);
+});
+});
