@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 type Change = { label: string; before: string; after: string; detail: string };
 type PlanRole = { label: string; value: string; detail: string };
 export type ConfirmationModel = {
+  date: string;
   visible: boolean;
   blocked: boolean;
   instruction: string;
@@ -40,7 +41,7 @@ function Confirmation({ model }: { model: ConfirmationModel }) {
       </div>)}
     </div>
     {model.reason && <div className="confirmationReason"><span>Reason</span><b>{model.reason}</b></div>}
-    <details className="confirmationFullPlan"><summary>View full plan</summary>
+    <details key={model.date} className="confirmationFullPlan"><summary>View full plan</summary>
       <div>{model.full.map((role, index) => <div className="confirmationRow" key={`${role.label}-${index}`}>
         <div><span>{role.label}</span>{role.detail && <small>{role.detail}</small>}</div><b className={role.value.includes('\n') ? 'confirmationPagerTurns' : undefined}><ConfirmationLines value={role.value} /></b>
       </div>)}</div>
