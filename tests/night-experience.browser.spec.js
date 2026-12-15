@@ -5075,3 +5075,54 @@ for(const [width,height,theme,mode,exit] of [[320,490,'dark','overtime','discard
  await expect(field).toHaveValue('');
  expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','shortcut'],[440,620,'light','draft'],[440,620,'light','moved']])test(`A seventh nurse keeps Changes keyboard focus useful if the inline Pager choice closes ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  currentUser={id:'fixture-pager-focus',email:'review@example.test'};nightSelectionMode='manual';realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  window.nextPagerCover=nightOvertime[date].pop();
+  render();show('today');return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ const brief=page.locator('#pagerBrief'),choice=brief.getByRole('radio').last(),entry=page.locator('#continueToAllocationBtn');
+ if(mode==='draft'){
+  await dock.locator('[data-v=changes]').press('Enter');
+  await choice.press('Space');await expect(choice).toBeFocused();await expect(choice).toBeChecked();
+ }else{
+  await dock.getByRole('button',{name:'Quick actions'}).press('Enter');
+  await page.locator('#quickActionsSheet').getByRole('button',{name:/Agree Pager parts/}).press('Enter');
+  await expect(brief.locator('legend')).toBeFocused();
+ }
+ await expect(page.locator('#changesModeStatus')).toHaveText('6 nurses');
+ const target=mode==='moved'?page.locator('#changesDatePick'):entry;
+ if(mode==='moved')await target.focus();
+ await page.screenshot({path:info.outputPath('six-nurse-inline-pager-with-focus.png')});
+ await page.evaluate(date=>{nightOvertime[date].push(nextPagerCover);render()},date);
+ await expect(page.locator('#changesModeStatus')).toHaveText('7 nurses');
+ await expect(brief).toBeHidden();
+ await page.screenshot({path:info.outputPath('seven-nurse-updated-changes.png')});
+ await expect(target).toBeFocused({timeout:1800});
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(entry).toHaveAccessibleDescription(mode==='draft'?'Review changed staffing':/Pager times to set|Review the 7 assignments/);
+ if(mode!=='moved'){
+  expect(await entry.evaluate(node=>{
+   const rect=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+   return rect.bottom<=dock.top+1&&node.contains(hit);
+  })).toBe(true);
+  await entry.press('Enter');
+  const sheet=page.getByRole('dialog',{name:'Assignments'});
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  if(mode==='draft')await sheet.getByRole('button',{name:'Discard draft and review'}).press('Enter');
+  await expect(sheet.getByRole('region',{name:'Seven-nurse assignments'})).toBeVisible();
+  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ }
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDate')).toContainText('Pager times pending');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});

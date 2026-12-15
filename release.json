@@ -1,10 +1,10 @@
 {
-  "version": "88.141",
+  "version": "88.142",
   "date": "15 December 2026",
-  "title": "Keep focus with your updated break",
-  "summary": "Stay on the break panel when its shortcut disappears.",
+  "title": "Keep focus when Pager cover changes",
+  "summary": "Go straight to the updated Assignments entry when staffing changes.",
   "changes": [
-    "Breaks keeps keyboard focus visible when a refreshed plan removes Jump to me."
+    "Changes keeps keyboard focus on the next step if a seventh nurse is added while the two-person Pager choice is open."
   ],
   "update_policy": "normal"
 }

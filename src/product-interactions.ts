@@ -118,8 +118,9 @@ function keepInlinePagerFocus() {
   let openedFor = '';
   document.addEventListener('focusin', ({ target }) => {
     if (target === status) return;
+    // Quick actions lands on the legend before the nurse chooses an order.
     previous = target instanceof HTMLElement && brief.contains(target) &&
-      target.matches('input[type=radio],#savePagerBrief') ? target : null;
+      target.matches('legend,input[type=radio],#savePagerBrief') ? target : null;
     openedFor = previous ? date.value : '';
   });
   const focus = (target: HTMLElement) => {
@@ -133,7 +134,7 @@ function keepInlinePagerFocus() {
     if (!previous || !openedFor || date.value !== openedFor || document.body.dataset.view !== 'changes' ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
     const active = document.activeElement;
-    if (brief.hidden && (active === status || active === document.body)) {
+    if (brief.hidden && (active === previous || active === status || active === document.body)) {
       const entry = document.getElementById('continueToAllocationBtn');
       if (entry?.getClientRects().length) focus(entry);
     } else if (brief.disabled && !brief.hidden && status.textContent &&
