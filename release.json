@@ -1,10 +1,10 @@
 {
-  "version": "88.193",
+  "version": "88.194",
   "date": "15 December 2026",
-  "title": "Keep focus when Night’s plan changes",
-  "summary": "Night keeps keyboard focus on the plan status when the old confirmation action disappears.",
+  "title": "Announce updated Pager status in Breaks",
+  "summary": "Breaks announces when pending Pager times or agreed parts become available on the night you’re viewing.",
   "changes": [
-    "If another nurse changes staffing while you’re focused on Review and confirm, Night moves focus to the updated status without changing the selected night."
+    "Screen readers can receive the change from pending Pager times to the saved order without moving away from the focused control."
   ],
   "update_policy": "normal"
 }

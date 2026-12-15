@@ -6968,3 +6968,47 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','saved'],[440,620,'light','elsewhere'],[440,620,'dark','back to six']])test(`Breaks announces a colleague’s resolved Pager decision only on the active night ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';extra.allocation_key='seventh';
+  labourOrders[date]={roster_date:date,first_part_name:base.pager,second_part_name:cover.nurse_name,updated_at:'2026-11-25T21:59:00Z'};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setSharedSyncState('live','');render();return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=today]').press('Enter');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const notice=page.locator('#breakDate'),live=page.locator('#breakPlanChangeAnnouncement'),dateControl=page.locator('#breaksSelectedNightControl');
+ await expect(notice).toContainText('Pager times pending');
+ await expect(live).toBeEmpty();
+ await dateControl.focus();
+ await page.screenshot({path:info.outputPath('pending-for-colleague-save.png')});
+ if(mode==='elsewhere')await dock.locator('[data-v=today]').press('Enter');
+ await page.evaluate(({date,mode})=>{
+  if(mode==='back to six')nightOvertime[date].pop();
+  else{
+   const r=applyChanges(cur());
+   const assignments={mode:'7',...Object.fromEntries(['first1','first2','second1','second2','pager','reliever','seventh'].map(key=>[key,r[key]]))};
+   nightRoleOverrides[date]={assignments,reason:PAGER_MANUAL_REASON,updated_at:'2026-11-25T22:01:00Z'};
+  }
+  render();
+ },{date,mode});
+ const badge=page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved');
+ if(mode==='elsewhere'){
+  await expect(live).toBeEmpty();
+  await dock.locator('[data-v=breaks]').press('Enter');
+  await expect(live).toBeEmpty();
+ }else{
+  await expect(dateControl).toBeFocused();
+  await expect(live).toHaveText(mode==='saved'?'Pager times are now saved.':'The agreed Pager parts are now shown.',{timeout:2200});
+ }
+ await expect(badge).toHaveText(mode==='back to six'?'Parts agreed':'Times saved');
+ await page.screenshot({path:info.outputPath('verified-pager-order-in-breaks.png')});
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

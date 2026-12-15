@@ -1710,3 +1710,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: six nurses can have an agreed Pager order and still need final plan confirmation. If the team goes to seven while a nurse is focused on Review and confirm, that button disappears and the new next step is to set Pager times. Return keyboard focus to the updated Night status on the same date, whether it is ready or still needs a decision. Leave focus alone if the nurse has moved it.
 - Start from Night at 320×490 dark with enlarged text and 440×620 light. Apply the seventh nurse in a simulated colleague update. Verify the replacement status and focus, then open Breaks for the same date and confirm Pager times are pending, with no writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.194, 15 December 2026
+
+- Breaks: the persistent status region previously announced a change to pending Pager times but not when the same night’s pending decision was resolved. Announce a saved seven-person order, or the agreed parts now in use after returning to six, using that same region. Keep visible badges plain so the same update is not announced twice, and do not announce changes on another screen or over an open dialog.
+- Start from the Night dock at 320×490 dark with enlarged text and 440×620 light and go to Breaks. Replay a synthetic colleague’s save and a return to the agreed six-person plan, and repeat after going back to Night. Verify the status text and stable date/focus, no replay on re-entry and no writes. Browser semantics checked, not native VoiceOver. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
