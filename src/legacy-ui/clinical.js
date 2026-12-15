@@ -1868,7 +1868,9 @@ async function saveFinalAllocationsV2510(event){
       }
     }
     if(pagerOrder)clearCoverDraft(base.date);
-    notifyRosterUpdate('allocation',base.date);var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
+    notifyRosterUpdate('allocation',base.date);
+    if(chosenCount&&!pagerOrder&&!refreshed){formMessage('allocationFormMessage','Assignments sent. Refresh roster to check the saved plan.','warning');return false}
+    var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
     var nextPager=chosenCount&&plan.count===7&&plan.sharedPagerThree&&plan.complete&&!pagerTombolaModel(base,plan,applyChanges(base))?.saved;
     var success=pagerOrder?'Pager parts saved for everyone':nextPager?'Assignments saved. Pager times still to set.':plan.unresolved.length?(saved?saved+' allocation'+(saved===1?'':'s')+' saved':'No allocation saved')+' • '+plan.unresolved.length+' still to decide':confirmationOnly?'This night\'s plan confirmed for everyone':additionalNurses(plan).length?'Core plan published; additional staff remain as required':'This night\'s plan published for everyone';
     if(confirmationOnly&&currentUser===owner&&startupAttempt===session&&!window.dispatchEvent(new CustomEvent('roster:plan-confirmed',{detail:base.date,cancelable:true})))success='';

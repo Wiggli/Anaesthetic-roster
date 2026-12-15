@@ -1,11 +1,11 @@
 {
-  "version": "88.160",
+  "version": "88.161",
   "date": "15 December 2026",
-  "title": "Keep the four-nurse assignment shortcut on the right night",
-  "summary": "Night makes it clear when theatre positions must be set before the shared Pager order.",
+  "title": "Distinguish a sent assignment from an unverified roster",
+  "summary": "Changes no longer says nothing saved after cover was sent but the roster did not refresh.",
   "changes": [
-    "The four-nurse Night card leads to the correct setup step in Assignments.",
-    "If the selected night changes while opening that shortcut, no assignment sheet opens for the newer night."
+    "When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.",
+    "Refreshing checks the same night without sending the assignment again."
   ],
   "update_policy": "normal"
 }
