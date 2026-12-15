@@ -1352,6 +1352,45 @@ for(const [width,height,kbd,theme] of [[320,670,225,'dark'],[440,880,340,'light'
  expect(await page.evaluate(()=>window.compactStaffingWrites)).toBe(0);
 });
 
+for(const [width,height,kbd,theme] of [[852,393,180,'dark'],[956,440,220,'light']])test(`Landscape overtime stays above keyboard ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{const v=new EventTarget();Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,'visualViewport',{get:()=>v})});
+ await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';document.documentElement.dataset.iosStandalone='';document.documentElement.style.setProperty('--app-safe-left','47px');document.documentElement.style.setProperty('--app-safe-right','47px');window.landscapeStaffingWrites=0;runRosterMutation=()=>{window.landscapeStaffingWrites++;throw new Error('Unexpected mocked write')};},theme);
+ await page.locator('.bottom [data-v=changes]').tap();
+ const date=await page.locator('#changesDatePick').inputValue();
+ const opener=page.getByRole('button',{name:'Add overtime',exact:true});
+ await opener.tap();
+ const sheet=page.locator('.staffingSheet[open]'),field=sheet.locator('#overtimeName'),msg=sheet.locator('#overtimeConflict');
+ await field.fill(await page.evaluate(()=>activeNames(cur())[0]));
+ await expect(msg).toHaveText('Already on this night’s roster.');
+ await page.evaluate(h=>{visualViewport.height=h;visualViewport.offsetTop=20;visualViewport.dispatchEvent(new Event('resize'))},kbd);
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+ const measure=()=>sheet.evaluate(d=>{
+  const box=e=>{const r=e.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),Math.round(r.left),Math.round(r.right)]};
+  const hit=s=>{const el=d.querySelector(s),r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+  return {hit:['#overtimeName','#overtimeConflict','.staffingSheetClose'].every(hit),safe:Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-safe-left')),sheet:box(d),date:box(d.querySelector('.staffingSheetDate')),field:box(d.querySelector('input')),warning:box(d.querySelector('#overtimeConflict')),close:box(d.querySelector('.staffingSheetClose')),scroller:box(d.querySelector('.staffingSheetBody')),visual:[visualViewport.offsetTop,visualViewport.offsetTop+visualViewport.height],scroll:d.querySelector('.staffingSheetBody').scrollTop}
+ });
+ await expect.poll(async()=>{const m=await measure();return m.hit&&m.sheet[0]>=m.visual[0]&&m.sheet[1]<=m.visual[1]+1&&
+  m.date[0]>=m.sheet[0]&&m.date[1]<=m.scroller[0]&&m.field[0]>=m.scroller[0]-1&&m.warning[1]<=m.scroller[1]+1&&
+  m.close[1]-m.close[0]>=44&&m.close[3]-m.close[2]>=44&&m.sheet[2]>=m.safe&&m.sheet[3]<=width-m.safe;
+ }).toBe(true);
+ await expect(field).toBeFocused();
+ await expect(sheet.locator('#addOvertimeBtn')).toBeDisabled();
+ await page.screenshot({path:info.outputPath('landscape-keyboard.png')});
+ await field.fill('Fixture Free Nurse');
+ await expect(msg).toBeEmpty();
+ await page.evaluate(()=>{visualViewport.height=innerHeight;visualViewport.offsetTop=0;visualViewport.dispatchEvent(new Event('resize'))});
+ await expect(page.locator('body')).not.toHaveClass(/keyboardVisible/);
+ await expect(field).toHaveValue('Fixture Free Nurse');
+ await expect(sheet.locator('#addOvertimeBtn')).toBeEnabled();
+ await sheet.getByRole('button',{name:'Close Add overtime',exact:true}).tap();
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(opener).toBeFocused();
+ expect(await page.evaluate(()=>window.landscapeStaffingWrites)).toBe(0);
+});
+
 for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])test(`Night and Breaks shortcuts do not open Assignments for a different date ${source} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:780});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({source,theme})=>{

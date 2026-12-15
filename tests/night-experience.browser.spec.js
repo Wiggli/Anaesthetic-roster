@@ -1598,7 +1598,8 @@ for(const [width,height,theme] of [[320,300,'dark'],[440,360,'light'],[960,650,'
  },{periods,theme,mode});
  await expect(page.locator('#modeStatus')).toContainText(mode==='absence'?'6 nurses':'5 nurses');
  await page.evaluate(()=>show('changes'));
- const opener=page.locator(`[data-staffing-open="${mode}"]`);
+ const fixtureDate='2026-10-28';
+ const opener=page.locator(`[data-staffing-open="${mode}"][data-staffing-night="${fixtureDate}"]`);
  await opener.focus();await page.keyboard.press('Enter');
  const sheet=page.locator('.staffingSheet[open]');
  await expect(sheet).toBeVisible();
@@ -4235,7 +4236,9 @@ for(const [width,height,theme,mode,late] of [[320,420,'dark','absence',false],[4
   setSharedSyncState('offline','Showing the last loaded roster');updateOfflineControls();
   return cur().date;
  },theme);
- await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ // The fixture changes the legacy date before the asynchronous form render catches up.
+ const opener=page.locator(`[data-staffing-open="${mode}"][data-staffing-night="${date}"]`);
+ await opener.press('Enter');
  const sheet=page.locator(`#${mode}StaffingDialog`);
  const refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
  const save=sheet.locator(mode==='absence'?'#saveChangeBtn':'#addOvertimeBtn');
@@ -4252,7 +4255,7 @@ for(const [width,height,theme,mode,late] of [[320,420,'dark','absence',false],[4
  if(late){
   await sheet.getByRole('button',{name:'Close Add overtime',exact:true}).press('Enter');
   await expect(sheet).toHaveCount(0);
-  await page.locator('[data-staffing-open="overtime"]').press('Enter');
+  await opener.press('Enter');
   await field.fill('Different Fixture Draft');
   value=await field.inputValue();
   await page.evaluate(()=>finishStaffingReviewRead(false));
