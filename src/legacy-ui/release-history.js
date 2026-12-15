@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.216","15 December 2026","More room for Assignments",["Keep the date and Close above the connection notice."],"normal"],
   ["88.215","15 December 2026","Keep Pager times intact",["Read each Pager interval on one line."],"normal"],
   ["88.214","15 December 2026","Announce a changed Pager order",["Hear the first changed turn while viewing the same night."],"normal"],
   ["88.213","15 December 2026","Stay on the changed night plan",["Go to the updated review or confirmed result."],"normal"],

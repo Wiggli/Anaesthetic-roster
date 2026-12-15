@@ -6090,7 +6090,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`A r
  expect(await page.evaluate(()=>[reconnectAssignmentReads,assignmentWrites,pagerWrites])).toEqual([1,0,0]);
 });
 
-for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Assignments shows a live-update reconnect without calling the phone offline ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme] of [[320,420,'dark'],[320,720,'dark'],[440,620,'light']])test(`Assignments shows a live-update reconnect without calling the phone offline ${width}×${height} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
  await page.addStyleTag({content:':root {font-size:20px!important}'});
  const date=await page.evaluate(theme=>{
@@ -6111,8 +6111,22 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Ass
  await page.screenshot({path:info.outputPath('assignments-connected.png')});
  await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
  await page.screenshot({path:info.outputPath('assignments-live-updates-reconnecting.png')});
- await expect(notice).toHaveText('Reconnecting live updates. Assignments may change.');
+ await expect(notice).toHaveText('Reconnecting live updates. Plan may change.');
  await expect(notice).toBeVisible();
+ const layout=await notice.evaluate(node=>{
+  const header=node.closest('.assignmentSheetHeader'),close=header.querySelector('#closeAssignmentSheet').getBoundingClientRect();
+  const bounds=node.getBoundingClientRect(),date=header.querySelector('#assignmentSheetDate').getBoundingClientRect();
+  const range=document.createRange();range.selectNodeContents(node);
+  return { lines: new Set(Array.from(range.getClientRects(),rect=>Math.round(rect.top))).size,
+   statusWidth:bounds.width, dateBottom:date.bottom, noticeTop:bounds.top, closeWidth:close.width,closeHeight:close.height,
+   headerHeight:header.getBoundingClientRect().height };
+ });
+ console.log('ASSIGNMENT_HEADER',width,height,JSON.stringify(layout));
+ expect(layout.lines).toBeLessThanOrEqual(2);
+ expect(layout.statusWidth).toBeGreaterThanOrEqual(width-48);
+ expect(layout.noticeTop).toBeGreaterThanOrEqual(layout.dateBottom-1);
+ expect(layout.closeWidth).toBeGreaterThanOrEqual(44);expect(layout.closeHeight).toBeGreaterThanOrEqual(44);
+ if(width===320&&height===720)expect(layout.headerHeight).toBeLessThan(166);
  await expect(choice).toBeFocused();await expect(choice).toHaveValue('three');await expect(save).toBeEnabled();
  await expect.poll(()=>choice.evaluate(el=>{
   const r=el.getBoundingClientRect(),area=el.closest('#assignmentSheetContent').getBoundingClientRect();

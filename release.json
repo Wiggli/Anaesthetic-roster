@@ -1,10 +1,10 @@
 {
-  "version": "88.215",
+  "version": "88.216",
   "date": "15 December 2026",
-  "title": "Keep Pager times intact",
-  "summary": "Pager intervals no longer split in review.",
+  "title": "More room for Assignments",
+  "summary": "Keep the reconnect warning short and full width.",
   "changes": [
-    "Read each Pager interval on one line."
+    "Keep the date and Close above the connection notice."
   ],
   "update_policy": "normal"
 }
