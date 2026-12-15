@@ -1740,3 +1740,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Shared date rail: a WebKit capture showed pale blue shortcut text on a light backdrop while the dark accent was in use, around 1.9:1 in the screenshot. Pair the label with its own matching opaque surface and an inset focus outline on Night, Changes and Breaks. Preserve date navigation and layout centring.
 - Reopen a pinned earlier date across 07:00 at 320×620 and 440×620 with enlarged text and contrasting system/app themes. Check at least 4.5:1 text contrast on the button’s own surface, a 44px target and no clipping; then use the action to open the next roster night. See [W3C Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
+
+## Release 88.200, 15 December 2026
+
+- Night: after someone else fills the last open part, the focused Available parts button can disappear. Keep focus on the same night’s next review action, or the plan status if it is already confirmed. Do not steal focus after the nurse moved it or changed the date.
+- At 320×490 dark with enlarged text and at 390/440×620 light, apply a synthetic replacement to the sole outstanding theatre part. Confirm that the focus destination is visible, the review shows the correct date and replacement, and opening it does not save anything. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

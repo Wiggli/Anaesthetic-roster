@@ -7047,3 +7047,44 @@ for(const [width,height,theme,view] of [[390,620,'dark','today'],[440,620,'light
  await expect(page.locator(view==='changes'?'#changesSelectedDateControl':'#nightSelectedDateControl')).toBeFocused();
  expect(await page.evaluate(()=>pinnedNightWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','review'],[440,620,'light','confirmed'],[390,620,'light','moved']])test(`Night keeps focus when a colleague fills the last open part ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave-fixture',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.replacementWrites=0;runRosterMutation=()=>{replacementWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const button=page.locator('#nightStatusRow .availablePartsAction'),dateControl=page.locator('#nightSelectedDateControl');
+ await expect(button).toBeVisible();await button.focus();await expect(button).toBeFocused();
+ await page.screenshot({path:info.outputPath('focused-night-shortage.png')});
+ if(mode==='moved')await dateControl.focus();
+ await page.evaluate(({date,mode})=>{
+  nightOvertime[date]=[{id:'relief-fixture',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:'2026-11-25T22:00:00Z'}];
+  if(mode==='confirmed')nightPlanStatuses[date]={published_at:'2026-11-25T22:01:00Z',revision:1};
+  render();
+ },{date,mode});
+ const status=page.locator('#nightStatusRow .nightSignalState'),review=page.locator('#nightStatusRow [data-night-confirm-date]');
+ const target=mode==='confirmed'?status:mode==='review'?review:dateControl;
+ await expect(button).toHaveCount(0);
+ await expect(status.locator('b')).toHaveText(mode==='confirmed'?'Plan ready':'Plan to confirm');
+ await expect(target).toBeFocused({timeout:2600});
+ await expect(target).toBeInViewport({ratio:1});
+ await page.screenshot({path:info.outputPath('focused-night-after-cover.png')});
+ if(mode==='review'){
+  await review.press('Enter');
+  const dialog=page.getByRole('dialog',{name:'Assignments'});
+  await expect(dialog).toHaveAttribute('data-roster-night',date);
+  await expect(dialog.locator('#confirmationPreview')).toContainText('Fixture Relief Nurse');
+ }else{
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
+ }
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>replacementWrites)).toBe(0);
+});

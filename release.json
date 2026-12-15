@@ -1,10 +1,10 @@
 {
-  "version": "88.199",
+  "version": "88.200",
   "date": "15 December 2026",
-  "title": "Make the return-to-roster shortcut easier to read",
-  "summary": "The date shortcut has its own high-contrast surface on Night, Changes and Breaks.",
+  "title": "Keep focus after cover is filled",
+  "summary": "Night keeps the keyboard on the next step.",
   "changes": [
-    "The shortcut stays readable in light and dark mode and has a clearer focus outline."
+    "After cover is filled, Night can move focus to Review and confirm for the same night."
   ],
   "update_policy": "normal"
 }

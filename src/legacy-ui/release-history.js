@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.200","15 December 2026","Keep focus after cover is filled",["After cover is filled, Night can move focus to Review and confirm for the same night."],"normal"],
   ["88.199","15 December 2026","Make the return-to-roster shortcut easier to read",["The shortcut stays readable in light and dark mode and has a clearer focus outline."],"normal"],
   ["88.198","15 December 2026","Keep focus when Night Activity disappears",["If you’re focused on Activity when the app moves to a night with no history, focus returns to the selected date."],"normal"],
   ["88.197","15 December 2026","Keep New message on Chat",["New message only opens if you’re still on Chat in the same session."],"normal"],
