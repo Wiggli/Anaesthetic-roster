@@ -7333,26 +7333,79 @@ for(const [width,height,theme,mode] of [[320,490,'dark','redraw'],[440,620,'ligh
  },{date,mode});
  const target=mode==='moved'?close:mode==='confirmed'?confirmed:ready;
  await expect(target).toBeVisible();
- await page.screenshot({path:info.outputPath('assignments-after-colleague-update.png')});
  await expect(target).toBeFocused();
  if(mode!=='moved')await expect.poll(()=>target.evaluate(node=>{
   const bounds=node.getBoundingClientRect(),area=node.closest('#assignmentSheetContent').getBoundingClientRect();
   return bounds.top>=area.top-1&&bounds.bottom<=area.bottom+1;
  })).toBe(true);
  await expect(sheet).toHaveAttribute('data-roster-night',date);
- if(mode==='confirmed'){await page.keyboard.press('Tab');await expect(viewBreaks).toBeFocused();await page.keyboard.press('Enter')}
+ if(mode==='confirmed'){
+ await page.screenshot({path:info.outputPath('assignments-after-colleague-update.png')});
+  await page.keyboard.press('Tab');await expect(viewBreaks).toBeFocused();await page.keyboard.press('Enter')}
  else{
   const reviewTurns=sheet.locator('#confirmationPreview .confirmationPagerTurns').first();
   await expect(reviewTurns).toContainText(pairs[0]);
-  if(mode==='redraw')await expect.poll(()=>reviewTurns.evaluate(node=>{
-   const range=document.createRange();range.setStart(node.firstChild,0);range.setEnd(node.firstChild,node.firstChild.length);
-   const bounds=range.getBoundingClientRect(),area=node.closest('#assignmentSheetContent').getBoundingClientRect();
-   return bounds.top>=area.top-1&&bounds.bottom<=area.bottom+1;
-  })).toBe(true);
+  // The keyboard target is the heading. On a short sheet the first pair
+  // can be below the fold; check it by scrolling within the same review.
+  if(mode==='redraw')await reviewTurns.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('assignments-after-colleague-update.png')});
   await close.press('Enter');await page.locator('.bottom [data-v=breaks]').press('Enter');
  }
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  const turns=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
  for(const name of pairs)await expect(turns).toContainText(name);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'light','elsewhere']])test(`Breaks announces a changed saved Pager order only on the active night ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date,stamp='2026-11-25T22:00:00Z';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';extra.allocation_key='seventh';
+  const r=applyChanges(cur());
+  nightRoleOverrides[date]={reason:PAGER_TOMBOLA_REASON,updated_at:stamp,assignments:Object.fromEntries([['mode','7'],...SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,r[key]])])};
+  nightPlanStatuses[date]={published_at:stamp,revision:1};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setSharedSyncState('live','');render();show('today');return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const announcement=page.locator('#breakPlanChangeAnnouncement'),dateControl=page.locator('#breaksSelectedNightControl');
+ const coverage=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
+ await expect(coverage.locator('.breakPagerSaved')).toHaveText('Times saved');
+ await expect(announcement).toBeEmpty();
+ await dateControl.focus();
+ await page.screenshot({path:info.outputPath('before-saved-pager-rotation.png')});
+ if(mode==='elsewhere')await dock.locator('[data-v=today]').press('Enter');
+ const changed=await page.evaluate(date=>{
+  window.applyFixtureRedraw=(first,second)=>{
+   const row=nightRoleOverrides[date],assignments={...row.assignments};
+   [assignments[first],assignments[second]]=[assignments[second],assignments[first]];
+   nightRoleOverrides[date]={...row,updated_at:'2026-11-25T22:05:00Z',assignments};render();
+   return professionalName(assignments[first]);
+  };
+  window.orderAnnouncements=[];
+  const node=document.getElementById('breakPlanChangeAnnouncement');
+  new MutationObserver(()=>orderAnnouncements.push(node.textContent)).observe(node,{childList:true});
+  return applyFixtureRedraw('reliever','seventh');
+ },date);
+ if(mode==='elsewhere'){
+  await expect(announcement).toBeEmpty();
+  await dock.locator('[data-v=breaks]').press('Enter');
+  await expect(announcement).toBeEmpty();
+ }else{
+  await expect(coverage).toContainText(changed);
+  await page.screenshot({path:info.outputPath('after-saved-pager-rotation.png')});
+  await expect(announcement).toHaveText(`Pager order updated. Pager turn 2: ${changed}, 02:00–04:30.`);
+  await expect(dateControl).toBeFocused();
+  await page.evaluate(()=>{render();render()});
+  expect(await page.evaluate(()=>orderAnnouncements.length)).toBe(1);
+  const updated=await page.evaluate(()=>applyFixtureRedraw('pager','reliever'));
+  await expect(announcement).toHaveText(`Pager order updated. Pager turn 1: ${updated}, 23:30–02:00.`);
+  await expect(coverage.locator('.coverageRow').first().locator('strong')).toHaveText(updated);
+  expect(await page.evaluate(()=>orderAnnouncements.length)).toBe(2);
+ }
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });

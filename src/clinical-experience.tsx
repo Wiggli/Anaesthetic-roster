@@ -609,20 +609,25 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
 }
 
 type BreakPagerState = 'pending' | 'set' | 'agreed' | '';
-let previousBreakPager: { date: string; state: BreakPagerState } | undefined;
+let previousBreakPager: { date: string; state: BreakPagerState; order: string[] } | undefined;
 
 function announceBreakPagerChange(model: BreakSummary) {
   const announcement = document.getElementById('breakPlanChangeAnnouncement');
   if (!announcement) return;
   const previous = previousBreakPager;
   const state = model.pager || (model.agreed && !model.pending ? 'agreed' : '');
-  previousBreakPager = { date: model.date, state };
-  if (previous?.date === model.date && previous.state === state) return;
+  const order = state === 'set' ? model.notes.filter(note => /^Pager turn [1-3]:/.test(note)) : [];
+  previousBreakPager = { date: model.date, state, order };
+  const changedTurn = state === 'set' && previous?.state === 'set' && previous.order.length === order.length
+    ? order.find((turn, index) => turn !== previous.order[index]) : undefined;
+  if (previous?.date === model.date && previous.state === state && !changedTurn) return;
+  const updated = changedTurn ? coverageRow(changedTurn) : null;
   const canAnnounce = previous?.date === model.date && document.body.dataset.view === 'breaks' &&
     document.visibilityState === 'visible' && !document.body.classList.contains('authPending') &&
     !document.querySelector('dialog[open]');
   const text = canAnnounce
-    ? state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
+    ? updated ? `Pager order updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
+      : state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
       : previous.state !== 'pending' ? ''
       : state === 'set' ? 'Pager times are now saved.'
       : state === 'agreed' ? 'The agreed Pager parts are now shown.' : ''

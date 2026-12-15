@@ -1,10 +1,10 @@
 {
-  "version": "88.213",
+  "version": "88.214",
   "date": "15 December 2026",
-  "title": "Stay on the changed night plan",
-  "summary": "Assignments keeps keyboard focus when a colleague updates the plan.",
+  "title": "Announce a changed Pager order",
+  "summary": "Breaks announces a saved Pager turn changing.",
   "changes": [
-    "Go to the updated review or confirmed result."
+    "Hear the first changed turn while viewing the same night."
   ],
   "update_policy": "normal"
 }
