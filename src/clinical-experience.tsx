@@ -624,11 +624,13 @@ function readNightConnection() { return document.getElementById('nightStatusRow'
 
 function NightStatus({ model }: { model: NightSummary }) {
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
+  const headcount = `${model.nurseCount} present`;
   const staffing = model.staffingCalculation || [
-    `${model.nurseCount} present`,
+    headcount,
     model.absenceCount ? `${model.absenceCount} absent` : '',
     model.overtimeCount ? `${model.overtimeCount} overtime` : ''
   ].filter(Boolean).join(' · ');
+  const hasBreakdown = staffing !== headcount;
   const [feedback,setFeedback] = useState<{ date?: string; staffing: string; message: string }>();
   const previous = useRef(model);
   const feedbackTimer = useRef<number | undefined>(undefined);
@@ -683,12 +685,17 @@ function NightStatus({ model }: { model: NightSummary }) {
 
   return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
     <div className="nightTeamStatusLine">
-      <span role="status" aria-live="polite" className={currentFeedback ? 'productUpdateText' : 'nightTeamStaffing'}>{currentFeedback || staffing}</span>
+      <span role="status" aria-atomic="true" className="nightTeamStaffing">
+        <b className="nightTeamCount" aria-hidden={hasBreakdown || undefined}>{headcount}</b>
+        {hasBreakdown && <span className="srOnly">{staffing}</span>}
+      </span>
       <span className="nightSignalState" role="status">
         <span className="nightSignalGlyph" aria-hidden="true">{needsReview ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
         <b>{visibleStatus}</b>
       </span>
     </div>
+    {hasBreakdown && <p className="nightTeamStaffingBreakdown" aria-hidden="true">{staffing}</p>}
+    <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>

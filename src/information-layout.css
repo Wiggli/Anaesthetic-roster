@@ -513,6 +513,15 @@
 
 #today .nightTeamConnection { margin: 4px 0 0; color: var(--status-warning); font-size: var(--unified-type-caption); }
 #today .nightTeamStaffing { font-size: var(--unified-type-caption); line-height: 1.45; }
+#today .nightTeamCount { color: var(--text-primary); font-size: var(--unified-type-body); }
+#today .nightTeamStaffingBreakdown, #today .nightTeamUpdate {
+  margin: 4px 0 0;
+  font-size: var(--unified-type-caption);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#today .nightTeamStaffingBreakdown { color: var(--text-secondary); }
+
 #today .nightTeamStatusLine > [role="status"] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #today #nightStatusRow { scroll-margin-block-end: calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }
 #today .nightSituationTimeline .rosterRoleLine { display: flex; align-items: center; position: relative; }
