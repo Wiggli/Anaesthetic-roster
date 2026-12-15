@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.256","15 December 2026","Selected night",["Match team and overview labels to the selected night."],"normal"],
   ["88.255","15 December 2026","Save status",["Say what is pending while an assignment or confirmation is saving."],"normal"],
   ["88.254","15 December 2026","Review cover",["Keep keyboard focus on the review action."],"normal"],
   ["88.253","15 December 2026","Focus labels",["Use the same Focus and Full view labels on screen and for assistive tools."],"normal"],
