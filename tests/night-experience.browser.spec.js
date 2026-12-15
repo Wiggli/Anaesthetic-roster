@@ -6206,3 +6206,52 @@ for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light'
  if(!leave){await dock.locator('[data-v=changes]').press('Enter');await expect(live).toBeEmpty()}
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','automatic'],[440,620,'light','manual']])test(`Share pauses a ready preview across the 07:00 reconnect ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({theme,mode})=>{
+  window.fixtureClock=Date.parse('2026-11-22T05:59:50Z');
+  appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  window.shareReads=0;window.shareCopies=[];window.shareWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>true});
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  show('today');goToAutomaticNight();nightSelectionMode=mode;
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  runRosterMutation=async()=>{shareWrites++;throw new Error('Unexpected fixture write')};
+  loadSharedData=async()=>{++shareReads;setSharedSyncState('live','');return true};
+  return {before:cur().date,after:R.find(row=>row.date>='2026-11-22').date};
+ },{theme,mode});
+ expect(dates.before).not.toBe(dates.after);
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan',exact:true});
+ await expect(copy).toBeEnabled();
+ const preview=sheet.locator('pre'),oldText=await preview.textContent();
+ const originalFocus=mode==='manual'?close:copy;
+ await originalFocus.focus();
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-11-22T06:00:10Z');
+  realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(page.locator('#datePick')).toHaveValue(mode==='manual'?dates.before:dates.after);
+ await page.screenshot({path:info.outputPath('share-reopening-at-0700.png')});
+ await expect(copy).toBeDisabled({timeout:1800});
+ await expect(preview).toBeHidden();
+ await expect(status).toContainText('Refresh the live roster before sharing.');
+ await expect(mode==='manual'?close:refresh).toBeFocused();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.before);
+ await page.evaluate(()=>setSharedSyncState('live',''));
+ await expect(copy).toBeDisabled();
+ await refresh.press('Enter');
+ await expect(copy).toBeEnabled();
+ await expect(preview).toHaveText(oldText);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.before);
+ expect(await page.evaluate(()=>[shareReads,shareCopies,shareWrites])).toEqual([2,[],0]);
+ await page.screenshot({path:info.outputPath('share-reviewed-original-night.png')});
+});
