@@ -1,10 +1,10 @@
 {
-  "version": "88.232",
+  "version": "88.233",
   "date": "15 December 2026",
-  "title": "Activity after Retry",
-  "summary": "Keep Activity in view.",
+  "title": "Actions",
+  "summary": "Start at the top.",
   "changes": [
-    "Return to the heading above Undo."
+    "See the selected night on reopen."
   ],
   "update_policy": "normal"
 }
