@@ -1645,3 +1645,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: at the seven-nurse handover, the personal timeline distinguished the nurse’s turn but left the current turn to be worked out from the clock. Mark only the current saved turn, using the same numeric boundaries as the displayed times (including clock-change nights). Use words and the current-time semantic. When offline or reconnecting, keep the saved times but do not label them current.
 - Reopen just after 23:30 Malta, then stay in Night through 02:00, in 320×490 dark and 440×620 light with enlarged text. Check no provisional timeline, no current label before the first turn or before reconnecting, and only one current turn at each exact boundary. Use Chromium and WebKit and the existing DST, clock and confirmation tests. See [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+
+## Release 88.181, 15 December 2026
+
+- Breaks: the six-nurse order already marked Parts agreed in its detail but Automatic in the compact summary. Match the two. Reserve Automatic for the established automatic coverage, not unresolved staffing. Keep existing edit actions, group timing and order.
+- Check 320px dark and 440px light through agreed six → pending seven → saved seven → agreed six with one mocked Pager save. Check genuinely automatic five-nurse staffing separately. Recheck Share offline/saved-roster recovery, bringing an older browser assertion in line with its newer, specific connection wording. See [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).

@@ -370,8 +370,10 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
       ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges(model.pagerPartsReady ? 'pager-order' : 'allocation', model.date)}>
           <b>Action needed</b><small>{model.pagerPartsReady ? 'Pager parts' : 'Review allocation'}</small>
         </button>
+      : model.pending
+      ? <div className="breakSummaryItem labour pending informational"><b>Pending</b><small>Labour Ward</small></div>
       : <div className="breakSummaryItem labour ready informational">
-          <b>Automatic</b><small>Labour Ward</small>
+          <b>{model.agreed ? 'Parts agreed' : 'Automatic'}</b><small>{model.agreed ? 'Pager' : 'Labour Ward'}</small>
         </div>}
   </>;
 }

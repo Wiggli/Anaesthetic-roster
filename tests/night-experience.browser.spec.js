@@ -290,6 +290,7 @@ for(const count of [5,6,7])test(`normal ${count}-nurse night has one visible pla
  await page.evaluate(()=>performQuickAction('overtime'));await expect(page.getByRole('dialog',{name:'Add overtime',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Close Add overtime',exact:true}).click();
  await page.evaluate(()=>performQuickAction('breaks'));await expect(page.locator('#breakList')).toContainText('First break');
+ if(count===5)await expect(page.locator('#breakSummaryRow .labour b')).toHaveText('Automatic');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  await page.evaluate(()=>show('today'));await page.screenshot({path:`/tmp/unified-normal-${count}.png`,fullPage:true});
 });
@@ -2832,7 +2833,7 @@ for(const [width,theme,tab,offline] of [[320,'dark','changes',true],[440,'light'
   if(offline){Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))}
   else{forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')}
  },offline);
- await expect(status).toContainText('Refresh the live roster before sharing.',{timeout:4000});
+ await expect(status).toHaveText(offline?'Offline. Reconnect before sharing.':'Showing saved roster. Refresh before sharing.',{timeout:4000});
  await expect(copy).toBeDisabled();await expect(email).toBeDisabled();await expect(preview).toBeHidden();
  await expect(refresh).toBeFocused();
  expect(await dialog.evaluate(el=>{
@@ -3825,10 +3826,13 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  await page.locator('.bottom [data-v=breaks]').press('Enter');
  const pagerSection=page.getByRole('region',{name:'Labour Ward / Pager'});
  const badge=pagerSection.locator('.breakPagerSaved');
+ const summary=page.locator('#breakSummaryRow .labour');
  await expect(pagerSection).toBeVisible();
  await pagerSection.locator('h3').scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('six-agreed-pager-parts.png')});
  await expect(badge).toContainText('Parts agreed');
+ await expect(summary.locator('b')).toHaveText('Parts agreed',{timeout:1800});
+ await expect(summary.locator('small')).toHaveText('Pager');
  await expect(pagerSection).toContainText('First part');
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  await page.evaluate(()=>{nightOvertime[cur().date].push(window.fixtureSeventh);render()});
@@ -3845,12 +3849,15 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
  await expect(badge).toContainText('Times saved');
+ await expect(summary.locator('b')).toHaveText('Times saved');
  await expect(pagerSection).toContainText('23:30–02:00');
  expect(await badge.evaluate(node=>node.scrollWidth<=node.clientWidth+1)).toBe(true);
  await badge.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('seven-saved-pager-times.png')});
  await page.evaluate(()=>{nightOvertime[cur().date].pop();render()});
  await expect(badge).toContainText('Parts agreed');
+ await expect(summary.locator('b')).toHaveText('Parts agreed',{timeout:1800});
+ await expect(summary.locator('small')).toHaveText('Pager');
  await expect(pagerSection).not.toContainText('23:30–02:00');
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,1]);
