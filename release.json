@@ -1,11 +1,11 @@
 {
-  "version": "88.156",
+  "version": "88.157",
   "date": "15 December 2026",
-  "title": "Keep focus when Night’s Pager shortcut changes",
-  "summary": "When staffing changes from seven to six, Night keeps keyboard focus on the updated Pager plan.",
+  "title": "Distinguish the theatre timeline from pending Pager turns",
+  "summary": "Night names the theatre timeline while Pager times are still pending.",
   "changes": [
-    "If the seven-nurse Pager shortcut disappears while focused, the same night's Pager row receives focus.",
-    "If the team is hidden in Focus mode, focus returns to Night without opening it. Focus does not move if you have already gone elsewhere."
+    "First and Second Part on the remaining timeline are labelled as theatre times, not an unsaved personal Pager assignment.",
+    "The visible and accessible timeline labels agree. Saved Pager turns and all time calculations are unchanged."
   ],
   "update_policy": "normal"
 }

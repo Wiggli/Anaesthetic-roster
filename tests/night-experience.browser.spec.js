@@ -355,6 +355,11 @@ for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} n
   await page.evaluate(()=>{delete labourOrders[cur().date];render()});
   await expect(page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/})).toBeVisible();
   await expect(notes).toContainText('still need to decide');
+  await page.locator('.bottom [data-v=today]').press('Enter');
+  const hero=page.locator('#personalNightCard');
+  await expect(page.locator('#datePick')).toHaveValue(date);
+  await expect(hero).toContainText('Labour Ward part pending');
+  await expect(hero.getByRole('region',{name:'Theatre timeline from 00:00 to 07:00.'})).toBeVisible();
  }
 });
 
@@ -5475,7 +5480,8 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Nig
  await expect(hero).toContainText('Pager times not set');
  await page.screenshot({path:info.outputPath('seven-pending-personal-pager.png')});
  await expect(pager).toHaveCount(0);
- await expect(hero.getByRole('region',{name:/Night timeline from/})).toBeVisible();
+ await expect(hero.getByRole('region',{name:'Theatre timeline from 00:00 to 07:00.'})).toBeVisible();
+ await expect(hero.getByRole('region',{name:'Theatre timeline from 00:00 to 07:00.'})).toContainText('Theatre timeline');
  await expect(hero).not.toContainText('Pager turn');
  await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
  await dock.locator('[data-v=breaks]').press('Enter');
