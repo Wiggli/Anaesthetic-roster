@@ -481,7 +481,26 @@ function jumpToBreak() {
   focusRosterTarget(document.querySelector<HTMLElement>('#breakList .breakPerson.mine'));
 }
 
-function BreakPlan({ model }: { model: BreakSummary }) {
+function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
+  useLayoutEffect(() => {
+    if (!previousRow || previousRow.isConnected) return;
+    // The personal card is updated in its own root. Let that commit before returning focus.
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement !== document.body || document.body.dataset.view !== 'breaks' ||
+          document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
+          document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== model.date) return;
+      const row = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
+      const personal = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
+      const target = row ?? (personal?.dataset.breakNight === model.date ? personal : null);
+      if (!target?.getClientRects().length) return;
+      target.focus({preventScroll: true});
+      const bounds = target.getBoundingClientRect();
+      const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+      const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+      if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [model.date, previousRow]);
   return <>
     <div className="breakGrid breakScheduleBoard">
       <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} />
@@ -589,7 +608,10 @@ export function renderBreaksExperience(model: BreakSummary) {
   const previous = active?.dataset.breakAction === model.date ? active : undefined;
   document.getElementById('breakDate')?.classList.toggle('hidden', !model.pending && model.pager !== 'pending' && !model.confirm && !model.pagerPartsReady);
   rootFor('breakDate')?.render(<BreakAttention model={model} previous={previous} />);
-  rootFor('breakList')?.render(<BreakPlan model={model} />);
+  const list = document.getElementById('breakList');
+  const previousRow = list?.dataset.breakNight === model.date ? list.querySelector<HTMLElement>('.breakPerson.mine:focus') ?? undefined : undefined;
+  if (list) list.dataset.breakNight = model.date;
+  rootFor('breakList')?.render(<BreakPlan model={model} previousRow={previousRow} />);
 }
 
 function subscribeNightConnection(onChange: () => void) {
