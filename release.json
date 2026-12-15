@@ -1,10 +1,10 @@
 {
-  "version": "88.137",
+  "version": "88.138",
   "date": "15 December 2026",
-  "title": "Show which night is still saving",
-  "summary": "Keep track of an entry at morning rollover.",
+  "title": "Keep focus visible after discarding a draft",
+  "summary": "Close an old draft without losing your place.",
   "changes": [
-    "Changes names the original night while a staffing save is still running."
+    "After rollover, dismissing a draft returns focus to a visible control on the current night."
   ],
   "update_policy": "normal"
 }

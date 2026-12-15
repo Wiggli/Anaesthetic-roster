@@ -1429,3 +1429,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - At the 07:00 Malta rollover, an in-flight staffing save had no visible progress on the draft warning and keyboard focus could fall away when Return to draft night was disabled. Name the original night while the save is pending and focus that notice. On a failure, make Return reachable again without moving focus if the user moved it. On a successful save, close the old draft and return focus to Changes without jumping dates.
 - Hold a synthetic overtime or absence save across 07:00 on 320px dark and 440px light, then reject or complete it. Verify the original write date, the failed draft preserved on return, and a delayed post-save refresh leaving the new night unchanged. Check neighbouring rollover and offline recovery paths on phone-sized Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.138, 15 December 2026
+
+- Changes: dismissing an old staffing draft after rollover could put keyboard focus on Add overtime underneath the dock or the next-night notice. Keep the native return to Add when that button is visible; otherwise focus the current Changes tab. Do not scroll, change dates or submit the draft.
+- Discard an old overtime draft on a short dark phone, where the normal return button was below the usable area. On a taller light phone press Escape to return to the visible Add absence button instead. Reopen on the new night with empty fields. Check both cases and ordinary pending-save recovery on Chromium and WebKit. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
