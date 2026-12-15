@@ -6315,3 +6315,48 @@ for(const [width,height,theme,mode] of [[320,490,'dark','updated'],[440,620,'lig
  }
  expect(await page.evaluate(()=>[shareReads,shareCopies,shareWrites])).toEqual([mode==='removed'?1:2,[],0]);
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light',false]])test(`Share explains why a ready preview was paused ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.shareReads=0;window.shareCopies=[];
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  runRosterMutation=async()=>{throw new Error('Unexpected fixture write')};
+  loadSharedData=async()=>{++shareReads;forcedOfflineSession=false;setSharedSyncState('live','');return true};
+  return cur().date;
+ },theme);
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'});
+ const include=sheet.getByRole('checkbox',{name:'Include breaks'});
+ await expect(copy).toBeEnabled();
+ await include.check();await include.focus();
+ await page.evaluate(offline=>{
+  if(offline){
+   Object.defineProperty(navigator,'onLine',{configurable:true,value:false});
+   window.dispatchEvent(new Event('offline'));
+  }else{
+   forcedOfflineSession=true;
+   setSharedSyncState('offline','Showing the last loaded roster');
+  }
+ },offline);
+ await expect(copy).toBeDisabled();
+ await expect(refresh).toBeFocused();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ await page.screenshot({path:info.outputPath('share-why-paused.png')});
+ await expect(status).toHaveText(offline?'Offline. Reconnect before sharing.':'Showing saved roster. Refresh before sharing.',{timeout:1800});
+ if(offline){
+  await refresh.press('Enter');
+  await expect(status).toHaveText('Offline. Reconnect.');
+  expect(await page.evaluate(()=>shareReads)).toBe(1);
+  await page.evaluate(()=>Object.defineProperty(navigator,'onLine',{configurable:true,value:true}));
+ }
+ await refresh.press('Enter');
+ await expect(copy).toBeEnabled();
+ await expect(include).toBeChecked();
+ await expect(sheet.locator('pre')).toContainText('First break:');
+ expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([2,[]]);
+});

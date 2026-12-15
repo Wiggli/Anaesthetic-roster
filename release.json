@@ -1,10 +1,10 @@
 {
-  "version": "88.175",
+  "version": "88.176",
   "date": "15 December 2026",
-  "title": "Keep Share current when this night changes",
-  "summary": "Share flags an updated or withdrawn night while the preview is open.",
+  "title": "Explain why Share is paused",
+  "summary": "Share distinguishes lost internet from a saved copy of the roster.",
   "changes": [
-    "Changes to the open night are flagged immediately. Changes to other nights leave the preview alone."
+    "Reconnect when the phone is offline. If you have internet but see a saved roster, refresh instead."
   ],
   "update_policy": "normal"
 }

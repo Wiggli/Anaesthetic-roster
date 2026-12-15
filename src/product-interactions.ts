@@ -420,34 +420,19 @@ function bindShareRetryFocus(dialog: HTMLDialogElement) {
   dialog.addEventListener('close', () => observer.disconnect(), { once: true });
 }
 
-function watchShareFreshness() {
+function watchShareRetryFocus() {
   // The legacy Share dialog is appended directly to body, not the live roster tree.
   new MutationObserver(records => {
     for (const record of records) for (const node of record.addedNodes) {
       if (node instanceof HTMLDialogElement && node.id === 'nightPlanSummaryDialog') bindShareRetryFocus(node);
     }
   }).observe(document.body, { childList: true });
-  const invalidate = () => {
-    const dialog = document.querySelector<HTMLDialogElement & { invalidatePreview?: () => void }>('#nightPlanSummaryDialog[open]');
-    const preview = dialog?.querySelector<HTMLElement>('pre');
-    if (!dialog?.invalidatePreview || !preview || preview.hidden) return;
-    const focused = document.activeElement;
-    const moveFocus = dialog.contains(focused) && focused?.matches('pre,[data-copy],[data-email],[data-breaks]');
-    dialog.invalidatePreview();
-    const status = dialog.querySelector('[data-status]');
-    if (status) status.textContent = 'Refresh the live roster before sharing.';
-    if (moveFocus) dialog.querySelector<HTMLButtonElement>('[data-refresh]')?.focus();
-  };
-  window.addEventListener('offline', invalidate);
-  window.addEventListener('roster:night-connection', () => {
-    if (document.getElementById('nightStatusRow')?.dataset.rosterWarning) invalidate();
-  });
 }
 
 setupActionsDismissal();
 followActionsAvailability();
 keepInlinePagerFocus();
 setupRefresh();
-watchShareFreshness();
+watchShareRetryFocus();
 
 setupDockScroll();
