@@ -275,7 +275,23 @@ function History({ model }: { model: ChangesExperience }) {
   </Surface>;
 }
 
-function AllocationList({ model }: { model: ChangesExperience }) {
+function AllocationList({ model, replacedFocus }: { model: ChangesExperience; replacedFocus?: HTMLElement }) {
+  useLayoutEffect(() => {
+    if (!replacedFocus || replacedFocus.isConnected) return;
+    const frame = requestAnimationFrame(() => {
+      const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+      const active = document.activeElement;
+      if (!sheet || sheet.dataset.rosterNight !== model.date || currentChangesModel?.date !== model.date ||
+          document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== model.date ||
+          document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+          document.querySelector('dialog[open]:not(#assignmentSheet)') ||
+          (active !== document.body && active !== sheet)) return;
+      const status = sheet.querySelector<HTMLElement>('#confirmationStatus.isShared:not(.hidden)');
+      if (status?.getClientRects().length) status.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [model.date, replacedFocus]);
+
   useLayoutEffect(() => {
     const choices = document.querySelectorAll<HTMLSelectElement>('#allocationList [data-final-allocation]');
     choices.forEach(select => {
@@ -972,7 +988,12 @@ export function renderChangesExperience(model: ChangesExperience) {
     activityDate.textContent = model.dateLabel;
   }
   rootFor('changeHistory')?.render(<History model={model} />);
-  rootFor('allocationList')?.render(<AllocationList model={model} />);
+  const active = document.activeElement;
+  const replacedFocus = active instanceof HTMLSelectElement &&
+    active.matches('#assignmentSheet[open] [data-final-allocation]') &&
+    active.closest<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight === model.date &&
+    !model.allocations.some(row => row.key === active.dataset.finalAllocation) ? active : undefined;
+  rootFor('allocationList')?.render(<AllocationList model={model} replacedFocus={replacedFocus} />);
   rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.value}</dd></div>)}</dl></section> : null);
   if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }
