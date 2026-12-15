@@ -4971,3 +4971,69 @@ for(const [width,theme,mode] of [[320,'dark','after save'],[440,'light','during 
  await expect(toast).toContainText(infoDate.label);
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
 });
+
+for(const [width,height,theme,mode,success] of [[320,490,'dark','overtime',false],[440,620,'light','absence',true]])test(`A staffing save pending at 07:00 shows its progress and keeps focus ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  window.fixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  lastSuccessfulSyncAt=new Date(fixtureClock).toISOString();initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  window.fixtureWrites=[];window.fixtureReads=0;runRosterMutation=(_key,invoke)=>invoke('fixture-command',0);
+  supa.rpc=(method,args)=>{
+   if(!['add_night_overtime_v49','record_night_absence_v49'].includes(method))return Promise.resolve({data:[],error:null});
+   fixtureWrites.push(args.p_roster_date);
+   return new Promise((resolve,reject)=>{window.finishStaffingRollover=ok=>{
+    if(!ok){reject(new Error('Fixture connection interrupted'));return}
+    const date=args.p_roster_date;
+    if(mode==='absence')nightChanges[date]=[{id:'fixture-absence',absent_name:args.p_absent_name,reason:args.p_reason}];
+    else nightOvertime[date]=[{id:'fixture-overtime',nurse_name:args.p_nurse_name}];
+    resolve({error:null,data:null});
+   }});
+  };
+  loadSharedData=()=>{fixtureReads++;return new Promise(resolve=>{window.finishPostSaveRead=()=>{render();setSharedSyncState('live','');resolve(true)}})};
+  notifyRosterUpdate=()=>{};setSharedSyncState('live','');show('today');goToAutomaticNight();
+  const before=cur().date,after=R.find(row=>row.date>='2026-10-09').date;
+  return {before,after,label:fmt(before)};
+ },{theme,mode});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.before);
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ const sheet=page.locator(`#${mode}StaffingDialog`);
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const value=mode==='absence'?(await field.locator('option').nth(1).getAttribute('value')):'Fixture pending overtime';
+ if(mode==='absence')await field.selectOption(value);else await field.fill(value);
+ await sheet.locator(mode==='absence'?'#saveChangeBtn':'#addOvertimeBtn').press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishStaffingRollover))).toBe(true);
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.after);
+ const back=sheet.getByRole('button',{name:'Return to draft night'});
+ await expect(back).toBeDisabled();
+ await page.screenshot({path:info.outputPath('pending-save-at-0700.png')});
+ const progress=sheet.getByRole('status').filter({hasText:infoDate.label});
+ await expect(progress).toContainText('Still saving',{timeout:1500});
+ await expect(progress).toBeFocused();
+ expect(await page.evaluate(()=>[fixtureWrites,fixtureReads])).toEqual([[infoDate.before],0]);
+ await page.evaluate(ok=>finishStaffingRollover(ok),success);
+ if(success){
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#toast')).toContainText(infoDate.label);
+  await expect(dock.locator('[data-v=changes]')).toBeFocused();
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPostSaveRead))).toBe(true);
+  await page.evaluate(()=>finishPostSaveRead());
+  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.after);
+  await expect(page.locator('#changeList')).not.toContainText('Leave');
+ }else{
+  await expect(back).toBeEnabled();await expect(back).toBeFocused();
+  await back.press('Enter');
+  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.before);
+  await expect(field).toHaveValue(value);
+  await expect(sheet.locator('#overtimeFormMessage')).toContainText('couldn’t confirm the save');
+ }
+ expect(await page.evaluate(()=>fixtureWrites)).toEqual([infoDate.before]);
+});

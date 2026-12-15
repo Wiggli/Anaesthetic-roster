@@ -402,6 +402,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const open = Boolean(openFor);
   const sheet = useRef<HTMLDialogElement>(null);
   const returnButton = useRef<HTMLButtonElement>(null);
+  const rolloverNotice = useRef<HTMLParagraphElement>(null);
   const addTrigger = useRef<HTMLButtonElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const editNotice = useRef<HTMLParagraphElement>(null);
@@ -434,13 +435,17 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, [model, mode, open, name, duplicateOvertime]);
 
   useLayoutEffect(() => {
-    if (dateChanged && !wasAway.current) returnButton.current?.focus();
+    if (dateChanged) {
+      const current = document.activeElement;
+      if (!wasAway.current) (saving ? rolloverNotice.current : returnButton.current)?.focus();
+      else if (!saving && current === rolloverNotice.current) returnButton.current?.focus();
+    }
     if (open && !dateChanged && wasAway.current) {
       const feedback = sheet.current?.querySelector<HTMLElement>('.formMessage.error');
       (feedback?.textContent?.trim() ? feedback : titleRef.current)?.focus();
     }
     wasAway.current = dateChanged;
-  }, [dateChanged, open]);
+  }, [dateChanged, open, saving]);
 
   useLayoutEffect(() => {
     const dialog = sheet.current;
@@ -562,8 +567,16 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       if (detail.mode !== mode) return;
       setSaving(detail.saving);
       if (detail.saved) {
-        sheet.current?.close();
+        const dialog = sheet.current;
+        const active = document.activeElement;
+        const leftDraftNight = dialog?.open && dialog.dataset.rosterNight !== currentChangesModel?.date;
+        const returnToChanges = leftDraftNight && (active === document.body || dialog.contains(active));
+        dialog?.close();
         setOpenFor(null);
+        if (returnToChanges && document.body.dataset.view === 'changes' &&
+            !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]')) {
+          document.querySelector<HTMLElement>('.bottom button[data-v="changes"][aria-current="page"]')?.focus({ preventScroll: true });
+        }
       } else if (!detail.saving) {
         const dialog = sheet.current;
         requestAnimationFrame(() => {
@@ -730,7 +743,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         </div>
         <div className="staffingSheetBody">
           {dateChanged ? <>
-            <p role="status">The roster moved to {model.dateLabel}. Nothing was saved to the new night.</p>
+            <p ref={rolloverNotice} className="staffingRolloverNotice" role="status" tabIndex={-1}>{saving && <>Still saving for {openFor?.label}. </>}The roster moved to {model.dateLabel}. Nothing was saved to the new night.</p>
             {returnUnavailable ? <p role="status">The draft night is no longer on the published roster.</p> :
               <button type="button" className="primary wide" ref={returnButton} disabled={saving} onClick={() => {
                 const event = new CustomEvent('roster:return-to-staffing-draft', { detail: { date: openFor?.date }, cancelable: true });
