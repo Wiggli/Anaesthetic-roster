@@ -1570,3 +1570,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night’s four-nurse personal shortcut called Pager unsaved while its first read was pending or failed. Inside the same team view, a failed read could already be reported as unavailable. Distinguish checking, unavailable and a successful read showing no saved order. A successful Assignments retry updates the same Night shortcut.
 - Exercise a held first read followed by failure. Open the real Assignments shortcut and use Retry refresh at 320×490 dark with an incoming saved first turn and at 440×620 light with a successful empty result. Check the original date, disabled Save on failure and no mutations. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.166, 15 December 2026
+
+- Chat dock: a delayed unread response could re-add a cleared badge after a newer zero result or after sign-out reset the Chat state. Keep only the current read for the same account and client; invalidate pending reads during session teardown. Do not send messages or change read receipts, membership, notification policy or backend.
+- Verify mocked 3 → 0 → late 2 → fresh 1 in the actual dock at 320×490 dark. At 440×620 light, clear the session with a request still pending, ignore its result, then show the next account’s count. Use both browsers and neighbouring Chat navigation and Settings tests. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

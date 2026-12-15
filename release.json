@@ -1,11 +1,11 @@
 {
-  "version": "88.165",
+  "version": "88.166",
   "date": "15 December 2026",
-  "title": "Distinguish an unavailable Pager order from an unsaved one",
-  "summary": "Night does not call a four-nurse Pager order unsaved before it can check.",
+  "title": "Keep the Chat badge from showing an old unread count",
+  "summary": "An older Chat count no longer replaces a newer badge or reappears after sign-out.",
   "changes": [
-    "The personal shortcut distinguishes an ongoing check, a failed read, and a confirmed unsaved order.",
-    "Retry refresh in Assignments updates the Night shortcut for the same date without saving or changing a Pager order."
+    "The navigation badge ignores a delayed count after a newer refresh or after leaving the signed-in session.",
+    "The current account can still show new unread messages normally."
   ],
   "update_policy": "normal"
 }

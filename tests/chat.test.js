@@ -191,12 +191,12 @@ console.log('Group transcript, roster-based private list, privacy and pagination
 async function checkReadReceipts() {
   const frames = [], calls = [], badge = { textContent: '', classList: { toggle() {}, contains() { return false; } }, setAttribute() {} };
   const host = { scrollHeight: 200, clientHeight: 400, scrollTop: 0 };
-  let view = 'chat', fail = false, refreshResolve, refreshes = 0, badgeSyncs = 0;
+  let view = 'chat', fail = false, refreshes = 0, badgeSyncs = 0; const unreadReplies = [];
   const context = vm.createContext({
     navigator: { onLine: true }, document: { visibilityState: 'visible', body: { getAttribute: () => view }, getElementById: id => id === 'chatUnreadBadge' ? badge : ['chatTeamMessages','chatMessages'].includes(id) ? host : null },
     window: { rosterCapabilities: () => ({ monotonicChatRead: true }), syncAppBadge: () => badgeSyncs++ },
-    currentUserProfile: {}, requestAnimationFrame: fn => frames.push(fn), setTimeout, clearTimeout,
-    supa: { rpc: async (name, args) => { if (name === 'chat_unread_counts') return new Promise(resolve => { refreshResolve = resolve; }); calls.push(args); return { data: args.p_message_id, error: fail ? { code: 'offline' } : null }; } }
+    currentUser: {id: 'fixture'}, currentUserProfile: {}, requestAnimationFrame: fn => frames.push(fn), setTimeout, clearTimeout,
+    supa: { rpc: async (name, args) => { if (name === 'chat_unread_counts') return new Promise(resolve => unreadReplies.push(resolve)); calls.push(args); return { data: args.p_message_id, error: fail ? { code: 'offline' } : null }; } }
   });
   const instrumented = chat.replace(/try\{chatInit\(\)\}catch\(error\)\{[^\n]+\}/, `
     chatRenderHome=function(){};chatTeamConversation=function(){return{id:'team'}};
@@ -220,9 +220,18 @@ async function checkReadReceipts() {
   fail = false; const pending = refresh(); await direct();
   assert.equal(state.unreadByConversation.direct, 0, 'a fully visible private transcript clears without scrolling');
   assert.equal(badge.textContent, '0');
-  refreshResolve({ data: [{ conversation_id: 'direct', unread_count: 4 }] }); await pending;
+  unreadReplies.shift()({ data: [{ conversation_id: 'direct', unread_count: 4 }] }); await pending;
   assert.equal(state.unreadByConversation.direct, 0, 'an older refresh cannot restore acknowledged unread');
   assert.equal(refreshes, 1, 'discarding an old response schedules a fresh server overview');
+  const older = refresh(), latest = refresh(), [replyOlder, replyLatest] = unreadReplies.splice(0);
+  replyLatest({data: []}); await latest;
+  replyOlder({data: [{conversation_id: 'direct', unread_count: 9}]}); await older;
+  assert.equal(badge.textContent, '0', 'a delayed badge count cannot replace a newer read');
+  const beforeSwitch = refresh();
+  context.currentUser = {id: 'second-fixture'};
+  unreadReplies.shift()({data: [{conversation_id: 'direct', unread_count: 7}]}); await beforeSwitch;
+  assert.equal(badge.textContent, '0', 'a prior account cannot restore the navigation badge');
+
   const before = calls.length; await direct(); assert.equal(calls.length, before, 'repeated layout checks do not resend an acknowledged receipt');
   state.activeThreadKind = null; state.unreadByConversation.team = 4; await team(); assert.equal(state.unreadByConversation.team, 4, 'the inbox does not mark its team preview read');
 
