@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.213","15 December 2026","Stay on the changed night plan",["Go to the updated review or confirmed result."],"normal"],
   ["88.212","15 December 2026","Check unconfirmed Pager saves",["Check the last Pager save without submitting a second one."],"normal"],
   ["88.211","15 December 2026","Keep Pager keyboard focus",["Keep keyboard focus on the next Pager control."],"normal"],
   ["88.210","15 December 2026","Keep Assignments easy to reach",["Close Assignments without the staffing receipt covering the button. Undo stays available."],"normal"],
