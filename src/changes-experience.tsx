@@ -195,6 +195,8 @@ function History({ model }: { model: ChangesExperience }) {
   const earlierFailed = model.historyStatus === 'earlier-error';
   const connection = useSyncExternalStore(subscribeActivityConnection, activityConnection);
   const networkUnavailable = connection === 'offline' || connection === 'saved';
+  const pagingBlocked = networkUnavailable && model.historyExpanded && model.historyHasMore;
+  const pagingMessage = pagingBlocked ? (connection === 'offline' ? 'Reconnect to load earlier changes.' : 'Refresh the roster to load earlier changes.') : '';
   const refreshFailed = !networkUnavailable && model.historyStatus === 'error';
   const showingEarlier = model.history.length > 0;
   const [retryDate, setRetryDate] = useState('');
@@ -260,12 +262,13 @@ function History({ model }: { model: ChangesExperience }) {
       })
       : null}
     {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
-      <p className={earlierFailed ? 'time' : 'tw:sr-only'} role="status">{earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : ''}</p>
+      <p id="activityPagingStatus" className={earlierFailed || pagingMessage ? 'time' : 'tw:sr-only'} role="status">{pagingMessage || (earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : '')}</p>
       <Pressable
         type="button"
         className="historyMore tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-black/5 tw:px-3 tw:text-xs tw:font-bold tw:text-[var(--accent-strong)] tw:dark:bg-white/8"
-        aria-disabled={earlierLoading}
-        onClick={() => { if (!earlierLoading) dispatchAction({ action: 'history', date: model.date }); }}
+        aria-disabled={earlierLoading || pagingBlocked}
+        aria-describedby={pagingBlocked ? 'activityPagingStatus' : undefined}
+        onClick={() => { if (!earlierLoading && !pagingBlocked) dispatchAction({ action: 'history', date: model.date }); }}
       >
         {earlierFailed ? 'Retry earlier changes' : earlierLoading ? 'Loading earlier changes…' : model.historyExpanded
           ? (model.historyHasMore ? 'Load earlier changes' : 'Show recent changes')

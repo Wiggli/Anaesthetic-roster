@@ -1,10 +1,10 @@
 {
-  "version": "88.189",
+  "version": "88.190",
   "date": "15 December 2026",
-  "title": "Keep the original night visible when Undo is saved",
-  "summary": "A saved Undo names its entry even if the list needs refreshing.",
+  "title": "Keep earlier Activity readable without a connection",
+  "summary": "Changes explains when earlier history needs a connection.",
   "changes": [
-    "Undo keeps the original nurse and date visible while the roster list refreshes."
+    "Already loaded Activity stays open. Loading more waits for a live roster."
   ],
   "update_policy": "normal"
 }

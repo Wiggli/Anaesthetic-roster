@@ -2471,3 +2471,46 @@ for(const [width,height,theme,signOut] of [[320,490,'dark',false],[440,620,'ligh
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>unreadFixture.unexpected)).toEqual([]);
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light',false]])test(`Earlier Activity waits for a connection without collapsing the dated list ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  overtimeHistory[date]=[{action:'added',nurse_name:'Earlier fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'}];
+  historyLoadedDates[date]=true;historyExpandedDates[date]=true;
+  historyPageState[date]={has_more:true,next_before_at:'2026-10-08T20:01:00Z',next_before_id:'earlier-page'};
+  realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','');
+  window.activityOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>activityOnline});
+  window.earlierCalls=[];window.activityFixtureWrites=0;runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   earlierCalls.push([args.p_roster_date,args.p_before_id]);
+   return{data:{items:[{source:'overtime',payload:{action:'added',nurse_name:'Loaded older fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T19:58:00Z'}}],has_more:false},error:null};
+  };
+  render();show('today');return date;
+ },theme);
+ await page.locator('#today .recentActivityPanel > summary').press('Enter');
+ const activity=page.locator('#changesActivity'),load=activity.getByRole('button',{name:'Load earlier changes',exact:true});
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(load).toBeVisible();
+ await load.focus();
+ await page.evaluate(offline=>{
+  if(offline){activityOnline=false;window.dispatchEvent(new Event('offline'))}
+  else {forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')}
+ },offline);
+ await page.screenshot({path:info.outputPath('earlier-activity-needs-connection.png')});
+ await expect(load).toHaveAttribute('aria-disabled','true',{timeout:1600});
+ await expect(activity.locator('#activityPagingStatus')).toHaveText(offline?'Reconnect to load earlier changes.':'Refresh the roster to load earlier changes.');
+ await expect(load).toBeFocused();
+ await expect(activity).toContainText('Earlier fixture nurse');
+ await load.press('Enter');
+ expect(await page.evaluate(()=>earlierCalls)).toEqual([]);
+ await page.evaluate(()=>{activityOnline=true;forcedOfflineSession=false;realtimeSubscribed=true;setSharedSyncState('live','')});
+ await expect(load).not.toHaveAttribute('aria-disabled','true');
+ await expect(load).toBeFocused();
+ await load.press('Enter');
+ await expect(activity).toContainText('Loaded older fixture nurse');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>[earlierCalls,activityFixtureWrites])).toEqual([[[date,'earlier-page']],0]);
+});
