@@ -42,6 +42,18 @@ export function setupDockScroll() {
     // Touch moves focus before click. Revealing over the touched row here can
     // intercept that click and leave the user on the same screen.
     if (dock.contains(target) || target.matches(':focus-visible, input, textarea, select, [contenteditable="true"]') || target.closest('dialog[open]')) reveal();
+    if (!(target instanceof HTMLElement) ||
+        !target.matches('#continueToAllocationBtn:focus-visible, #today .pagerDrawLauncher:focus-visible, #breakDate .pendingShortcut:focus-visible')) return;
+    // The browser scrolls the focused control into the viewport but cannot see the fixed dock.
+    requestAnimationFrame(() => {
+      if (target !== document.activeElement || !target.isConnected || document.querySelector('dialog[open]')) return;
+      const box = target.getBoundingClientRect();
+      const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+      const bottom = Math.min(dock.getBoundingClientRect().top, innerHeight);
+      if (box.top >= top + 8 && box.bottom <= bottom - 8) return;
+      target.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+      reveal();
+    });
   });
   document.addEventListener('keydown', event => { if (event.key === 'Tab') reveal(); });
   new MutationObserver(() => {

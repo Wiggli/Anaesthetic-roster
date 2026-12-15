@@ -1,10 +1,11 @@
 {
-  "version": "88.143",
+  "version": "88.144",
   "date": "15 December 2026",
-  "title": "Keep your place when Breaks updates",
-  "summary": "Breaks keeps the relevant next step in keyboard focus.",
+  "title": "Make keyboard focus easier to see",
+  "summary": "Keep Pager and Assignments shortcuts easy to see above the dock.",
   "changes": [
-    "When Set Pager times disappears on refresh, focus follows the new Breaks action or returns to the break plan."
+    "A stronger outline shows where keyboard navigation lands in Night, Changes and Breaks.",
+    "Pager and Assignments scroll clear of the dock if it would otherwise cover a focused shortcut."
   ],
   "update_policy": "normal"
 }

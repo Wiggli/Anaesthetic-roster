@@ -1064,3 +1064,13 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #today .nightRoleTools .jumpToMeButton{font-size:.875rem;padding:8px 12px}
 #today .rosterRow:focus-visible, #breakList .breakPerson:focus-visible, #breakPersonalSummary [data-break-night]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: 8px; }
 #breakPersonalSummary .pendingBreakIdentity:focus-visible { outline-offset: 3px; }
+
+/* These shortcuts are focus destinations after staffing updates, so their ring
+   needs to stay distinct from both the page and the raised cards. */
+#today .pagerDrawLauncher:focus-visible,
+#changes #continueToAllocationBtn:focus-visible,
+#breakDate .pendingShortcut:focus-visible,
+#breaks .breakPlanTitle h2[tabindex="-1"]:focus {
+  outline: 3px solid var(--accent-primary);
+  outline-offset: 2px;
+}
