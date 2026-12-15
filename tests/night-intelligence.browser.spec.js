@@ -452,7 +452,7 @@ for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`C
  },theme);
  const dock=page.locator('.bottom');await dock.locator('[data-v=changes]').press('Enter');
  const sync=page.locator('#syncStatus'),screen=page.locator('#changes');
- const refresh=screen.getByRole('button',{name:'Refresh roster',exact:true});
+ const refresh=screen.locator('#changesInlineRefreshButton');
  const status=screen.getByRole('status').filter({hasText:'Could not refresh'});
  await expect(sync).toContainText(/offline/i);await expect(refresh).toBeHidden();
  await page.evaluate(()=>{fixtureOnline=true;setSharedSyncState('offline','Showing the last loaded roster')});
@@ -532,7 +532,7 @@ for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`B
  },theme);
  await page.locator('.bottom [data-v=breaks]').press('Enter');
  const screen=page.locator('#breaks'),sync=screen.locator('#breakPlanLive'),planned=screen.getByRole('region',{name:'Your break',exact:true});
- const refresh=screen.getByRole('button',{name:'Refresh roster',exact:true});
+ const refresh=screen.locator('#breaksInlineRefreshButton');
  const status=screen.getByRole('status').filter({hasText:'Could not refresh'});
  await expect(sync).toContainText(/offline/i);await expect(refresh).toBeHidden();
  await page.evaluate(()=>{fixtureOnline=true;setSharedSyncState('offline','Showing the last loaded roster')});
@@ -598,15 +598,21 @@ for(const [width,height,theme,ok] of [[320,490,'dark',false],[440,620,'light',tr
  await expect(page.locator('#breakConnectionText')).toContainText(/Offline/);
  await page.evaluate(()=>{fixtureOnline=true;window.dispatchEvent(new Event('online'))});
  await expect.poll(()=>page.evaluate(()=>automaticRosterReads)).toEqual([true]);
- for(const [tab,input,prefix] of [['breaks','#breakDatePick','breaks'],['today','#datePick','night'],['breaks','#breakDatePick','breaks']]){
+ for(const [tab,input,prefix] of [['breaks','#breakDatePick','breaks'],['today','#datePick','night'],['changes','#changesDatePick','changes'],['breaks','#breakDatePick','breaks']]){
   await dock.locator(`[data-v=${tab}]`).press('Enter');
   const feedback=page.locator(`#${prefix}InlineRefreshFeedback`),refresh=page.locator(`#${prefix}InlineRefreshButton`);
   await expect(page.locator(input)).toHaveValue(date);
   await expect(refresh).toBeVisible();await expect(refresh).toHaveAttribute('aria-disabled','true');
-  await refresh.scrollIntoViewIfNeeded();
+  await refresh.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   await page.screenshot({path:info.outputPath(`automatic-refresh-${prefix}.png`)});
   await expect(feedback).toHaveText('Refreshing roster…',{timeout:1500});
-  await expect(feedback).toBeInViewport();
+  await expect(refresh).toHaveAccessibleName('Refreshing roster…');
+  await expect(feedback).toHaveClass(/inlineRosterAnnouncement/);
+  await expect.poll(()=>refresh.evaluate(el=>{
+   const rect=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;
+   return rect.height>=44&&rect.top>=top&&rect.bottom<=Math.min(dock.top,innerHeight);
+  })).toBe(true);
   await refresh.press('Enter');
   expect(await page.evaluate(()=>automaticRosterReads)).toEqual([true]);
  }
@@ -624,6 +630,7 @@ for(const [width,height,theme,ok] of [[320,490,'dark',false],[440,620,'light',tr
   await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
   await page.screenshot({path:info.outputPath('automatic-refresh-failure.png')});
   await expect(feedback).toHaveText(failure,{timeout:1500});
+  await expect(refresh).toHaveAccessibleDescription(failure);
   await expect(refresh).toBeFocused();
   await dock.locator('[data-v=today]').press('Enter');
   const retry=page.locator('#nightInlineRefreshButton'),nightFeedback=page.locator('#nightInlineRefreshFeedback');

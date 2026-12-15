@@ -178,6 +178,11 @@ function niRenderInlineRefresh(){
     }
     row.hidden=!available;
     button.setAttribute('aria-disabled',String(pending));
+    var label=pending?'Refreshing roster…':'Refresh roster';
+    if(button.textContent!==label)button.textContent=label;
+    feedback.classList.toggle('inlineRosterAnnouncement',pending);
+    if(text&&!pending)button.setAttribute('aria-describedby',feedback.id);
+    else button.removeAttribute('aria-describedby');
     var changed=feedback.textContent!==text;
     if(changed)feedback.textContent=text;
     if(!available&&focused){

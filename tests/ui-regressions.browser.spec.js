@@ -2207,7 +2207,7 @@ for(const [width,theme,focus] of [[320,'dark',true],[440,'light',false]])test(`N
  await page.clock.setFixedTime(new Date('2026-10-08T22:00:00Z'));
  await ready(page);
  const status=page.locator('#nightFreshnessSignal');
- const action=page.getByRole('button',{name:'Refresh roster',exact:true});
+ const action=page.locator('#nightInlineRefreshButton');
  await expect(action).toBeHidden();
  const dateInput=page.locator('#datePick');
  if(focus)await page.locator('#nightCalmToggle').click();
@@ -2386,7 +2386,7 @@ for(const [width,height,theme,view,standalone] of [[320,420,'dark','changes',tru
  const initialDate=await input.inputValue();
  await scope.getByRole('button',{name:'Next roster night',exact:true}).tap();
  const date=await input.inputValue();expect(date).not.toBe(initialDate);
- const row=scope.locator('#'+stem+'InlineRefresh'),button=row.getByRole('button',{name:'Refresh roster',exact:true}),feedback=row.getByRole('status');
+ const row=scope.locator('#'+stem+'InlineRefresh'),button=row.locator('#'+stem+'InlineRefreshButton'),feedback=row.getByRole('status');
  const status=scope.locator(view==='today'?'#nightFreshnessSignal':'#syncStatus');
  const visible=el=>{
   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();

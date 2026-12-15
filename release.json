@@ -1,10 +1,10 @@
 {
-  "version": "88.246",
+  "version": "88.247",
   "date": "15 December 2026",
-  "title": "Overtime",
-  "summary": "See name checks.",
+  "title": "Roster refresh",
+  "summary": "One clear progress label.",
   "changes": [
-    "Put name checks beside typing."
+    "Show refresh progress once and attach retry guidance."
   ],
   "update_policy": "normal"
 }

@@ -424,7 +424,7 @@
   font-size: var(--unified-type-caption);
   overflow-wrap: anywhere;
 }
-:is(#nightInlineRefreshFeedback,#changesInlineRefreshFeedback,#breaksInlineRefreshFeedback):empty {
+:is(#nightInlineRefreshFeedback,#changesInlineRefreshFeedback,#breaksInlineRefreshFeedback):is(:empty,.inlineRosterAnnouncement) {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
