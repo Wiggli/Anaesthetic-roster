@@ -1803,7 +1803,7 @@ async function refreshAfterUnverifiedConfirmation(event){
   var active=document.activeElement,restoreFocus=active===button||active===document.body||active===sheet;
   var confirm=byId('saveAllocationsBtn'),status=byId('confirmationStatus');
   if(!fresh){
-    formMessage('allocationFormMessage','The roster could not be refreshed. Reconnect and use Refresh roster again.','error');
+    formMessage('allocationFormMessage','The roster could not be refreshed. Reconnect and try again.','error');
     setConfirmationRefreshAction(date);
     if(restoreFocus){button.focus({preventScroll:true});reflowConfirmationRetry(date,byId('allocationFormMessage'))}
   }else if(status&&!status.classList.contains('hidden')){
@@ -1868,7 +1868,7 @@ async function saveFinalAllocationsV2510(event){
     var confirmAction=confirmationOnly||button.id==='saveAllocationsBtn';
     if(confirmAction&&(!refreshed||forcedOfflineSession||Number((nightPlanStatuses[base.date]||{}).revision||0)<=expectedRevision)){
       if(cur().date===base.date&&assignmentSheetAllows(base.date)&&currentUser===owner&&startupAttempt===session){
-        formMessage('allocationFormMessage','Confirmation could not be verified. Refresh the roster to check whether the plan was shared.','error');
+        formMessage('allocationFormMessage','Confirmation could not be verified. Refresh to check.','error');
         setConfirmationRefreshAction(base.date);
       }
       return false;

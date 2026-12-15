@@ -2,8 +2,9 @@ const {test,expect}=require('@playwright/test');
 const {openReview}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 
-for(const [width,height,theme,scenario] of [[320,420,'dark','moves'],[390,540,'dark','saved'],[430,620,'light','direct'],[440,620,'light','changed']])test(`A confirmation refresh belongs to its original night ${scenario}`,async({page},info)=>{
+for(const [width,height,theme,scenario,fallback] of [[320,420,'dark','moves'],[320,420,'light','saved',true],[390,540,'dark','saved'],[430,620,'light','direct'],[440,620,'light','changed']])test(`A confirmation refresh belongs to its original night ${scenario}${fallback?' fallback':''}`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/changes-feedback-*.js',route=>route.abort());
  await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
  await page.addStyleTag({content:':root {font-size:20px!important}'});
  const dates=await page.evaluate(({periods,theme,scenario})=>{
@@ -70,6 +71,24 @@ for(const [width,height,theme,scenario] of [[320,420,'dark','moves'],[390,540,'d
  await page.screenshot({path:info.outputPath('confirmation-after-unverified-save.png')});
  await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
  await expect(sheet.locator('#confirmationStatus')).toBeHidden();
+ if(scenario!=='changed'){
+ await expect(refresh).toBeFocused();
+ const feedbackGeometry=()=>sheet.evaluate(el=>{
+  const bounds=el.querySelector('#assignmentSheetContent').getBoundingClientRect();
+  const feedback=el.querySelector('#allocationFormMessage'),copy=feedback.querySelector('.changesFeedback p')||feedback;
+  const nodes=[copy,el.querySelector('#refreshConfirmationBtn')];
+  return nodes.map(node=>{
+   const range=document.createRange();range.selectNodeContents(node);
+   const lines=[...range.getClientRects()];
+   const box=node.getBoundingClientRect();
+   const center=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+   return {top:Math.min(...lines.map(r=>r.top))-bounds.top,bottom:bounds.bottom-Math.max(...lines.map(r=>r.bottom)),area:bounds.height,height:box.height,hit:center&&node.contains(center)};
+  });
+ });
+ console.log('confirmation recovery visibility',JSON.stringify(await feedbackGeometry()));
+ await expect.poll(async()=>{const [msg,button]=await feedbackGeometry();return msg.top>=-1&&msg.bottom>=-1&&button.top>=-1&&button.bottom>=-1&&button.height>=44&&button.hit},{timeout:2000}).toBe(true);
+ await page.screenshot({path:info.outputPath('confirmation-recovery-fit.png')});
+ }
  await refresh.press('Enter');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishDateConfirmationRefresh))).toBe(true);
  await expect(refresh).toHaveAttribute('aria-disabled','true');await expect(confirm).toBeDisabled();
