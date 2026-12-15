@@ -561,9 +561,9 @@ function refreshSevenNurseAssignmentReview(base,plan){
 function openPagerDrawForNight(date){
   if(cur().date!==date)return;
   var sheet=byId('assignmentSheet');if(sheet&&sheet.open)sheet.close();
-  show('today');var attempts=0,owner=currentUser;
+  show('today');var attempts=0,owner=currentUser,session=startupAttempt;
   function openWhenMounted(){
-    if(cur().date!==date||currentUser!==owner||document.body.classList.contains('authPending')||document.body.getAttribute('data-view')!=='today')return;
+    if(cur().date!==date||currentUser!==owner||startupAttempt!==session||document.body.classList.contains('authPending')||document.body.dataset.view!=='today'||document.querySelector('dialog[open]'))return;
     var launcher=document.querySelector('.pagerDrawLauncher[data-pager-draw-date="'+date+'"]');
     if(launcher){launcher.click();return}
     if(++attempts<20)window.setTimeout(openWhenMounted,100);else toast('Open Pager times.');

@@ -1,10 +1,10 @@
 {
-  "version": "88.201",
+  "version": "88.202",
   "date": "15 December 2026",
-  "title": "Keep the edited absence visible",
-  "summary": "Changes brings the saved absence back into view.",
+  "title": "Keep Pager from covering another sheet",
+  "summary": "A delayed Pager shortcut waits for a new tap if another sheet is open.",
   "changes": [
-    "After updating an absence, keyboard focus stays on its record above the save message."
+    "Pager times won’t pop up on top of a sheet opened after the shortcut."
   ],
   "update_policy": "normal"
 }

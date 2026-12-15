@@ -184,10 +184,18 @@ review=c.sevenNurseAssignmentReview(shared,c.staffingPlan(shared));assert.equal(
 console.log('Seven-nurse assignment review, theatre choices and saved draw precedence passed.');
 {
  const vm=require('node:vm'),timers=[];let date=shared.date,view='changes',clicks=0;
- const user={id:'review'},browser={byId:()=>null,currentUser:user,cur:()=>({date}),show:value=>{view=value},toast(){},document:{body:{classList:{contains:()=>false},getAttribute:()=>view},querySelector:()=>null},window:{setTimeout:fn=>timers.push(fn)}};
+ let latestSheet=false,launcher=false;
+ const user={id:'review'},browser={byId:()=>null,currentUser:user,startupAttempt:1,cur:()=>({date}),show:value=>{view=value},toast(){},document:{
+   body:{classList:{contains:()=>false},dataset:{get view(){return view}}},
+   querySelector:selector=>selector==='dialog[open]'?(latestSheet?{}:null):(launcher?{click:()=>clicks++}:null)
+ },window:{setTimeout:fn=>timers.push(fn)}};
  vm.runInNewContext(c.openPagerDrawForNight.toString(),browser);
  browser.openPagerDrawForNight(date);assert.equal(timers.length,1);
  date='2026-11-25';timers.shift()();assert.equal(timers.length,0,'a delayed handoff must stop after changing night');
  browser.openPagerDrawForNight(date);browser.currentUser={id:'other'};timers.shift()();assert.equal(timers.length,0,'a delayed handoff must stop after changing account');
- browser.document.querySelector=()=>({click:()=>clicks++});browser.openPagerDrawForNight(date);assert.equal(clicks,1,'the saved handoff opens the review launcher, without invoking the draw');
+ browser.openPagerDrawForNight(date);latestSheet=true;launcher=true;timers.shift()();
+ assert.equal(clicks,0,'a delayed handoff must not cover a newer sheet');
+ latestSheet=false;launcher=false;browser.openPagerDrawForNight(date);browser.startupAttempt++;launcher=true;timers.shift()();
+ assert.equal(clicks,0,'a delayed handoff must not cross a restarted session');
+ browser.openPagerDrawForNight(date);assert.equal(clicks,1,'the saved handoff opens the review launcher, without invoking the draw');
 }
