@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.160","date":"15 December 2026","title":"Keep the four-nurse assignment shortcut on the right night","changes":["The four-nurse Night card leads to the correct setup step in Assignments.","If the selected night changes while opening that shortcut, no assignment sheet opens for the newer night."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.160 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.161","date":"15 December 2026","title":"Distinguish a sent assignment from an unverified roster","changes":["When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.","Refreshing checks the same night without sending the assignment again."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.161 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.160" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.161" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2896,7 +2896,9 @@ async function saveFinalAllocationsV2510(event){
       }
     }
     if(pagerOrder)clearCoverDraft(base.date);
-    notifyRosterUpdate('allocation',base.date);var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
+    notifyRosterUpdate('allocation',base.date);
+    if(chosenCount&&!pagerOrder&&!refreshed){formMessage('allocationFormMessage','Assignments sent. Refresh roster to check the saved plan.','warning');return false}
+    var plan=staffingPlan(baseForDate(base.date)),saved=chosenCount-plan.unresolved.filter(function(key){return Object.prototype.hasOwnProperty.call(chosen,key)}).length;
     var nextPager=chosenCount&&plan.count===7&&plan.sharedPagerThree&&plan.complete&&!pagerTombolaModel(base,plan,applyChanges(base))?.saved;
     var success=pagerOrder?'Pager parts saved for everyone':nextPager?'Assignments saved. Pager times still to set.':plan.unresolved.length?(saved?saved+' allocation'+(saved===1?'':'s')+' saved':'No allocation saved')+' • '+plan.unresolved.length+' still to decide':confirmationOnly?'This night\'s plan confirmed for everyone':additionalNurses(plan).length?'Core plan published; additional staff remain as required':'This night\'s plan published for everyone';
     if(confirmationOnly&&currentUser===owner&&startupAttempt===session&&!window.dispatchEvent(new CustomEvent('roster:plan-confirmed',{detail:base.date,cancelable:true})))success='';

@@ -1545,3 +1545,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night’s four-nurse shared Pager card asked people to record the Pager order in “Arrangement” even when a theatre absence left roles that had to be saved first. State the correct next step and use the actual Assignments label. Reuse the dated Changes route so a night change during navigation cannot open a sheet for the wrong night; recheck date, session and four-person eligibility before scrolling to the editor.
 - With a provisional four-nurse fixture and one open theatre role, test the Night shortcut at 320×490 dark with enlarged text, then simulate the selected date changing during navigation at 440×620 light. Verify theatre setup opens only for the original date, nothing is written, and settled Pager plans keep their existing controls and timing. See [W3C Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).
+
+## Release 88.161, 15 December 2026
+
+- Changes: on an ordinary five-nurse night with an absence and overtime relief, the allocation service accepted the selected First Part cover but the immediate roster read failed. Changes said “No allocation saved” from the older snapshot. Distinguish the accepted write from the unverified display and point to the existing read-only Refresh roster; the genuine write error and already-verified states remain separate.
+- Walk Assignments → Save assignments → Refresh roster → View breaks with a synthetic write, a failed read and then a fresh snapshot. Check the original night, no repeat write, and the relief name in the break group. Also test immediate refresh success in light mode. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

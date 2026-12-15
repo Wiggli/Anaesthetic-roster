@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.161","15 December 2026","Distinguish a sent assignment from an unverified roster",["When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.","Refreshing checks the same night without sending the assignment again."],"normal"],
   ["88.160","15 December 2026","Keep the four-nurse assignment shortcut on the right night",["The four-nurse Night card leads to the correct setup step in Assignments.","If the selected night changes while opening that shortcut, no assignment sheet opens for the newer night."],"normal"],
   ["88.159","15 December 2026","Keep Night’s current headcount in view",["See how many nurses are present alongside the readiness status, without reading the whole staffing calculation first.","Assignment and phase updates no longer replace the headcount or hide the reason it changed."],"normal"],
   ["88.158","15 December 2026","Clarify provisional four-nurse breaks",["The four-nurse Pager heading stays readable on narrow phones with larger text.","Before the theatre positions are set, Breaks directs the team to Changes instead of only saying that the Pager order is not saved."],"normal"],

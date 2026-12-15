@@ -5746,3 +5746,55 @@ for(const [width,height,theme,route] of [[320,490,'dark','card'],[440,620,'light
  }
  expect(await page.evaluate(()=>window.fourRouteWrites)).toBe(0);
 });
+
+for(const [width,height,theme,refreshSucceeds] of [[320,490,'dark',false],[440,620,'light',true]])test(`Five-nurse relief save distinguishes an accepted assignment from checking the roster ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme,refreshSucceeds})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'relief-fake',nurse_name:'Fixture Relief Nurse',allocation_key:null}]};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.reliefWrites=[];window.reliefReads=0;window.reliefPushes=[];
+  notifyRosterUpdate=type=>reliefPushes.push(type);
+  runRosterMutation=(_key,work)=>work('relief-fixture',0);
+  supa.rpc=async(name,args)=>{
+   if(name==='finalise_night_plan_v49')reliefWrites.push([args.p_roster_date,args.p_assignments]);
+   return {data:{},error:null};
+  };
+  loadSharedData=async()=>{
+   reliefReads++;
+   if(!refreshSucceeds&&reliefReads===1){forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');render();return false}
+   forcedOfflineSession=false;nightOvertime[date][0].allocation_key='first1';
+   nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};
+   setSharedSyncState('live','');render();return true;
+  };
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme,refreshSucceeds});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),choice=sheet.locator('[data-final-allocation="first1"]');
+ await choice.selectOption('relief-fake');
+ const save=sheet.getByRole('button',{name:'Save assignments',exact:true});
+ await save.press('Enter');
+ const status=sheet.locator('#coverAllocationFeedback');
+ if(!refreshSucceeds){
+  await expect(status).toContainText('Assignments sent. Refresh roster to check the saved plan.');
+  await expect(status).toHaveClass(/warning/);
+  await expect(status).toHaveAttribute('role','status');
+  await expect(save).toBeDisabled();
+  await expect(status).not.toContainText('No allocation saved');
+  const refresh=sheet.locator('#assignmentRefreshBtn');
+  await expect(refresh).toBeVisible();
+  await page.screenshot({path:info.outputPath('cover-accepted-read-retry.png')});
+  await refresh.press('Enter');
+ }
+ await expect(sheet.locator('#confirmationStatus')).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[reliefWrites,reliefReads,reliefPushes])).toEqual([[[date,{first1:'relief-fake'}]],refreshSucceeds?1:2,['allocation']]);
+ await sheet.getByRole('button',{name:'View breaks',exact:true}).press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakList')).toContainText('Fixture Relief Nurse');
+});
