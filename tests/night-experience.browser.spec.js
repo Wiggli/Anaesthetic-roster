@@ -6722,3 +6722,38 @@ for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'li
   expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
  }finally{release()}
 });
+
+for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light',true]])test(`A slow staffing shortcut shows progress and clears it when settled ${width} @iphone`,async({page},info)=>{
+ let release;
+ const delay=new Promise(resolve=>{release=resolve});
+ await page.route('**/changes-experience-*.js',async route=>{await delay;await route.continue()});
+ try{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const date=await page.evaluate(theme=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+   realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+   window.unexpectedStaffWrites=0;runRosterMutation=async()=>{unexpectedStaffWrites++;throw new Error('Unexpected fixture write')};
+   setSharedSyncState('live','');render();show('today');return cur().date;
+  },theme);
+  const title=leave?'Add absence':'Add overtime';
+  await page.getByRole('button',{name:'Quick actions'}).click();
+  await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:title,exact:true}).click();
+  const status=page.locator('#staffingShortcutProgress'),sheet=page.getByRole('dialog',{name:title,exact:true});
+  await expect(page.locator('#changes')).toBeVisible();
+  await expect(sheet).toBeHidden();
+  await expect(status).toHaveText(leave?'Opening absence form…':'Opening overtime form…',{timeout:2000});
+  await expect(status).toHaveAttribute('role','status');
+  await status.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('staffing-shortcut-loading.png')});
+  if(leave)await page.locator('.bottom [data-v=breaks]').press('Enter');
+  release();
+  if(leave){
+   await expect(page.locator('#breaks')).toBeVisible();await expect(sheet).toBeHidden();
+  }else{
+   await expect(sheet).toBeVisible();await expect(sheet).toHaveAttribute('data-roster-night',date);
+  }
+  await expect(status).toBeEmpty();
+  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+ }finally{release()}
+});

@@ -1082,3 +1082,5 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;
 }
+
+.staffingShortcutProgress:not(.srOnly) { margin: 4px 0 12px; color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
