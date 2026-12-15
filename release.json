@@ -1,10 +1,10 @@
 {
-  "version": "88.136",
+  "version": "88.137",
   "date": "15 December 2026",
-  "title": "Keep newer night assignments",
-  "summary": "Undo respects changes to a night plan.",
+  "title": "Show which night is still saving",
+  "summary": "Keep track of an entry at morning rollover.",
   "changes": [
-    "Undo a night-only role change only while its saved plan is still current."
+    "Changes names the original night while a staffing save is still running."
   ],
   "update_policy": "normal"
 }
