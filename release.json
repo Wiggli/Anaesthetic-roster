@@ -1,10 +1,10 @@
 {
-  "version": "88.253",
+  "version": "88.254",
   "date": "15 December 2026",
-  "title": "Focus labels",
-  "summary": "Match spoken and visible controls.",
+  "title": "Review cover",
+  "summary": "Reach updated staffing after a paused save.",
   "changes": [
-    "Use the same Focus and Full view labels on screen and for assistive tools."
+    "Keep keyboard focus on the review action."
   ],
   "update_policy": "normal"
 }

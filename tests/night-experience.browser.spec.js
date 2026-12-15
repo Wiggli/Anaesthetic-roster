@@ -8276,3 +8276,60 @@ for(const [width,height,theme,mode] of [[320,490,'dark','breaks'],[440,620,'ligh
  await expect(date).toHaveValue(fixture.next);
  expect(await page.evaluate(()=>distinctNightWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'light','focus moved']])test(`A staffing update during cover save makes dated review reachable ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  currentUser={id:'review-session',email:'review@example.test'};lastSuccessfulSyncAt=appNow().toISOString();
+  nightSelectionMode='manual';setSharedSyncState('live','');
+  runRosterMutation=(_key,commit)=>new Promise(resolve=>{window.finishCoverCheck=()=>resolve(commit('fixture-operation',0))});
+  render();show('today');return cur().date;
+ },theme);
+ await page.addStyleTag({content:'html{font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const choice=sheet.locator('[data-final-allocation="first1"]'),save=sheet.locator('#saveCoverAllocationsBtn');
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const review=sheet.getByRole('button',{name:'Discard draft and review',exact:true});
+ await choice.selectOption('one');
+ await expect(save).toBeEnabled();
+ await save.press('Enter');
+ await expect(save).toBeDisabled();
+ await expect.poll(()=>page.evaluate(()=>typeof window.finishCoverCheck)).toBe('function');
+ await page.evaluate(date=>{
+  nightChanges[date][0].reason='Updated absence from another device';
+  lastObservedSyncRevision++;
+  render();
+ },date);
+ await expect(review).toBeVisible();
+ await expect(review).toBeDisabled();
+ await page.screenshot({path:info.outputPath('changed-during-cover-save.png')});
+ if(mode==='focus moved')await close.focus();
+ await page.evaluate(()=>finishCoverCheck());
+ await expect(review).toBeEnabled();
+ await expect(choice).toHaveValue('one');
+ await expect(save).toBeDisabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+ await page.screenshot({path:info.outputPath('cover-conflict-after-check.png')});
+ if(mode==='focus moved')await expect(close).toBeFocused();
+ else{
+  await expect(review).toBeFocused({timeout:2500});
+  await expect.poll(()=>review.evaluate(el=>{
+   const box=el.getBoundingClientRect(),scroll=el.closest('.assignmentSheetBody').getBoundingClientRect();
+   const copy=el.closest('#allocationDraftReview').querySelector('p').getBoundingClientRect();
+   return box.bottom<=scroll.bottom+1&&copy.top>=scroll.top-1&&el.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+  })).toBe(true);
+ }
+ await review.press('Enter');
+ await expect(choice).toHaveValue('');
+ await expect(save).toBeDisabled();
+ await close.press('Enter');await expect(sheet).toBeHidden();
+ await dock.locator('[data-v=today]').press('Enter');await expect(page.locator('#datePick')).toHaveValue(date);
+ await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

@@ -154,11 +154,41 @@ function keepInlinePagerFocus() {
     || document.querySelector('dialog[open]:not(#assignmentSheet)')) return;
   const date = document.querySelector<HTMLInputElement>('#changesDatePick')?.value;
   if (!date || sheet.dataset.rosterNight !== date) return;
+  revealCoverReview(sheet);
+};
+
+function revealCoverReview(sheet: HTMLDialogElement) {
   const review = sheet.querySelector<HTMLButtonElement>('#reviewLatestCoverBtn');
   if (review && !review.disabled && review.getClientRects().length) {
     review.focus({ preventScroll: true });
     scrollToProductElement(review.closest<HTMLElement>('#allocationDraftReview') || review, 'start');
   }
+}
+
+(window as Window & { keepCoverReview?: (button: HTMLElement) => (() => void) | undefined }).keepCoverReview = button => {
+  const sheet = button.closest<HTMLDialogElement>('#assignmentSheet[open]');
+  const date = sheet?.dataset.rosterNight;
+  if (!sheet || !date || document.activeElement !== button) return;
+  const input = new AbortController();
+  const options = { capture: true, passive: true, signal: input.signal };
+  // Disabling Save may send focus to the body. A real move to another
+  // control or a deliberate scroll takes precedence over returning it.
+  document.addEventListener('focusin', event => {
+    if (event.target !== document.body && event.target !== sheet && event.target !== button) input.abort();
+  }, options);
+  for (const type of ['pointerdown', 'wheel', 'touchmove']) document.addEventListener(type, () => input.abort(), options);
+  sheet.addEventListener('close', () => input.abort(), options);
+  return () => {
+    if (input.signal.aborted) return;
+    input.abort();
+    const active = document.activeElement;
+    if (!sheet.open || sheet.dataset.rosterNight !== date ||
+        document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+        document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]:not(#assignmentSheet)') ||
+        (active !== button && active !== document.body && active !== sheet)) return;
+    revealCoverReview(sheet);
+  };
 };
 
 function selectedTeamDate() { return document.querySelector<HTMLInputElement>('#datePick')?.value || ''; }

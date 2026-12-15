@@ -1820,6 +1820,7 @@ async function saveFinalAllocationsV2510(event){
   if(allocationSaveInFlight||confirmationRefreshPending()||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
   var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
   var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
+  var review=window.keepCoverReview?.(button);
   formMessage('allocationFormMessage','Preparing your allocations…','');
   try{
     if(!requireOnline()){formMessage('allocationFormMessage','Reconnect to the internet, then try saving again.','error');return false}
@@ -1895,7 +1896,7 @@ async function saveFinalAllocationsV2510(event){
   finally{
     allocationSaveInFlight=false;if(button&&button.isConnected)button.textContent=buttonLabel;updateAllocationSaveControl(cur());
     if(base&&cur().date===base.date&&usesAgreedPagerOrder(base.date,staffingPlan(base).count))updateChangesWorkflow(cur(),staffingPlan(cur()));
-    updateOfflineControls();
+    updateOfflineControls();review?.();
     var feedback=byId('allocationFormMessage');
     var coverFeedback=byId('coverAllocationFeedback');
     if(button&&button.id==='saveCoverAllocationsBtn'&&!button.disabled&&!button.classList.contains('hidden')&&base&&base.date===cur().date&&currentUser===owner&&startupAttempt===session&&coverFeedback&&coverFeedback.classList.contains('error')){
