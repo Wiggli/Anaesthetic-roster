@@ -1,10 +1,10 @@
 {
-  "version": "88.203",
+  "version": "88.204",
   "date": "15 December 2026",
-  "title": "Give long theatre names more room",
-  "summary": "Night stacks theatre groups on phones when reading text is enlarged.",
+  "title": "Keep full names in the colleague sheet",
+  "summary": "Long names wrap in Night’s colleague actions.",
   "changes": [
-    "Long names have more room without shrinking the role shortcuts."
+    "See the full surname in the heading and in each Message button."
   ],
   "update_policy": "normal"
 }

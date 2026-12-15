@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.204","15 December 2026","Keep full names in the colleague sheet",["See the full surname in the heading and in each Message button."],"normal"],
   ["88.203","15 December 2026","Give long theatre names more room",["Long names have more room without shrinking the role shortcuts."],"normal"],
   ["88.202","15 December 2026","Keep Pager from covering another sheet",["Pager times won’t pop up on top of a sheet opened after the shortcut."],"normal"],
   ["88.201","15 December 2026","Keep the edited absence visible",["After updating an absence, keyboard focus stays on its record above the save message."],"normal"],

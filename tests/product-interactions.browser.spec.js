@@ -2714,3 +2714,46 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`A s
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>savedAbsenceEdits.map(([d,,r])=>[d,r]))).toEqual([[date,'Sick leave']]);
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Night’s colleague actions keep a compound surname in the sheet ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const name='Maria Francesca TestaferrataCassardemoSantManduca';
+ const date=await page.evaluate(({theme,name})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'26px':'22px';
+  nightSelectionMode='manual';setSharedSyncState('live','');
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-long-name-absence',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'test-long-name-cover',nurse_name:name,allocation_key:'first1'}]};
+  window.nightChatDirectory=()=>({session:'layout-only',members:[{personKey:'layout-only',displayName:name,available:true}]});
+  window.layoutChatActions=0;window.addEventListener('roster:chat-action',()=>layoutChatActions++);
+  window.layoutRosterWrites=0;runRosterMutation=()=>{layoutRosterWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return date;
+ },{theme,name});
+ const shortcut=page.locator('#roles [data-part=first] .roleShortcutButton');
+ await expect(shortcut).toHaveAccessibleName(new RegExp(name));
+ await shortcut.press('Enter');
+ const sheet=page.locator('.productColleagueMenu[open]'),title=sheet.getByRole('heading',{level:2});
+ const message=sheet.getByRole('button',{name:'Message '+name,exact:true});
+ await expect(title).toContainText(name);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ await expect(message).toBeVisible();
+ await page.screenshot({path:info.outputPath('colleague-sheet-long-surname.png')});
+ const measure=locator=>locator.evaluate(el=>{
+  const shape=el.getBoundingClientRect(),sheet=el.closest('dialog').getBoundingClientRect();
+  const range=document.createRange();range.selectNodeContents(el);
+  const fragments=[...range.getClientRects()].filter(r=>r.width>0);
+  return {overflow: Math.max(el.scrollWidth-el.clientWidth,...fragments.map(r=>Math.max(0, r.right-shape.right,shape.left-r.left))),
+   fits:shape.left>=sheet.left&&shape.right<=sheet.right+1,height:shape.height};
+ });
+ for(const text of [title,message]){
+  const m=await measure(text);
+  expect(m.overflow,JSON.stringify(m)).toBeLessThanOrEqual(1);
+  expect(m.fits).toBe(true);
+ }
+ expect((await measure(message)).height).toBeGreaterThanOrEqual(44);
+ await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(shortcut).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[layoutChatActions,layoutRosterWrites])).toEqual([0,0]);
+});
