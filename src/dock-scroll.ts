@@ -35,6 +35,8 @@ export function setupDockScroll() {
   };
   window.addEventListener('scroll', () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
   window.addEventListener('resize', reveal, { passive: true });
+  // The Activity route scrolls to the dated heading, not a user gesture.
+  window.addEventListener('roster:dock-route-settled', reveal);
   document.addEventListener('visibilitychange', reveal);
   document.addEventListener('focusin', event => {
     const target = event.target;

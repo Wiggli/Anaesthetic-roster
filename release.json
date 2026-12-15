@@ -1,11 +1,11 @@
 {
-  "version": "88.152",
+  "version": "88.153",
   "date": "15 December 2026",
-  "title": "Show connection changes while Activity is open",
-  "summary": "If the connection drops while you are reading Activity, earlier entries stay visible and the app labels them immediately.",
+  "title": "Keep the dock visible when Night opens Activity",
+  "summary": "Opening Activity from Night no longer makes the bottom tabs disappear on short screens.",
   "changes": [
-    "Changes labels the Activity list as earlier results when the connection drops or is still coming back.",
-    "If the app is using a saved roster, Activity points to Refresh roster instead of asking you to reconnect."
+    "You can tap Night or another tab straight after the app scrolls to Activity.",
+    "The dock still follows your own scrolling as before."
   ],
   "update_policy": "normal"
 }
