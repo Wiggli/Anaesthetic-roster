@@ -1,6 +1,6 @@
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { scrollToProductElement, useProductReducedMotion } from './product-motion';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Badge, EmptyState, FieldShell, GroupedList, ListRow, Pressable, SelectedAssignmentName, Surface } from './ui-system';
@@ -176,14 +176,30 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
 
 const noActivity = 'No staffing change history for this night';
 
+function activityConnection() {
+  const { forcedOfflineSession, sharedSyncState } = staffingRuntime;
+  if (!navigator.onLine) return 'offline';
+  if (forcedOfflineSession) return 'saved';
+  if (sharedSyncState === 'reconnecting' || sharedSyncState === 'offline') return 'reconnecting';
+  return 'online';
+}
+
+function subscribeActivityConnection(notify: () => void) {
+  const events = ['online', 'offline', 'roster:sync-state'];
+  for (const event of events) window.addEventListener(event, notify);
+  return () => { for (const event of events) window.removeEventListener(event, notify); };
+}
+
 function History({ model }: { model: ChangesExperience }) {
   const earlierLoading = model.historyStatus === 'earlier-loading';
   const earlierFailed = model.historyStatus === 'earlier-error';
-  const refreshFailed = model.historyStatus === 'error';
+  const connection = useSyncExternalStore(subscribeActivityConnection, activityConnection);
+  const networkUnavailable = connection === 'offline' || connection === 'saved';
+  const refreshFailed = !networkUnavailable && model.historyStatus === 'error';
   const showingEarlier = model.history.length > 0;
   const [retryDate, setRetryDate] = useState('');
   const retryButton = useRef<HTMLButtonElement>(null);
-  const retrying = retryDate === model.date && model.historyStatus === 'loading';
+  const retrying = retryDate === model.date && !networkUnavailable && model.historyStatus === 'loading';
   // Wait for the history model: the click state renders before loading is reported.
   useLayoutEffect(() => {
     if (!retryDate || retrying) return;
@@ -200,15 +216,18 @@ function History({ model }: { model: ChangesExperience }) {
       }
     }
     setRetryDate('');
-  }, [model]);
+  }, [model, connection]);
   const refreshStatus = !showingEarlier ? '' :
+    connection === 'offline' ? 'Showing earlier results. Reconnect for the latest activity.' :
+    connection === 'saved' ? 'Showing earlier results. Refresh the roster for the latest activity.' :
     refreshFailed ? 'Could not load the latest activity. Showing earlier results.' :
-    model.historyStatus === 'offline' ? 'Showing earlier results. Reconnect for the latest activity.' :
-    model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' : '';
+    model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' :
+    connection === 'reconnecting' || model.historyStatus === 'offline' ? 'Reconnecting. Activity may not be up to date.' : '';
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
-    {!showingEarlier && (model.historyStatus === 'loaded' ? <p className="emptyActivity">{noActivity}</p>
-      : <EmptyState title={refreshFailed ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : 'Loading activity…'} />)}
+    {!showingEarlier && (!networkUnavailable && connection === 'online' && model.historyStatus === 'loaded'
+      ? <p className="emptyActivity">{noActivity}</p>
+      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : 'Loading activity…'} />)}
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
       onClick={() => {
@@ -427,6 +446,7 @@ let staffingRefreshSequence = 0;
 type StaffingRecovery = 'offline' | 'checking' | 'saved' | 'ready';
 const staffingRuntime = window as Window & {
   forcedOfflineSession?: boolean;
+  sharedSyncState?: string;
   sharedLoadPromise?: Promise<unknown>;
   findSimilarOvertimeName?: (name: string, names: string[]) => string;
 };
