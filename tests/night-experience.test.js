@@ -14,7 +14,7 @@ assert.doesNotMatch(JSON.stringify(c.confirmationChangedRows(base,c.applyChanges
 c.addEventListener=()=>{};c.dispatchEvent=()=>{};c.window=c;c.exports={};c.require=()=>({});c.MutationObserver=class{observe(){}};c.document.addEventListener=()=>{};c.document.body.classList.contains=()=>false;
 const source=fs.readFileSync(require.resolve('../src/shared-pager.ts'),'utf8');
 const nameFit=fs.readFileSync(require.resolve('../src/select-name-fit.ts'),'utf8').replace('export function ', 'function ');
-const pagerSource=source.replace("import './shared-pager.css';", '').replace("import { observeAssignmentNameFit } from './select-name-fit';", '').replace(/export \{[^}]*\};/, '');
+const pagerSource=source.replace("import './shared-pager.css';", '').replace("import { observeAssignmentNameFit } from './select-name-fit';", '').replace("import { scrollToProductElement } from './product-motion';", '').replace(/export \{[^}]*\};/, '');
 vm.runInContext('(function(){'+stripTypeScriptTypes(nameFit+'\n'+pagerSource,{mode:'transform'})+';exports.pager={sharedPagerState,segments,summaryText,fetchOrder,status,resetPrivateState};})()',c);
 const pager=c.exports.pager;
 assert.equal(pager.sharedPagerState(date).ready,true,'saved theatre override must open Pager setup');

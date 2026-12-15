@@ -1,5 +1,6 @@
 import './shared-pager.css';
 import { observeAssignmentNameFit } from './select-name-fit';
+import { scrollToProductElement } from './product-motion';
 
 type SharedPagerRow = { roster_date: string; nurse_order: string[]; updated_by?: string; updated_at?: string };
 type TheatreRoles = { first1: string; first2: string; second1: string; second2: string };
@@ -217,27 +218,36 @@ function renderEditor(date?: string) {
   host.querySelector<HTMLButtonElement>('[data-shared-pager-copy]')?.addEventListener('click', async () => { const order = shareablePagerOrder(state.date); if (!order) return; try { await navigator.clipboard.writeText(summaryText(state.date, order)); toast('Shared Pager plan copied'); } catch { toast('Copy is not available on this device'); } });
   host.querySelector<HTMLButtonElement>('[data-shared-pager-email]')?.addEventListener('click', () => { const order = shareablePagerOrder(state.date); if (!order) return; const recipients = Array.isArray(g.appSettings?.email_recipients) ? g.appSettings.email_recipients.join(',') : ''; window.location.href = `mailto:${recipients}?subject=${encodeURIComponent(`Night Roster · Shared Pager · ${state.date}`)}&body=${encodeURIComponent(summaryText(state.date, order))}`; });
 }
-function openEditor(target: 'pager' | 'theatre' | Event = 'pager') {
-  const theatre = target === 'theatre' || !sharedPagerState().ready;
-  if (typeof g.show === 'function') g.show('changes');
-  if (typeof g.setChangesStep === 'function') g.setChangesStep('allocation', false);
+function openEditor(date: string) {
+  if (!date || document.body.dataset.view !== 'today') return;
+  const owner = g.currentUser, generationAtOpen = g.startupAttempt;
+  window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step: 'allocation', date } }));
   window.setTimeout(() => {
-    const editor = document.querySelector<HTMLDetailsElement>('.nightRoleEditor');
-    if (editor) editor.open = true;
-    document.getElementById(theatre ? 'nightRoleOverrideStep' : 'sharedPagerEditor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+    if (!sheet || sheet.dataset.rosterNight !== date || document.body.dataset.view !== 'changes' ||
+        document.body.classList.contains('authPending') || g.currentUser !== owner || g.startupAttempt !== generationAtOpen ||
+        g.cur?.().date !== date) return;
+    const state = sharedPagerState();
+    if (!state.eligible || state.date !== date) return;
+    if (!state.ready) {
+      const editor = sheet.querySelector<HTMLDetailsElement>('.nightRoleEditor');
+      if (editor) editor.open = true;
+    }
+    scrollToProductElement(sheet.querySelector<HTMLElement>(state.ready ? '#sharedPagerEditor' : '#nightRoleOverrideStep'), 'start');
   }, 100);
 }
 const heroContent = new WeakMap<HTMLElement, string>();
-function updateHeroContent(host: HTMLElement, markup: string) {
+function updateHeroContent(host: HTMLElement, markup: string, date: string) {
   let action = host.querySelector<HTMLButtonElement>('[data-shared-pager-assignments]');
   if (!action) {
     action = document.createElement('button');
     action.type = 'button'; action.className = 'soft';
     action.setAttribute('data-shared-pager-assignments', '');
     action.textContent = 'Assignments';
-    action.addEventListener('click', openEditor);
+    action.addEventListener('click', () => openEditor(action?.dataset.rosterNight || ''));
     host.appendChild(action);
   }
+  action.dataset.rosterNight = date;
   if (heroContent.get(host) === markup) return;
   // Change the information, not the action a nurse may be focusing or tapping.
   while (host.firstChild && host.firstChild !== action) host.firstChild.remove();
@@ -247,10 +257,18 @@ function updateHeroContent(host: HTMLElement, markup: string) {
 function renderHero(date?: string) {
   const state = sharedPagerState(date), personal = document.getElementById('personalNight'), existing = document.getElementById('sharedPagerHero'); if (!personal || !state.eligible) { existing?.remove(); return; }
   const host = ensureHost(personal, 'sharedPagerHero'); host.classList.add('sharedPagerHero'); host.setAttribute('role', 'region'); host.setAttribute('aria-label', 'Shared Pager plan'); host.removeAttribute('tabindex'); const stored = validOrder(state.date), timing = timingFor(state.date);
-  if (!stored) { updateHeroContent(host, `<div class="sharedPagerHeroTop"><div><span class="sharedPagerEyebrow">4-nurse exceptional arrangement</span><strong>${state.ready ? 'Agree the Pager order' : 'Complete the theatre arrangement'}</strong></div><span class="sharedPagerDuration">00:00–07:00</span></div><p>${escapeHtml(theatreSummary(state))}</p><p>${loadErrors.has(state.date) ? 'The saved Pager order could not be loaded. Open Arrangement to retry.' : 'Four nurses share Pager from midnight. Record your agreed order in Arrangement.'}</p>`); return; }
+  if (!stored) {
+    const theatre = theatreSummary(state), failed = loadErrors.has(state.date);
+    const heading = !state.ready ? 'Set the theatre positions first' : failed ? 'Pager order unavailable' : 'Agree the Pager order';
+    const instruction = !state.ready ? 'Save the four theatre positions in Assignments first. Then agree the shared Pager order.'
+      : failed ? 'The saved Pager order could not be loaded. Open Assignments to retry.'
+      : 'Four nurses share Pager from midnight. Record the agreed order in Assignments.';
+    updateHeroContent(host, `<div class="sharedPagerHeroTop"><div><span class="sharedPagerEyebrow">4-nurse exceptional arrangement</span><strong>${heading}</strong></div><span class="sharedPagerDuration">00:00–07:00</span></div>${theatre ? `<p>${escapeHtml(theatre)}</p>` : ''}<p>${instruction}</p>`, state.date);
+    return;
+  }
   const items = segments(state.date, stored.nurse_order), now = typeof g.appNowMs === 'function' ? Number(g.appNowMs()) : Date.now(), active = items.find(item => now >= item.start && now < item.end), activeIndex = active ? active.index : now >= Number(timing?.endUtc) ? 4 : -1, progress = active ? Math.max(0, Math.min(1, (now - active.start) / (active.end - active.start))) : 0, next = active && items[active.index + 1], remaining = active ? Math.max(0, Math.ceil((active.end - now) / 60000)) : 0, elapsed = active ? Math.max(0, Math.floor((now - active.start) / 60000)) : 0;
   const myName = typeof g.myName === 'function' ? String(g.myName() || '') : String(g.appStorage?.getItem?.('anaes_my_name') || ''), mine = items.find(item => sameNurse(item.name, myName));
-  updateHeroContent(host, `<div class="sharedPagerHeroTop"><div><span class="sharedPagerEyebrow">Shared Pager coverage</span><strong>${active ? `Part ${active.index + 1} of 4` : 'Four-part Pager plan'}</strong></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0) / 4)} each</span></div><p class="sharedPagerTheatre">${escapeHtml(theatreSummary(state))}</p>${loadErrors.has(state.date) ? '<p role="status">Showing the last loaded Pager order. Refresh unavailable.</p>' : ''}${active ? `<p class="sharedPagerNow"><b>${escapeHtml(professional(active.name))} now</b>${next ? ` · ${escapeHtml(professional(next.name))} next` : ' · final Pager part'}</p><p class="sharedPagerElapsed">${elapsed}m completed · ${remaining}m remaining</p>` : `<p class="sharedPagerNow">${now < Number(timing?.startUtc) ? 'Pager starts at 00:00' : 'Pager period complete'}</p>`}<div class="sharedPagerTrack" aria-label="Shared Pager progress">${items.map(item => `<span class="${item.index < activeIndex ? 'complete' : item.index === activeIndex ? 'active' : ''}" title="${escapeHtml(professional(item.name))} · ${escapeHtml(item.label)}"><i style="--shared-progress:${item.index < activeIndex ? 1 : item.index === activeIndex ? progress : 0}"></i></span>`).join('')}</div><div class="sharedPagerSegments">${items.map(item => `<div class="${item.index === activeIndex ? 'active' : ''} ${mine?.index === item.index ? 'mine' : ''}"><span>${item.index + 1}${mine?.index === item.index ? ' · You' : ''}${active?.index === item.index ? ' · Now' : next?.index === item.index ? ' · Next' : ''}</span><b>${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></div>`).join('')}</div>${mine ? `<p class="sharedPagerMine">Your Pager part: <b>Part ${mine.index + 1}</b> · ${escapeHtml(mine.label)}</p>` : ''}${timing?.isClockChange ? '<p class="sharedPagerClock">Each turn uses real elapsed time. OLD means before clocks change; NEW means after.</p>' : ''}`);
+  updateHeroContent(host, `<div class="sharedPagerHeroTop"><div><span class="sharedPagerEyebrow">Shared Pager coverage</span><strong>${active ? `Part ${active.index + 1} of 4` : 'Four-part Pager plan'}</strong></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0) / 4)} each</span></div><p class="sharedPagerTheatre">${escapeHtml(theatreSummary(state))}</p>${loadErrors.has(state.date) ? '<p role="status">Showing the last loaded Pager order. Refresh unavailable.</p>' : ''}${active ? `<p class="sharedPagerNow"><b>${escapeHtml(professional(active.name))} now</b>${next ? ` · ${escapeHtml(professional(next.name))} next` : ' · final Pager part'}</p><p class="sharedPagerElapsed">${elapsed}m completed · ${remaining}m remaining</p>` : `<p class="sharedPagerNow">${now < Number(timing?.startUtc) ? 'Pager starts at 00:00' : 'Pager period complete'}</p>`}<div class="sharedPagerTrack" aria-label="Shared Pager progress">${items.map(item => `<span class="${item.index < activeIndex ? 'complete' : item.index === activeIndex ? 'active' : ''}" title="${escapeHtml(professional(item.name))} · ${escapeHtml(item.label)}"><i style="--shared-progress:${item.index < activeIndex ? 1 : item.index === activeIndex ? progress : 0}"></i></span>`).join('')}</div><div class="sharedPagerSegments">${items.map(item => `<div class="${item.index === activeIndex ? 'active' : ''} ${mine?.index === item.index ? 'mine' : ''}"><span>${item.index + 1}${mine?.index === item.index ? ' · You' : ''}${active?.index === item.index ? ' · Now' : next?.index === item.index ? ' · Next' : ''}</span><b>${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></div>`).join('')}</div>${mine ? `<p class="sharedPagerMine">Your Pager part: <b>Part ${mine.index + 1}</b> · ${escapeHtml(mine.label)}</p>` : ''}${timing?.isClockChange ? '<p class="sharedPagerClock">Each turn uses real elapsed time. OLD means before clocks change; NEW means after.</p>' : ''}`, state.date);
 }
 function hideLegacyWarnings(root: Element) { root.querySelectorAll<HTMLElement>('p,div,span,li').forEach(node => { const text = (node.textContent || '').trim(); if ((text.includes('Additional overtime cover is required before allocations and breaks can be finalised') || text.includes('Breaks cannot be finalised while only 4 nurses are recorded')) && node.children.length < 3) node.classList.add('sharedPagerLegacyWarningHidden'); }); }
 function renderBreaks(date?: string) {

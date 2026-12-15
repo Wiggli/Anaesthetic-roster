@@ -891,7 +891,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
   }, [model.date, model.title, model.pending, model.dutyStartUtc, model.handoverUtc, model.dutyEndUtc, now]);
 
   const value = new Date(now);
-  const pagerApi = window as unknown as { sharedPagerPersonal?: (date: string) => { eligible: boolean; title: string; label: string }; openSharedPagerEditor?: () => void };
+  const pagerApi = window as unknown as { sharedPagerPersonal?: (date: string) => { eligible: boolean; title: string; label: string }; openSharedPagerEditor?: (date: string) => void };
   const pager = pagerApi.sharedPagerPersonal?.(model.date);
   const tone = personalTone(model);
   const scanContextLabel = model.contextLabel === 'Working with' ? 'Colleague' : model.contextLabel;
@@ -967,7 +967,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         </span>
       </div>
 
-      {pager?.eligible && <Pressable type="button" className="personalPagerBrief" onClick={() => pagerApi.openSharedPagerEditor?.()}><span><small>{pager.title}</small><b>{pager.label}</b></span><i aria-hidden="true">›</i></Pressable>}
+      {pager?.eligible && <Pressable type="button" className="personalPagerBrief" onClick={() => pagerApi.openSharedPagerEditor?.(model.date)}><span><small>{pager.title}</small><b>{pager.label}</b></span><i aria-hidden="true">›</i></Pressable>}
       {model.clockChange && <Pressable type="button" className="personalClockException" onClick={openClockGuide}>
         <span className="personalClockExceptionCopy"><small>Clock-change night · equal duty</small><strong>Theatre handover {model.clockChange.handoverDisplay}</strong><span>{model.clockChange.partHoursLabel} per part · {model.clockChange.totalHoursLabel} from midnight</span></span><i aria-hidden="true">›</i>
       </Pressable>}

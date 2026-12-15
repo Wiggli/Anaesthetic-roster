@@ -1,11 +1,11 @@
 {
-  "version": "88.159",
+  "version": "88.160",
   "date": "15 December 2026",
-  "title": "Keep Night’s current headcount in view",
-  "summary": "Night leads with the number of nurses present and keeps the staffing breakdown underneath.",
+  "title": "Keep the four-nurse assignment shortcut on the right night",
+  "summary": "Night makes it clear when theatre positions must be set before the shared Pager order.",
   "changes": [
-    "See how many nurses are present alongside the readiness status, without reading the whole staffing calculation first.",
-    "Assignment and phase updates no longer replace the headcount or hide the reason it changed."
+    "The four-nurse Night card leads to the correct setup step in Assignments.",
+    "If the selected night changes while opening that shortcut, no assignment sheet opens for the newer night."
   ],
   "update_policy": "normal"
 }
