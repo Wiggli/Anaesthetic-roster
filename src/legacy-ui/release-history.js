@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.265","15 December 2026","Keep Dark mode readable",["With Reduce Motion, appearance changes no longer leave pale text on a light background."],"normal"],
   ["88.264","15 December 2026","Hear when breaks need review",["Breaks tells screen readers when a staffing change needs confirmation."],"normal"],
   ["88.263","15 December 2026","Shorter Actions review",["Actions no longer repeats Pager and confirmation prompts."],"normal"],
   ["88.262","15 December 2026","Clear assignment drafts",["Actions identifies local drafts instead of saying the plan is ready."],"normal"],

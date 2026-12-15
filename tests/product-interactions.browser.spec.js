@@ -3336,3 +3336,36 @@ for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'lig
  await jump.tap();await expect(heading).toBeFocused();await expect(back).toBeHidden();
  expect(await page.evaluate(()=>teamShortcutWrites)).toBe(0);
 });
+
+for(const [width,height,view] of [[320,420,'breaks'],[440,620,'changes']])test(`Reduce Motion paints the new theme without a mixed canvas ${view} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce',colorScheme:'light'});await openReview(page);
+ await page.locator(`.bottom [data-v=${view}]`).press('Enter');
+ await page.evaluate(()=>{
+  showAccountSheet();showAccountSection('preferences');window.fixtureThemeFrames=[];
+  new MutationObserver(()=>{
+   const root=document.documentElement;
+   const screenHeading=document.querySelector(`#${document.body.dataset.view} h1`);
+   fixtureThemeFrames.push({text:getComputedStyle(screenHeading).color,theme:root.dataset.theme,root:getComputedStyle(root).backgroundColor,body:getComputedStyle(document.body).backgroundColor,
+    transitions:document.getAnimations().filter(a=>a.effect?.target===root||a.effect?.target===document.body).map(a=>a.transitionProperty).filter(Boolean)});
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+ });
+ const group=page.locator('#appearanceExperience .productSegmentedControl');
+ for(const theme of ['Dark','Light','Dark']){
+  const choice=group.getByRole('button',{name:theme});
+  await choice.click();await expect(choice).toHaveAttribute('aria-pressed','true');
+ }
+ await page.locator('#closeAccountSheet').click();
+ await page.screenshot({path:info.outputPath('immediately-after-appearance-change.png')});
+ const frames=await page.evaluate(()=>fixtureThemeFrames);
+ const luminance=rgb=>rgb.match(/\d+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
+  .reduce((sum,value,index)=>sum+value*[0.2126,0.7152,0.0722][index],0);
+ for(const frame of frames){
+  const [a,b]=[luminance(frame.text),luminance(frame.body)].sort((a,b)=>a-b);
+  expect((b+0.05)/(a+0.05)).toBeGreaterThanOrEqual(4.5);
+ }
+ expect(frames.map(({text,...frame})=>frame)).toEqual([
+  {theme:'dark',root:'rgb(14, 20, 30)',body:'rgb(17, 17, 19)',transitions:[]},
+  {theme:'light',root:'rgb(243, 245, 248)',body:'rgb(242, 242, 247)',transitions:[]},
+  {theme:'dark',root:'rgb(14, 20, 30)',body:'rgb(17, 17, 19)',transitions:[]}
+ ]);
+});
