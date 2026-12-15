@@ -5418,3 +5418,33 @@ for(const [width,height,theme,mode] of [[320,490,'dark','live'],[440,620,'light'
  await expect(page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved')).toHaveText('Parts agreed');
  expect(await page.evaluate(()=>breakRouteWrites.map(row=>row.slice(0,2)))).toEqual([[infoDate,first]]);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light'],[812,375,'dark']])test(`Pager Save is visible after touching a choice ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date].pop();nightOvertime[date][0].allocation_key='reliever';
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-breaks-save-reach',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  render();show('today');return date;
+ },theme);
+ await page.locator('.bottom [data-v=breaks]').tap();
+ await page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/}).tap();
+ const brief=page.locator('#pagerBrief'),choice=brief.getByRole('radio').last(),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
+ await choice.scrollIntoViewIfNeeded();
+ const initialY=await page.evaluate(()=>scrollY);
+ await choice.tap();
+ await expect(choice).toBeChecked();
+ await expect(save).toBeEnabled();
+ const snapshot=()=>save.evaluate(el=>{const b=el.getBoundingClientRect(),dock=document.querySelector('.bottom');return {top:Math.round(b.top),bottom:Math.round(b.bottom),dock:Math.round(dock.getBoundingClientRect().top),shown:getComputedStyle(dock).opacity}});
+ await page.screenshot({path:info.outputPath('pager-save-after-choice.png')});
+ await expect.poll(async()=>{const r=await snapshot();return r.top>=0&&r.bottom<=r.dock},{timeout:1800}).toBe(true);
+ if(width===440)expect(await page.evaluate(()=>scrollY)).toBe(initialY);
+ await expect(brief.locator('#pagerBriefSummary')).toContainText('Not saved. Second Part:');
+ await expect(page.locator('#assignmentSheet')).not.toBeVisible();
+ await choice.focus();await page.keyboard.press('Tab');await expect(save).toBeFocused();
+ await expect.poll(async()=>{const r=await snapshot();return r.top>=0&&r.bottom<=r.dock}).toBe(true);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
