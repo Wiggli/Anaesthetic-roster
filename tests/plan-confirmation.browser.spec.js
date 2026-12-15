@@ -239,3 +239,48 @@ for(const [width,height,theme,first] of [[320,420,'dark','absence'],[440,620,'li
  await expect(next.sheet).toBeHidden();
  expect(await page.evaluate(()=>concurrentStaffWrites.map(t=>t[1]))).toEqual(dates);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','blocked'],[440,620,'light','similar']])test(`Overtime explains a name match above the on-screen keyboard ${mode}`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const fixture=await page.evaluate(({periods,theme,mode})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date;
+  const name='Fixture Cover Nurse Wellington';
+  nightChanges={};nightOvertime={[date]:[{id:'test-cover',nurse_name:name,allocation_key:null}]};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.matchWrites=0;runRosterMutation=async()=>{matchWrites++;throw Error('Fixture must not write')};
+  setSharedSyncState('live','');render();show('today');return {date,name,draft:mode==='blocked'?name:'Fixture Cover Nurse'};
+ },{periods,theme,mode});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true}),input=sheet.getByLabel('Overtime nurse');
+ const conflict=sheet.locator('#overtimeConflict'),save=sheet.getByRole('button',{name:'Add overtime',exact:true});
+ await input.focus();
+ await page.evaluate(h=>{
+  Object.defineProperty(window.visualViewport,'height',{configurable:true,get:()=>h});
+  window.visualViewport.dispatchEvent(new Event('resize'));
+ },height===420?232:325);
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
+ await input.fill(fixture.draft);
+ await expect(conflict).toHaveText(mode==='blocked'?/Already on this night’s overtime list/:/Possible match:/);
+ await expect(input).toBeFocused();
+ const geometry=()=>sheet.evaluate(el=>{
+  const bounds=el.querySelector('.staffingSheetBody').getBoundingClientRect();
+  const input=el.querySelector('#overtimeName').getBoundingClientRect();
+  const notice=el.querySelector('#overtimeConflict');
+  const range=new Range();range.selectNodeContents(notice);
+  const lines=[...range.getClientRects()];
+  return {top:Math.min(...lines.map(r=>r.top))-bounds.top,bottom:bounds.bottom-Math.max(...lines.map(r=>r.bottom)),inputTop:input.top-bounds.top,inputBottom:bounds.bottom-input.bottom,area:bounds.height};
+ });
+ console.log('overtime match visibility',JSON.stringify(await geometry()));
+ await page.screenshot({path:info.outputPath('overtime-match-keyboard.png')});
+ await expect.poll(async()=>{const p=await geometry();return p.area<235&&p.top>=-1&&p.bottom>=-1&&p.inputTop>=-1&&p.inputBottom>=-1},{timeout:2000}).toBe(true);
+ if(mode==='blocked')await expect(save).toBeDisabled();else await expect(save).toBeEnabled();
+ await input.fill('Independent Fixture Relief Nurse');
+ await expect(conflict).toBeEmpty();await expect(input).toBeFocused();await expect(save).toBeEnabled();
+ expect(await page.evaluate(()=>matchWrites)).toBe(0);
+ await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
+});

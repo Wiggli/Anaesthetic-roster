@@ -1,10 +1,10 @@
 {
-  "version": "88.245",
+  "version": "88.246",
   "date": "15 December 2026",
-  "title": "Staffing",
-  "summary": "Explain the wait.",
+  "title": "Overtime",
+  "summary": "See name checks.",
   "changes": [
-    "Explain why the next staffing entry waits."
+    "Put name checks beside typing."
   ],
   "update_policy": "normal"
 }

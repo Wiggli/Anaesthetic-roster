@@ -5327,7 +5327,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','incoming'],[440,620,'li
  }
  await page.screenshot({path:info.outputPath('overtime-feedback.png')});
  if(mode==='exact'){
-  await expect(conflict).toContainText(infoDate.display+' is already on the overtime list');
+  await expect(conflict).toContainText('Already on this night’s overtime list');
   await expect(name).toHaveAttribute('aria-invalid','true');
   await expect(save).toBeDisabled();
  }else{
@@ -5366,8 +5366,8 @@ for(const [width,height,theme,mode] of [[320,490,'dark','rostered'],[440,620,'li
  const save=sheet.getByRole('button',{name:'Add overtime',exact:true}),conflict=sheet.locator('#overtimeConflict');
  await name.fill(infoDate.draft);await name.focus();
  await page.screenshot({path:info.outputPath('already-rostered-feedback.png')});
- await expect(conflict).toHaveText(infoDate.label+' is already on this night’s roster.');
- await expect(name).toHaveAccessibleDescription(/already on this night’s roster/);
+ await expect(conflict).toHaveText('Already on this night’s roster.');
+ await expect(name).toHaveAccessibleDescription(/already on this night’s roster/i);
  await expect(name).toHaveAttribute('aria-invalid','true');
  await expect(save).toBeDisabled();
  await name.press('Enter');
@@ -7897,7 +7897,7 @@ for(const [width,height,theme,mode,focus] of [[320,420,'dark','absence','field']
  if(focus==='close')await close.focus();
  await page.evaluate(draft=>finishFixtureStaffingRead(true,draft),draft);
  const conflict=sheet.locator('#'+mode+'Conflict');
- await expect(conflict).toContainText(mode==='absence'?'is already marked absent for this night.':'is already on the overtime list for this night.');
+ await expect(conflict).toContainText(mode==='absence'?'is already marked absent for this night.':'Already on this night’s overtime list.');
  await expect(refresh).toHaveCount(0);
  await expect(focus==='close'?close:mode==='absence'?conflict:field).toBeFocused();
  await expect(save).toBeDisabled();
