@@ -423,7 +423,8 @@ test('Actions asks for a fresh tap when the selected night changes @iphone', asy
  const actions=page.locator('#quickActionsSheet');
  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
  await expect(actions).toBeVisible();
- await expect(page.locator('#toast')).toContainText('The selected night changed');
+ await expect(actions.locator('#quickNightNotice')).toContainText('Night changed to '+await page.evaluate(date=>fmt(date),date));
+ await expect(actions.locator('#quickNightNotice')).toBeFocused();
  await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveCount(0);
  await actions.getByRole('button',{name:'Add overtime',exact:true}).click();
  await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveAttribute('data-roster-night',date);

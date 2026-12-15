@@ -6360,3 +6360,62 @@ for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light
  await expect(sheet.locator('pre')).toContainText('First break:');
  expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([2,[]]);
 });
+
+for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'light',true]])test(`Actions flags the morning rollover before a nurse picks a shortcut ${width} @iphone`,async({page},info)=>{
+ if(fallback)await page.addInitScript(()=>{
+  const dispatch=window.dispatchEvent;
+  window.dispatchEvent=function(event){return event.type==='roster:quick-actions'||dispatch.call(window,event)};
+ });
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  window.fixtureClock=Date.parse('2026-11-22T05:59:50Z');
+  appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  window.actionWrites=0;runRosterMutation=async()=>{actionWrites++;throw new Error('Unexpected fixture write')};
+  show('today');goToAutomaticNight();
+  const after=R.find(row=>row.date>='2026-11-22').date;
+  return {before:cur().date,after,label:fmt(after)};
+ },theme);
+ expect(dates.before).not.toBe(dates.after);
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+ const notice=actions.locator('#quickNightNotice'),badge=actions.locator('#quickRolloverBadge'),overtime=fallback?actions.locator('#quickOvertimeFallback'):actions.getByRole('button',{name:'Add overtime',exact:true});
+ await expect(notice).toBeHidden();
+ await expect(overtime).toBeEnabled();
+ await overtime.focus();
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-11-22T06:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(page.locator('#datePick')).toHaveValue(dates.after);
+ await page.screenshot({path:info.outputPath('actions-open-at-0700.png')});
+ await expect(badge).toHaveText('New night: '+dates.label,{timeout:1600});
+ await expect(badge).toBeInViewport({ratio:1});
+ await expect.poll(()=>badge.evaluate(el=>{
+  const head=el.closest('.quickActionsHead').getBoundingClientRect(),box=el.getBoundingClientRect(),sheet=el.closest('dialog').getBoundingClientRect();
+  return box.top>=sheet.top&&box.bottom<=head.bottom&&box.bottom<=sheet.bottom&&box.right<=sheet.right;
+ })).toBe(true);
+ await expect(actions.locator('#quickRolloverStatus')).toContainText(dates.label);
+ await expect(overtime).toBeFocused();
+ await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveCount(0);
+ await overtime.press('Enter');
+ await expect(actions).toBeVisible();
+ await expect(notice).toHaveText('Night changed to '+dates.label+'. Check the date, then choose the action again.');
+ await expect(notice).toBeFocused();
+ await expect(page.getByRole('dialog',{name:'Add overtime'})).toHaveCount(0);
+ await overtime.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime'});
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',dates.after);
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await page.getByRole('button',{name:'Quick actions'}).click();
+ await expect(notice).toBeHidden();
+ await expect(badge).toBeHidden();
+ await expect(actions.locator('#quickRolloverStatus')).toBeEmpty();
+ expect(await page.evaluate(()=>actionWrites)).toBe(0);
+});

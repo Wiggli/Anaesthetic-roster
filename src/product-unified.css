@@ -637,6 +637,7 @@ html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
 }
 .quickActionsHead > div { min-width: 0; }
 .quickActionsHead > div > span { color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
+.quickActionsHead #quickRolloverBadge { color: var(--liquid-accent-strong); font-weight: 650; }
 .quickActionsHead h2 { margin: 4px 0 0; font-size: var(--unified-type-title); line-height: 1.2; }
 .quickActionsHead button { flex: 0 0 auto; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; color: var(--liquid-accent-strong); }
 .quickActionsExperience { display: grid; gap: 12px; margin: 0; padding: 0; }

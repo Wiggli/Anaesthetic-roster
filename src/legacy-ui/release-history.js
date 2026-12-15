@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.177","15 December 2026","Show date changes while Actions is open",["When the night changes, Actions warns you first and still asks you to check the date before continuing."],"normal"],
   ["88.176","15 December 2026","Explain why Share is paused",["Reconnect when the phone is offline. If you have internet but see a saved roster, refresh instead."],"normal"],
   ["88.175","15 December 2026","Keep Share current when this night changes",["Changes to the open night are flagged immediately. Changes to other nights leave the preview alone."],"normal"],
   ["88.174","15 December 2026","Pause Share when the roster loses its live connection",["Share pauses copying and emailing when live updates drop. Refresh to review the same night again."],"normal"],
