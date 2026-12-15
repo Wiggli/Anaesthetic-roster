@@ -317,9 +317,9 @@ for(const theme of ['light','dark'])test(`seven nurses share Pager cover in ${th
  });
  await expect(page.locator('#personalNightCard')).toContainText('Shared Labour Ward / Pager');
  await expect(page.locator('#personalNightCard')).toContainText('Third Cover Nurse');
- await expect(page.locator('#personalNightCard')).toContainText('23:30–02:00');
- const pagerTimeline=page.getByRole('region',{name:'Pager timeline'});
- await expect(pagerTimeline.locator('li b')).toHaveText(['23:30–02:00','02:00–04:30','04:30–07:00']);
+ await expect(page.locator('#personalNightCard')).toContainText('Pager times not set');
+ await expect(page.locator('#personalNightCard')).not.toContainText('23:30–02:00');
+ await expect(page.locator('#personalNightCard').getByRole('region',{name:'Pager timeline'})).toHaveCount(0);
  await expect(page.locator('#roles')).toContainText('00:00–03:30');
  await expect(page.locator('#today')).toContainText('Second Cover Nurse');
  await page.screenshot({path:`/tmp/three-way-pager-${info.project.name}-${theme}.png`,fullPage:true});
@@ -339,7 +339,7 @@ for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} n
   localStorage.setItem('anaes_my_name',base.pager);
   currentUserProfile.display_name=professionalName(base.pager);
   nightOvertime[base.date]=count===6?[{id:'pager-2',nurse_name:'Second Cover Nurse',allocation_key:'reliever'}]:[];
-  if(count===6)labourOrders[base.date]={first_part_name:base.pager,second_part_name:'Second Cover Nurse'};
+  if(count===6)labourOrders[base.date]={roster_date:base.date,first_part_name:base.pager,second_part_name:'Second Cover Nurse'};
   render();show('today');
  },{periods,count});
  const pagerTimeline=page.getByRole('region',{name:'Pager timeline'});
@@ -353,7 +353,7 @@ for(const count of [5,6])test(`Pager timeline starts at midnight with ${count} n
  await expect(page.getByRole('button',{name:'Set Pager times',exact:true})).toBeHidden();
  if(count===6){
   await page.evaluate(()=>{delete labourOrders[cur().date];render()});
-  await expect(page.locator('#breakDate').getByRole('button',{name:'Resolve now',exact:true})).toBeVisible();
+  await expect(page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/})).toBeVisible();
   await expect(notes).toContainText('still need to decide');
  }
 });
@@ -2327,7 +2327,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,1]);
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse does not hide an allocated Pager turn on Night ${width}px @iphone`,async({page})=>{
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The saved seventh nurse sees their Pager turn on Night and Breaks ${width}px @iphone`,async({page})=>{
  await page.setViewportSize({width,height:820});
  await page.emulateMedia({reducedMotion:'reduce'});
  await sevenAssignmentFixture(page);
@@ -2336,7 +2336,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse do
   const date=cur().date;
   nightOvertime[date][0].allocation_key='reliever';
   nightOvertime[date][1].allocation_key='seventh';
-  nightOvertime[date].push({id:'extra',nurse_name:'Fixture Additional Nurse'});
+  const r=applyChanges(cur());
+  const keys=['first1','first2','second1','second2','pager','reliever','seventh'];
+  const assignments={mode:'7',...Object.fromEntries(keys.map(key=>[key,r[key]]))};
+  nightRoleOverrides[date]={assignments,reason:PAGER_MANUAL_REASON,updated_at:'2026-11-25T22:01:00Z'};
   const selected=nightOvertime[date][1].nurse_name;
   currentPrivateProfile={profile_name:professionalName(selected)};appStorage.setItem('anaes_my_name',selected);
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -2344,8 +2347,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`An eighth nurse do
  },theme);
  await page.locator('.bottom [data-v=today]').press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(date);
- await expect(page.locator('#modeStatus')).toContainText('8 nurses');
- await expect(page.locator('#today .additionalStaff')).toContainText('Fixture Additional Nurse');
+ await expect(page.locator('#modeStatus')).toContainText('7 nurses');
  await expect(page.locator('#roles [data-part=pager] .nightNurseLine').last()).toContainText('04:30–07:00');
  const hero=page.locator('#personalNightCard .personalHeroSurface');
  await expect(hero).toContainText('Pager turn 3 of 3');
@@ -5447,4 +5449,53 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light'],[812,375,'
  await expect.poll(async()=>{const r=await snapshot();return r.top>=0&&r.bottom<=r.dock}).toBe(true);
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Night drops the old personal Pager times when saved six becomes seven ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  window.nextPagerFixture=nightOvertime[date].pop();
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-saved-six',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  const r=applyChanges(base),person=r.reliever;
+  labourOrders[date]={roster_date:date,first_part_name:person,second_part_name:r.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  appStorage.setItem('anaes_my_name',person);currentPrivateProfile={profile_name:professionalName(person)};
+  render();return {date,person};
+ },theme);
+ const dock=page.locator('.bottom'),hero=page.locator('#personalNightCard'),pager=hero.getByRole('region',{name:'Pager timeline'});
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(hero).toContainText('Labour Ward first part');
+ await expect(pager.locator('.pagerTimelineMine')).toContainText('00:00–03:30');
+ await page.screenshot({path:info.outputPath('six-saved-personal-pager.png')});
+ await page.evaluate(date=>{nightOvertime[date].push(nextPagerFixture);render()},infoDate.date);
+ await expect(hero).toContainText('Pager times not set');
+ await page.screenshot({path:info.outputPath('seven-pending-personal-pager.png')});
+ await expect(pager).toHaveCount(0);
+ await expect(hero.getByRole('region',{name:/Night timeline from/})).toBeVisible();
+ await expect(hero).not.toContainText('Pager turn');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const breaks=page.getByRole('region',{name:'Labour Ward / Pager'});
+ await expect(breaks).not.toContainText('23:30–02:00');
+ await expect(page.locator('#breakDate')).toContainText('Pager times pending');
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+ const set=page.locator('#breakDate').getByRole('button',{name:/Set Pager times/});
+ await set.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const order=await page.evaluate(person=>{const names=threeWayPagerNames(applyChanges(cur()));return [...names.filter(n=>!sameNurse(n,person)),person]},infoDate.person);
+ for(const [index,name] of order.entries())await sheet.getByRole('combobox').nth(index).selectOption(name);
+ await sheet.getByRole('button',{name:'Save Pager times'}).press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
+ await expect(breaks.locator('.breakPagerSaved')).toHaveText('Times saved');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(hero).toContainText('Pager turn 3 of 3');
+ await expect(pager.locator('.pagerTimelineMine')).toContainText('04:30–07:00');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,1]);
 });

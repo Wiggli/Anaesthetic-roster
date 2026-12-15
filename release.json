@@ -1,11 +1,11 @@
 {
-  "version": "88.153",
+  "version": "88.154",
   "date": "15 December 2026",
-  "title": "Keep the dock visible when Night opens Activity",
-  "summary": "Opening Activity from Night no longer makes the bottom tabs disappear on short screens.",
+  "title": "Show personal Pager times only once saved",
+  "summary": "Night no longer shows unassigned seven-nurse Pager times alongside the notice that they are not set.",
   "changes": [
-    "You can tap Night or another tab straight after the app scrolls to Activity.",
-    "The dock still follows your own scrolling as before."
+    "When the seven-nurse order is pending, Night keeps the theatre timeline and says that Pager times are not set.",
+    "Once saved, the Pager timeline shows the assigned turns and highlights your own."
   ],
   "update_policy": "normal"
 }

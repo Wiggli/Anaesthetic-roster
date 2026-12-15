@@ -1057,9 +1057,9 @@ function renderPersonalNight(base,r){
   var host=byId('personalNightCard'),notice=byId('personalAllocationNotice');if(!host||!notice)return null;
   var name=myName(),preferred=currentPrivateProfile&&currentPrivateProfile.profile_name||'',jobTitle=currentPrivateProfile&&currentPrivateProfile.job_title||'',displayName=preferred||professionalName(name)||'Choose your name',assignment=personalAllocation(base,r,name),changed=personalAssignmentChanged(base,r,name,assignment),initial=displayName.trim().charAt(0).toUpperCase()||'?',contextLabel=assignment.key==='absence'||assignment.key==='unallocated'?'Status':assignment.key==='unselected'?'Personal view':assignment.key==='fullLW'?'Coverage':assignment.key==='seventh'?'Team':'Working with',nightCopy=selectedNightCopy(base.date),nightTiming=nightDutyTiming(base.date),detail={date:base.date,displayName:displayName,jobTitle:jobTitle,avatarUrl:profileAvatarUrl||'',initial:initial,assignmentLabel:nightCopy.assignment,title:assignment.title,detail:assignment.detail||'',period:assignment.period,breakLabel:assignment.breakLabel,contextLabel:contextLabel,context:assignment.context,changedLabel:changed?nightCopy.changed:'',action:assignment.key==='absence'?'absence':name&&assignment.key!=='unallocated'?'role':'choose',pending:!!assignment.pending,pendingOther:professionalName(assignment.other),liveStatus:personalLiveStatus(base,assignment),dutyPart:assignment.dutyPart||'',dutyStartUtc:nightTiming.startUtc,handoverUtc:nightTiming.handoverUtc,dutyEndUtc:nightTiming.endUtc,handoverLabel:nightTiming.handoverDisplay,transitionUtc:nightTiming.transitionUtc||0,changed:changed,clockChange:clockChangeDetailFor(base.date)};
   host.dataset.nightContext=nightCopy.label;
-  if(assignment.key==='sharedPagerThree'){
+  if(assignment.key==='sharedPagerThree'&&!assignment.pagerPending){
     var names=threeWayPagerNames(r);
-    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),mine:assignment.pagerPending?-1:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
+    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),mine:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
   }else if(assignment.key==='fullLW'){
     detail.pagerTimeline={periods:[assignment.period],mine:0};
   }else if((assignment.key==='pager'||assignment.key==='reliever')&&!assignment.pending){
