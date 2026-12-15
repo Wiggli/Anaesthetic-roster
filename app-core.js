@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.187';
+var APP_VERSION = '88.188';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -301,15 +301,19 @@ function offerStaffingUndo(mode,date,name,success,receipt,undo,sameSession,remov
   if(removed&&row){toast('The entry is already back on the roster.',{detail:receipt});return}
   if(!removed&&!row?.id)return;
   var changed=()=>staffingUndoSignature(staffingUndoRow(mode,date,name))!==signature;
-  toast(success,{label:'Undo',detail:receipt,returnFocus:function(){
+  var action={label:'Undo',detail:receipt,returnFocus:function(){
     if(!sameSession()||document.body.classList.contains('authPending')||document.querySelector('dialog[open]'))return;
     var activeTab=document.querySelector('.bottom button[aria-current="page"]');
     if(activeTab?.getClientRects().length)activeTab.focus({preventScroll:true});
   },run:function(){
     if(!sameSession())return;
     if(changed()){showStaffingUndoChanged(receipt);return}
+    if(!navigator.onLine||forcedOfflineSession){
+      toast(!navigator.onLine?'Offline. Undo wasn’t sent.':'Showing saved roster. Refresh before undoing.',action);return;
+    }
     return undo(row,{changed,receipt});
-  }});
+  }};
+  toast(success,action);
 }
 function fiveCoverFor(date){return fiveCoverChoices[date]||null}
 var CORE_ALLOCATION_KEYS=['first1','first2','second1','second2','pager','reliever'];

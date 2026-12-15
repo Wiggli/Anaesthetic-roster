@@ -1680,3 +1680,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Actions → Add overtime: after a slow form timed out, the loading message vanished and only a brief generic toast appeared. Keep a plain next step in Changes instead, distinguishing offline from online. The timed-out shortcut never opens late; the notice clears when a form is deliberately opened or the nurse leaves the view.
 - Hold the staffing view past its timeout on 320×490 dark with enlarged text and 440×620 light. Lose internet in the second case. Confirm the notice retains focus where it was, late module completion does not open a sheet, a new tap works for the selected date, and there are no writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.188, 15 December 2026
+
+- Changes: tapping Undo after going offline threw away the checked receipt and its original date, even though no write was sent. Keep the dated receipt and offer a fresh tap when the connection is back. Do not retry automatically or bypass the existing check for another nurse’s newer edit.
+- Remove synthetic overtime, then choose another date. At 320×490 dark with enlarged text, disconnect before Undo; at 440×620 light, simulate an online phone showing a saved roster. Check no mutation is sent until the user taps after recovery, and only the original night is restored. Check the existing concurrent-edit guards. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

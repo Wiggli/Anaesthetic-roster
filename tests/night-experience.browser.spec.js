@@ -6795,3 +6795,55 @@ for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'ligh
   expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
  }finally{release()}
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light',false]])test(`Staffing Undo remains dated and can be retried after reconnect ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const source=await page.evaluate(theme=>{
+  const date=cur().date,next=R[idx+1].date,entry=nightOvertime[date][0];
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};
+  realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  window.staffOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>staffOnline});
+  window.confirm=()=>true;window.fixtureUndoCalls=[];
+  const rpc=supa.rpc;
+  supa.rpc=async(method,args)=>{
+   if(method==='remove_night_overtime_v49'){
+    fixtureUndoCalls.push([method,args.p_overtime_id]);
+    nightOvertime[date]=nightOvertime[date].filter(row=>row.id!==args.p_overtime_id);
+    return {data:null,error:null};
+   }
+   if(method==='add_night_overtime_v49'){
+    fixtureUndoCalls.push([method,args.p_roster_date]);
+    (nightOvertime[args.p_roster_date]??=[]).push({...entry,id:'restored-fixture'});
+    return {data:null,error:null};
+   }
+   return rpc(method,args);
+  };
+  setSharedSyncState('live','');render();return {date,next,label:fmt(date),id:entry.id,name:professionalName(entry.nurse_name)};
+ },theme);
+ const list=page.locator('#overtimeList'),status=page.locator('#toast');
+ const undo=status.getByRole('button',{name:'Undo',exact:true}),dateField=page.locator('#changesDatePick');
+ await list.getByRole('button',{name:`More actions for ${source.name}`}).press('Enter');
+ await page.getByRole('button',{name:'Remove overtime nurse',exact:true}).press('Enter');
+ await expect(undo).toBeVisible();
+ await page.locator('#changesNextNightBtn').press('Enter');
+ await expect(dateField).toHaveValue(source.next);
+ await page.evaluate(offline=>{
+  if(offline){staffOnline=false;window.dispatchEvent(new Event('offline'))}
+  else {forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster')}
+ },offline);
+ await undo.press('Enter');
+ await page.screenshot({path:info.outputPath('undo-held-by-connection.png')});
+ await expect(status).toContainText(offline?'Offline. Undo wasn’t sent.':'Showing saved roster. Refresh before undoing.');
+ await expect(status).toContainText(source.label,{timeout:1700});
+ await expect(status).toContainText(source.name);
+ await expect(undo).toBeEnabled();
+ expect(await page.evaluate(()=>fixtureUndoCalls)).toEqual([['remove_night_overtime_v49',source.id]]);
+ await page.evaluate(()=>{staffOnline=true;forcedOfflineSession=false;realtimeSubscribed=true;setSharedSyncState('live','')});
+ await expect(dateField).toHaveValue(source.next);
+ await undo.press('Enter');
+ await expect(status).toContainText('Overtime nurse restored');
+ await expect(status).toContainText(source.label);
+ await expect(dateField).toHaveValue(source.next);
+ expect(await page.evaluate(()=>fixtureUndoCalls)).toEqual([['remove_night_overtime_v49',source.id],['add_night_overtime_v49',source.date]]);
+});
