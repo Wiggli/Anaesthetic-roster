@@ -5876,3 +5876,37 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#nightStatusRow .nightSignalState')).toContainText('Plan ready');
  expect(await page.evaluate(()=>window.otherCoverWrites)).toBe(0);
 });
+
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night keeps focus on plan readiness when another nurse confirms cover ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'relief-fake',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}]};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.nightConfirmWrites=0;runRosterMutation=async()=>{nightConfirmWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const panel=page.getByRole('region',{name:'Tonight at a glance'}),opener=panel.getByRole('button',{name:/Review and confirm/});
+ await opener.focus();await expect(opener).toBeFocused();
+ await page.screenshot({path:info.outputPath('before-night-confirmed.png')});
+ const dateControl=page.locator('#nightSelectedDateControl');
+ if(move)await dateControl.focus();
+ await page.evaluate(date=>{
+  nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};render();
+ },date);
+ const status=panel.locator('.nightSignalState');
+ await expect(status).toHaveText('Plan ready');await expect(opener).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('after-night-confirmed.png')});
+ await expect(move?dateControl:status).toBeFocused();
+ if(!move){
+  await expect.poll(()=>status.evaluate(el=>{
+   const range=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+   return range.top>=(header?.bottom||0)&&range.bottom<=Math.min(dock.getBoundingClientRect().top,innerHeight)&&parseFloat(getComputedStyle(dock).opacity)>.9;
+  })).toBe(true);
+ }
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>window.nightConfirmWrites)).toBe(0);
+});

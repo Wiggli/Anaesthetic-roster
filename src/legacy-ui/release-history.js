@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.164","15 December 2026","Keep your place on Night when cover is confirmed",["If Review and confirm disappears while focused, Night moves focus to the updated readiness status.","The selected night, other controls and existing dock gestures stay in place."],"normal"],
   ["88.163","15 December 2026","Keep your place when a colleague confirms assignments",["When a colleague confirms cover and the focused allocation field disappears, focus moves to Plan confirmed for the same night.","If you already moved to another control, the app leaves focus there."],"normal"],
   ["88.162","15 December 2026","Show the saved four-nurse Pager order accurately",["The personal shortcut no longer says the team’s order is unsaved just because you do not have a turn.","If you do have a turn, Night still shows your own turn and its saved time."],"normal"],
   ["88.161","15 December 2026","Distinguish a sent assignment from an unverified roster",["When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.","Refreshing checks the same night without sending the assignment again."],"normal"],
