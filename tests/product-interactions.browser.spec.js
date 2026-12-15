@@ -2253,3 +2253,49 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sho
  expect(await page.evaluate(()=>window.compactStaffingWrites)).toBe(0);
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','failure'],[440,620,'light','offline']])test(`Changes marks previously loaded Activity when newest history is unavailable ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(async({theme,mode})=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const record=(nurse,minute)=>({action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'});
+  overtimeHistory[date]=[record('Previously loaded nurse','01')];historyLoadedDates[date]=true;
+  window.activityRefreshCalls=[];window.activityFixtureWrites=0;
+  runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   activityRefreshCalls.push(args.p_roster_date);
+   if(activityRefreshCalls.length===1)return{data:null,error:{message:'Fixture history unavailable'}};
+   return new Promise(resolve=>{window.finishNewestHistory=()=>resolve({data:{items:[{source:'overtime',payload:record('Most recent nurse','02')},{source:'overtime',payload:record('Previously loaded nurse','01')}],has_more:false},error:null})});
+  };
+  if(mode==='offline'){
+   forcedOfflineSession=true;invalidateNightHistory(date);
+  }else{
+   await loadNightHistory(date,false);
+  }
+  render();show('today');return date;
+ },{theme,mode});
+ const nightEntry=page.locator('#today .recentActivityPanel > summary');
+ await nightEntry.press('Enter');
+ const activity=page.locator('#changesActivity'),status=activity.locator('[data-activity-refresh-status]'),summary=activity.locator('summary');
+ const retry=activity.getByRole('button',{name:'Retry activity',exact:true});
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(summary).toBeFocused();
+ await expect(activity).toContainText('Previously loaded nurse');
+ await page.screenshot({path:info.outputPath('activity-before-refresh.png')});
+ await expect(status).toHaveText(mode==='offline'?'Showing earlier results. Reconnect for the latest activity.':'Could not load the latest activity. Showing earlier results.');
+ if(mode==='offline'){
+  await expect(retry).toHaveCount(0);
+  expect(await page.evaluate(()=>[activityRefreshCalls,activityFixtureWrites])).toEqual([[],0]);
+  return;
+ }
+ await expect(retry).toBeVisible();
+ expect(await status.evaluate(el=>el.compareDocumentPosition(document.querySelector('#changesActivity .historyItem'))&Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+ await retry.press('Enter');await expect(status).toHaveText('Checking for newer activity. Showing earlier results.');
+ await expect(activity).toContainText('Previously loaded nurse');
+ await page.evaluate(()=>finishNewestHistory());
+ await expect(activity).toContainText('Most recent nurse');await expect(activity).toContainText('Previously loaded nurse');await expect(status).toHaveText('');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>[activityRefreshCalls,activityFixtureWrites])).toEqual([[date,date],0]);
+});

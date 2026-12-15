@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.150","15 December 2026","Tell when Activity is showing earlier results",["Activity labels earlier results if it is checking, offline, or could not load the latest entries.","Retry activity appears above those entries after a failed refresh."],"normal"],
   ["88.149","15 December 2026","Keep Save in reach after choosing a Pager nurse",["A tap moves the page only when Save Pager order would be hidden or too close to the dock.","The choice remains a draft until you press Save. Keyboard navigation is unchanged."],"normal"],
   ["88.148","15 December 2026","Go straight to the Pager choice from Breaks",["Agree Pager parts opens the existing inline choice for the selected night, without first opening the full Assignments sheet.","If staffing changes meanwhile, the existing Assignments review still opens with the latest plan."],"normal"],
   ["88.147","15 December 2026","Keep your place when Pager order is saved",["When someone else saves the two-person Pager order, keyboard focus stays with the updated Pager row on the same night."],"normal"],

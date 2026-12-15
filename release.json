@@ -1,11 +1,11 @@
 {
-  "version": "88.149",
+  "version": "88.150",
   "date": "15 December 2026",
-  "title": "Keep Save in reach after choosing a Pager nurse",
-  "summary": "On short phones, choosing a Pager nurse brings Save Pager order above the dock.",
+  "title": "Tell when Activity is showing earlier results",
+  "summary": "Changes keeps the history you already have and says when it could not check for newer entries.",
   "changes": [
-    "A tap moves the page only when Save Pager order would be hidden or too close to the dock.",
-    "The choice remains a draft until you press Save. Keyboard navigation is unchanged."
+    "Activity labels earlier results if it is checking, offline, or could not load the latest entries.",
+    "Retry activity appears above those entries after a failed refresh."
   ],
   "update_policy": "normal"
 }

@@ -179,7 +179,16 @@ const noActivity = 'No staffing change history for this night';
 function History({ model }: { model: ChangesExperience }) {
   const earlierLoading = model.historyStatus === 'earlier-loading';
   const earlierFailed = model.historyStatus === 'earlier-error';
+  const refreshFailed = model.historyStatus === 'error';
+  const showingEarlier = model.history.length > 0;
+  const refreshStatus = !showingEarlier ? '' :
+    refreshFailed ? 'Could not load the latest activity. Showing earlier results.' :
+    model.historyStatus === 'offline' ? 'Showing earlier results. Reconnect for the latest activity.' :
+    model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' : '';
+  const retryRefresh = refreshFailed && <div className="tw:p-2.5"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>;
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
+    <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
+    {showingEarlier && retryRefresh}
     {model.history.length
       ? model.history.map((item, index) => {
         const comparison = item.comparison;
@@ -204,7 +213,7 @@ function History({ model }: { model: ChangesExperience }) {
       })
       : model.historyStatus === 'loaded' ? <p className="emptyActivity">{noActivity}</p>
       : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : noActivity} />}
-    {model.historyStatus === 'error' && <div className="tw:p-2.5" role="status"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>}
+    {!showingEarlier && retryRefresh}
     {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
       <p className={earlierFailed ? 'time' : 'tw:sr-only'} role="status">{earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : ''}</p>
       <Pressable

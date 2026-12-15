@@ -1490,3 +1490,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Breaks → Agree Pager parts → tap a nurse: Save was entirely below the dock at 320×420 and 812×375 with enlarged text. Keep the second-part preview in place and reveal just enough of the existing form to reach Save. Only assist a real touch that changed the choice. Never move keyboard focus, animate the page, or save on selection.
 - Compare screenshots and control geometry at those widths and 440×620 light, where Save was already reachable. Check the same date, a visible draft before Save, zero writes before explicit confirmation, unchanged keyboard Tab, and the adjacent paused/read-only path. See [Apple Designing for iOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-ios/) and [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) for the adjacent keyboard check.
+
+## Release 88.150, 15 December 2026
+
+- Night → Night activity → Changes: if the latest history cannot load but earlier results are still present, the list looked current and the retry was below it. Label those rows when checking, offline or after a failure, and put the existing retry ahead of the rows. No history data, pagination or shared writes change.
+- With earlier results from a synthetic night, open Activity through Night and simulate a failed first page, then retry with a delayed success. Verify earlier entries stay while checking, the newer entry appears once, and the same night remains open. Check the offline path at 440×620 light and failure at 320×490 dark with enlarged text in Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
