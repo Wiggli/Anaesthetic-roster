@@ -2299,3 +2299,64 @@ for(const [width,height,theme,mode] of [[320,490,'dark','failure'],[440,620,'lig
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>[activityRefreshCalls,activityFixtureWrites])).toEqual([[date,date],0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','focus'],[440,620,'light','moved'],[812,375,'dark','retry-again']])test(`Changes keeps a useful focus during Activity retry ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(async({theme,mode})=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const record=(nurse,minute)=>({action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'});
+  overtimeHistory[date]=[record('Previously loaded nurse','01')];historyLoadedDates[date]=true;
+  window.activityRefreshCalls=[];window.activityFixtureWrites=0;
+  runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   activityRefreshCalls.push(args.p_roster_date);
+   if(activityRefreshCalls.length===1)return{data:null,error:{message:'Fixture history unavailable'}};
+   return new Promise(resolve=>{window.finishNewestHistory=(failed)=>resolve(failed?{data:null,error:{message:'Fixture retry still unavailable'}}:{data:{items:[{source:'overtime',payload:record('Most recent nurse','02')},{source:'overtime',payload:record('Previously loaded nurse','01')}],has_more:false},error:null})});
+  };
+  if(mode==='offline'){
+   forcedOfflineSession=true;invalidateNightHistory(date);
+  }else{
+   await loadNightHistory(date,false);
+  }
+  render();show('today');return date;
+ },{theme,mode});
+ const nightEntry=page.locator('#today .recentActivityPanel > summary');
+ await nightEntry.press('Enter');
+ const activity=page.locator('#changesActivity'),status=activity.locator('[data-activity-refresh-status]'),summary=activity.locator('summary');
+ const retry=activity.getByRole('button',{name:'Retry activity',exact:true});
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(summary).toBeFocused();
+ await expect(retry).toBeVisible();
+ await retry.press('Enter');
+ await expect(status).toContainText('Checking for newer activity.');
+ const waiting=activity.getByRole('button',{name:'Checking activity…',exact:true});
+ await expect(waiting).toBeFocused();
+ await expect(waiting).toHaveAttribute('aria-disabled','true');
+ await waiting.press('Enter');
+ expect(await page.evaluate(()=>activityRefreshCalls)).toEqual([date,date]);
+ await page.screenshot({path:info.outputPath('activity-retry-focused.png')});
+ const elsewhere=page.locator('#changesSelectedDateControl');
+ if(mode==='moved')await elsewhere.focus();
+ await page.evaluate(failed=>finishNewestHistory(failed),mode==='retry-again');
+ if(mode==='retry-again'){
+  await expect(status).toContainText('Could not load the latest activity.');
+  await expect(retry).toBeFocused();
+  await expect(retry).not.toHaveAttribute('aria-disabled','true');
+  await retry.press('Enter');
+  await expect(status).toContainText('Checking for newer activity.');
+  await page.evaluate(()=>finishNewestHistory(false));
+ }
+ await expect(activity).toContainText('Most recent nurse');
+ await expect(mode==='moved'?elsewhere:summary).toBeFocused();
+ if(mode!=='moved')await expect.poll(()=>summary.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom??0;
+  return r.top>=top&&r.bottom<=document.querySelector('.bottom').getBoundingClientRect().top;
+ })).toBe(true);
+ await expect(retry).toHaveCount(0);
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('activity-after-retry.png')});
+});

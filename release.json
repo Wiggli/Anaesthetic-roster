@@ -1,11 +1,11 @@
 {
-  "version": "88.150",
+  "version": "88.151",
   "date": "15 December 2026",
-  "title": "Tell when Activity is showing earlier results",
-  "summary": "Changes keeps the history you already have and says when it could not check for newer entries.",
+  "title": "Keep your place when retrying Activity",
+  "summary": "Retry activity stays in place while checking. The keyboard stays in Activity when the list refreshes.",
   "changes": [
-    "Activity labels earlier results if it is checking, offline, or could not load the latest entries.",
-    "Retry activity appears above those entries after a failed refresh."
+    "You can see that a retry is already running without starting it again.",
+    "If you were still focused on Retry, successful refresh returns focus to the dated Activity heading."
   ],
   "update_policy": "normal"
 }

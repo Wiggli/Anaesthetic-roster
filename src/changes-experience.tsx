@@ -181,14 +181,42 @@ function History({ model }: { model: ChangesExperience }) {
   const earlierFailed = model.historyStatus === 'earlier-error';
   const refreshFailed = model.historyStatus === 'error';
   const showingEarlier = model.history.length > 0;
+  const [retryDate, setRetryDate] = useState('');
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const retrying = retryDate === model.date && model.historyStatus === 'loading';
+  // Wait for the history model: the click state renders before loading is reported.
+  useLayoutEffect(() => {
+    if (!retryDate || retrying) return;
+    if (retryDate === model.date && !refreshFailed && retryButton.current &&
+        document.activeElement === retryButton.current && document.body.dataset.view === 'changes' &&
+        !document.querySelector('dialog[open]')) {
+      const summary = retryButton.current.closest('details')?.querySelector('summary');
+      if (summary) {
+        summary.focus({preventScroll: true});
+        const bounds = summary.getBoundingClientRect();
+        const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+        const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+        if (bounds.top < top + 8 || bounds.bottom > bottom - 8) summary.scrollIntoView({block: 'center', behavior: 'instant'});
+      }
+    }
+    setRetryDate('');
+  }, [model]);
   const refreshStatus = !showingEarlier ? '' :
     refreshFailed ? 'Could not load the latest activity. Showing earlier results.' :
     model.historyStatus === 'offline' ? 'Showing earlier results. Reconnect for the latest activity.' :
     model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' : '';
-  const retryRefresh = refreshFailed && <div className="tw:p-2.5"><Pressable type="button" className="soft wide" onClick={() => dispatchAction({ action: 'history-retry', date: model.date })}>Retry activity</Pressable></div>;
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
-    {showingEarlier && retryRefresh}
+    {!showingEarlier && (model.historyStatus === 'loaded' ? <p className="emptyActivity">{noActivity}</p>
+      : <EmptyState title={refreshFailed ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : 'Loading activity…'} />)}
+    {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
+      ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
+      onClick={() => {
+        if (!refreshFailed || retrying) return;
+        setRetryDate(model.date);
+        dispatchAction({ action: 'history-retry', date: model.date });
+      }}
+    >{retrying ? 'Checking activity…' : 'Retry activity'}</Pressable></div>}
     {model.history.length
       ? model.history.map((item, index) => {
         const comparison = item.comparison;
@@ -211,9 +239,7 @@ function History({ model }: { model: ChangesExperience }) {
           </>}
         />;
       })
-      : model.historyStatus === 'loaded' ? <p className="emptyActivity">{noActivity}</p>
-      : <EmptyState title={model.historyStatus === 'error' ? 'Activity could not be loaded' : model.historyStatus === 'offline' ? 'Reconnect to view activity' : model.historyStatus === 'loading' ? 'Loading activity…' : noActivity} />}
-    {!showingEarlier && retryRefresh}
+      : null}
     {(model.historyTotal > 15 || model.historyHasMore || model.historyExpanded) && <div className="tw:p-2.5">
       <p className={earlierFailed ? 'time' : 'tw:sr-only'} role="status">{earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : ''}</p>
       <Pressable
