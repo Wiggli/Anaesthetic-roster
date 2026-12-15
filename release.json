@@ -1,10 +1,10 @@
 {
-  "version": "88.182",
+  "version": "88.183",
   "date": "15 December 2026",
-  "title": "Pause four-nurse Pager progress when the roster is not live",
-  "summary": "Night keeps the saved provisional order without claiming a live turn.",
+  "title": "Keep saved break times without a live cue",
+  "summary": "Breaks only marks a personal break as current on a live roster.",
   "changes": [
-    "Offline or reconnecting: the four-nurse Pager plan shows saved times without a live progress marker."
+    "Saved, stale and reconnecting rosters still show the time, but no longer label it Now."
   ],
   "update_policy": "normal"
 }

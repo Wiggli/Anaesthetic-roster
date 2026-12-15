@@ -3091,8 +3091,13 @@ for(const [view,event,width,theme,night] of [['today','pageshow',320,'dark','202
   window.fixtureClock=timing.handoverUtc-10000;
   appNowMs=()=>window.fixtureClock;appNow=()=>new Date(window.fixtureClock);
   appStorage.setItem('anaes_my_name',base.first1);
+  if(view==='breaks'){
+   currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+   lastSuccessfulSyncAt=new Date(fixtureClock).toISOString();
+   syncServerClock=async()=>{};checkSharedRevision=async()=>({changed:false});setSharedSyncState('live','');
+  }
   setThemePreference(theme);render();show(view);
-  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
+  if(view==='today')Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>false});
   document.dispatchEvent(new Event('visibilitychange'));
  },{periods,theme,view,night});
  const label=view==='today'?page.locator('#personalNightCard .nightTimelineHead b'):page.locator('#breakPersonalSummary .personalBreakPeriod');

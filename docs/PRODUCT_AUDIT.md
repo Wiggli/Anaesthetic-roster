@@ -1655,3 +1655,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night, four-nurse exception: the saved Pager card continued calling out a nurse “now” and moving its progress rail after the roster stopped being live. While offline, reconnecting or unable to refresh the Pager order, show the saved names and times without a live marker, countdown or progress rail. Keep the existing Assignments entry and provisional staffing wording.
 - At 320×490 dark with enlarged text, disconnect mid-turn during the repeated October hour. At 440×620 light, hold the live connection in reconnecting. The OLD and NEW clock cues stay intact, and focus remains on Assignments. Resume a live snapshot and check the same date’s current turn returns. No real roster writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.183, 15 December 2026
+
+- Night → Break shortcut: the personal break card could say “Now” alongside a saved or stale roster warning. Continue to show the recorded group and time but suppress the live cue until the roster returns live. The warning, Jump to me and focus are unchanged; no break groups or rules changed.
+- Use the saved roster at 320×425 dark and a stale roster at 440×650 light with enlarged text. Keep focus on Your break as the connection recovers, then disconnect again into reconnecting. Confirm the cue appears only during a live snapshot, the date stays fixed and Jump to me still works. Recheck foreground clock updates on a live roster and related Night checks. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
