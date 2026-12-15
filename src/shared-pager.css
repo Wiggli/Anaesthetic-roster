@@ -59,3 +59,8 @@
 .sharedPagerMiniOrder{grid-template-columns:1fr}
 .sharedPagerMiniOrder b{font-size:var(--unified-type-body)}
 .sharedPagerHeroTop{flex-wrap:wrap}
+
+/* Let the duration move below the title before it crowds short phone layouts. */
+#sharedPagerBreaks .sharedPagerHeading{flex-wrap:wrap;gap:6px 12px}
+#sharedPagerBreaks .sharedPagerHeading>div{flex:1 0 min(100%,12em);min-width:0}
+#sharedPagerBreaks .sharedPagerDuration{max-width:100%;overflow-wrap:anywhere}

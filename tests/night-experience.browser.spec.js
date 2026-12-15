@@ -5603,3 +5603,76 @@ for(const [width,height,theme,mode] of [[320,490,'dark','visible'],[440,620,'lig
  await expect(page.locator('#datePick')).toHaveValue(infoDate);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An ordinary five-nurse night reflects an absence and added relief across tabs ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.ordinaryWrites=[];
+  runRosterMutation=(_key,work)=>work('ordinary-fixture',0);
+  loadSharedData=async()=>{render();setSharedSyncState('live','');return true};
+  supa.rpc=async(name,args)=>{
+   if(name==='record_night_absence_v49'){
+    ordinaryWrites.push([name,args.p_roster_date]);
+    nightChanges[date]=[{id:'test-absence',absent_name:args.p_absent_name,reason:args.p_reason}];
+   } else if(name==='add_night_overtime_v49'){
+    ordinaryWrites.push([name,args.p_roster_date]);
+    nightOvertime[date]=[{id:'test-overtime',nurse_name:args.p_nurse_name,allocation_key:null}];
+   }
+   return {data:null,error:null};
+  };
+  notifyRosterUpdate=()=>{};render();setSharedSyncState('live','');show('today');
+  return {date,nurse:base.first1,label:fmt(date)};
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#nightStatusRow')).toContainText('5 present');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
+ await page.getByRole('button',{name:'Add absence',exact:true}).press('Enter');
+ const absence=page.getByRole('dialog',{name:'Add absence',exact:true});
+ await absence.getByRole('combobox',{name:'Nurse',exact:true}).selectOption(fixture.nurse);
+ await absence.getByRole('combobox',{name:'Reason',exact:true}).selectOption('Leave');
+ await absence.getByRole('button',{name:'Save absence',exact:true}).press('Enter');
+ await expect(absence).toBeHidden();
+ await expect(page.locator('#changesModeStatus')).toContainText('4 nurses');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#nightStatusRow')).toContainText('4 working');
+ await page.screenshot({path:info.outputPath('absence-night.png'),fullPage:true});
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
+ const exception=page.locator('#sharedPagerBreaks');
+ await expect(exception).toBeVisible();
+ await exception.screenshot({path:info.outputPath('four-nurse-breaks-card.png')});
+ const heading=exception.getByRole('heading',{name:'Shared Pager and breaks'});
+ const headingLines=await heading.evaluate(node=>{
+  const text=new Range();text.selectNodeContents(node);
+  return new Set([...text.getClientRects()].map(rect=>Math.round(rect.top))).size;
+ });
+ expect(headingLines).toBeLessThanOrEqual(2);
+ await expect(exception).toContainText('Save the four theatre positions in Changes before agreeing the Pager order.');
+ await expect(exception).not.toContainText('Pager order has not been saved yet.');
+ await expect(exception.locator('.sharedPagerDuration')).toHaveText('7h actual Pager');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const overtime=page.getByRole('dialog',{name:'Add overtime',exact:true});
+ await overtime.getByLabel('Overtime nurse',{exact:true}).fill('Fixture Relief Nurse');
+ await overtime.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ await expect(overtime).toBeHidden();
+ await expect(page.locator('#changesModeStatus')).toContainText('5 nurses');
+ await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
+ await page.screenshot({path:info.outputPath('relief-changes.png'),fullPage:true});
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(fixture.date);
+ await expect(page.locator('#nightStatusRow')).toContainText('5 working');
+ await page.screenshot({path:info.outputPath('relief-night.png'),fullPage:true});
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
+ await expect(exception).toHaveCount(0);
+ await expect(page.locator('#breakDate')).toContainText('Break plan pending');
+ await page.screenshot({path:info.outputPath('relief-breaks.png'),fullPage:true});
+ expect(await page.evaluate(()=>window.ordinaryWrites)).toEqual([['record_night_absence_v49',fixture.date],['add_night_overtime_v49',fixture.date]]);
+});
