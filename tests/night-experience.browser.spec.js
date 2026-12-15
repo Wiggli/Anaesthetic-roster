@@ -3444,7 +3444,7 @@ for(const [width,theme,leave] of [[320,'dark',false],[440,'light',false],[440,'d
   await expect(result).toHaveText('');
  }else{
   await page.evaluate(()=>finishAssignmentRead(false));
-  await expect(result).toHaveText('Refresh failed. Try again.');
+  await expect(result).toHaveText('Refresh failed. Saved roster is read-only.');
   await expect(refresh).toHaveAttribute('aria-disabled','false');
   await expect(refresh).toBeFocused();
   await expect(save).toBeDisabled();
@@ -3962,12 +3962,12 @@ for(const [width,height,theme,source] of [[320,420,'dark','today'],[360,470,'lig
  expect(await page.evaluate(()=>window.compactAssignmentWrites)).toBe(0);
 });
 
-for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test('short Assignments recovery '+width+' @iphone',async({page},info)=>{
+for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light'],[440,620,'light']])test('short Assignments recovery '+width+' @iphone',async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
  const date=await page.locator('#changesDatePick').inputValue();
  await page.addStyleTag({content:':root {font-size:24px!important}'});
  await page.evaluate(theme=>{
-  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
   currentUser={id:'fixture-assignment-recovery',email:'review@example.test'};
   forcedOfflineSession=true;window.assignmentReads=[];
   loadSharedData=({background})=>{
@@ -3986,20 +3986,27 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test('sho
  const notice=sheet.locator('#assignmentConnection'),result=sheet.locator('#assignmentRefreshResult');
  await expect(notice).toHaveText('Showing saved roster. Refresh to save.');
  await refresh.press('Enter');await expect(notice).toHaveText('Checking the shared roster…');
- await page.evaluate(()=>finishAssignmentRead(false));await expect(result).toHaveText('Refresh failed. Try again.');
+ await page.evaluate(()=>finishAssignmentRead(false));await expect(result).toHaveText('Refresh failed. Saved roster is read-only.');
+ await expect(notice).toBeHidden();
+ await expect(refresh).toHaveAccessibleDescription('Refresh failed. Saved roster is read-only.');
+ await expect(result).toBeVisible();
  const geom=await sheet.evaluate(d=>{
   const box=s=>{const r=d.querySelector(s).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),Math.round(r.height)]};
   return {sheet:box('.assignmentSheetHeader'),body:box('#assignmentSheetContent'),close:box('#closeAssignmentSheet'),refresh:box('#assignmentRefreshBtn'),result:box('#assignmentRefreshResult'),notice:box('#assignmentConnection'),current:[innerWidth,innerHeight]};
  });
  console.log('short assignment',width,geom);
  await page.screenshot({path:info.outputPath('small-assignment-recovery.png')});
- expect.soft(geom.body[2]).toBeGreaterThanOrEqual(width===320?135:190);
- expect.soft(geom.close[1]).toBeLessThan(geom.notice[0]);
+ expect(geom.body[2]).toBeGreaterThanOrEqual(width===320?175:200);
+ expect(geom.close[1]).toBeLessThan(geom.result[0]);
+ expect(geom.result[1]).toBeLessThanOrEqual(geom.refresh[0]);
  expect(geom.close[2]).toBeGreaterThanOrEqual(44);
  expect(geom.refresh[2]).toBeGreaterThanOrEqual(44);
  await expect(refresh).toBeFocused();
  const save=sheet.getByRole('button',{name:'Save assignments',exact:true});await expect(save).toBeDisabled();
  await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>assignmentReads)).toEqual([true,true]);
+ await expect(notice).toBeVisible();
+ await expect(notice).toHaveText('Checking the shared roster…');
+ await expect(result).toBeEmpty();
  await page.evaluate(()=>finishAssignmentRead(true));
  await expect(result).toHaveText('Live roster refreshed.');
  await expect(sheet.getByRole('heading',{name:'Assignments',exact:true})).toBeFocused();
