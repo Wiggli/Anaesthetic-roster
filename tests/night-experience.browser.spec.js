@@ -5037,3 +5037,41 @@ for(const [width,height,theme,mode,success] of [[320,490,'dark','overtime',false
  }
  expect(await page.evaluate(()=>fixtureWrites)).toEqual([infoDate.before]);
 });
+
+for(const [width,height,theme,mode,exit] of [[320,490,'dark','overtime','discard'],[440,720,'light','absence','escape']])test(`Leaving a draft after 07:00 returns to a visible Changes control ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(theme=>{
+  window.fixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  lastSuccessfulSyncAt=new Date(fixtureClock).toISOString();initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');show('today');goToAutomaticNight();
+  const before=cur().date,after=R.find(row=>row.date>='2026-10-09').date;
+  return {before,after};
+ },theme);
+ const currentTab=page.locator('.bottom [data-v=changes]'),selected=page.locator('#changesDatePick');
+ await currentTab.press('Enter');await expect(selected).toHaveValue(infoDate.before);
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ const sheet=page.locator(`#${mode}StaffingDialog`);
+ const field=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ if(mode==='absence')await field.selectOption({index:1});else await field.fill('Fixture relief draft');
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(selected).toHaveValue(infoDate.after);
+ await expect(sheet.getByRole('button',{name:'Return to draft night'})).toBeFocused();
+ if(exit==='discard')await sheet.getByRole('button',{name:'Discard draft'}).press('Enter');
+ else await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await page.screenshot({path:info.outputPath('current-tab-after-discard.png')});
+ const focusTarget=exit==='discard'?currentTab:page.locator(`[data-staffing-open="${mode}"]`);
+ await expect(focusTarget).toBeFocused();
+ await expect(focusTarget).toBeInViewport();
+ await expect(selected).toHaveValue(infoDate.after);
+ await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
+ await expect(field).toHaveValue('');
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});

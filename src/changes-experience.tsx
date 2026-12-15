@@ -396,6 +396,24 @@ function staffingRecovery(): StaffingRecovery {
   return staffingRuntime.sharedLoadPromise ? 'checking' : 'saved';
 }
 
+function focusChangesAfterRollover(preferred?: HTMLButtonElement | null) {
+  if (document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+      document.querySelector('dialog[open]')) return;
+  const dock = document.querySelector('.bottom');
+  if (preferred?.isConnected && !preferred.disabled) {
+    const bounds = preferred.getBoundingClientRect();
+    const header = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const toast = document.querySelector<HTMLElement>('#toast.presenting');
+    const overlayTop = toast?.offsetHeight ? toast.getBoundingClientRect().top : innerHeight;
+    const bottom = Math.min(dock?.getBoundingClientRect().top ?? innerHeight, innerHeight, overlayTop);
+    if (bounds.height && bounds.top >= header + 4 && bounds.bottom <= bottom - 4) {
+      preferred.focus({ preventScroll: true });
+      return;
+    }
+  }
+  dock?.querySelector<HTMLElement>('button[data-v="changes"][aria-current="page"]')?.focus({ preventScroll: true });
+}
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -573,10 +591,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         const returnToChanges = leftDraftNight && (active === document.body || dialog.contains(active));
         dialog?.close();
         setOpenFor(null);
-        if (returnToChanges && document.body.dataset.view === 'changes' &&
-            !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]')) {
-          document.querySelector<HTMLElement>('.bottom button[data-v="changes"][aria-current="page"]')?.focus({ preventScroll: true });
-        }
+        if (returnToChanges) focusChangesAfterRollover();
       } else if (!detail.saving) {
         const dialog = sheet.current;
         requestAnimationFrame(() => {
@@ -618,6 +633,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         if (box.top < top + 8 || box.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
       });
     } else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
+    if (dateChanged) focusChangesAfterRollover(addTrigger.current);
   };
 
   const form = mode === 'absence' ? <>
