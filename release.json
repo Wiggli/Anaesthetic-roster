@@ -1,10 +1,10 @@
 {
-  "version": "88.180",
+  "version": "88.181",
   "date": "15 December 2026",
-  "title": "Label the current saved Pager turn on Night",
-  "summary": "The personal Pager timeline identifies the current saved turn.",
+  "title": "Distinguish agreed and automatic Pager coverage in Breaks",
+  "summary": "Breaks labels agreed Pager parts separately from automatic coverage.",
   "changes": [
-    "Night marks the current turn once Pager times are saved and the roster is live."
+    "Breaks no longer calls agreed Pager parts or unresolved coverage automatic."
   ],
   "update_policy": "normal"
 }
