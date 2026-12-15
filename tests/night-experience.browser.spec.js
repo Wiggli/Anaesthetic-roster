@@ -4748,3 +4748,73 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Sha
  expect(await page.evaluate(()=>[shareReads,shareCopies])).toEqual([2,[]]);
  await page.screenshot({path:info.outputPath('share-complete-with-breaks.png')});
 });
+
+for(const [width,height,theme,mode,during] of [[320,490,'dark','absence'],[440,620,'light','overtime'],[360,510,'dark','overtime',true]])test(`Changes Undo leaves another nurse's newer staffing edit in place ${mode} ${during?'during Undo':'before Undo'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({periods,theme,mode,during})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.fixtureStaffingWrites=[];
+  runRosterMutation=async(key,work)=>{
+   if(during&&key.includes(':undo-add:'))await new Promise(resolve=>{window.finishFreshness=resolve});
+   return work('fixture-operation',0);
+  };
+  loadSharedData=async()=>{render();setSharedSyncState('live','');return true};
+  supa.rpc=async(name,args)=>{
+   const stamp='2026-11-25T18:00:00Z';
+   if(name==='record_night_absence_v49'){
+    fixtureStaffingWrites.push([name,date]);
+    nightChanges[date]=[{id:'original',absent_name:args.p_absent_name,reason:args.p_reason,updated_at:stamp}];
+   }else if(name==='add_night_overtime_v49'){
+    fixtureStaffingWrites.push([name,date]);
+    nightOvertime[date]=[{id:'original',nurse_name:args.p_nurse_name,allocation_key:null,updated_at:stamp}];
+   }else if(name==='remove_night_absence_v49'){
+    fixtureStaffingWrites.push([name,args.p_change_id]);
+    nightChanges[date]=nightChanges[date].filter(row=>row.id!==args.p_change_id);
+   }else if(name==='remove_night_overtime_v49'){
+    fixtureStaffingWrites.push([name,args.p_overtime_id]);
+    nightOvertime[date]=nightOvertime[date].filter(row=>row.id!==args.p_overtime_id);
+   }
+   return {data:null,error:null};
+  };
+  notifyRosterUpdate=()=>{};render();setSharedSyncState('live','');show('today');
+  return {date,nurse:base.first1,label:fmt(date)};
+ },{periods,theme,mode,during});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const entry=mode==='absence'?'Add absence':'Add overtime';
+ await page.getByRole('button',{name:entry,exact:true}).press('Enter');
+ const dialog=page.getByRole('dialog',{name:entry,exact:true});
+ if(mode==='absence'){
+  await dialog.getByRole('combobox',{name:'Nurse',exact:true}).selectOption(infoDate.nurse);
+  await dialog.getByRole('combobox',{name:'Reason',exact:true}).selectOption('Leave');
+ }else await dialog.getByLabel('Overtime nurse',{exact:true}).fill('Fixture Relief Nurse');
+ const save=mode==='absence'?dialog.getByRole('button',{name:'Save absence',exact:true}):dialog.getByRole('button',{name:'Add overtime',exact:true});
+ await save.press('Enter');
+ await expect(dialog).toBeHidden();
+ const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(toast).toContainText(infoDate.label);
+ if(during){
+  await undo.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishFreshness))).toBe(true);
+ }
+ await page.evaluate(({mode,date})=>{
+  if(mode==='absence')nightChanges[date][0]={...nightChanges[date][0],id:'colleague',reason:'Sick leave',updated_at:'2026-11-25T18:01:00Z'};
+  else Object.assign(nightOvertime[date][0],{allocation_key:'reliever',updated_at:'2026-11-25T18:01:00Z'});
+  render();
+ },{mode,date:infoDate.date});
+ if(during)await page.evaluate(()=>finishFreshness());else await undo.press('Enter');
+ await expect(toast).toBeVisible();
+ await page.screenshot({path:info.outputPath('undo-after-colleague-update.png')});
+ const remaining=await page.evaluate(({mode,date})=>({
+  writes:fixtureStaffingWrites,
+  row:mode==='absence'?nightChanges[date][0]?.id:nightOvertime[date][0]?.allocation_key,
+ }),{mode,date:infoDate.date});
+ expect(remaining).toEqual({writes:[[mode==='absence'?'record_night_absence_v49':'add_night_overtime_v49',infoDate.date]],row:mode==='absence'?'colleague':'reliever'});
+ await expect(toast).toContainText('Undo not sent. The entry changed.');
+ await expect(toast).toContainText(infoDate.label);
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+});
