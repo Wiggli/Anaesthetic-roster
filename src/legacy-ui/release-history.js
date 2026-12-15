@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.187","15 December 2026","Give a clear next step when a staffing shortcut times out",["Changes explains when a form didn’t open and whether to reconnect first."],"normal"],
   ["88.186","15 December 2026","Show when a staffing shortcut is loading",["Changes briefly says which staffing form is opening when it takes longer to load."],"normal"],
   ["88.185","15 December 2026","Keep a slow staffing shortcut from interrupting another sheet",["A slow absence or overtime shortcut won’t open over the Account sheet."],"normal"],
   ["88.184","15 December 2026","Explain reconnecting in staffing drafts",["Absence and overtime forms keep your draft visible and explain when live updates are reconnecting."],"normal"],

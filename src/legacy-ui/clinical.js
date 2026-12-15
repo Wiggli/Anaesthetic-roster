@@ -151,8 +151,8 @@ function showQuickActions(){
 }
 function openQuickStaffing(action,date){
   var owner=currentUser,session=startupAttempt,observer,timeout,finish=trackStaffingShortcut(action);
-  function stop(){
-    if(observer)observer.disconnect();clearTimeout(timeout);finish();
+  function stop(timedOut){
+    if(observer)observer.disconnect();clearTimeout(timeout);finish(timedOut===true);
     window.removeEventListener('roster:viewchange',stop);window.removeEventListener('roster:night',check);
     cancelQuickStaffing=null
   }
@@ -170,7 +170,7 @@ function openQuickStaffing(action,date){
   cancelQuickStaffing=stop;
   observer=observeStaffingShortcut(open);
   window.addEventListener('roster:viewchange',stop);window.addEventListener('roster:night',check);
-  timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
+  timeout=setTimeout(function(){if(check())stop(true)},10000);
   open();
 }
 

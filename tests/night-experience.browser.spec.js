@@ -6757,3 +6757,41 @@ for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light'
   expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
  }finally{release()}
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'light',true]])test(`A staffing shortcut that times out gives a visible next step ${width} @iphone`,async({page},info)=>{
+ let release;
+ const delay=new Promise(resolve=>{release=resolve});
+ await page.route('**/changes-experience-*.js',async route=>{await delay;await route.continue()});
+ try{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const date=await page.evaluate(theme=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   currentUser={id:'review-session',email:'review@example.test'};nightSelectionMode='manual';initialNightChosen=true;
+   realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+   window.staffOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>staffOnline});
+   window.unexpectedStaffWrites=0;runRosterMutation=async()=>{unexpectedStaffWrites++;throw new Error('Unexpected fixture write')};
+   setSharedSyncState('live','');render();show('today');return cur().date;
+  },theme);
+  const title='Add overtime';
+  await page.getByRole('button',{name:'Quick actions'}).click();
+  await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:title,exact:true}).click();
+  const status=page.locator('#staffingShortcutProgress'),sheet=page.getByRole('dialog',{name:title,exact:true});
+  await expect(status).toHaveText('Opening overtime form…',{timeout:3500});
+  if(offline)await page.evaluate(()=>{staffOnline=false;window.dispatchEvent(new Event('offline'))});
+  const dateControl=page.locator('#changesSelectedDateControl');
+  await dateControl.focus();
+  await expect(status).toHaveText(offline?'You’re offline. Reconnect, then try again from Actions.':'The form didn’t open. Try again from Actions.',{timeout:13000});
+  await expect(dateControl).toBeFocused();
+  await status.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('staffing-shortcut-timeout.png')});
+  release();
+  const add=page.locator('[data-staffing-open="overtime"]');
+  await expect(add).toHaveAttribute('data-staffing-night',date);
+  await expect(sheet).toBeHidden();
+  if(offline)await page.evaluate(()=>{staffOnline=true;realtimeSubscribed=true;setSharedSyncState('live','')});
+  await add.click();
+  await expect(status).toBeEmpty();
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+ }finally{release()}
+});

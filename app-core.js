@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.186';
+var APP_VERSION = '88.187';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -187,15 +187,24 @@ function renderAssignmentConnection(state){
   if(notice.textContent!==copy)notice.textContent=copy;
   notice.hidden=!copy;
 }
+function clearStaffingShortcutProgress(){
+  var status=byId('staffingShortcutProgress');
+  if(status){status.textContent='';status.classList.add('srOnly')}
+}
 function trackStaffingShortcut(action){
   var status=byId('staffingShortcutProgress');
   if(!status)return function(){};
+  clearStaffingShortcutProgress();
   var timer=setTimeout(function(){
     status.classList.remove('srOnly');
     status.textContent=action==='absence'?'Opening absence form…':'Opening overtime form…';
   },300);
-  return function(){
-    clearTimeout(timer);status.textContent='';status.classList.add('srOnly');
+  return function(timedOut){
+    clearTimeout(timer);
+    if(!timedOut){clearStaffingShortcutProgress();return}
+    status.classList.remove('srOnly');
+    status.textContent=navigator.onLine?'The form didn’t open. Try again from Actions.':'You’re offline. Reconnect, then try again from Actions.';
+    window.addEventListener('roster:viewchange',clearStaffingShortcutProgress,{once:true});
   };
 }
 function observeStaffingShortcut(open){

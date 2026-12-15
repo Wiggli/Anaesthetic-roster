@@ -1675,3 +1675,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Actions → Add overtime or Add absence: a slow first load switched to Changes while the requested form was still opening, with no indication whether the tap had worked. Show a short, accessible loading message only for a noticeable wait. Clear it on opening, cancellation, timeout or navigation; do not move focus or add a new action.
 - Delay the view on 320×490 dark with enlarged text and on 440×620 light. Check the message names the correct form and disappears on a dated open or after browsing to Breaks. Neither path writes to the roster. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.187, 15 December 2026
+
+- Night → Actions → Add overtime: after a slow form timed out, the loading message vanished and only a brief generic toast appeared. Keep a plain next step in Changes instead, distinguishing offline from online. The timed-out shortcut never opens late; the notice clears when a form is deliberately opened or the nurse leaves the view.
+- Hold the staffing view past its timeout on 320×490 dark with enlarged text and 440×620 light. Lose internet in the second case. Confirm the notice retains focus where it was, late module completion does not open a sheet, a new tap works for the selected date, and there are no writes. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
