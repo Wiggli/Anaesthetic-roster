@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { productHaptic, revealDatedRosterTarget, useProductReducedMotion } from './product-motion';
 import { readRosterWriteNotice, subscribeRosterWriteNotice } from './product-interactions';
 import { Pressable, SelectedAssignmentName } from './ui-system';
 import './pager-tombola.css';
@@ -71,6 +71,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const breaksOpener = useRef<HTMLButtonElement | null>(null);
+  const openContext = useRef<{date: string; source: Element | null} | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const retry = useRef<HTMLButtonElement>(null);
   const nextFocus = useRef<PagerFocus | null>(null);
@@ -124,7 +125,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
 
   useEffect(() => {
     alive.current = true;
-    const clear = () => { breaksOpener.current = null; dialog.current?.close(); setManualOrder(null); setUnverifiedNight(null); };
+    const clear = () => { breaksOpener.current = null; openContext.current = null; dialog.current?.close(); setManualOrder(null); setUnverifiedNight(null); };
     window.addEventListener('roster:clear-staffing', clear);
     return () => {
       window.removeEventListener('roster:clear-staffing', clear);
@@ -261,6 +262,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const sheet = dialog.current;
     if (!available || running.current || !sheet || sheet.open) return false;
     breaksOpener.current = opener;
+    openContext.current = {date: model.date, source: document.activeElement};
     nextFocus.current = null;
     readAttempt.current = null;
     preWarningFocus.current = null;
@@ -391,26 +393,31 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       onCancel={event => { if (running.current) event.preventDefault(); }}
       onClose={() => {
         readAttempt.current = null;
-        const opener = breaksOpener.current;
+        const opener = breaksOpener.current, opening = openContext.current;
         breaksOpener.current = null;
+        openContext.current = null;
         const view = document.body.dataset.view;
-        const pending = document.body.classList.contains('authPending');
-        if (opener && !pending && view === 'breaks' && (document.getElementById('breakDatePick') as HTMLInputElement | null)?.value === model.date) {
-          if (opener.getClientRects().length) {
-            opener.focus({ preventScroll: true });
-          } else {
-            const heading = document.getElementById('breakNotesTitle');
-            if (heading?.getClientRects().length) {
-              heading.tabIndex = -1;
-              heading.focus({ preventScroll: true });
-              scrollToProductElement(heading);
-            }
+        const active = document.activeElement;
+        if (opening && !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]') &&
+            ((opener && view === 'breaks') || (!opener && view === 'today'))) {
+          const selected = document.querySelector<HTMLInputElement>(view === 'breaks' ? '#breakDatePick' : '#datePick')?.value;
+          const preferred = opener ?? launcher.current;
+          const heading = document.getElementById(view === 'breaks' ? 'breakNotesTitle' : 'nightSectionTitle');
+          const target = preferred?.getClientRects().length ? preferred : heading;
+          if (selected === opening.date && target?.getClientRects().length &&
+              (active === target || active === opening.source || active === document.body || dialog.current?.contains(active))) {
+            if (target === heading) target.tabIndex = -1;
+            target.focus({preventScroll: true});
+            target.classList.add('focusPulse');
+            window.dispatchEvent(new Event('roster:dock-route-settled'));
+            const copy = target.querySelector<HTMLElement>(target.matches('.pagerDrawLauncher') ? ':scope > span:first-child' : 'strong');
+            revealDatedRosterTarget(target, view, opening.date, copy ?? undefined);
+            window.setTimeout(() => target.classList.remove('focusPulse'), 900);
           }
-        } else if (!opener && !pending && view === 'today') {
-          (launcher.current ?? document.getElementById('nightSectionTitle'))?.focus({ preventScroll: true });
         }
         onClosed();
       }}
+
     >
       <div className="pagerDrawHeader">
         <h2 id="pagerDrawTitle">Pager times</h2>

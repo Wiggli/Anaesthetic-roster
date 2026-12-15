@@ -1,10 +1,10 @@
 {
-  "version": "88.237",
+  "version": "88.238",
   "date": "15 December 2026",
-  "title": "Pager edits",
-  "summary": "Start from saved.",
+  "title": "Pager",
+  "summary": "Back to Pager.",
   "changes": [
-    "Swap draft turns before saving."
+    "Keep the button in reach."
   ],
   "update_policy": "normal"
 }

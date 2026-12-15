@@ -7983,3 +7983,51 @@ for(const [width,height,theme,mode] of [[320,420,'dark','offline'],[440,620,'lig
  }
  await expect(page.locator('#datePick')).toHaveValue(fixture.date);
 });
+
+for(const [width,height,theme,view,mode] of [[320,420,'dark','today','receipt'],[375,510,'light','breaks','receipt'],[440,620,'light','today','touch']])test(`Closing Pager times keeps the original launcher visible ${view} ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ const date=await page.evaluate(theme=>{
+  nightSelectionMode='manual';setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'fixture-pager-return',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setSharedSyncState('live','');render();show('today');return cur().date;
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ if(view==='breaks')await page.locator('.bottom [data-v=breaks]').press('Enter');
+ const opener=view==='today'?page.locator('#nightPagerAction .pagerDrawLauncher'):page.locator('#breakDate').getByRole('button',{name:/Set Pager times/});
+ await opener.scrollIntoViewIfNeeded();
+ if(mode==='touch')await opener.tap();else await opener.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
+ await sheet.getByRole('combobox').first().selectOption({index:1});
+ if(mode==='receipt'){
+  await page.evaluate(date=>{
+   window.fixturePagerUndo=0;
+   toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixturePagerUndo++}});
+   clearTimeout(toastTimer);
+  },date);
+ }
+ const close=sheet.getByRole('button',{name:'Close Pager times'});
+ if(mode==='touch')await close.tap();else await close.press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(opener).toBeFocused();
+ await page.screenshot({path:info.outputPath('pager-return-to-original-launcher.png')});
+ await expect.poll(()=>opener.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const toast=document.querySelector('#toast'),bottom=Math.min(dock.top,toast?.getClientRects().length?toast.getBoundingClientRect().top:innerHeight);
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  const title=el.querySelector('strong')?.getBoundingClientRect();
+  const enough=Math.min(bottom,r.bottom)-Math.max(top,r.top)>=44;
+  const fits=r.height<=bottom-top ? r.top>=top&&r.bottom<=bottom : enough&&(!title||title.top>=top&&title.bottom<=bottom);
+  return fits&&hit?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit,enough});
+ })).toBe('visible');
+ await expect(page.locator(view==='today'?'#datePick':'#breakDatePick')).toHaveValue(date);
+ if(mode==='receipt'){
+  await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>fixturePagerUndo)).toBe(0);
+ }
+ expect(await page.evaluate(()=>pagerWriteCount)).toBe(0);
+});
