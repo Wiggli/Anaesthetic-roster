@@ -254,21 +254,25 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
 function preserveConfirmationFocus(sheet: HTMLDialogElement) {
   const status = sheet.querySelector<HTMLElement>('#confirmationStatus');
   const viewBreaks = sheet.querySelector<HTMLElement>('#confirmedBreaksBtn');
+  const preview = sheet.querySelector('#confirmationPreview');
+  const pane = sheet.querySelector('#changesConfirmPane');
   if (!status || !viewBreaks) return;
-  let previous: { date: string; control: HTMLElement } | undefined;
+  let previous: { date: string; control: HTMLElement; fromPreview: boolean } | undefined;
   sheet.addEventListener('focusin', event => {
     const control = event.target;
     const date = sheet.dataset.rosterNight;
-    previous = date && (control === status || control === viewBreaks) && !status.classList.contains('hidden')
-      ? { date, control: control as HTMLElement } : undefined;
+    const fromPreview = Boolean(preview?.contains(control as Node));
+    const fromResult = (control === status || control === viewBreaks) && !status.classList.contains('hidden');
+    previous = date && (fromPreview || fromResult)
+      ? { date, control: control as HTMLElement, fromPreview } : undefined;
   });
   sheet.addEventListener('pointerdown', event => {
     if (previous && !previous.control.contains(event.target as Node)) previous = undefined;
   });
   sheet.addEventListener('close', () => { previous = undefined; });
   new MutationObserver(() => {
-    if (!status.classList.contains('hidden') || !previous) return;
-    const { date, control } = previous;
+    if (!previous || status.classList.contains('hidden') === previous.fromPreview) return;
+    const { date, control, fromPreview } = previous;
     previous = undefined;
     const deadline = performance.now() + 700;
     const visible = (selector: string) => {
@@ -280,8 +284,16 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
       if (!sheet.open || sheet.dataset.rosterNight !== date ||
           document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
           document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
-          !status?.classList.contains('hidden') || document.querySelector('dialog[open]:not(#assignmentSheet)') ||
+          status?.classList.contains('hidden') === fromPreview || document.querySelector('dialog[open]:not(#assignmentSheet)') ||
           (active !== document.body && active !== sheet && active !== control)) return;
+      if (fromPreview) {
+        if (control.getClientRects().length) {
+          if (performance.now() < deadline) requestAnimationFrame(handOff);
+        } else if (status?.getClientRects().length) {
+          status.focus({ preventScroll: true });
+        }
+        return;
+      }
       const review = visible('#reviewLatestCoverBtn:not(:disabled)');
       const pager = visible('[data-pager-next]:not(:disabled)');
       // The next Pager action is rendered in a separate React root from the legacy receipt.
@@ -290,11 +302,46 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
         requestAnimationFrame(handOff);
         return;
       }
-      const target = review ?? pager ?? visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
+      const confirmHeading = pane?.classList.contains('readyToConfirm') ? visible('.confirmationCard h3') : null;
+      const target = review ?? pager ?? confirmHeading ?? visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
       if (!target) return;
       if (!(target instanceof HTMLButtonElement)) target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      const area = target.closest<HTMLElement>('.assignmentSheetBody');
+      if (!area) { target.scrollIntoView({ block: 'nearest', behavior: 'instant' }); return; }
+      // A late preview or scroll adjustment can hide the newly focused control.
+      const controller = new AbortController();
+      const observer = new ResizeObserver(reveal);
+      const timeout = window.setTimeout(stop, 650);
+      function stop() {
+        controller.abort();
+        observer.disconnect();
+        window.clearTimeout(timeout);
+      }
+      function reveal() {
+        if (controller.signal.aborted) return;
+        if (!sheet.open || sheet.dataset.rosterNight !== date || document.activeElement !== target ||
+            document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date) {
+          stop(); return;
+        }
+        if (!area || !target) return;
+        const bounds = area.getBoundingClientRect(), item = target.getBoundingClientRect();
+        const above = item.top - bounds.top - 8, below = item.bottom - bounds.bottom + 8;
+        const offset = target === confirmHeading || above < 0 ? above : Math.max(0, below);
+        if (Math.abs(offset) > 1) area.scrollTop += offset;
+      }
+      const signal = controller.signal;
+      for (const action of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'focusin']) {
+        document.addEventListener(action, stop, { capture: true, passive: true, signal });
+      }
+      sheet.addEventListener('close', stop, { signal });
+      area.addEventListener('scroll', reveal, { passive: true, signal });
+      observer.observe(area);
+      const allocation = sheet.querySelector('#changesAllocationPane');
+      if (allocation) observer.observe(allocation);
+      if (pane) observer.observe(pane);
+      reveal();
+      requestAnimationFrame(reveal);
     }
     requestAnimationFrame(handOff);
   }).observe(status, { attributes: true, attributeFilter: ['class'] });

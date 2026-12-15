@@ -7299,3 +7299,60 @@ for(const [width,height,theme,committed] of [[320,490,'dark',true],[440,620,'lig
  }
  await page.screenshot({path:info.outputPath('pager-unconfirmed-after-refresh.png')});
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','redraw'],[440,620,'light','confirmed'],[390,560,'dark','moved']])test(`Seven-person review keeps the same-night focus after a colleague update ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(({theme,mode})=>{
+  const date=cur().date,stamp='2026-11-25T22:00:00Z';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';extra.allocation_key='seventh';
+  const plan=applyChanges(cur());
+  nightRoleOverrides[date]={reason:PAGER_TOMBOLA_REASON,updated_at:stamp,assignments:Object.fromEntries([['mode','7'],...SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,plan[key]])])};
+  nightPlanStatuses=mode==='confirmed'?{}:{[date]:{published_at:stamp,revision:1}};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setSharedSyncState('live','');render();show('changes');return date;
+ },{theme,mode});
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const viewBreaks=sheet.getByRole('button',{name:'View breaks',exact:true});
+ const ready=sheet.getByRole('heading',{name:'Confirm night plan',exact:true}),confirmed=sheet.locator('#confirmationStatus');
+ const summary=sheet.locator('#confirmationPreview summary');
+ const original=mode==='confirmed'?summary:viewBreaks;
+ await original.focus();await expect(original).toBeFocused();
+ await page.screenshot({path:info.outputPath('assignments-before-colleague-update.png')});
+ if(mode==='moved')await close.focus();
+ const pairs=await page.evaluate(({date,mode})=>{
+  const stamp='2026-11-25T22:05:00Z';
+  if(mode==='confirmed')nightPlanStatuses[date]={published_at:stamp,revision:2};
+  else{
+   const row=nightRoleOverrides[date],assignments={...row.assignments};
+   [assignments.pager,assignments.reliever,assignments.seventh]=[assignments.seventh,assignments.pager,assignments.reliever];
+   nightRoleOverrides[date]={...row,updated_at:stamp,assignments};
+  }
+  render();return threeWayPagerNames(applyChanges(cur())).map(professionalName);
+ },{date,mode});
+ const target=mode==='moved'?close:mode==='confirmed'?confirmed:ready;
+ await expect(target).toBeVisible();
+ await page.screenshot({path:info.outputPath('assignments-after-colleague-update.png')});
+ await expect(target).toBeFocused();
+ if(mode!=='moved')await expect.poll(()=>target.evaluate(node=>{
+  const bounds=node.getBoundingClientRect(),area=node.closest('#assignmentSheetContent').getBoundingClientRect();
+  return bounds.top>=area.top-1&&bounds.bottom<=area.bottom+1;
+ })).toBe(true);
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ if(mode==='confirmed'){await page.keyboard.press('Tab');await expect(viewBreaks).toBeFocused();await page.keyboard.press('Enter')}
+ else{
+  const reviewTurns=sheet.locator('#confirmationPreview .confirmationPagerTurns').first();
+  await expect(reviewTurns).toContainText(pairs[0]);
+  if(mode==='redraw')await expect.poll(()=>reviewTurns.evaluate(node=>{
+   const range=document.createRange();range.setStart(node.firstChild,0);range.setEnd(node.firstChild,node.firstChild.length);
+   const bounds=range.getBoundingClientRect(),area=node.closest('#assignmentSheetContent').getBoundingClientRect();
+   return bounds.top>=area.top-1&&bounds.bottom<=area.bottom+1;
+  })).toBe(true);
+  await close.press('Enter');await page.locator('.bottom [data-v=breaks]').press('Enter');
+ }
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ const turns=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
+ for(const name of pairs)await expect(turns).toContainText(name);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
