@@ -1,10 +1,10 @@
 {
-  "version": "88.188",
+  "version": "88.189",
   "date": "15 December 2026",
-  "title": "Keep staffing Undo available after a connection loss",
-  "summary": "A missed Undo can be retried after reconnecting.",
+  "title": "Keep the original night visible when Undo is saved",
+  "summary": "A saved Undo names its entry even if the list needs refreshing.",
   "changes": [
-    "If the roster is offline or saved, Undo keeps the original entry and date for a fresh tap."
+    "Undo keeps the original nurse and date visible while the roster list refreshes."
   ],
   "update_policy": "normal"
 }

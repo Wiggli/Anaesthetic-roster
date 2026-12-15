@@ -1638,7 +1638,7 @@ async function undoStaffing(date,key,execute,verify,progress,success,receipt){
   if(!same())return;
   notifyRosterUpdate('staffing',date);
   if(fresh)toast(success+' · '+fmt(date));
-  else{scheduleSharedReload();setSync('stale','Undo saved · refresh pending');toast('Undo saved. The roster list hasn’t refreshed yet.')}
+  else{scheduleSharedReload();setSync('stale','Undo saved · refresh pending');toast('Undo saved. The roster list hasn’t refreshed yet.',{detail:receipt?.receipt||fmt(date)})}
 }
 
 function undoAddedAbsence(date,item,receipt){return undoStaffing(date,'absence:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_change_id:item.id,p_allocation_key:allocationKeyForName(baseForDate(date),item.absent_name)}),()=>!changesFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing absence','Absence undone',receipt)}

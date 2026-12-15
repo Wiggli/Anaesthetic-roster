@@ -1685,3 +1685,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: tapping Undo after going offline threw away the checked receipt and its original date, even though no write was sent. Keep the dated receipt and offer a fresh tap when the connection is back. Do not retry automatically or bypass the existing check for another nurse’s newer edit.
 - Remove synthetic overtime, then choose another date. At 320×490 dark with enlarged text, disconnect before Undo; at 440×620 light, simulate an online phone showing a saved roster. Check no mutation is sent until the user taps after recovery, and only the original night is restored. Check the existing concurrent-edit guards. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.189, 15 December 2026
+
+- Changes: when Undo was accepted but the roster did not refresh, the confirmation lost the nurse and date. Include the same receipt shown before Undo. Keep the existing distinction between an accepted action and a refreshed list; do not offer a second write.
+- Remove synthetic absence on 320×490 dark with enlarged text and overtime on 440×620 light. Choose another night before Undo, accept the original dated mutation in the fixture, and fail the subsequent read. Confirm the notice names the original entry, focus and selected date stay in Changes, and only one Undo was requested. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

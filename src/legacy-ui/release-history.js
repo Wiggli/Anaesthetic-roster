@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.189","15 December 2026","Keep the original night visible when Undo is saved",["Undo keeps the original nurse and date visible while the roster list refreshes."],"normal"],
   ["88.188","15 December 2026","Keep staffing Undo available after a connection loss",["If the roster is offline or saved, Undo keeps the original entry and date for a fresh tap."],"normal"],
   ["88.187","15 December 2026","Give a clear next step when a staffing shortcut times out",["Changes explains when a form didn’t open and whether to reconnect first."],"normal"],
   ["88.186","15 December 2026","Show when a staffing shortcut is loading",["Changes briefly says which staffing form is opening when it takes longer to load."],"normal"],
