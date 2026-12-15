@@ -1590,3 +1590,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: a valid six-nurse confirmation was visible on a saved roster. When a refresh brought in seven nurses with staffing already saved, the same sheet displayed both Set Pager times and Plan confirmed, because the saved staffing receipt alone was sufficient. Only show the confirmation receipt for a sufficiently staffed plan that is not waiting for the seven-nurse Pager order. Keep the existing save path and the separate final confirmation.
 - Open the actual Assignments refresh on 320×490 dark and 440×620 light with enlarged text. Complete a mocked refresh from saved six to new seven, check the still-pending Pager state in Changes, Night and Breaks on the same date, and verify zero writes. Recheck explicit staffing saves and saved Pager-to-confirmation. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.170, 15 December 2026
+
+- Changes: the open Assignments sheet showed no warning when the live updates connection dropped but the phone remained online, even though Night and Changes were reconnecting. Show the reconnecting status in the sheet, distinguish it from true offline, and remove it when live updates return. Keep all existing save guards and the user’s selected cover.
+- Test the actual cover selector at 320×420 dark and 440×620 light with enlarged text. Drop the mocked subscription, then simulate offline and recovery. Verify visible focus and the same field value, date and write availability, no writes, and both Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
