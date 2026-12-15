@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.228","15 December 2026","Keep colleagues in view",["Keep the named colleague visible when staffing Undo is open."],"normal"],
   ["88.227","15 December 2026","Keep your break in view",["Reveal your break above the staffing notice."],"normal"],
   ["88.226","15 December 2026","Keep Review cover in view",["Show pending actions sooner."],"normal"],
   ["88.225","15 December 2026","Clearer staffing receipts",["Give the exact name and date more room."],"normal"],
