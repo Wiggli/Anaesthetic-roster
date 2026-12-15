@@ -1434,3 +1434,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: dismissing an old staffing draft after rollover could put keyboard focus on Add overtime underneath the dock or the next-night notice. Keep the native return to Add when that button is visible; otherwise focus the current Changes tab. Do not scroll, change dates or submit the draft.
 - Discard an old overtime draft on a short dark phone, where the normal return button was below the usable area. On a taller light phone press Escape to return to the visible Add absence button instead. Reopen on the new night with empty fields. Check both cases and ordinary pending-save recovery on Chromium and WebKit. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.139, 15 December 2026
+
+- Night, Changes and Breaks: after the phone came back online, an automatic refresh disabled Refresh roster but did not show that a request was already running. Use the existing progress message for both kinds of refresh. The saved plan stays labelled read-only until it is actually live. Failed and successful reads keep their existing behaviour and cannot trigger roster writes.
+- Restore connection with the background read held on 320px dark and 440px light, and switch between Night and Breaks. Check the visible feedback at larger text sizes, unchanged dates, no duplicate read on a repeated button press, and saved-versus-live states after failure or success in Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

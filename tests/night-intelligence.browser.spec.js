@@ -567,3 +567,55 @@ for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`B
  await expect(screen.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>breakWrites)).toEqual([]);
 });
+
+for(const [width,height,theme,ok] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night and Breaks show an automatic roster refresh while saved data remains visible ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;nightSelectionMode='manual';
+  window.fixtureOnline=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  window.automaticRosterReads=[];window.automaticRosterWrites=[];
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  runRosterMutation=async(key)=>{automaticRosterWrites.push(key);return{error:{message:'Unexpected write in fixture'}}};
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  loadSharedData=({background})=>{
+   automaticRosterReads.push(background);setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{window.finishAutomaticRoster=ok=>{
+    sharedLoadPromise=null;forcedOfflineSession=!ok;
+    if(ok)lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+    setSharedSyncState(ok?'live':'offline',ok?'':'Showing the last loaded roster');resolve(true);
+   }});return sharedLoadPromise;
+  };
+  return cur().date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakConnectionText')).toContainText(/Offline/);
+ await page.evaluate(()=>{fixtureOnline=true;window.dispatchEvent(new Event('online'))});
+ await expect.poll(()=>page.evaluate(()=>automaticRosterReads)).toEqual([true]);
+ for(const [tab,input,prefix] of [['breaks','#breakDatePick','breaks'],['today','#datePick','night'],['breaks','#breakDatePick','breaks']]){
+  await dock.locator(`[data-v=${tab}]`).press('Enter');
+  const feedback=page.locator(`#${prefix}InlineRefreshFeedback`),refresh=page.locator(`#${prefix}InlineRefreshButton`);
+  await expect(page.locator(input)).toHaveValue(date);
+  await expect(refresh).toBeVisible();await expect(refresh).toHaveAttribute('aria-disabled','true');
+  await refresh.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath(`automatic-refresh-${prefix}.png`)});
+  await expect(feedback).toHaveText('Refreshing roster…',{timeout:1500});
+  await expect(feedback).toBeInViewport();
+  await refresh.press('Enter');
+  expect(await page.evaluate(()=>automaticRosterReads)).toEqual([true]);
+ }
+ await page.evaluate(ok=>finishAutomaticRoster(ok),ok);
+ const feedback=page.locator('#breaksInlineRefreshFeedback'),refresh=page.locator('#breaksInlineRefreshButton');
+ await expect(feedback).toHaveText('');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ if(ok){
+  await expect(refresh).toBeHidden();
+  await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
+  await expect(page.getByRole('region',{name:'Your break',exact:true})).toBeFocused();
+ }else{
+  await expect(refresh).toBeEnabled();
+  await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
+ }
+ expect(await page.evaluate(()=>[automaticRosterReads,automaticRosterWrites])).toEqual([[true],[]]);
+});
