@@ -1,10 +1,10 @@
 {
-  "version": "88.233",
+  "version": "88.234",
   "date": "15 December 2026",
-  "title": "Actions",
-  "summary": "Start at the top.",
+  "title": "Roster date",
+  "summary": "See the date.",
   "changes": [
-    "See the selected night on reopen."
+    "Reveal the selected night."
   ],
   "update_policy": "normal"
 }
