@@ -1670,3 +1670,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Actions → Add absence or Add overtime: on an unusually slow first load, a pending staffing shortcut could finish after the nurse opened Account, putting a second dialog over the one they were using. Cancel that deferred opening when another sheet opens, even if it closes before the form is ready; a deliberate tap in Changes still opens the form for its current date.
 - Hold the Changes bundle while using the shortcut. Open Account, then let Changes load at 320×490 dark with enlarged text and 440×620 light. Keep Account open on 320px and close it before the form finishes on 440px. Confirm nothing appears when it closes, and a fresh tap opens the intended date without a write. Recheck the existing slow-load and rollover cases. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.186, 15 December 2026
+
+- Night → Actions → Add overtime or Add absence: a slow first load switched to Changes while the requested form was still opening, with no indication whether the tap had worked. Show a short, accessible loading message only for a noticeable wait. Clear it on opening, cancellation, timeout or navigation; do not move focus or add a new action.
+- Delay the view on 320×490 dark with enlarged text and on 440×620 light. Check the message names the correct form and disappears on a dated open or after browsing to Breaks. Neither path writes to the roster. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

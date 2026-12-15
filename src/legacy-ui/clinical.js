@@ -150,9 +150,9 @@ function showQuickActions(){
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
 function openQuickStaffing(action,date){
-  var owner=currentUser,session=startupAttempt,observer,timeout;
+  var owner=currentUser,session=startupAttempt,observer,timeout,finish=trackStaffingShortcut(action);
   function stop(){
-    if(observer)observer.disconnect();clearTimeout(timeout);
+    if(observer)observer.disconnect();clearTimeout(timeout);finish();
     window.removeEventListener('roster:viewchange',stop);window.removeEventListener('roster:night',check);
     cancelQuickStaffing=null
   }
