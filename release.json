@@ -1,10 +1,10 @@
 {
-  "version": "88.228",
+  "version": "88.229",
   "date": "15 December 2026",
-  "title": "Keep colleagues in view",
-  "summary": "Night reveals your colleague above Undo.",
+  "title": "Keep Pager Save in reach",
+  "summary": "Changes brings Save above Undo.",
   "changes": [
-    "Keep the named colleague visible when staffing Undo is open."
+    "Reveal Save Pager order without dismissing staffing Undo."
   ],
   "update_policy": "normal"
 }

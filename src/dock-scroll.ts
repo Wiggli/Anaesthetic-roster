@@ -57,7 +57,46 @@ export function setupDockScroll() {
       reveal();
     });
   });
+  // The Pager choice is ahead of Save; a fresh staffing receipt may occupy the
+  // same part of the screen as Save even when the button is above the dock.
+  const revealPagerSave = (save: HTMLElement, allowUp: boolean) => {
+    const receipt = document.querySelector<HTMLElement>('#toast');
+    if (!receipt?.getClientRects().length) {
+      // Retain the usual touch nudge and the existing keyboard fallback.
+      if (allowUp) return;
+      const bottom = Math.min(dock.getBoundingClientRect().top, innerHeight) - 8;
+      const needed = Math.ceil(save.getBoundingClientRect().bottom - bottom);
+      if (needed > 0) { window.scrollBy({top: needed, behavior: 'instant'}); reveal(); }
+      return;
+    }
+    const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;
+    const viewportBottom = viewportTop + (viewport?.height ?? innerHeight);
+    const header = document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+    const top = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0) + 8;
+    const bottom = Math.min(dock.getBoundingClientRect().top, viewportBottom,
+      receipt.getBoundingClientRect().top) - 8;
+    if (bottom <= top) return;
+    const box = save.getBoundingClientRect();
+    const offset = box.bottom > bottom
+      ? Math.min(box.bottom - bottom, Math.max(0, box.top - top))
+      : allowUp && box.top < top ? box.top - top : 0;
+    if (Math.abs(offset) <= 1) return;
+    window.scrollBy({top: Math.sign(offset) * Math.ceil(Math.abs(offset)), behavior: 'instant'});
+    reveal();
+  };
   const pagerBrief = document.getElementById('pagerBrief');
+  const savePager = document.getElementById('savePagerBrief') as HTMLButtonElement | null;
+  savePager?.addEventListener('focus', () => {
+    if (!savePager.matches(':focus-visible')) return;
+    const date = document.querySelector<HTMLTimeElement>('#pagerBriefDate');
+    const night = date?.dateTime;
+    const keepVisible = () => {
+      if (night && date?.dateTime === night && document.activeElement === savePager &&
+          !savePager.disabled && !pagerBrief?.hidden && document.body.dataset.view === 'changes' &&
+          !document.querySelector('dialog[open]')) revealPagerSave(savePager, true);
+    };
+    requestAnimationFrame(() => { keepVisible(); requestAnimationFrame(keepVisible); });
+  });
   let touchChoice: HTMLInputElement | null = null;
   let touchAt = -Infinity;
   pagerBrief?.addEventListener('pointerdown', event => {
@@ -74,16 +113,11 @@ export function setupDockScroll() {
     if (!radio || event.target !== radio || !event.isTrusted || performance.now() - touchAt > 1500) return;
     const date = document.querySelector<HTMLTimeElement>('#pagerBriefDate');
     const night = date?.dateTime;
+    const focusAtChoice = document.activeElement;
     const nudge = () => {
-      const save = document.querySelector<HTMLButtonElement>('#savePagerBrief');
-      if (!save || save.disabled || !radio.checked || pagerBrief.hidden || !night || date?.dateTime !== night ||
-          document.body.dataset.view !== 'changes' || document.querySelector('dialog[open]')) return;
-      const bottom = Math.min(dock.getBoundingClientRect().top, innerHeight) - 8;
-      const needed = Math.ceil(save.getBoundingClientRect().bottom - bottom);
-      if (needed <= 0) return;
-      // Reveal only what's needed to reach Save, never changing focus or saving.
-      window.scrollBy({top: needed, behavior: 'instant'});
-      reveal();
+      if (!savePager || savePager.disabled || !radio.checked || pagerBrief.hidden || !night || date?.dateTime !== night ||
+          document.activeElement !== focusAtChoice || document.body.dataset.view !== 'changes' || document.querySelector('dialog[open]')) return;
+      revealPagerSave(savePager, false);
     };
     requestAnimationFrame(() => requestAnimationFrame(() => {
       nudge();
