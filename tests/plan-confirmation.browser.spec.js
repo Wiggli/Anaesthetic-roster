@@ -125,3 +125,56 @@ for(const [width,height,theme,scenario,fallback] of [[320,420,'dark','moves'],[3
  expect(await page.evaluate(()=>[dateConfirmationWrites,dateConfirmationReads,confirmationNotifications])).toEqual([[dates[0]],1,0]);
  await page.screenshot({path:info.outputPath('after-dated-confirmation-refresh.png')});
 });
+
+for(const [width,height,theme,fallback] of [[320,490,'dark',true],[440,620,'light',false]])test(`An open full plan survives a same-night roster refresh ${fallback?'without React':'with React'}`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/changes-confirmation-*.js',route=>route.abort());
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const [date,nextDate]=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date,next=R[idx+1],nextDate=next.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}],
+   [nextDate]:[{id:'leave-next',absent_name:next.first2,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}],
+   [nextDate]:[{id:'cover-next',nurse_name:'Second Night Relief Nurse',allocation_key:'first2'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.previewWrites=0;runRosterMutation=async()=>{previewWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return [date,nextDate];
+ },{periods,theme});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const preview=sheet.locator('#confirmationPreview'),full=preview.locator('details'),summary=full.locator('summary');
+ if(fallback)await expect(preview).not.toHaveAttribute('data-react-ready','true');else await expect(preview).toHaveAttribute('data-react-ready','true');
+ await summary.press('Enter');
+ await expect(full).toHaveAttribute('open','');
+ await expect(summary).toBeFocused();
+ await summary.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('full-plan-before-refresh.png')});
+ await page.evaluate(()=>render());
+ await expect.soft(full).toHaveAttribute('open','',{timeout:1500});
+ await expect.soft(summary).toBeFocused({timeout:1500});
+ await page.evaluate(date=>{
+  nightOvertime[date][0].nurse_name='Updated Cover Nurse';
+  setSharedSyncState('live','');render();
+ },date);
+ await expect(preview).toContainText('Updated Cover Nurse');
+ await page.screenshot({path:info.outputPath('full-plan-after-refresh.png')});
+ await expect.soft(full).toHaveAttribute('open','',{timeout:1500});
+ await expect.soft(summary).toBeFocused({timeout:1500});
+ await expect(full).toContainText('Updated Cover Nurse');
+ await expect(sheet.locator('#saveAllocationsBtn')).toBeEnabled();
+ await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await page.locator('#changesDatePick').fill(nextDate);
+ await page.locator('#changesDatePick').dispatchEvent('change');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',nextDate);
+ await expect(preview).toContainText('Second Night Relief Nurse');
+ await expect(full).not.toHaveAttribute('open','');
+ await expect(preview).not.toContainText('Updated Cover Nurse');
+ expect(await page.evaluate(()=>previewWrites)).toBe(0);
+});
