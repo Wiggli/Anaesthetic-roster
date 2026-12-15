@@ -2207,10 +2207,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The last published
  expect(await page.evaluate(()=>window.publishedFixtureWrites)).toBe(0);
 });
 
-for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'light',false]])test(`Back to Focus reveals the same colleague below the header at ${width}px @iphone`,async({page},info)=>{
+for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'light',false],[440,620,'light',true]])test(`Back to Focus reveals the same colleague below the header at ${width}px @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({theme,standalone})=>{
-  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
   if(standalone){
    document.documentElement.setAttribute('data-ios-standalone','');
    document.documentElement.style.setProperty('--app-safe-top','47px');
@@ -2219,12 +2219,15 @@ for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'li
   NightIntelligence.setCalmMode(true);
   window.focusReturnWrites=0;runRosterMutation=async()=>{window.focusReturnWrites++;return {error:{message:'Unexpected write in fixture'}}};
  },{theme,standalone});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
  const date=await page.locator('#datePick').inputValue(),colleague=page.locator('#personalNightCard .personalColleagueJump');
  const back=page.getByRole('button',{name:'Back to Focus',exact:true});
  const visibleBetweenBars=el=>{
   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
-  const header=document.querySelector('.scrollGlassHeader').getBoundingClientRect();
-  return r.top>=header.bottom+4 && r.bottom<=dock.top-4 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+4));
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+  return r.top>=top+4 && r.bottom<=Math.min(dock.top,innerHeight)-4 &&
+    [r.top+4,r.bottom-4].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)));
  };
  for(const method of ['keyboard','touch']){
   if(method==='keyboard'){await colleague.focus();await page.keyboard.press('Enter');}
@@ -2236,7 +2239,7 @@ for(const [width,height,theme,standalone] of [[320,420,'dark',true],[360,470,'li
   await expect(back).toBeHidden();
   await expect(colleague).toBeFocused();
   await page.screenshot({path:info.outputPath(`focus-return-${method}.png`)});
-  await expect.configure({soft:true}).poll(()=>colleague.evaluate(visibleBetweenBars),{timeout:2500}).toBe(true);
+  await expect.poll(()=>colleague.evaluate(visibleBetweenBars),{message:method+' return is fully reachable'}).toBe(true);
   await expect(page.locator('#datePick')).toHaveValue(date);
  }
  await page.locator('.bottom [data-v="changes"]').tap();
