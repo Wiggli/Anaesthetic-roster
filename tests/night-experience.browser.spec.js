@@ -7622,3 +7622,51 @@ for(const [width,height,theme,mode] of [[320,420,'dark','field'],[320,420,'dark'
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','receipt'],[320,490,'dark','receipt'],[440,620,'light','receipt'],[360,490,'light','clear']])test(`Breaks Jump to me reveals the dated row above the dock and receipt ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date]=[nightOvertime[date][0]];
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-break-jump',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  const r=applyChanges(base),person=r.reliever;
+  labourOrders[date]={first_part_name:person,second_part_name:r.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  appStorage.setItem('anaes_my_name',person);currentPrivateProfile={profile_name:professionalName(person),text_scale:'xlarge'};applyPersonalProfilePreferences();
+  setSharedSyncState('live','');render();return {date,person:professionalName(person)};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const jump=page.getByRole('button',{name:/Jump to me/}),row=page.locator('#breakList .breakPerson.mine');
+ await expect(jump).toBeVisible();
+ await jump.scrollIntoViewIfNeeded();
+ if(mode==='receipt')await page.evaluate(date=>{
+  window.fixtureReceiptCalls=0;
+  toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixtureReceiptCalls++}});
+  clearTimeout(toastTimer);
+ },infoDate.date);
+ if(mode==='receipt')await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+ if(mode==='clear')await jump.tap();else await jump.press('Enter');
+ await expect(row).toBeFocused();
+ const geometry=()=>row.evaluate(node=>{
+  const r=node.getBoundingClientRect();
+  const dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect();
+  const toast=document.querySelector('#toast.hasDetail.hasAction');
+  const top=Math.max(0,header?.bottom||0),bottom=Math.min(dock.top,toast?.getClientRects().length?toast.getBoundingClientRect().top:innerHeight);
+  return {top,bottom,rowTop:r.top,rowBottom:r.bottom,hit:node.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+ });
+ await expect.poll(async()=>{const r=await geometry();return r.hit&&r.rowTop>=r.top-1&&r.rowBottom<=r.bottom+1;}).toBe(true);
+ await page.screenshot({path:info.outputPath('jumps-to-dated-break-row.png')});
+ await expect(row).toContainText(infoDate.person);
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+ if(mode==='receipt'){
+  await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>fixtureReceiptCalls)).toBe(0);
+ }
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
