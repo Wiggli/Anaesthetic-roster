@@ -2632,3 +2632,45 @@ for(const [width,height,theme,move] of [[390,620,'dark',false],[440,620,'light',
  await page.screenshot({path:info.outputPath('focus-after-night-activity-rollover.png')});
  expect(await page.evaluate(()=>rolloverActivityWrites)).toBe(0);
 });
+
+for(const [width,height,theme,system,view] of [[320,620,'dark','light','today'],[440,620,'light','dark','changes'],[320,620,'dark','dark','breaks'],[440,620,'light','light','today']])test(`The pinned-date return control has readable contrast on ${view} ${theme} ${system} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce',colorScheme:system});await openReview(page);
+ const infoDate=await page.evaluate(theme=>{
+  window.fixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';goToAutomaticNight();
+  return {prior:R[idx-1].date,next:R.find(row=>row.date>='2026-10-09').date};
+ },theme);
+ if(view!=='today')await page.locator('.bottom [data-v='+view+']').press('Enter');
+ const [date,control]=view==='today'?['#datePick','#smartNightBtn']:view==='changes'?['#changesDatePick','#changesSmartNightBtn']:['#breakDatePick','#breaksSmartNightBtn'];
+ await page.locator(date).fill(infoDate.prior);
+ const entry=page.locator(control);
+ await expect(entry).toHaveAccessibleName('Return to current night');
+ await entry.focus();await expect(entry).toBeFocused();
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(entry).toHaveAccessibleName('Return to next roster night');
+ await expect(entry).toBeFocused();
+ await page.screenshot({path:info.outputPath('return-shortcut-'+theme+'-system-'+system+'.png')});
+ const metrics=await entry.evaluate(el=>{
+  const style=getComputedStyle(el),canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const read=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data]};
+  const lum=rgb=>rgb.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+    .reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)+.05;
+  const bg=read(style.backgroundColor);
+  const colors=[lum(read(style.color)),lum(bg)],box=el.getBoundingClientRect();
+  return {contrast:Math.max(...colors)/Math.min(...colors),bg,fg:read(style.color),height:box.height,fit:box.left>=0&&box.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1};
+ });
+ console.log('Return contrast',view,theme,system,metrics);
+ expect(metrics,JSON.stringify(metrics)).toMatchObject({fit:true});
+ expect(metrics.bg[3],JSON.stringify(metrics)).toBe(255);
+ expect(metrics.contrast,JSON.stringify(metrics)).toBeGreaterThanOrEqual(4.5);
+ expect(metrics.height).toBeGreaterThanOrEqual(44);
+ await entry.press('Enter');await expect(page.locator(date)).toHaveValue(infoDate.next);
+});

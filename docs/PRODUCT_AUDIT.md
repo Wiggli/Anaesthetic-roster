@@ -1735,3 +1735,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: at 07:00, the app may automatically move from a night with Activity to one without it. If the disappearing Activity control held keyboard focus, move focus to the new date control instead of the page body. Do not steal focus if the nurse moved elsewhere.
 - At 390×620 dark and 440×620 light, start on Night with a synthetic Activity entry, then reopen after 07:00. Verify the new date is shown and visible, keyboard focus is on the date only when Activity held it, and no data is written. In the adjacent touch test, scroll down to the actual overlap point rather than using a fixed coordinate that could scroll back up and reveal the dock. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.199, 15 December 2026
+
+- Shared date rail: a WebKit capture showed pale blue shortcut text on a light backdrop while the dark accent was in use, around 1.9:1 in the screenshot. Pair the label with its own matching opaque surface and an inset focus outline on Night, Changes and Breaks. Preserve date navigation and layout centring.
+- Reopen a pinned earlier date across 07:00 at 320×620 and 440×620 with enlarged text and contrasting system/app themes. Check at least 4.5:1 text contrast on the button’s own surface, a 44px target and no clipping; then use the action to open the next roster night. See [W3C Contrast (Minimum)](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
