@@ -1,11 +1,10 @@
 {
-  "version": "88.173",
+  "version": "88.174",
   "date": "15 December 2026",
-  "title": "Announce when a new Pager order is needed on Breaks",
-  "summary": "Breaks signals a new pending Pager state without moving keyboard focus.",
+  "title": "Pause Share when the roster loses its live connection",
+  "summary": "Refresh the original night before sharing after a disconnect.",
   "changes": [
-    "When a colleague’s update leaves Pager times pending for the open night, the existing Breaks view makes that change available to assistive technology.",
-    "The announcement does not fire in another tab or change any break times."
+    "Share pauses copying and emailing when live updates drop. Refresh to review the same night again."
   ],
   "update_policy": "normal"
 }
