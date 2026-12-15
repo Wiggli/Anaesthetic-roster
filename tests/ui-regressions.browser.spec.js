@@ -2439,3 +2439,94 @@ for(const [width,height,theme,view,standalone] of [[320,420,'dark','changes',tru
  await expect(input).toHaveValue(date);
  expect(await page.evaluate(()=>[shortRecoveryReads,shortRecoveryWrites,forcedOfflineSession,lastObservedSyncRevision])).toEqual([2,0,false,11]);
 });
+
+for(const [width,height,theme,required,standalone] of [[320,405,'dark',false,true],[440,780,'light',false,false],[956,390,'dark',true,true]])test(`Night keeps the waiting update and staffing Undo both reachable ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(standalone)await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>true}));
+ await ready(page);
+ const fixture=await page.evaluate(({width,theme,standalone})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  if(standalone){
+   document.documentElement.style.setProperty('--app-safe-bottom',width>800?'21px':'34px');
+   document.documentElement.style.setProperty('--app-safe-left',width>800?'48px':'0px');
+   document.documentElement.style.setProperty('--app-safe-right',width>800?'48px':'0px');
+  }
+  currentUser={id:'fixture-update',email:'update@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  const base=cur(),date=base.date,person=base.first1;
+  nightChanges={[date]:[{id:'before-update',absent_name:person,reason:'Leave',updated_at:appNow().toISOString()}]};
+  window.updateWithUndoWrites=[];window.updateWithUndoWorker=[];window.confirm=()=>true;
+  runRosterMutation=(_key,operation)=>operation('mock-command',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  notifyRosterUpdate=()=>{};
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){updateWithUndoWrites.push(['remove',args.p_change_id]);nightChanges[date]=[]}
+   else if(name==='record_night_absence_v49'){
+    updateWithUndoWrites.push(['restore',args.p_roster_date]);
+    (nightChanges[args.p_roster_date]??=[]).push({id:'restored',absent_name:args.p_absent_name,reason:args.p_reason});
+   }
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');render();return {date,name:professionalName(person)};
+ },{width,theme,standalone});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.locator('#changeList').getByRole('button',{name:'More actions for '+fixture.name}).press('Enter');
+ await page.getByRole('button',{name:'Remove absence',exact:true}).press('Enter');
+ const receipt=page.locator('#toast'),undo=receipt.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await page.evaluate(required=>{
+  window.waitingUpdateOriginalUndo=document.querySelector('#toast button');window.waitingUpdateOriginalTimer=toastTimer;clearTimeout(toastTimer);
+  if(required)setAppCompatibility({write_allowed:false,write_status:'update_required'});
+  updateRegistration={waiting:{postMessage:message=>updateWithUndoWorker.push(message)}};
+  waitingUpdateVersion='90.0';waitingUpdateState='new';
+  pendingUpdateMeta={version:'90.0',date:'16 December 2026',title:'Fixture update',summary:'Fixture update details.',changes:['A fixture update.'],update_policy:'normal'};
+  renderPendingUpdate();renderWriteGuardState();document.querySelector('#updateBanner').classList.remove('hidden');
+ },required);
+ await dock.locator('[data-v=today]').press('Enter');
+ const date=page.locator('#datePick'),banner=page.locator('#updateBanner'),details=banner.getByRole('button',{name:'View update details'}),update=banner.getByRole('button',{name:'Update',exact:true});
+ await expect(date).toHaveValue(fixture.date);
+ await expect(banner).toBeVisible();
+ await page.screenshot({path:info.outputPath('waiting-update-with-dated-undo.png')});
+ await expect.poll(()=>banner.evaluate(el=>{
+  const r=el.getBoundingClientRect(),receipt=document.querySelector('#toast'),u=receipt.getBoundingClientRect();
+  const dock=document.querySelector('.bottom').getBoundingClientRect();
+  const targets=[...el.querySelectorAll('button:not(.hidden)'),receipt.querySelector('button')];
+  const safe=(side)=>parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-safe-'+side))||0;
+  return {above:r.bottom<=u.top-4,safe:r.top>=safe('top')&&u.bottom<=dock.top&&
+   Math.min(r.left,u.left)>=safe('left')&&Math.max(r.right,u.right)<=innerWidth-safe('right'),hit:targets.every(t=>{
+   const b=t.getBoundingClientRect();
+   return t.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+  })};
+ })).toEqual({above:true,safe:true,hit:true});
+ await expect(update).toBeEnabled();
+ expect((await update.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ expect(await undo.evaluate(el=>el===waitingUpdateOriginalUndo&&toastTimer===waitingUpdateOriginalTimer)).toBe(true);
+ await details.focus();await details.tap();
+ const sheet=page.locator('#updateDetails');await expect(sheet).toBeVisible();
+ if(required){
+  await expect(sheet.getByRole('heading',{name:'Update required before shared changes'})).toBeVisible();
+  await sheet.getByRole('button',{name:'Return to roster',exact:true}).tap();
+  await expect(details).toBeFocused();
+  expect(await page.evaluate(()=>[sharedWritesBlocked(),updateWithUndoWrites,updateWithUndoWorker])).toEqual([true,[['remove','before-update']],[]]);
+ }else{
+  const later=sheet.getByRole('button',{name:'Later',exact:true});
+  await expect(later).toBeVisible();
+  if(standalone){
+   await page.keyboard.press('Escape');
+   await expect(sheet).toBeHidden();
+   await expect(details).toBeFocused();
+   await banner.getByRole('button',{name:'Later',exact:true}).tap();
+  }else await later.tap();
+  await expect(sheet).toBeHidden();
+  await expect(banner).toBeHidden();
+  expect(await page.evaluate(()=>sessionStorage.getItem(waitingUpdateDeferralKey()))).toBe('1');
+  await expect(undo).toBeVisible({timeout:1500});
+  await expect(receipt.locator('time')).toHaveAttribute('datetime',fixture.date);
+  expect(await undo.evaluate(el=>el===waitingUpdateOriginalUndo&&toastTimer===waitingUpdateOriginalTimer)).toBe(true);
+  await undo.tap();
+  await expect(receipt).toContainText('Absence restored');
+  await expect(date).toHaveValue(fixture.date);
+  expect(await page.evaluate(()=>[updateWithUndoWrites,updateWithUndoWorker])).toEqual([[['remove','before-update'],['restore',fixture.date]],[]]);
+ }
+});
