@@ -1605,3 +1605,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: a focused View breaks link on a six-nurse confirmation disappeared when a colleague’s update brought in seven nurses whose Pager times still had to be set. Transfer focus to the visible same-night task, or the cover/Assignments heading if no Pager action is available. Leave other controls and other dates alone, and do not open anything automatically.
 - At 320×490 dark with enlarged text, keep focus on View breaks until an incoming seven-nurse snapshot removes it. Check the visible Set Pager times action, original night and no writes. At 440×620 light, move to Close before the update and verify no focus theft. Verify in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.173, 15 December 2026
+
+- Breaks: after a saved six-nurse night changes to seven, the Pager notice is visible but its update was not exposed as a status while focus remained on the date. Announce the same-night transition to pending Pager times without moving focus. Do not announce initial selection, another tab, or a change behind a dialog. Existing theatre groups and times are unchanged.
+- Start with a synthetic agreed six and add a saved seventh staffing position without a Pager order on 320×490 dark with enlarged text. At 440×620 light, leave for Night before the same update. Check that the stable status changes only when Breaks is visible, the same date stays selected, and no mutations occur. Checked with Chromium/WebKit accessibility markup, not native VoiceOver. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

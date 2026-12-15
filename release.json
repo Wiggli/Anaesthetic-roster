@@ -1,11 +1,11 @@
 {
-  "version": "88.172",
+  "version": "88.173",
   "date": "15 December 2026",
-  "title": "Keep the next assignment step in reach when a plan changes",
-  "summary": "As a colleague’s update arrives, Assignments leads from an old receipt to the current step.",
+  "title": "Announce when a new Pager order is needed on Breaks",
+  "summary": "Breaks signals a new pending Pager state without moving keyboard focus.",
   "changes": [
-    "If View breaks disappears from a focused receipt, move focus to the current same-night task, such as Set Pager times.",
-    "Keep other focus positions and the selected date, and do not open the Pager picker automatically."
+    "When a colleague’s update leaves Pager times pending for the open night, the existing Breaks view makes that change available to assistive technology.",
+    "The announcement does not fire in another tab or change any break times."
   ],
   "update_policy": "normal"
 }
