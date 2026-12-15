@@ -1,10 +1,10 @@
 {
-  "version": "88.202",
+  "version": "88.203",
   "date": "15 December 2026",
-  "title": "Keep Pager from covering another sheet",
-  "summary": "A delayed Pager shortcut waits for a new tap if another sheet is open.",
+  "title": "Give long theatre names more room",
+  "summary": "Night stacks theatre groups on phones when reading text is enlarged.",
   "changes": [
-    "Pager times won’t pop up on top of a sheet opened after the shortcut."
+    "Long names have more room without shrinking the role shortcuts."
   ],
   "update_policy": "normal"
 }

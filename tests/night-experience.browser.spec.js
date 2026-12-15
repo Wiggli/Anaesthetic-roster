@@ -7129,3 +7129,47 @@ for(const [width,height,theme,leave] of [[320,490,'dark',true],[440,620,'light',
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,large] of [[320,620,'dark',true],[390,620,'dark',true],[440,620,'light',false]])test(`Night keeps long replacement names readable with room for role shortcuts ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme,large})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale=large?'xlarge':'normal';document.documentElement.style.fontSize=large?'24px':'16px';
+  const base=cur(),date=base.date,names=['Alexandra Maria Testaferrata-Cassardemo','Alexandra Marie Testaferrata-Cassardemo'];
+  nightChanges={[date]:[base.first1,base.second1].map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}))};
+  nightOvertime={[date]:names.map((nurse_name,i)=>({id:'r'+i,nurse_name,allocation_key:i?'second1':'first1'}))};
+  nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.longNameWrites=0;runRosterMutation=()=>{longNameWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return {date,names};
+ },{periods,theme,large});
+ const roles=page.locator('#roles'),first=roles.locator('[data-part=first]'),second=roles.locator('[data-part=second]');
+ const firstName=first.locator('.nightNurseLine >span').filter({hasText:fixture.names[0]});
+ const secondName=second.locator('.nightNurseLine >span').filter({hasText:fixture.names[1]});
+ await expect(firstName).toBeVisible();await expect(secondName).toBeVisible();
+ await first.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('theatre-replacements-with-long-names.png')});
+ const read=async(locator)=>locator.evaluate(el=>{
+  const range=document.createRange();range.selectNodeContents(el);
+  const fragments=[...range.getClientRects()].filter(r=>r.width>0);
+  const row=el.closest('.rosterRoleLine'),rect=row.getBoundingClientRect();
+  const shortcut=row.querySelector('.roleShortcutButton').getBoundingClientRect();
+  return {lines:new Set(fragments.map(r=>Math.round(r.top))).size,
+   clipped:fragments.some(r=>r.left<rect.left-1||r.right>rect.right+1),
+   collides:fragments.some(r=>r.left<shortcut.right&&r.right>shortcut.left&&r.top<shortcut.bottom&&r.bottom>shortcut.top),
+   shortcut:[shortcut.width,shortcut.height],width:rect.width,top:rect.top};
+ });
+ const [one,two]=await Promise.all([read(firstName),read(secondName)]);
+ expect(Math.max(one.lines,two.lines),JSON.stringify({one,two})).toBeLessThanOrEqual(large?3:4);
+ expect(one.width,JSON.stringify(one)).toBeGreaterThanOrEqual(large?250:170);
+ expect(large?two.top>one.top:Math.abs(two.top-one.top)<2).toBe(true);
+ for(const row of [one,two]){
+  expect(row.clipped).toBe(false);expect(row.collides).toBe(false);
+  expect(Math.min(...row.shortcut)).toBeGreaterThanOrEqual(44);
+ }
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
+ await expect(page.locator('#overtimeList')).toContainText(fixture.names[0]);
+ await expect(page.locator('#overtimeList')).toContainText(fixture.names[1]);
+ expect(await page.evaluate(()=>longNameWrites)).toBe(0);
+});
