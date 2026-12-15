@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.273","16 December 2026","Refresh and Undo",["Refresh stays reachable with Undo."],"normal"],
   ["88.272","15 December 2026","Keep staffing Undo",["Returning to the current night keeps Undo."],"normal"],
   ["88.271","15 December 2026","Changing nights",["Changing the date cancels a loading staffing form."],"normal"],
   ["88.270","15 December 2026","Clearer assignments",["Assignments is easier to scan at larger text sizes."],"normal"],

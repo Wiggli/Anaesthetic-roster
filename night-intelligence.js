@@ -146,9 +146,20 @@ function niInlineRecoveryBounds(){
   var chrome=document.querySelector('.scrollGlassHeader:not([hidden])'),dock=document.querySelector('.bottom');
   return {top:chrome?chrome.getBoundingClientRect().bottom:0,bottom:Math.min(innerHeight,dock?dock.getBoundingClientRect().top:innerHeight)};
 }
-function niRevealInlineRecovery(target){
+function niRevealInlineRecovery(target,control=target){
   if(!target||!target.getClientRects().length)return;
   var rect=target.getBoundingClientRect(),bounds=niInlineRecoveryBounds();
+  var receipt=document.querySelector('#toast.hasDatedUndo.presenting');
+  if(receipt?.getClientRects().length){
+    // Leave the dated Undo in place, but do not reveal a recovery control behind it.
+    var top=Math.max(bounds.top,50)+4,bottom=Math.min(bounds.bottom,receipt.getBoundingClientRect().top)-4;
+    if(rect.height>bottom-top)rect=control.getBoundingClientRect();
+    if(rect.top<top||rect.bottom>bottom){
+      var delta=rect.height>bottom-top||rect.top<top?rect.top-top:rect.bottom-bottom;
+      if(delta)window.scrollBy({top:delta,behavior:'instant'});
+    }
+    return;
+  }
   if(rect.top<bounds.top+4||rect.bottom>bounds.bottom-4)
     window.scrollBy({top:rect.top-Math.max(bounds.top,64)-16,behavior:'instant'});
 }
@@ -189,7 +200,7 @@ function niRenderInlineRefresh(){
       var target=(surface[1]==='breaks'&&document.querySelector('#breakPersonalSummary [data-break-night]'))||niEl(surface[2]);
       target?.focus({preventScroll:true});
       if(shown)niRevealInlineRecovery(target);
-    }else if(available&&shown&&changed&&text)niRevealInlineRecovery(row);
+    }else if(available&&shown&&changed&&text)niRevealInlineRecovery(row,button);
   });
 }
 async function niRefreshInlineRoster(event){
@@ -474,7 +485,7 @@ function niBindLifecycle(){
     var row=niEl(surface[0]+'InlineRefresh'),button=niEl(surface[0]+'InlineRefreshButton');
     button?.addEventListener('focus',function(){
       requestAnimationFrame(function(){
-        if(document.activeElement===button&&document.body.dataset.view===surface[1]&&!document.querySelector('dialog[open]'))niRevealInlineRecovery(row);
+        if(document.activeElement===button&&document.body.dataset.view===surface[1]&&!document.querySelector('dialog[open]'))niRevealInlineRecovery(row,button);
       });
     });
   });
