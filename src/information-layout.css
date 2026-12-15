@@ -627,8 +627,19 @@
 #quickActionsSheet .quickPrimaryAction { min-height: 52px; }
 #quickActionsSheet .quickReviewAction { background: transparent; box-shadow: none; }
 
+@media (max-width: 370px) {
+  .appInstitutionRow .primaryInstitutionBrand { gap: 7px; }
+  .appInstitutionRow .primaryInstitutionBrand img,
+  #today .hospitalStrip .primaryInstitutionBrand img {
+    width: 64px;
+    max-width: 64px;
+    flex: none;
+  }
+  :is(#today #appHeader, #changes, #breaks, #chat) .appInstitutionRow .primaryInstitutionBrand > span {
+    letter-spacing: 0;
+  }
+}
 @media (max-width: 359px) {
-  .appInstitutionRow .primaryInstitutionBrand > span { max-width: 120px; }
   #roster .rosterNightSummary { grid-template-columns: minmax(0,1fr) 16px; gap: 2px 8px; }
   #roster .rosterNightSummary > .rosterStaffingBadge { grid-column: 1; text-align: left; }
   #roster .rosterNightSummary::after { grid-column: 2; grid-row: 1 / 3; }

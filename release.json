@@ -1,10 +1,10 @@
 {
-  "version": "88.217",
+  "version": "88.218",
   "date": "15 December 2026",
-  "title": "Breaks: cover updates",
-  "summary": "Tell Breaks when cover arrives or is assigned.",
+  "title": "Shorter phone headers",
+  "summary": "Keep the hospital name in view.",
   "changes": [
-    "Tell Breaks when a plan becomes provisional."
+    "Leave more room for the screen title."
   ],
   "update_policy": "normal"
 }
