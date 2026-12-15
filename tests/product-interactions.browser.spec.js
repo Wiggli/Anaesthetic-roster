@@ -1320,30 +1320,36 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  expect(failures).toEqual([]);
 });
 
-for(const [width,height,kbd,theme] of [[320,740,290,'dark'],[440,880,340,'light']])test(`compact staffing keyboard validation ${width} @iphone`,async({page},info)=>{
+for(const [width,height,kbd,theme] of [[320,670,225,'dark'],[440,880,340,'light']])test(`compact staffing keyboard validation ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
  await page.addInitScript(()=>{const v=new EventTarget();Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});Object.defineProperty(window,'visualViewport',{get:()=>v})});
  await openReview(page);
- const reason=await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';return activeNames(cur())[0]},theme);
+ const reason=await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';window.compactStaffingWrites=0;runRosterMutation=()=>{window.compactStaffingWrites++;throw new Error('Unexpected mocked write')};return activeNames(cur())[0]},theme);
  await page.locator('.bottom [data-v=changes]').click();
  await page.getByRole('button',{name:'Add overtime',exact:true}).click();
- const sheet=page.locator('.staffingSheet[open]'),field=sheet.locator('#overtimeName'),msg=sheet.locator('#overtimeFormMessage');
+ const sheet=page.locator('.staffingSheet[open]'),field=sheet.locator('#overtimeName'),msg=sheet.locator('#overtimeConflict');
  await field.fill(reason);
+ await expect(msg).toHaveText('Already on this night’s roster.');
  await page.evaluate(h=>{visualViewport.height=h;visualViewport.offsetTop=50;visualViewport.dispatchEvent(new Event('resize'))},kbd);
  await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
  await field.press('Enter');
- await expect(msg).toContainText('already rostered');
+ await expect(msg).toHaveText('Already on this night’s roster.');
+ await expect(sheet.locator('#addOvertimeBtn')).toBeDisabled();
  await expect(field).toBeFocused();
- await page.evaluate(()=>visualViewport.dispatchEvent(new Event('resize')));
  const measure=()=>sheet.evaluate(el=>{
   const box=s=>{const r=el.querySelector(s).getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom)]};
-  return {viewport:[visualViewport.offsetTop,visualViewport.offsetTop+visualViewport.height],header:box('.staffingSheetHeader'),scroller:box('.staffingSheetBody'),name:box('#overtimeName'),feedback:box('#overtimeFormMessage'),save:box('#addOvertimeBtn')};
+  const receivesHit=s=>{const target=el.querySelector(s),r=target.getBoundingClientRect();return target.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+  return {viewport:[visualViewport.offsetTop,visualViewport.offsetTop+visualViewport.height],date:box('.staffingSheetDate'),close:box('.staffingSheetClose'),scroller:box('.staffingSheetBody'),name:box('#overtimeName'),feedback:box('#overtimeConflict'),hit:receivesHit('#overtimeName')&&receivesHit('#overtimeConflict')&&receivesHit('.staffingSheetClose')};
  });
- await expect.poll(async()=>{const r=await measure();return r.header[0]>=r.viewport[0]&&r.scroller[1]<=r.viewport[1]&&r.name[0]>=r.scroller[0]-1&&r.feedback[1]<=r.scroller[1]+1;}).toBe(true);
+ await expect.poll(async()=>{const r=await measure();return r.hit&&r.date[0]>=r.viewport[0]&&r.date[1]<=r.scroller[0]&&r.close[1]-r.close[0]>=44&&r.scroller[1]<=r.viewport[1]&&r.name[0]>=r.scroller[0]-1&&r.feedback[1]<=r.scroller[1]+1;}).toBe(true);
  await expect(field).toHaveValue(reason);
  await expect(sheet.locator('.staffingSheetDate')).toContainText('08 Oct');
  await expect(sheet.getByRole('button',{name:'Close Add overtime'})).toBeVisible();
  await page.screenshot({path:info.outputPath('compact-overtime.png')});
+ await field.fill('Fixture Free Nurse');
+ await expect(msg).toBeEmpty();
+ await expect(sheet.locator('#addOvertimeBtn')).toBeEnabled();
+ expect(await page.evaluate(()=>window.compactStaffingWrites)).toBe(0);
 });
 
 for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])test(`Night and Breaks shortcuts do not open Assignments for a different date ${source} @iphone`,async({page},info)=>{
