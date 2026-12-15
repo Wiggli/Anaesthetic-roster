@@ -1912,7 +1912,7 @@ function invalidateNightHistory(date){
 }
 
 async function loadNightHistory(date,renderAfter,append){
-  if(!date||historyLoadingDates[date])return;
+  if(!date||historyLoadingDates[date]||!navigator.onLine||forcedOfflineSession)return;
   historyLoadingDates[date]=append?'append':true;delete historyErrorDates[date];
   var generation=Number(historyInvalidationVersions[date]||0),client=supa;
   try{

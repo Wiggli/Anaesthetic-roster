@@ -1690,3 +1690,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: when Undo was accepted but the roster did not refresh, the confirmation lost the nurse and date. Include the same receipt shown before Undo. Keep the existing distinction between an accepted action and a refreshed list; do not offer a second write.
 - Remove synthetic absence on 320×490 dark with enlarged text and overtime on 440×620 light. Choose another night before Undo, accept the original dated mutation in the fixture, and fail the subsequent read. Confirm the notice names the original entry, focus and selected date stay in Changes, and only one Undo was requested. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.190, 15 December 2026
+
+- Changes Activity: Load earlier changes could request a new page when the phone was offline or the app was showing a saved roster. Keep the dated list available to read and make the page action unavailable with a reason. Do not fetch a page until the nurse taps after reconnecting or refreshing the saved roster. Opening the existing cached list still works.
+- Open Activity from Night with an earlier page available on 320×490 dark with enlarged text and 440×620 light. Lose the connection or use a saved roster. Check focus stays on the page button and pressing it makes no read. Restore the connection, press again and check one read for the original date and cursor. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
