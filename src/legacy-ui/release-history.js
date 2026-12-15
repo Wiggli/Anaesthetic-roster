@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.251","15 December 2026","Night Focus",["Return keyboard focus to the date when the team preview closes."],"normal"],
   ["88.250","15 December 2026","Pager layout",["Put theatre teams on labelled rows."],"normal"],
   ["88.249","15 December 2026","Pager dates",["Clear the prior order while checking the new night.","Distinguish team Pager from your duty."],"normal"],
   ["88.248","15 December 2026","Night Focus",["Keep Back to Focus on the selected duty after a roster change."],"normal"],

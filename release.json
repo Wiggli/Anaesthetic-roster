@@ -1,10 +1,10 @@
 {
-  "version": "88.250",
+  "version": "88.251",
   "date": "15 December 2026",
-  "title": "Pager layout",
-  "summary": "See both theatre teams.",
+  "title": "Night Focus",
+  "summary": "Keep focus on rollover.",
   "changes": [
-    "Put theatre teams on labelled rows."
+    "Return keyboard focus to the date when the team preview closes."
   ],
   "update_policy": "normal"
 }
