@@ -1,10 +1,10 @@
 {
-  "version": "88.187",
+  "version": "88.188",
   "date": "15 December 2026",
-  "title": "Give a clear next step when a staffing shortcut times out",
-  "summary": "A staffing shortcut that cannot open explains how to retry.",
+  "title": "Keep staffing Undo available after a connection loss",
+  "summary": "A missed Undo can be retried after reconnecting.",
   "changes": [
-    "Changes explains when a form didn’t open and whether to reconnect first."
+    "If the roster is offline or saved, Undo keeps the original entry and date for a fresh tap."
   ],
   "update_policy": "normal"
 }
