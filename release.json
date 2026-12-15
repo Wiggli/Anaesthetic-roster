@@ -1,10 +1,10 @@
 {
-  "version": "88.266",
+  "version": "88.267",
   "date": "15 December 2026",
-  "title": "Keep overtime warnings in view",
-  "summary": "Read the warning without closing the keyboard.",
+  "title": "Keep staffing forms above the keyboard",
+  "summary": "Use Add overtime even with your phone turned sideways.",
   "changes": [
-    "Changes keeps the overtime name and its warning visible above the keyboard on small phones."
+    "With the keyboard open in landscape, the staffing form keeps the selected date, name and Close in view."
   ],
   "update_policy": "normal"
 }
