@@ -133,7 +133,7 @@ for (const width of [320, 430, 1280]) for (const theme of ['light', 'dark']) {
     await openReview(page);
     await page.evaluate(({periods, theme}) => {
       rotationVersions = periods;
-      schemaVersion = 57;
+      schemaVersion = EXPECTED_SCHEMA_VERSION;
       rebuildCalculatedRoster();
       idx = R.findIndex(night => night.date === '2026-11-21');
       nightOvertime[cur().date] = [
@@ -146,8 +146,16 @@ for (const width of [320, 430, 1280]) for (const theme of ['light', 'dark']) {
     }, {periods: require('./fixtures/establishment-periods.json'), theme});
     await expect(page.locator('#roles .rosterRow-first .nightNurseLine')).toHaveCount(2);
     await expect(page.locator('#roles .rosterRow-second .nightNurseLine')).toHaveCount(2);
-    await expect(page.locator('#roles .rosterRow-pager .nightNurseLine small')).toHaveText(['23:30–02:00', '02:00–04:30', '04:30–07:00']);
+    const periods=page.locator('#roles .rosterRow-pager .nightNurseLine small');
+    await expect(periods).toHaveCount(0);
     await expect(page.locator('#nightPagerAction').getByRole('button', {name: /^Pager times/})).toBeVisible();
+    await page.evaluate(()=>{
+      const r=applyChanges(cur());
+      nightRoleOverrides[r.date]={reason:PAGER_MANUAL_REASON,assignments:Object.fromEntries([['mode','7'],...SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,r[key]])])};
+      render();
+    });
+    await expect(periods).toHaveText(['23:30–02:00', '02:00–04:30', '04:30–07:00']);
+    await expect(page.locator('#nightPagerAction').getByRole('button', {name: /^View Pager times/})).toBeVisible();
     for (const view of ['today', 'changes', 'breaks', 'chat']) {
       await page.evaluate(view => show(view), view);
       await assertNoOverflow(page, '#' + view);
@@ -366,3 +374,49 @@ for (const [direction, previous, clockNight, label, periods] of [
     await expect(page.locator('.personalClockException')).toContainText('Theatre handover');
   });
 }
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`The operational masthead fits the full hospital name with large text ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.evaluate(theme=>{
+  setThemePreference(theme);
+  currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};
+  applyPersonalProfilePreferences();
+ },theme);
+ const details=[];
+ for(const view of ['today','changes','breaks','chat']){
+  await page.locator(`.bottom [data-v="${view}"]`).press('Enter');
+  const scope=page.locator('#'+view);
+  await expect(scope).toBeVisible();
+  const brand=scope.locator('.appInstitutionRow .primaryInstitutionBrand').first();
+  const account=scope.getByRole('button',{name:'Open account',exact:true}).first();
+  await expect(brand).toBeVisible();
+  await expect(brand).toHaveText('Main Operating Theatres');
+  await expect(brand.getByRole('img',{name:'Mater Dei Hospital'})).toBeVisible();
+  await expect(account).toBeVisible();
+  await expect.poll(()=>brand.locator('span').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+  const geometry=await brand.evaluate(el=>{
+   const name=el.querySelector('span'),row=el.closest('.appInstitutionRow');
+   const img=el.querySelector('img'),rect=row.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(name);
+   const lines=Array.from(range.getClientRects());
+   const controls=Array.from(row.querySelectorAll('button')).filter(button=>button.getClientRects().length);
+   const leftControl=Math.min(...controls.map(button=>button.getBoundingClientRect().left));
+   return {lineCount:new Set(lines.map(line=>Math.round(line.top))).size,nameWidth:name.getBoundingClientRect().width,logoWidth:img.getBoundingClientRect().width,
+    fontSize:getComputedStyle(name).fontSize,rowHeight:rect.height,
+    intact:lines.every(line=>line.left>=rect.left-1&&line.right<=leftControl+1&&line.bottom<=rect.bottom+1)};
+  });
+  const buttonSize=await account.boundingBox();
+  details.push({view,...geometry,account:[buttonSize.width,buttonSize.height]});
+  await page.screenshot({path:info.outputPath(`masthead-${view}-${width}.png`)});
+ }
+ console.log('MASTHEAD',width,JSON.stringify(details));
+ for(const item of details){
+  expect(item.intact,item.view).toBe(true);
+  expect(item.lineCount,item.view).toBeLessThanOrEqual(2);
+  expect(item.rowHeight,item.view).toBeLessThanOrEqual(52);
+  expect(parseFloat(item.fontSize),item.view).toBeGreaterThanOrEqual(16);
+  expect(item.logoWidth,item.view).toBeGreaterThanOrEqual(60);
+  expect(Math.min(...item.account),item.view).toBeGreaterThanOrEqual(44);
+ }
+});
