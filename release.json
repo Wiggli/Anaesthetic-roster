@@ -1,11 +1,11 @@
 {
-  "version": "88.168",
+  "version": "88.169",
   "date": "15 December 2026",
-  "title": "Fit the first Chat result above the keyboard",
-  "summary": "A narrow Chat recipient picker makes room for the full first result.",
+  "title": "Keep confirmation separate from pending Pager times",
+  "summary": "Changes no longer shows Plan confirmed while seven-nurse Pager times are still pending.",
   "changes": [
-    "On narrow phones with the keyboard open, the first match fits inside the recipient list without an extra scroll.",
-    "Names and the Done button retain their original text and touch sizes."
+    "When updated staffing arrives, Assignments only shows the confirmation receipt for a plan that is ready.",
+    "A saved seven-nurse staffing arrangement still points to Set Pager times until the Pager order is saved."
   ],
   "update_policy": "normal"
 }

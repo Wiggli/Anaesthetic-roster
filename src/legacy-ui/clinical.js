@@ -605,7 +605,7 @@ function updateChangesWorkflow(base,plan){
   canShare=canShare&&!sevenNext&&!draft;
   byId('changesConfirmPane').classList.toggle('readyToConfirm',canShare);
   var published=nightPlanStatuses[base.date];
-  var shared=!four&&!needsShare&&!!(published&&published.published_at&&workflowHasManualPlan(base));
+  var shared=plan.count>=5&&!sevenNext&&!needsShare&&!!(published&&published.published_at&&workflowHasManualPlan(base));
   byId('changes').classList.toggle('fourNurseWorkflow',four);
   var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
   calculation.textContent=calculationText;calculation.hidden=!calculationText;

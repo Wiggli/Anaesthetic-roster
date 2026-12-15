@@ -886,6 +886,8 @@ for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440
  await expect(next).toBeVisible();
  await expect(picker).toBeHidden();
  await expect(sheet.locator('#coverAllocationFeedback')).toHaveText('Assignments saved. Pager times still to set.');
+ await expect(sheet.locator('#confirmationStatus')).toBeHidden();
+ await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toBeHidden();
  await expect(sheet.locator('#coverAllocationFeedback')).not.toContainText('plan published');
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([1,0]);
  if(moveFocus){
@@ -6004,4 +6006,52 @@ for(const [width,height,theme,mode] of [[320,490,'dark','success'],[440,620,'lig
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[pagerRetryReads,pagerRetryWrites])).toEqual([1,0]);
  await page.screenshot({path:info.outputPath('pager-retry-after.png')});
+});
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`A reconnect does not confirm seven-nurse cover before Pager times are set ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date,stamp='2026-11-25T22:00:00Z';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';nightOvertime[date]=[cover];
+  labourOrders[date]={first_part_name:base.pager,second_part_name:cover.nurse_name,updated_at:stamp};
+  nightPlanStatuses[date]={published_at:stamp,revision:1};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=stamp;
+  forcedOfflineSession=true;window.reconnectAssignmentReads=0;
+  loadSharedData=()=>{
+   reconnectAssignmentReads++;setSharedSyncState('starting','Checking the shared roster');
+   sharedLoadPromise=new Promise(resolve=>{
+    window.finishSevenReconnect=()=>{
+     const now='2026-11-25T22:05:00Z';
+     nightOvertime[date].push({...extra,allocation_key:'seventh',updated_at:now});
+     nightPlanStatuses[date]={published_at:now,revision:2};
+     forcedOfflineSession=false;sharedLoadPromise=null;setSharedSyncState('live','');render();resolve(true);
+    };
+   });return sharedLoadPromise;
+  };
+  setSharedSyncState('offline','Showing the last loaded roster');render();show('changes');return date;
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),status=sheet.locator('#confirmationStatus'),breakLink=sheet.getByRole('button',{name:'View breaks',exact:true});
+ const refresh=sheet.locator('#assignmentRefreshBtn');
+ await expect(status).toHaveText('Plan confirmed');await expect(status).toBeVisible();
+ await expect(breakLink).toBeVisible();await expect(refresh).toBeVisible();
+ await refresh.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishSevenReconnect))).toBe(true);
+ await expect(refresh).toHaveAttribute('aria-disabled','true');
+ await page.evaluate(()=>window.finishSevenReconnect());
+ await expect(sheet.getByRole('button',{name:'Set Pager times',exact:true})).toBeVisible();
+ await expect(sheet.locator('#assignmentRefreshResult')).toHaveText('Live roster refreshed.');
+ await sheet.screenshot({path:info.outputPath('seven-after-reconnect.png')});
+ await expect(status).toBeHidden();await expect(breakLink).toBeHidden();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(page.locator('#nightStatusRow .nightSignalState b')).toHaveText('Set Pager times');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(page.locator('#breakDate')).toContainText('Pager times pending');
+ expect(await page.evaluate(()=>[reconnectAssignmentReads,assignmentWrites,pagerWrites])).toEqual([1,0,0]);
 });

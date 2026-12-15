@@ -1585,3 +1585,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Chat: on the 320px dark picker with enlarged text and a simulated 360px visual viewport, the first name’s row extended to y=422 below the picker’s y=420 cut-off. Trim only the small-screen keyboard layout spacing, without shrinking text or tap targets, so the first match stays fully inside the scrollable picker.
 - Open Chat → New private chat, type a synthetic recipient, and simulate the keyboard. Check both row edges, centre hit target, opaque background and the 44px Done target in Chromium and WebKit at 320px dark and 440px light. Check the same search after the keyboard closes and no Chat writes. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.169, 15 December 2026
+
+- Changes: a valid six-nurse confirmation was visible on a saved roster. When a refresh brought in seven nurses with staffing already saved, the same sheet displayed both Set Pager times and Plan confirmed, because the saved staffing receipt alone was sufficient. Only show the confirmation receipt for a sufficiently staffed plan that is not waiting for the seven-nurse Pager order. Keep the existing save path and the separate final confirmation.
+- Open the actual Assignments refresh on 320×490 dark and 440×620 light with enlarged text. Complete a mocked refresh from saved six to new seven, check the still-pending Pager state in Changes, Night and Breaks on the same date, and verify zero writes. Recheck explicit staffing saves and saved Pager-to-confirmation. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
