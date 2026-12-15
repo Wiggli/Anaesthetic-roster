@@ -3252,3 +3252,57 @@ for(const [width,height,theme,method] of [[320,420,'dark','keyboard'],[440,620,'
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>changedFocusWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','automatic team'],[440,620,'light','automatic date'],[390,620,'dark','manual']])test(`Focus team preview belongs to its selected night at 07:00 ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const {date,next}=await page.evaluate(({theme,mode})=>{
+  window.focusFixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>focusFixtureClock;appNow=()=>new Date(focusFixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  window.focusNightWrites=0;runRosterMutation=()=>{focusNightWrites++;throw new Error('Unexpected mocked write')};
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  goToAutomaticNight();
+  const base=cur(),next=R.find(row=>row.date>base.date).date;
+  appStorage.setItem('anaes_my_name',base.first1);render();
+  return {date:base.date,next};
+ },{theme,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const input=page.locator('#datePick'),dateControl=page.locator('#nightSelectedDateControl');
+ await expect(input).toHaveValue(date);
+ if(mode==='manual')await input.fill(date);
+ await page.locator('#nightCalmToggle').tap();
+ await expect(page.locator('#nightCalmToggle')).toHaveAttribute('aria-pressed','true');
+ const opener=page.locator('#personalNightCard .personalColleagueJump');
+ const back=page.getByRole('button',{name:'Back to Focus',exact:true});
+ await opener.tap();await expect(back).toBeVisible();
+ await expect(page.locator('#today')).toHaveAttribute('data-focus-team-peek',date);
+ if(mode==='automatic date')await dateControl.focus();else await back.focus();
+ await page.screenshot({path:info.outputPath('focus-peek-before-rollover.png')});
+ await page.evaluate(()=>{
+  focusFixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ const selected=mode==='manual'?date:next;
+ await expect(input).toHaveValue(selected);
+ await page.screenshot({path:info.outputPath('focus-peek-after-rollover.png')});
+ await expect(page.locator('#nightCalmToggle')).toHaveAttribute('aria-pressed','true');
+ if(mode==='manual'){await expect(back).toBeVisible();await expect(back).toBeFocused();}
+ else{
+  await expect(back).toBeHidden();
+  await expect(page.locator('#today .teamOverviewGroup')).toBeHidden();
+  await expect(dateControl).toBeFocused();
+  await expect.poll(()=>dateControl.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+   const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+   return r.top>=top-1&&r.bottom<=Math.min(dock.top,innerHeight)+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })).toBe(true);
+ }
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');await expect(page.locator('#changesDatePick')).toHaveValue(selected);
+ await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(selected);
+ await dock.locator('[data-v=today]').press('Enter');await expect(input).toHaveValue(selected);await expect(back).toBeHidden();
+ expect(await page.evaluate(()=>focusNightWrites)).toBe(0);
+});

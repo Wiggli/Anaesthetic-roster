@@ -1163,8 +1163,19 @@ function RecentActivityList({ model }: { model: RecentActivity }) {
 }
 
 export function renderPersonalNightExperience(model: PersonalNight) {
-  const peekDate = document.getElementById('today')?.dataset.focusTeamPeek;
-  if (peekDate && peekDate !== model.date) clearNightTeamPeek();
+  const panel = document.getElementById('today');
+  const peekDate = panel?.dataset.focusTeamPeek;
+  if (peekDate && peekDate !== model.date) {
+    const wasInTeam = !!panel?.querySelector('.teamOverviewGroup')?.contains(document.activeElement);
+    clearNightTeamPeek();
+    const dateControl = document.getElementById('nightSelectedDateControl');
+    // Move focus only if the rollover removed its control, not during ordinary date navigation.
+    if (dateControl && document.body.dataset.view === 'today' && !document.body.classList.contains('authPending') &&
+        !document.querySelector('dialog[open]')) {
+      if (wasInTeam) dateControl.focus({ preventScroll: true });
+      if (document.activeElement === dateControl) revealDatedRosterTarget(dateControl, 'today', model.date);
+    }
+  }
   rootFor('personalNightCard')?.render(<PersonalNightCard model={model} />);
   rootFor('personalAllocationNotice')?.render(<PersonalPending model={model} />);
 }
