@@ -660,7 +660,9 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  const night=page.getByRole('region',{name:'Selected night at a glance'});
  await expect(night).toContainText('Set Pager times');
  await page.evaluate(()=>showQuickActions());
- await expect(page.locator('#quickActionsSheet')).toContainText('Pager times to assign');
+ const actions=page.locator('#quickActionsSheet .quickReviewPending');
+ await expect(actions).toHaveAccessibleName('Set Pager times');
+ await expect(actions.locator('small')).toHaveCount(0);
  await page.evaluate(()=>{document.getElementById('quickActionsSheet').close();show('breaks')});
  await expect(page.locator('#breakList')).toContainText('Pager times have not been assigned yet.');
  await page.evaluate(()=>show('roster'));
@@ -692,7 +694,9 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
    show('today');
  });
  await page.evaluate(()=>showQuickActions());
- await page.locator('#quickActionsSheet').getByRole('button',{name:/Review and confirm plan/}).click();
+ await expect(actions).toHaveAccessibleName('Review and confirm plan');
+ await expect(actions.locator('small')).toHaveCount(0);
+ await actions.click();
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
  const viewBreaks=sheet.getByRole('button',{name:'View breaks',exact:true});
@@ -864,7 +868,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  expect(await page.evaluate(()=>window.planWriteCount)).toBe(writesBeforeBreaks);
  await page.screenshot({path:info.outputPath('confirmed-same-night-breaks.png')});
  await page.locator('.bottom [data-v=today]').press('Enter');
- await expect(night).toContainText('Plan ready');
+ await expect(night).toContainText('Plan confirmed');
  await expect(night.getByRole('button',{name:/Review and confirm/})).toHaveCount(0);
 });
 
@@ -4631,7 +4635,15 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'lig
  await expect.poll(()=>absence.locator('strong').evaluate(el=>getComputedStyle(el).color),{timeout:1700}).not.toBe(liveColor);
  const warning=sheet.getByRole('status').filter({hasText:fallback?'Shared editing is paused for this fixture.':'Offline · reconnect to save.'});
  await expect(warning).toBeFocused();
- await expect(warning).toBeInViewport();
+ // WebKit can report an empty viewport intersection for a painted dialog child.
+ await expect.poll(()=>warning.evaluate(el=>{
+  const sheet=el.closest('dialog'),bounds=sheet.getBoundingClientRect();
+  const headerBottom=sheet.querySelector('.quickActionsHead').getBoundingClientRect().bottom;
+  const r=el.getBoundingClientRect();
+  const center=document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2);
+  return r.height>0&&r.top>=headerBottom&&r.bottom<=Math.min(bounds.bottom,innerHeight)&&el.contains(center);
+ })).toBe(true);
+ if(!fallback)await expect(review).toHaveAccessibleName('Agree Pager parts');
  await expect(review).toBeEnabled();
  await expect(page.locator('#datePick')).toHaveValue(date);
  await page.screenshot({path:info.outputPath('actions-availability.png')});

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.263","15 December 2026","Shorter Actions review",["Actions no longer repeats Pager and confirmation prompts."],"normal"],
   ["88.262","15 December 2026","Clear assignment drafts",["Actions identifies local drafts instead of saying the plan is ready."],"normal"],
   ["88.261","15 December 2026","Clear confirmation status",["Night and Changes agree when a night plan is confirmed."],"normal"],
   ["88.260","15 December 2026","Review real changes",["Compare only actual changes to full-night Pager cover."],"normal"],
