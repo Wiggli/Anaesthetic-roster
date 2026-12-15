@@ -5126,3 +5126,51 @@ for(const [width,height,theme,mode] of [[320,490,'dark','shortcut'],[440,620,'li
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','back to six'],[440,620,'light','colleague saved'],[440,620,'light','moved away']])test(`Breaks keeps keyboard position when Set Pager times is replaced or removed ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  labourOrders[date]={roster_date:date,first_part_name:nightOvertime[date][0].nurse_name,second_part_name:base.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  render();show('today');return date;
+ },theme);
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ const notice=page.locator('#breakDate'),opener=notice.getByRole('button',{name:/Set Pager times/});
+ const review=notice.getByRole('button',{name:/Review plan/});
+ const title=page.locator('#breaks .breakPlanTitle h2'),infoButton=page.locator('#breaksInfoBtn');
+ await opener.scrollIntoViewIfNeeded();await opener.focus();await expect(opener).toBeFocused();
+ if(mode==='moved away')await infoButton.focus();
+ await page.screenshot({path:info.outputPath('focused-breaks-pager-shortcut.png')});
+ await page.evaluate(({date,mode})=>{
+  if(mode==='colleague saved'){
+   const r=applyChanges(cur());
+   const assignments={mode:'7',...Object.fromEntries(['first1','first2','second1','second2','pager','reliever','seventh'].map(key=>[key,r[key]]))};
+   nightRoleOverrides[date]={assignments,reason:PAGER_MANUAL_REASON,updated_at:'2026-11-25T22:01:00Z'};
+  }else nightOvertime[date].pop();
+  render();
+ },{date,mode});
+ await expect(opener).toHaveCount(0);
+ if(mode==='colleague saved'){
+  await expect(review).toBeVisible();
+  await expect(page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved')).toHaveText('Times saved');
+ }else{
+  await expect(notice).toBeHidden();
+  await expect(page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved')).toHaveText('Parts agreed');
+ }
+ await page.screenshot({path:info.outputPath('updated-break-plan-with-keyboard.png')});
+ const target=mode==='colleague saved'?review:mode==='moved away'?infoButton:title;
+ await expect(target).toBeFocused({timeout:1800});
+ if(mode!=='moved away'){
+  expect(await target.evaluate(node=>{
+   const rect=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+   return rect.bottom<=dock.top+1&&node.contains(hit);
+  })).toBe(true);
+ }
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.143","15 December 2026","Keep your place when Breaks updates",["When Set Pager times disappears on refresh, focus follows the new Breaks action or returns to the break plan."],"normal"],
   ["88.142","15 December 2026","Keep focus when Pager cover changes",["Changes keeps keyboard focus on the next step if a seventh nurse is added while the two-person Pager choice is open."],"normal"],
   ["88.141","15 December 2026","Keep focus with your updated break",["Breaks keeps keyboard focus visible when a refreshed plan removes Jump to me."],"normal"],
   ["88.140","15 December 2026","Explain a failed automatic roster refresh",["If the automatic refresh fails, the app explains that the roster shown is still the saved copy."],"normal"],
