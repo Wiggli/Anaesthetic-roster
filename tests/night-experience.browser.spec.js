@@ -7793,3 +7793,60 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  expect(await status.evaluate(el=>el.previousElementSibling.matches('pre'))).toBe(true);
  expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'dark','keyboard'],[375,510,'light','keyboard'],[440,620,'light','touch'],[320,490,'dark','moved']])test(`Night Break opens a visible personal decision with staffing Undo ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date]=[nightOvertime[date][0]];
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-night-break',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  const r=applyChanges(base),person=r.reliever;
+  labourOrders[date]={first_part_name:person,second_part_name:r.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  appStorage.setItem('anaes_my_name',person);currentPrivateProfile={profile_name:professionalName(person),text_scale:'xlarge'};applyPersonalProfilePreferences();
+  setSharedSyncState('live','');render();show('today');
+  if(mode==='moved')window.addEventListener('roster:viewchange',event=>{
+   if(event.detail?.view==='breaks')requestAnimationFrame(()=>document.querySelector('#breaksSelectedNightControl').focus({preventScroll:true}));
+  },{once:true});
+  return {date,person:professionalName(person)};
+ },{theme,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const opener=page.locator('#personalNightCard .personalHeroFactGrid').getByRole('button',{name:/^Break /});
+ await expect(opener).toBeVisible();
+ await opener.scrollIntoViewIfNeeded();
+ const receipt=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+ if(mode!=='touch'){
+  await page.evaluate(date=>{
+   window.fixtureNightBreakUndo=0;
+   toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixtureNightBreakUndo++}});
+   clearTimeout(toastTimer);
+  },infoDate.date);
+  await expect(receipt).toBeVisible();
+ }
+ if(mode==='touch')await opener.tap();else await opener.press('Enter');
+ const card=page.getByRole('region',{name:'Your break',exact:true}),decision=card.getByRole('heading',{name:'Second break',exact:true});
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+ await expect(card).toHaveAttribute('data-break-night',infoDate.date);
+ await expect(card).toContainText(infoDate.person);
+ if(mode==='moved')await expect(page.locator('#breaksSelectedNightControl')).toBeFocused();
+ else{
+  await expect(card).toBeFocused();
+  await page.screenshot({path:info.outputPath('night-personal-break-shortcut.png')});
+  await expect.poll(()=>decision.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+   const receipt=document.querySelector('#toast'),bottom=Math.min(dock.top,receipt.getClientRects().length?receipt.getBoundingClientRect().top:innerHeight);
+   const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+   const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   return hit&&r.top>=top&&r.bottom<=bottom?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit});
+  })).toBe('visible');
+ }
+ if(mode!=='touch'){
+  await expect(receipt).toBeVisible();
+  expect(await page.evaluate(()=>fixtureNightBreakUndo)).toBe(0);
+ }
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
