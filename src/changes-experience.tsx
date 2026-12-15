@@ -798,6 +798,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         ref={addTrigger}
         aria-controls={open ? mode + 'StaffingDialog' : undefined}
         data-staffing-open={mode}
+        data-staffing-night={model.date}
         onClick={() => openForm(model.date, model.dateLabel)}
         aria-haspopup="dialog"
         aria-expanded={open}

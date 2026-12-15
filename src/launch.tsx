@@ -97,8 +97,13 @@ window.addEventListener('roster:recent-activity', (event: Event) => {
   import('./clinical-experience').then(({ renderRecentActivityExperience }) => renderRecentActivityExperience((event as CustomEvent).detail));
 });
 
+let changesRequest = 0;
 window.addEventListener('roster:changes', (event: Event) => {
-  import('./changes-experience').then(({ renderChangesExperience }) => renderChangesExperience((event as CustomEvent).detail));
+  const request = ++changesRequest;
+  const model = (event as CustomEvent).detail;
+  import('./changes-experience').then(({ renderChangesExperience }) => {
+    if (request === changesRequest && !document.body.classList.contains('authPending')) renderChangesExperience(model);
+  });
 });
 
 let confirmationRequest = 0;
