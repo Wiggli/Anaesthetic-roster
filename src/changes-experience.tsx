@@ -371,6 +371,27 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
   </section>;
 }
 let currentChangesModel: ChangesExperience | undefined;
+const assignmentsSheet = document.querySelector<HTMLDialogElement>('#assignmentSheet');
+assignmentsSheet?.addEventListener('close', () => {
+  const night = assignmentsSheet.dataset.rosterNight;
+  requestAnimationFrame(() => {
+    if (!night || night !== currentChangesModel?.date || document.body.dataset.view !== 'changes' ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+    const entry = document.querySelector<HTMLButtonElement>('#continueToAllocationBtn');
+    const target = entry?.hidden ? document.querySelector<HTMLElement>('[data-staffing-open=overtime], #changesStaffingPane:focus') : entry;
+    if (!target || document.activeElement !== target) return;
+    const box = target.getBoundingClientRect();
+    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const dock = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+    const receipt = document.querySelector('#toast.presenting')?.getBoundingClientRect().top ?? innerHeight;
+    const bottom = Math.min(dock, receipt, innerHeight);
+    const visibleTop = Math.max(top + 8, Math.min(box.top, bottom - box.height - 8));
+    if (box.height && Math.abs(box.top - visibleTop) > 1) {
+      window.scrollBy({top: box.top - visibleTop, behavior: 'instant'});
+      window.dispatchEvent(new Event('roster:dock-route-settled'));
+    }
+  });
+});
 function renderAssignmentReview(review?: SevenNurseReview | null) {
   rootFor('sevenNurseAssignmentReview')?.render(<SevenNurseAssignmentReview review={review} />);
   if (currentChangesModel) rootFor('overtimeList')?.render(<RecordList date={currentChangesModel.date} records={currentChangesModel.overtime} review={review} empty="No overtime nurses recorded for this night." />);

@@ -5685,6 +5685,10 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An 
  await expect(overtime).toBeHidden();
  await expect(page.locator('#changesModeStatus')).toContainText('5 nurses');
  await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
+ const receipt=page.locator('#toast');
+ await expect(receipt).toContainText('Overtime added');
+ // Keep the real mocked save receipt visible regardless of browser execution speed.
+ await page.evaluate(()=>clearTimeout(toastTimer));
  await page.screenshot({path:info.outputPath('relief-changes.png'),fullPage:true});
  await dock.locator('[data-v=today]').press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(fixture.date);
@@ -5700,17 +5704,19 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An 
  await expect(sheet).toBeVisible();
  await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
  await expect(sheet).toContainText('Fixture Relief Nurse');
+ await expect(receipt).toContainText('Overtime added');
  await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await expect(sheet).toBeHidden();
  const resume=page.locator('#continueToAllocationBtn');
  await expect(resume).toBeFocused();
  await page.screenshot({path:info.outputPath('assignments-close.png')});
- expect(await resume.evaluate(button=>{
+ await expect.poll(()=>resume.evaluate(button=>{
   const bounds=button.getBoundingClientRect();
   const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
   const dock=document.querySelector('.bottom')?.getBoundingClientRect();
   return {top:bounds.top,bottom:bounds.bottom,header:header?.bottom||0,dock:dock?.top||innerHeight,hit:button.contains(document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2))};
  })).toEqual(expect.objectContaining({hit:true}));
+ await expect(receipt.getByRole('button',{name:'Undo',exact:true})).toBeVisible();
  await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
 
  await page.screenshot({path:info.outputPath('relief-breaks.png'),fullPage:true});
