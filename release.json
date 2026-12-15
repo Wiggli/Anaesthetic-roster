@@ -1,10 +1,10 @@
 {
-  "version": "88.198",
+  "version": "88.199",
   "date": "15 December 2026",
-  "title": "Keep focus when Night Activity disappears",
-  "summary": "Night returns keyboard focus to the date if its Activity link disappears.",
+  "title": "Make the return-to-roster shortcut easier to read",
+  "summary": "The date shortcut has its own high-contrast surface on Night, Changes and Breaks.",
   "changes": [
-    "If you’re focused on Activity when the app moves to a night with no history, focus returns to the selected date."
+    "The shortcut stays readable in light and dark mode and has a clearer focus outline."
   ],
   "update_policy": "normal"
 }

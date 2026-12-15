@@ -895,9 +895,19 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 
 :is(#today, #changes, #breaks) .selectedNightContext > :is(#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn) {
   color: var(--accent-primary);
-  background: transparent;
+  background: var(--surface-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--unified-radius-control);
+  max-width: 100%;
+  min-height: 44px;
+  padding-inline: 12px;
+  font-weight: 650;
+  white-space: normal;
   justify-content: flex-start;
-  padding-inline: 0;
+}
+:is(#today, #changes, #breaks) .selectedNightContext > :is(#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }
 
 /* Pair only the two theatre groups. Keep shared Pager periods and extras full width. */
