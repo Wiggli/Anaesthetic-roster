@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.139","15 December 2026","Show an automatic roster refresh",["Night, Changes and Breaks show when the app is already refreshing a saved roster."],"normal"],
   ["88.138","15 December 2026","Keep focus visible after discarding a draft",["After rollover, dismissing a draft returns focus to a visible control on the current night."],"normal"],
   ["88.137","15 December 2026","Show which night is still saving",["Changes names the original night while a staffing save is still running."],"normal"],
   ["88.136","15 December 2026","Keep newer night assignments",["Undo a night-only role change only while its saved plan is still current."],"normal"],

@@ -1,10 +1,10 @@
 {
-  "version": "88.138",
+  "version": "88.139",
   "date": "15 December 2026",
-  "title": "Keep focus visible after discarding a draft",
-  "summary": "Close an old draft without losing your place.",
+  "title": "Show an automatic roster refresh",
+  "summary": "See why Refresh roster is temporarily unavailable.",
   "changes": [
-    "After rollover, dismissing a draft returns focus to a visible control on the current night."
+    "Night, Changes and Breaks show when the app is already refreshing a saved roster."
   ],
   "update_policy": "normal"
 }

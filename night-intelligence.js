@@ -156,8 +156,8 @@ function niRenderInlineRefresh(){
   if(request&&(request.user!==currentUser||request.attempt!==startupAttempt))state.inlineRosterRead=request=null;
   var available=niCanRefreshInlineRoster();
   if(!available&&request&&!request.pending)state.inlineRosterRead=request=null;
-  var pending=String(Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null)));
-  var text=available&&request?(request.pending?'Refreshing roster…':request.message):'';
+  var pending=Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null));
+  var text=available?(pending?'Refreshing roster…':request?.message||''):'';
   inlineRecoverySurfaces.forEach(function(surface){
     var id=surface[0]+'InlineRefresh',row=niEl(id),button=niEl(id+'Button'),feedback=niEl(id+'Feedback');
     if(!row||!button||!feedback)return;
@@ -169,7 +169,7 @@ function niRenderInlineRefresh(){
       shown=rect.bottom>bounds.top&&rect.top<bounds.bottom;
     }
     row.hidden=!available;
-    button.setAttribute('aria-disabled',pending);
+    button.setAttribute('aria-disabled',String(pending));
     var changed=feedback.textContent!==text;
     if(changed)feedback.textContent=text;
     if(!available&&focused){
