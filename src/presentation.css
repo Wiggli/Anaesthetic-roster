@@ -999,7 +999,7 @@ html[data-theme="dark"] #changes>.changePanel{
   gap:14px;margin:0;padding:15px;border:0;border-bottom:1px solid var(--scene-line);border-radius:0;
 }
 #changes .confirmationExperience .confirmationChangeRow:last-child{border-bottom:0}
-#changes .confirmationExperience .confirmationChangeValues{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#changes .confirmationExperience .confirmationChangeValues{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:stretch;gap:8px}
 #changes .confirmationExperience .confirmationChangeValues del{color:var(--scene-secondary)}
 #changes .confirmationExperience .confirmationChangeValues ins{text-decoration:none;font-weight:730;color:var(--scene-ink)}
 #changes .confirmationExperience .confirmationFullPlan summary{min-height:48px;display:flex;align-items:center}
@@ -6452,20 +6452,18 @@ html[data-theme="dark"] #chat .chatComposerGlass:focus-within{
 }
 #changes .confirmationCompareValue small{
   color:var(--scene-secondary);
-  font-size:8px;
-  font-weight:800;
-  letter-spacing:.055em;
-  text-transform:uppercase;
+  font-size:var(--unified-type-caption);
+  font-weight:650;
+  line-height:1.3;
 }
 #changes .confirmationCompareValue del,
 #changes .confirmationCompareValue ins{
-  overflow:hidden;
   color:var(--scene-secondary);
-  font-size:11px;
+  font-size:var(--unified-type-body);
   font-weight:700;
-  line-height:1.25;
+  line-height:1.35;
+  overflow-wrap:anywhere;
   text-decoration:none;
-  text-overflow:ellipsis;
 }
 #changes .confirmationCompareValue.current{
   border-color:color-mix(in srgb,var(--scene-accent) 24%,var(--scene-line));
@@ -6480,9 +6478,13 @@ html[data-theme="dark"] #chat .chatComposerGlass:focus-within{
   color:var(--scene-secondary);
   font-size:14px;
 }
-@media(max-width:430px){
-  #changes .confirmationChangeValues{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
-  #changes .confirmationCompareValue{padding:7px}
+@media(max-width:380px){
+  #changes .confirmationExperience .confirmationChangeValues{grid-template-columns:minmax(0,1fr);text-align:start}
+  #changes .confirmationCompareArrow{display:none}
+}
+@media(max-width:460px){
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #changes .confirmationExperience .confirmationChangeValues{grid-template-columns:minmax(0,1fr);text-align:start}
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #changes .confirmationCompareArrow{display:none}
 }
 
 
@@ -10810,8 +10812,7 @@ body.personalMotionReduced *,body.personalMotionReduced *::before,body.personalM
 .overtimePendingLabel{font-size:12px;line-height:1.4;color:var(--scene-secondary)}
 
 /* Keep each nurse with their actual turn in the final plan review. */
-#changes .confirmationChangeValues:has(.confirmationPagerTurns){align-items:start;text-align:start}
-#changes .confirmationChangeValues:has(.confirmationPagerTurns) .current{flex-basis:100%}
+#changes .confirmationExperience .confirmationChangeValues:has(.confirmationPagerTurns){grid-template-columns:minmax(0,1fr);text-align:start}
 #changes .confirmationChangeValues:has(.confirmationPagerTurns) .confirmationCompareArrow{display:none}
 #changes .confirmationRow:has(.confirmationPagerTurns){grid-template-columns:1fr}
 #changes .confirmationCompareValue .confirmationPagerTurns,

@@ -1,10 +1,10 @@
 {
-  "version": "88.240",
+  "version": "88.241",
   "date": "15 December 2026",
-  "title": "Plan review",
-  "summary": "Clearer review.",
+  "title": "Plan text",
+  "summary": "Larger names.",
   "changes": [
-    "Show plan arrows and read-only state."
+    "Scale assignment comparisons."
   ],
   "update_policy": "normal"
 }
