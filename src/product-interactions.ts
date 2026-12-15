@@ -1,4 +1,4 @@
-import { motionIsReduced, productHaptic, scrollToProductElement } from './product-motion';
+import { motionIsReduced, productHaptic, revealDatedRosterTarget, scrollToProductElement } from './product-motion';
 import { setupDockScroll } from './dock-scroll';
 
 type Member = { personKey: string; displayName: string; available: boolean };
@@ -497,4 +497,23 @@ document.addEventListener('plan-copy-fail', event => {
   preview.before(status);
   preview.focus({ preventScroll: true });
   body.scrollBy({ top: status.getBoundingClientRect().top - body.getBoundingClientRect().top - 6, behavior: 'instant' });
+});
+
+
+// The compatibility click handler selects the night and focuses its date.
+// Keep that focused destination clear of the fixed dock and its receipt.
+document.addEventListener('click', event => {
+  const button = event.target instanceof Element
+    ? event.target.closest('#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn') : null;
+  if (!button?.classList.contains('hidden')) return;
+  const section = button.closest('#today, #changes, #breaks');
+  const view = section?.id;
+  if (view !== 'today' && view !== 'changes' && view !== 'breaks') return;
+  const control = section?.querySelector<HTMLElement>('.selectedNightContext .rosterDateControl');
+  const date = control?.querySelector<HTMLInputElement>('input[type=date]')?.value;
+  if (control !== document.activeElement || !date) return;
+  control.classList.add('focusPulse');
+  window.dispatchEvent(new Event('roster:dock-route-settled'));
+  revealDatedRosterTarget(control, view, date);
+  window.setTimeout(() => control.classList.remove('focusPulse'), 900);
 });

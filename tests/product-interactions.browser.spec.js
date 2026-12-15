@@ -3047,3 +3047,48 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await expect(action).toBeFocused();
  expect(await page.evaluate(()=>fixtureActionsWrites)).toBe(0);
 });
+
+for(const [width,height,theme,view,method] of [[320,420,'dark','today','keyboard'],[375,510,'light','changes','keyboard'],[320,420,'dark','breaks','keyboard'],[440,620,'light','today','touch']])test(`Return to latest published night leaves the destination date visible ${view} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-10-13T04:55:00Z'));await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  R=R.filter(night=>night.date<='2026-10-12');idx=R.findIndex(night=>night.date==='2026-10-08');nightSelectionMode='manual';initialNightChosen=true;
+  window.fixtureBoundaryWrites=0;runRosterMutation=async()=>{fixtureBoundaryWrites++;throw new Error('Unexpected mocked write')};render();
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ if(view!=='today')await page.locator(`.bottom [data-v="${view}"]`).press('Enter');
+ const surface=page.locator('#'+view);
+ const dates={today:'datePick',changes:'changesDatePick',breaks:'breakDatePick'};
+ const control=surface.locator('.selectedNightContext .rosterDateControl'),date=page.locator('#'+dates[view]);
+ await expect(date).toHaveValue('2026-10-08');
+ await expect(surface.getByRole('button',{name:'Return to current night',exact:true})).toBeVisible();
+ await page.clock.setFixedTime(new Date('2026-10-13T05:01:00Z'));
+ await page.evaluate(()=>refreshAutomaticNightOnReturn());
+ const button=surface.getByRole('button',{name:'Return to latest published night',exact:true});
+ await expect(button).toBeVisible();
+ await button.scrollIntoViewIfNeeded();
+ if(method==='touch')await button.tap();else await button.press('Enter');
+ await expect(control).toBeFocused();
+ await expect(date).toHaveValue('2026-10-12');
+ await expect(button).toBeHidden();
+ await expect(page.locator('#toast')).toContainText('Latest published night opened');
+ await page.screenshot({path:info.outputPath('latest-published-return-focused.png')});
+ await expect.poll(()=>control.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const toast=document.querySelector('#toast'),bottom=Math.min(dock.top,toast?.getClientRects().length?toast.getBoundingClientRect().top:innerHeight);
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  return r.top>=top&&r.bottom<=bottom&&hit?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit});
+ })).toBe('visible');
+ await expect(surface.getByText('No upcoming night in this roster.',{exact:true})).toBeVisible();
+ const activeTab=page.locator(`.bottom [data-v="${view}"]`);
+ await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+ expect(await activeTab.evaluate(el=>{
+  const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ })).toBe(true);
+ expect(await page.evaluate(()=>fixtureBoundaryWrites)).toBe(0);
+});
