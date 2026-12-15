@@ -55,6 +55,41 @@ export function setupDockScroll() {
       reveal();
     });
   });
+  const pagerBrief = document.getElementById('pagerBrief');
+  let touchChoice: HTMLInputElement | null = null;
+  let touchAt = -Infinity;
+  pagerBrief?.addEventListener('pointerdown', event => {
+    const label = event.target instanceof Element ? event.target.closest('label') : null;
+    touchChoice = event.isPrimary && event.pointerType === 'touch' ? label?.querySelector('input[type="radio"]') ?? null : null;
+    touchAt = performance.now();
+  });
+  const resetTouch = () => { touchChoice = null; };
+  pagerBrief?.addEventListener('pointercancel', resetTouch);
+  pagerBrief?.addEventListener('keydown', resetTouch);
+  pagerBrief?.addEventListener('change', event => {
+    const radio = touchChoice;
+    resetTouch();
+    if (!radio || event.target !== radio || !event.isTrusted || performance.now() - touchAt > 1500) return;
+    const date = document.querySelector<HTMLTimeElement>('#pagerBriefDate');
+    const night = date?.dateTime;
+    const nudge = () => {
+      const save = document.querySelector<HTMLButtonElement>('#savePagerBrief');
+      if (!save || save.disabled || !radio.checked || pagerBrief.hidden || !night || date?.dateTime !== night ||
+          document.body.dataset.view !== 'changes' || document.querySelector('dialog[open]')) return;
+      const bottom = Math.min(dock.getBoundingClientRect().top, innerHeight) - 8;
+      const needed = Math.ceil(save.getBoundingClientRect().bottom - bottom);
+      if (needed <= 0) return;
+      // Reveal only what's needed to reach Save, never changing focus or saving.
+      window.scrollBy({top: needed, behavior: 'instant'});
+      reveal();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      nudge();
+      // The live second-part preview may add its spacing a frame later.
+      const assistedY = window.scrollY;
+      requestAnimationFrame(() => { if (window.scrollY === assistedY) nudge(); });
+    }));
+  });
   document.addEventListener('keydown', event => { if (event.key === 'Tab') reveal(); });
   new MutationObserver(() => {
     if (view !== document.body.dataset.view) { view = document.body.dataset.view; reveal(); }

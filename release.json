@@ -1,11 +1,11 @@
 {
-  "version": "88.148",
+  "version": "88.149",
   "date": "15 December 2026",
-  "title": "Go straight to the Pager choice from Breaks",
-  "summary": "Breaks names the pending two-person Pager choice and takes you straight to it.",
+  "title": "Keep Save in reach after choosing a Pager nurse",
+  "summary": "On short phones, choosing a Pager nurse brings Save Pager order above the dock.",
   "changes": [
-    "Agree Pager parts opens the existing inline choice for the selected night, without first opening the full Assignments sheet.",
-    "If staffing changes meanwhile, the existing Assignments review still opens with the latest plan."
+    "A tap moves the page only when Save Pager order would be hidden or too close to the dock.",
+    "The choice remains a draft until you press Save. Keyboard navigation is unchanged."
   ],
   "update_policy": "normal"
 }
