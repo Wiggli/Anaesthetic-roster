@@ -1,11 +1,11 @@
 {
-  "version": "88.154",
+  "version": "88.155",
   "date": "15 December 2026",
-  "title": "Show personal Pager times only once saved",
-  "summary": "Night no longer shows unassigned seven-nurse Pager times alongside the notice that they are not set.",
+  "title": "Keep your place when your break group changes",
+  "summary": "Breaks keeps keyboard focus in the plan if a staffing update removes your highlighted row.",
   "changes": [
-    "When the seven-nurse order is pending, Night keeps the theatre timeline and says that Pager times are not set.",
-    "Once saved, the Pager timeline shows the assigned turns and highlights your own."
+    "After Jump to me, focus follows your updated row or returns to Your break if you no longer have a fixed group.",
+    "This applies only on the same roster night and does not interrupt someone who has already moved elsewhere."
   ],
   "update_policy": "normal"
 }
