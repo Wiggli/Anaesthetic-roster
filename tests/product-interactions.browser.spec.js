@@ -1512,8 +1512,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night flags a save
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity accepts a tap while the dock is hidden ${width} @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity accepts a tap while the dock is hidden ${width} @iphone`,async({page,browserName},info)=>{
+ await page.setViewportSize({width,height:browserName==='webkit'?844:620});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.locator('#datePick').inputValue();
  await page.evaluate(({date,theme})=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -1524,25 +1524,27 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity acc
  },{date,theme});
  const activity=page.locator('#today .recentActivityPanel > summary'),dock=page.locator('.bottom');
  await expect(activity).toBeVisible();
- // Wait for the navigation enhancement before placing the shortcut low in the viewport.
+ const frame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ let point;
  await expect.poll(async()=>{
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  await page.evaluate(()=>scrollTo({top:260,behavior:'instant'}));
-  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-  return (await dock.getAttribute('class')).includes('dockScrollHidden');
- }).toBe(true);
- await activity.evaluate(el=>{
-  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
-  scrollTo({top:r.top+scrollY+r.height/2-dock.top-27,behavior:'instant'});
- });
- await expect(dock).toHaveClass(/dockScrollHidden/);
- const point=await activity.evaluate(el=>{
-  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
-  const x=r.left+r.width/2,y=r.top+r.height/2;
-  return {x,y,inDock:y>dock.top+15&&y<dock.bottom,clickable:el.contains(document.elementFromPoint(x,y))};
- });
- expect(point).toMatchObject({inDock:true,clickable:true});
+  await frame();
+  if(browserName==='webkit'){
+   await page.evaluate(()=>scrollTo({top:260,behavior:'instant'}));
+   await frame();
+  }
+  await activity.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   scrollTo({top:r.top+scrollY+r.height/2-dock.top-27,behavior:'instant'});
+  });
+  await frame();
+  point=await activity.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
+   const x=r.left+r.width/2,y=r.top+r.height/2;
+   return {x,y,hidden:dock.classList.contains('dockScrollHidden'),inDock:y>d.top+15&&y<d.bottom,clickable:el.contains(document.elementFromPoint(x,y))};
+  });
+  return point;
+ }).toMatchObject({hidden:true,inDock:true,clickable:true});
  await page.screenshot({path:info.outputPath('night-activity-before-tap.png')});
  await page.touchscreen.tap(point.x,point.y);
  await expect(page.locator('#changes')).toBeVisible();
@@ -2597,4 +2599,36 @@ for(const [width,height,theme,mode] of [[390,620,'dark','leave'],[440,620,'light
  await page.screenshot({path:info.outputPath('private-chat-shortcut-'+mode.replace(' ','-')+'.png')});
  await expect(page.locator('#datePick')).toHaveValue(originalDate);
  expect(await page.evaluate(()=>chatShortcutUnexpected.filter(rpc=>/send|persist|start.*(private|direct)/i.test(rpc)))).toEqual([]);
+});
+
+for(const [width,height,theme,move] of [[390,620,'dark',false],[440,620,'light',true]])test(`Night keeps keyboard focus if Activity disappears at 07:00 ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  window.fixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  window.rolloverActivityWrites=0;runRosterMutation=()=>{rolloverActivityWrites++;throw new Error('Unexpected mocked write')};
+  setThemePreference(theme);goToAutomaticNight();
+  const before=cur().date,after=R.find(row=>row.date>='2026-10-09').date;
+  overtimeHistory[before]=[{action:'added',nurse_name:'Fixture Relief Nurse',changed_by:'Fixture',changed_at:'2026-10-08T22:00:00Z'}];
+  render();return {before,after};
+ },theme);
+ const summary=page.locator('#today .recentActivityPanel > summary'),date=page.locator('#nightSelectedDateControl');
+ const other=page.locator('.bottom [data-v=today]');
+ await summary.focus();await expect(summary).toBeFocused();
+ await page.screenshot({path:info.outputPath('focused-night-activity-before-rollover.png')});
+ if(move)await other.focus();
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(page.locator('#datePick')).toHaveValue(dates.after);
+ await expect(summary).toBeHidden();
+ const target=move?other:date;
+ await expect(target).toBeFocused({timeout:2600});
+ await expect(target).toBeInViewport({ratio:1});
+ await page.screenshot({path:info.outputPath('focus-after-night-activity-rollover.png')});
+ expect(await page.evaluate(()=>rolloverActivityWrites)).toBe(0);
 });

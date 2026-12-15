@@ -1,10 +1,10 @@
 {
-  "version": "88.197",
+  "version": "88.198",
   "date": "15 December 2026",
-  "title": "Keep New message on Chat",
-  "summary": "A delayed private-chat shortcut won’t follow you off Chat.",
+  "title": "Keep focus when Night Activity disappears",
+  "summary": "Night returns keyboard focus to the date if its Activity link disappears.",
   "changes": [
-    "New message only opens if you’re still on Chat in the same session."
+    "If you’re focused on Activity when the app moves to a night with no history, focus returns to the selected date."
   ],
   "update_policy": "normal"
 }
