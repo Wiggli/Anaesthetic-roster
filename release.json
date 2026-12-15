@@ -1,10 +1,11 @@
 {
-  "version": "88.268",
+  "version": "88.269",
   "date": "15 December 2026",
-  "title": "Keep the dock visible",
-  "summary": "Jump to the team without losing navigation.",
+  "title": "Keep your place",
+  "summary": "Stay oriented as the night plan updates.",
   "changes": [
-    "Night keeps the dock in view when you tap the nurse count."
+    "Changes keeps the confirmed plan in focus.",
+    "Night keeps the Pager action readable after closing."
   ],
   "update_policy": "normal"
 }

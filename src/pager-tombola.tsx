@@ -410,7 +410,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             target.focus({preventScroll: true});
             target.classList.add('focusPulse');
             window.dispatchEvent(new Event('roster:dock-route-settled'));
-            const copy = target.querySelector<HTMLElement>(target.matches('.pagerDrawLauncher') ? ':scope > span:first-child' : 'strong');
+            const copy = target.querySelector<HTMLElement>('strong');
             revealDatedRosterTarget(target, view, opening.date, copy ?? undefined);
             window.setTimeout(() => target.classList.remove('focusPulse'), 900);
           }
