@@ -488,14 +488,12 @@ function focusRosterTarget(target?: HTMLElement | null, reveal?: () => void) {
   window.setTimeout(() => target.classList.remove('focusPulse'), 900);
 }
 
-function jumpToBreak() {
-  const target = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
-  const date = document.querySelector<HTMLInputElement>('#breakDatePick')?.value;
-  if (!target || !date || target.closest<HTMLElement>('#breakList')?.dataset.breakNight !== date) return;
+function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks', date: string, priority?: HTMLElement) {
+  const selector = view === 'today' ? '#datePick' : '#breakDatePick';
   const reveal = () => {
-    if (document.activeElement !== target || document.body.dataset.view !== 'breaks' ||
+    if (document.activeElement !== target || document.body.dataset.view !== view ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
-        document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== date) return;
+        document.querySelector<HTMLInputElement>(selector)?.value !== date) return;
     const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;
     const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
     const dock = document.querySelector('.bottom')?.getBoundingClientRect();
@@ -504,14 +502,24 @@ function jumpToBreak() {
     const viewportBottom = viewportTop + (viewport?.height ?? innerHeight);
     const bottom = Math.min(viewportBottom, dock?.top ?? viewportBottom,
       receipt?.getClientRects().length ? receipt.getBoundingClientRect().top : viewportBottom) - 6;
-    const item = target.getBoundingClientRect();
-    if (bottom <= top || (item.top >= top && item.bottom <= bottom)) return;
+    if (bottom <= top) return;
+    let item = target.getBoundingClientRect();
+    // At large type on short screens, prefer the tapped colleague's name over the entire role.
+    if (priority && target.contains(priority) && item.height > bottom - top) item = priority.getBoundingClientRect();
+    if (item.top >= top && item.bottom <= bottom) return;
     const offset = item.height > bottom - top ? item.top - top : (item.top + item.bottom - top - bottom) / 2;
     if (Math.abs(offset) > 1) window.scrollBy({top: offset, behavior: 'instant'});
   };
-  focusRosterTarget(target, reveal);
+  reveal();
   // A scroll can reveal the compact header or dock in the next paint.
   requestAnimationFrame(() => { reveal(); requestAnimationFrame(reveal); });
+}
+
+function jumpToBreak() {
+  const target = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
+  const date = document.querySelector<HTMLInputElement>('#breakDatePick')?.value;
+  if (!target || !date || target.closest<HTMLElement>('#breakList')?.dataset.breakNight !== date) return;
+  focusRosterTarget(target, () => revealDatedRosterTarget(target, 'breaks', date));
 }
 
 function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
@@ -973,25 +981,7 @@ function returnToNightFocus() {
   const opener = document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
   if (!date || !opener) return;
   opener.focus({ preventScroll: true });
-  const reveal = () => {
-    if (document.activeElement !== opener || document.body.dataset.view !== 'today' ||
-        document.querySelector<HTMLInputElement>('#datePick')?.value !== date || document.querySelector('dialog[open]')) return;
-    const viewport = window.visualViewport;
-    const viewportTop = viewport?.offsetTop ?? 0;
-    const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
-    const dock = document.querySelector<HTMLElement>('.bottom');
-    const top = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0) + 8;
-    const bottom = Math.min(viewportTop + (viewport?.height ?? innerHeight), dock?.getBoundingClientRect().top ?? innerHeight) - 8;
-    const bounds = opener.getBoundingClientRect();
-    if (bottom > top && (bounds.top < top || bounds.bottom > bottom)) {
-      // The fixed header and dock are not part of the browser's "nearest" scroll area.
-      const offset = (bounds.top + bounds.bottom - top - bottom) / 2;
-      if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
-    }
-  };
-  reveal();
-  // Collapsing Team assignments can change the scroll and chrome geometry.
-  requestAnimationFrame(() => { reveal(); requestAnimationFrame(reveal); });
+  revealDatedRosterTarget(opener, 'today', date);
 }
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {
@@ -1068,7 +1058,12 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     const colleague = scanContext.trim().toLocaleLowerCase();
     const target = (colleague ? rows.find(row => row.dataset.colleagueNames?.split(' + ').some(name => name.trim().toLocaleLowerCase() === colleague)) : undefined)
       || rows.find(row => row.classList.contains('mine'));
-    focusRosterTarget(target || details?.querySelector<HTMLElement>('summary'));
+    const destination = target || details?.querySelector<HTMLElement>('summary');
+    if (!destination) return;
+    const priority = Array.from(destination.querySelectorAll<HTMLElement>('.nightNurseLine > span'))
+      .find(name => name.firstChild?.textContent?.trim().toLocaleLowerCase() === colleague)
+      ?? destination.querySelector<HTMLElement>('.rosterRowPeople') ?? undefined;
+    focusRosterTarget(destination, () => revealDatedRosterTarget(destination, 'today', model.date, priority));
   };
   const openClockGuide = () => {
     softHaptic();

@@ -2828,3 +2828,58 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Cha
  }
  expect(await page.evaluate(()=>readableStaffWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','focus'],[320,490,'dark','team'],[440,620,'light','team']])test(`Night Colleague reveals the selected assignment with an Undo receipt ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,mode,periods})=>{
+  rotationVersions=[periods[0],{...periods[1],second1:'Fixture Review Nurse',second2:'Anna Maria Fixture Colleague'}];
+  schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightChanges={};nightOvertime={};nightRoleOverrides={};
+  appStorage.setItem('anaes_my_name','Fixture Review Nurse');
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,profile_name:'Fixture Review Nurse',text_scale:'xlarge'};applyPersonalProfilePreferences();
+  render();show('today');
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  if(mode==='focus')NightIntelligence.setCalmMode(true);
+  window.fixtureColleagueWrites=0;runRosterMutation=async()=>{fixtureColleagueWrites++;return {error:{message:'Unexpected write in fixture'}}};
+ },{theme,mode,periods:require('./fixtures/establishment-periods.json')});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.locator('#datePick').inputValue(),opener=page.locator('#personalNightCard .personalColleagueJump');
+ const name='Anna Maria Fixture Colleague';
+ await expect(opener.locator('b')).toHaveText(name);
+ const row=page.locator('#roles .rosterRow').filter({hasText:name}).first();
+ const receipt=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+ await opener.scrollIntoViewIfNeeded();
+ await page.evaluate(date=>{
+  toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixtureColleagueWrites++}});
+  clearTimeout(toastTimer);
+ },date);
+ await expect(receipt).toBeVisible();
+ await opener.press('Enter');
+ await expect(row).toBeFocused();
+ const person=row.locator('.nightNurseLine > span').filter({hasText:name}).first();
+ const geometry=el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const toast=document.querySelector('#toast').getBoundingClientRect();
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0),bottom=Math.min(dock.top,toast.top,innerHeight);
+  return {top,bottom,first:r.top,last:r.bottom,hit:[r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)))};
+ };
+ const describe=async target=>{const r=await target.evaluate(geometry);return r.hit&&r.first>=r.top-1&&r.last<=r.bottom+1?'visible':JSON.stringify(r);};
+ const revealed=width===320?person:row;
+ await page.screenshot({path:info.outputPath('colleague-with-receipt.png')});
+ await expect.poll(()=>describe(revealed)).toBe('visible');
+ if(mode==='focus'){
+  await page.getByRole('button',{name:'Back to Focus',exact:true}).press('Enter');
+  await expect(opener).toBeFocused();
+  await page.screenshot({path:info.outputPath('back-to-focus-with-receipt.png')});
+  await expect.poll(()=>describe(opener.locator('small'))).toBe('visible');
+  await expect.poll(()=>opener.evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return [r.top+5,r.top+43].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
+  })).toBe(true);
+ }
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(receipt).toBeVisible();
+ expect(await page.evaluate(()=>fixtureColleagueWrites)).toBe(0);
+});
