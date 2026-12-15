@@ -1640,3 +1640,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Breaks: the compact Labour Ward summary said Automatic when a seven-nurse night still needed Pager times, and after the names and times had been saved. Use the existing pending/saved Pager state in the summary, matching the action and schedule further down. Keep the existing action and break times.
 - At 320×490 dark with enlarged text, return to Breaks across 23:30 Malta. At 440×620 light, return to Night then switch to Breaks. Neither shows a proposed time as saved. Use the existing manual assignment flow with a mocked write, and check the same date, all saved times and the updated summary. See [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
+
+## Release 88.180, 15 December 2026
+
+- Night: at the seven-nurse handover, the personal timeline distinguished the nurse’s turn but left the current turn to be worked out from the clock. Mark only the current saved turn, using the same numeric boundaries as the displayed times (including clock-change nights). Use words and the current-time semantic. When offline or reconnecting, keep the saved times but do not label them current.
+- Reopen just after 23:30 Malta, then stay in Night through 02:00, in 320×490 dark and 440×620 light with enlarged text. Check no provisional timeline, no current label before the first turn or before reconnecting, and only one current turn at each exact boundary. Use Chromium and WebKit and the existing DST, clock and confirmation tests. See [W3C Use of Color](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html).
