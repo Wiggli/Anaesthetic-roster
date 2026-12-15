@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.248","15 December 2026","Night Focus",["Keep Back to Focus on the selected duty after a roster change."],"normal"],
   ["88.247","15 December 2026","Roster refresh",["Show refresh progress once and attach retry guidance."],"normal"],
   ["88.246","15 December 2026","Overtime",["Put name checks beside typing."],"normal"],
   ["88.245","15 December 2026","Staffing",["Explain why the next staffing entry waits."],"normal"],

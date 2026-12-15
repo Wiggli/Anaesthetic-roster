@@ -952,9 +952,30 @@ function returnToNightFocus() {
   const date = document.querySelector<HTMLInputElement>('#datePick')?.value;
   clearNightTeamPeek();
   const opener = document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
-  if (!date || !opener) return;
-  opener.focus({ preventScroll: true });
-  revealDatedRosterTarget(opener, 'today', date);
+  // A shared update can replace the colleague shortcut while the team is open.
+  const target = opener ?? document.querySelector<HTMLElement>('#personalNightCard .personalRoleCopy');
+  if (!date || !target) return;
+  if (opener) {
+    opener.focus({ preventScroll: true });
+    revealDatedRosterTarget(opener, 'today', date);
+    return;
+  }
+  target.tabIndex = -1;
+  const reveal = () => revealDatedRosterTarget(target, 'today', date, target.querySelector<HTMLElement>('b') ?? undefined);
+  focusRosterTarget(target, reveal);
+  // A late roster/identity render can add content above the new focus target.
+  // Stop following layout once the user starts a new interaction.
+  const panel = target.closest('.nightOverviewPanel');
+  if (panel && typeof ResizeObserver !== 'undefined') {
+    const input = new AbortController();
+    const observer = new ResizeObserver(reveal);
+    const stop = () => { observer.disconnect(); input.abort(); window.clearTimeout(timer); };
+    const timer = window.setTimeout(stop, 700);
+    observer.observe(panel);
+    for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown'])
+      window.addEventListener(event, stop, { capture: true, passive: true, signal: input.signal });
+    target.addEventListener('blur', stop, { once: true, signal: input.signal });
+  }
 }
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {

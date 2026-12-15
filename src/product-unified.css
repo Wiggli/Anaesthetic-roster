@@ -375,6 +375,7 @@ main { width: 100%; max-width: none; margin: 0; padding: 0; padding-bottom: calc
 html.nightCalmMode #today .teamOverviewGroup, html.nightCalmMode #today .activitySection, html.nightCalmMode #today .nightTeamSection, html.nightCalmMode #today .nightSecondaryActions { display: none; }
 #today #nightSummaryHeading { color: var(--text-primary); }
 #today .nightFocusTeamReturn { display: none; }
+#today .personalRoleCopy:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 4px; }
 /* Back to Focus uses nearest scrolling; keep the restored control clear of the fixed chrome. */
 #today .personalColleagueJump {
   scroll-margin-block: calc(var(--app-header-top) + var(--compact-header-height) + 10px)
