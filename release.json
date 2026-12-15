@@ -1,10 +1,11 @@
 {
-  "version": "88.248",
+  "version": "88.249",
   "date": "15 December 2026",
-  "title": "Night Focus",
-  "summary": "Return to your updated duty.",
+  "title": "Pager dates",
+  "summary": "Keep Pager with the selected night.",
   "changes": [
-    "Keep Back to Focus on the selected duty after a roster change."
+    "Clear the prior order while checking the new night.",
+    "Distinguish team Pager from your duty."
   ],
   "update_policy": "normal"
 }
