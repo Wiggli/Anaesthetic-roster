@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.147","date":"15 December 2026","title":"Keep your place when Pager order is saved","changes":["When someone else saves the two-person Pager order, keyboard focus stays with the updated Pager row on the same night."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.147 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.148","date":"15 December 2026","title":"Go straight to the Pager choice from Breaks","changes":["Agree Pager parts opens the existing inline choice for the selected night, without first opening the full Assignments sheet.","If staffing changes meanwhile, the existing Assignments review still opens with the latest plan."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.148 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.147" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.148" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1085,7 +1085,7 @@ function prepareChangesView(){
   byId('breaksInfoBtn').onclick=function(){openScreenInfo('breaks')};
   window.addEventListener('roster:changes-step-request',function(event){
     var detail=event&&event.detail||{},step=detail.step,date=detail.date,view=document.body.dataset.view;
-    if(['staffing','allocation','confirm'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
+    if(['staffing','allocation','confirm','pager-order'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
     if(cur().date!==date){toast('The selected night changed. Check the date before reviewing.');return}
     var owner=currentUser,session=startupAttempt;
     show('changes');
@@ -1096,7 +1096,8 @@ function prepareChangesView(){
       toast('Night changed to '+fmt(cur().date)+'. Check the date before reviewing.');
       return;
     }
-    setChangesStep(step,true);
+    if(step==='pager-order'&&window.focusPagerBrief?.(date))return;
+    setChangesStep(step==='pager-order'?'allocation':step,true);
   });
   changesViewPrepared=true;renderDiagnostics();
 }
@@ -2491,7 +2492,8 @@ function renderBreaks(nightPlan){
   byId('breakDatePick').value=r.date;byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
   var name=myName(),personal=personalAllocation(base,r,name),duty=personal.key;
   if(duty==='unallocated'&&!nightWorkingNames(base).some(n=>sameNurse(n,name)))duty='off';
-  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),confirm:savedNightReviewLabel(base,plan,r)==='Plan to confirm'};
+  var review=savedNightReviewLabel(base,plan,r),pagerPartsReady=review==='Pager parts to agree'&&!coverDraftStale(base)&&!allocationDrafts[base.date]&&!nightRoleOverrideDrafts[base.date];
+  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),confirm:review==='Plan to confirm',pagerPartsReady:pagerPartsReady};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:breaks',{detail:detail}));
 }
 

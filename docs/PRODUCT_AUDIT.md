@@ -1480,3 +1480,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: focus dropped back to the page when a live two-person Pager order removed the focused Set Pager order shortcut. Only if the user was still there, keep focus on the updated Pager row for the same night, with a clear outline. Do not steal focus from another control, a different night or a dialog.
 - Compare the actual Night shortcut before and after a colleague saves a synthetic order with six nurses. Check saved names, visible focus clear of the dock, unchanged date, no writes, and the light-phone case where focus was already moved to the date. Validate in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.148, 15 December 2026
+
+- Breaks: when the only missing decision is the six-person Pager order, the generic Resolve now label and full Assignments sheet obscure the next action. Name that action and open the existing inline Pager choice, as Night and Quick actions already do. The same date and save route apply. If the choice no longer fits the latest staffing, open the existing Assignments review instead.
+- Compare the six-person prompt and sheet before/after in short dark, check the inline choice and recorded order in the live test fixture, and check a paused-edit read-only example in light mode. Switch from six to seven while the route opens and confirm the fallback review stays on the selected night without writing. See [W3C Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).

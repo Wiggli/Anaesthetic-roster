@@ -1,10 +1,11 @@
 {
-  "version": "88.147",
+  "version": "88.148",
   "date": "15 December 2026",
-  "title": "Keep your place when Pager order is saved",
-  "summary": "Night keeps the updated Pager row in view when the old shortcut disappears.",
+  "title": "Go straight to the Pager choice from Breaks",
+  "summary": "Breaks names the pending two-person Pager choice and takes you straight to it.",
   "changes": [
-    "When someone else saves the two-person Pager order, keyboard focus stays with the updated Pager row on the same night."
+    "Agree Pager parts opens the existing inline choice for the selected night, without first opening the full Assignments sheet.",
+    "If staffing changes meanwhile, the existing Assignments review still opens with the latest plan."
   ],
   "update_policy": "normal"
 }

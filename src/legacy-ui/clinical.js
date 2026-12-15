@@ -57,7 +57,7 @@ function prepareChangesView(){
   byId('breaksInfoBtn').onclick=function(){openScreenInfo('breaks')};
   window.addEventListener('roster:changes-step-request',function(event){
     var detail=event&&event.detail||{},step=detail.step,date=detail.date,view=document.body.dataset.view;
-    if(['staffing','allocation','confirm'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
+    if(['staffing','allocation','confirm','pager-order'].indexOf(step)<0||['today','breaks'].indexOf(view)<0||!date||document.body.classList.contains('authPending'))return;
     if(cur().date!==date){toast('The selected night changed. Check the date before reviewing.');return}
     var owner=currentUser,session=startupAttempt;
     show('changes');
@@ -68,7 +68,8 @@ function prepareChangesView(){
       toast('Night changed to '+fmt(cur().date)+'. Check the date before reviewing.');
       return;
     }
-    setChangesStep(step,true);
+    if(step==='pager-order'&&window.focusPagerBrief?.(date))return;
+    setChangesStep(step==='pager-order'?'allocation':step,true);
   });
   changesViewPrepared=true;renderDiagnostics();
 }
@@ -1463,7 +1464,8 @@ function renderBreaks(nightPlan){
   byId('breakDatePick').value=r.date;byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
   var name=myName(),personal=personalAllocation(base,r,name),duty=personal.key;
   if(duty==='unallocated'&&!nightWorkingNames(base).some(n=>sameNurse(n,name)))duty='off';
-  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),confirm:savedNightReviewLabel(base,plan,r)==='Plan to confirm'};
+  var review=savedNightReviewLabel(base,plan,r),pagerPartsReady=review==='Pager parts to agree'&&!coverDraftStale(base)&&!allocationDrafts[base.date]&&!nightRoleOverrideDrafts[base.date];
+  var absenceCount=changesFor(base.date).length,timing=model.timing,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?'Complete the remaining staffing allocation.':'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),firstDutyPeriod:timing.firstPeriodDisplay,secondDutyPeriod:timing.secondPeriod,dutyStartUtc:timing.startUtc,handoverUtc:timing.handoverUtc,dutyEndUtc:timing.endUtc,clockChange:clockChangeDetailFor(r.date),confirm:review==='Plan to confirm',pagerPartsReady:pagerPartsReady};
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:breaks',{detail:detail}));
 }
 
