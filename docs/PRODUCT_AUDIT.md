@@ -1470,3 +1470,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the existing similar-name confirmation appeared only after pressing Add overtime, even if somebody had just entered a likely match. Show the existing name beside the form before submission. This is a notice, not an error: similar names keep the same explicit confirmation, exact names still block the duplicate and no matching, staffing or write rule changes.
 - Exercise a similar name already on the roster and a colleague's incoming similar or exact entry, on the same selected night. Verify the input is retained, no write on cancellation, the exact duplicate blocks Save, and the notice clears when the draft changes. Check narrow dark and larger light viewports with enlarged text in Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.146, 15 December 2026
+
+- Changes: the existing guard rejected a rostered name only on submission. Show the same exact-name restriction at entry with the roster display name, keep the input editable and mark the action unavailable until corrected. Derive the cue from the same base roster as that guard, including a nurse already recorded absent; do not broaden the match rule or alter any write.
+- Exercise the actual Add overtime sheet for ordinary and absent rostered names in 320px dark and 440px light, then correct the entry and check keyboard position and original date. Test adjacent similar names and already-recorded overtime with synthetic fixtures and no writes. See [W3C Error Suggestion](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html).
