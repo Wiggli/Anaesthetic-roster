@@ -3199,3 +3199,56 @@ for(const [width,height,theme,kind] of [[320,420,'dark','team'],[375,510,'light'
  expect(Math.abs((await measure()).input-short.input)).toBeLessThanOrEqual(2);
  expect(await page.evaluate(()=>fixtureChatWrites)).toBe(0);
 });
+
+for(const [width,height,theme,method] of [[320,420,'dark','keyboard'],[440,620,'light','touch']])test(`Back to Focus reaches the updated assignment after an absence ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,periods})=>{
+  rotationVersions=[periods[0],{...periods[1],second1:'Fixture Review Nurse',second2:'Anna Maria Fixture Colleague'}];
+  schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';initialNightChosen=true;nightChanges={};nightOvertime={};nightRoleOverrides={};
+  appStorage.setItem('anaes_my_name','Fixture Review Nurse');
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,profile_name:'Fixture Review Nurse',text_scale:'xlarge'};applyPersonalProfilePreferences();
+  render();show('today');NightIntelligence.setCalmMode(true);
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  window.changedFocusWrites=0;runRosterMutation=async()=>{changedFocusWrites++;return {error:{message:'Unexpected write in fixture'}}};
+ },{theme,periods:require('./fixtures/establishment-periods.json')});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.locator('#datePick').inputValue(),opener=page.locator('#personalNightCard .personalColleagueJump');
+ const back=page.getByRole('button',{name:'Back to Focus',exact:true});
+ await expect(opener).toContainText('Anna Maria Fixture Colleague');
+ await opener.press('Enter');await expect(back).toBeVisible();
+ await expect(page.locator('#roles .rosterRow:focus')).toHaveCount(1);
+ await page.evaluate(date=>{
+  nightChanges[date]=[{id:'fixture-absence',absent_name:'Fixture Review Nurse',reason:'Leave',updated_at:'2026-11-21T21:15:00Z'}];
+  lastObservedSyncRevision++;
+  render();setSharedSyncState('live','');
+ },date);
+ await expect(opener).toHaveCount(0);
+ await expect(back).toBeVisible();
+ if(method==='touch')await back.tap();else await back.press('Enter');
+ await expect(back).toBeHidden();
+ const status=page.locator('#personalNightCard .personalRoleCopy');
+ await expect(status).toContainText('Not working for this night');
+ await expect(status).toBeFocused();
+ // A late identity or roster panel can expand above the newly focused card.
+ // Recreate that layout shift after the first frames of the return.
+ await page.evaluate(()=>new Promise(resolve=>setTimeout(()=>{
+  const spacer=document.createElement('div');spacer.id='fixtureFocusLayout';spacer.style.height='128px';
+  document.querySelector('#personalNight').before(spacer);resolve(null);
+ },250)));
+ await expect(page.locator('#fixtureFocusLayout')).toBeAttached();
+ await expect.poll(()=>status.locator('b').evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0),bottom=Math.min(dock.top,innerHeight);
+  const hits=[r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)));
+  return r.top>=top-1&&r.bottom<=bottom+1&&hits?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hits});
+ })).toBe('visible');
+ await page.screenshot({path:info.outputPath('back-to-focus-after-update.png')});
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>changedFocusWrites)).toBe(0);
+});
