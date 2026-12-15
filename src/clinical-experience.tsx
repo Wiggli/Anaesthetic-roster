@@ -518,7 +518,7 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
     <section className="breakNotesBlock" aria-labelledby="breakNotesTitle">
       <div className="breakNotesHeading">
         <h3 id="breakNotesTitle">Labour Ward / Pager</h3>
-        {(model.pager === 'set' || model.agreed && !model.pending) && <span className="breakPagerSaved" role="status">{model.pager === 'set' ? 'Times saved' : 'Parts agreed'}</span>}
+        {(model.pager === 'set' || model.agreed && !model.pending) && <span className="breakPagerSaved">{model.pager === 'set' ? 'Times saved' : 'Parts agreed'}</span>}
       </div>
       <div className="breakNotesBoard coverageBoard">
         {model.notes.length
@@ -608,22 +608,26 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   </section>;
 }
 
-let previousBreakPager: { date: string; pending: boolean } | undefined;
+type BreakPagerState = 'pending' | 'set' | 'agreed' | '';
+let previousBreakPager: { date: string; state: BreakPagerState } | undefined;
 
-function announcePendingBreakPager(model: BreakSummary) {
+function announceBreakPagerChange(model: BreakSummary) {
   const announcement = document.getElementById('breakPlanChangeAnnouncement');
   if (!announcement) return;
   const previous = previousBreakPager;
-  const pending = model.pager === 'pending';
-  previousBreakPager = { date: model.date, pending };
-  if (previous?.date !== model.date || !pending) {
-    if (announcement.textContent) announcement.textContent = '';
-    return;
-  }
-  if (!previous.pending && document.body.dataset.view === 'breaks' && document.visibilityState === 'visible' &&
-      !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]')) {
-    announcement.textContent = 'Pager times are now pending. Theatre break groups are still shown.';
-  }
+  const state = model.pager || (model.agreed && !model.pending ? 'agreed' : '');
+  previousBreakPager = { date: model.date, state };
+  if (previous?.date === model.date && previous.state === state) return;
+  const canAnnounce = previous?.date === model.date && document.body.dataset.view === 'breaks' &&
+    document.visibilityState === 'visible' && !document.body.classList.contains('authPending') &&
+    !document.querySelector('dialog[open]');
+  const text = canAnnounce
+    ? state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
+      : previous.state !== 'pending' ? ''
+      : state === 'set' ? 'Pager times are now saved.'
+      : state === 'agreed' ? 'The agreed Pager parts are now shown.' : ''
+    : '';
+  if (announcement.textContent !== text) announcement.textContent = text;
 }
 window.addEventListener('roster:viewchange', event => {
   if ((event as CustomEvent).detail?.view === 'breaks') return;
@@ -632,7 +636,7 @@ window.addEventListener('roster:viewchange', event => {
 });
 
 export function renderBreaksExperience(model: BreakSummary) {
-  announcePendingBreakPager(model);
+  announceBreakPagerChange(model);
   const activeJump = document.querySelector<HTMLElement>('#breakPersonalSummary .jumpToMeButton:focus');
   const previousJump = activeJump?.closest('[data-break-night]')?.getAttribute('data-break-night') === model.date ? activeJump ?? undefined : undefined;
   rootFor('breakPersonalSummary')?.render(<PersonalBreak model={model} previousJump={previousJump} />);
