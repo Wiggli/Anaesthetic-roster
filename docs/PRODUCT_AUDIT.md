@@ -1560,3 +1560,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: while the overtime field is focused in Assignments for an ordinary five-nurse night, a colleague's incoming confirmed plan removed the field and focus fell out of the workflow. Focus the existing dated Plan confirmed status only when the old field is actually gone and the user hasn't moved elsewhere. Next Tab reaches View breaks.
 - Use the actual Changes sheet on 320×490 dark with enlarged text and apply a mocked confirmed plan. At 440×620 light, move to Close before the update and verify focus stays there. Test Breaks and Night on the same date, no writes, and both Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.164, 15 December 2026
+
+- Night: if another nurse confirms an ordinary five-nurse plan, the focused Review and confirm shortcut disappears and focus drops to the page. For that same night, focus the changed readiness status only if the user was still on that shortcut. Keep it visible and do not steal focus or change the night.
+- Compare a mocked confirmation at 320×490 dark with enlarged text and repeat at 440×620 light with focus already moved to the date. Check the dock and both viewport boundaries, the selected night, and no writes in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).

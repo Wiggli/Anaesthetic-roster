@@ -524,6 +524,8 @@
 #today .nightTeamStaffingBreakdown { color: var(--text-secondary); }
 
 #today .nightTeamStatusLine > [role="status"] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+#today .nightSignalState:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+
 #today #nightStatusRow { scroll-margin-block-end: calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }
 #today .nightSituationTimeline .rosterRoleLine { display: flex; align-items: center; position: relative; }
 #today .nightSituationTimeline .rosterRow {

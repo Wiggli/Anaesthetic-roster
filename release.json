@@ -1,11 +1,11 @@
 {
-  "version": "88.163",
+  "version": "88.164",
   "date": "15 December 2026",
-  "title": "Keep your place when a colleague confirms assignments",
-  "summary": "An incoming confirmation no longer drops keyboard focus from Assignments.",
+  "title": "Keep your place on Night when cover is confirmed",
+  "summary": "Night keeps keyboard focus near the plan status when another nurse confirms cover.",
   "changes": [
-    "When a colleague confirms cover and the focused allocation field disappears, focus moves to Plan confirmed for the same night.",
-    "If you already moved to another control, the app leaves focus there."
+    "If Review and confirm disappears while focused, Night moves focus to the updated readiness status.",
+    "The selected night, other controls and existing dock gestures stay in place."
   ],
   "update_policy": "normal"
 }
