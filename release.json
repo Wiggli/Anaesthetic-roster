@@ -1,10 +1,10 @@
 {
-  "version": "88.205",
+  "version": "88.206",
   "date": "15 December 2026",
-  "title": "Keep staffing names clear of actions",
-  "summary": "Long names wrap in Changes without covering the More button.",
+  "title": "Show when the saved roster is being checked",
+  "summary": "Night, Changes and Breaks show that a roster check is underway without offering edits.",
   "changes": [
-    "Absence and overtime records keep the full name and an unobstructed action button."
+    "When the connection returns, show that the shared roster is being checked while the saved copy is still read-only."
   ],
   "update_policy": "normal"
 }

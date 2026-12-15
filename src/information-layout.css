@@ -391,7 +391,7 @@
 /* Give the connection label its own line when enlarged text needs the space. */
 @media (max-width: 600px) {
   #today .nightIntelligenceCentre { container: night-controls / inline-size; }
-  @container night-controls (max-width: 13em) {
+  @container night-controls (max-width: 15em) {
     #today .nightIntelligenceSignalRow { grid-column: 1 / -1; }
     #today #nightCalmToggle { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
   }

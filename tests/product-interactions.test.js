@@ -97,6 +97,11 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.navigator.onLine = true;
  env.forcedOfflineSession = true;
  env.setSync('starting','Opening shared roster');
+ for(const id of ['headerLiveText','changesHeaderLive','breakConnectionText'])assert.equal(elements[id].textContent,'Checking roster · read-only');
+ assert.equal(elements.nightStatusRow.dataset.rosterWarning,'Checking roster · read-only');
+ assert.equal(elements.syncStatus.dataset.statusTone,'warning');
+ assert.equal(elements.changesWorkflowState.textContent,'Review saved assignments');
+ env.setSync('offline','Showing the last loaded roster');
  for(const id of ['headerLiveText','changesHeaderLive','breakConnectionText'])assert.equal(elements[id].textContent,'Saved roster · read-only');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'Saved roster · read-only');
  assert.equal(elements.syncStatus.dataset.statusTone,'warning');
@@ -137,4 +142,22 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
   assert.equal(button.textContent,'2 new messages');
   assert.equal(hidden,false);
  }
+}
+
+// An online event must not overwrite an in-flight recovery with an idle saved status.
+{
+ const sync = fs.readFileSync('src/legacy-ui/sync.js','utf8');
+ const states = [];
+ const network = {
+  navigator:{onLine:true},forcedOfflineSession:true,sharedLoadPromise:{},
+  setSharedSyncState:state=>states.push(state),sharedTransportLive:()=>true,updateOfflineControls:()=>{},
+  currentUserProfile:{}
+ };
+ vm.runInNewContext(sync.slice(sync.indexOf('function updateNetworkStatus('),sync.indexOf('function chooseDate(')),network);
+ network.updateNetworkStatus();
+ network.navigator.onLine=false;network.updateNetworkStatus();
+ network.navigator.onLine=true;network.updateNetworkStatus();
+ network.sharedLoadPromise=null;network.updateNetworkStatus();
+ network.forcedOfflineSession=false;network.updateNetworkStatus();
+ assert.deepEqual(states,['starting','offline','starting','offline','live']);
 }

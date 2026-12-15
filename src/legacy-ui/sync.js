@@ -351,7 +351,7 @@ function sharedTransportLive(){
 }
 function updateNetworkStatus(){
   var live=sharedTransportLive();
-  if(!navigator.onLine||forcedOfflineSession)setSharedSyncState('offline','');else if(currentUserProfile)setSharedSyncState(live?'live':'reconnecting',live?'':'Reconnecting live updates…');
+  if(!navigator.onLine||forcedOfflineSession)setSharedSyncState(navigator.onLine&&sharedLoadPromise?'starting':'offline','');else if(currentUserProfile)setSharedSyncState(live?'live':'reconnecting',live?'':'Reconnecting live updates…');
   updateOfflineControls();
 }
 
