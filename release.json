@@ -1,11 +1,11 @@
 {
-  "version": "88.157",
+  "version": "88.158",
   "date": "15 December 2026",
-  "title": "Distinguish the theatre timeline from pending Pager turns",
-  "summary": "Night names the theatre timeline while Pager times are still pending.",
+  "title": "Clarify provisional four-nurse breaks",
+  "summary": "Breaks makes the next step clear if four nurses still need theatre positions.",
   "changes": [
-    "First and Second Part on the remaining timeline are labelled as theatre times, not an unsaved personal Pager assignment.",
-    "The visible and accessible timeline labels agree. Saved Pager turns and all time calculations are unchanged."
+    "The four-nurse Pager heading stays readable on narrow phones with larger text.",
+    "Before the theatre positions are set, Breaks directs the team to Changes instead of only saying that the Pager order is not saved."
   ],
   "update_policy": "normal"
 }
