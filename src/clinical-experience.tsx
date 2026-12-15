@@ -2,7 +2,7 @@ import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pag
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { inlinePagerHeading } from './product-interactions';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Badge, EmptyState, ListRow, Pressable } from './ui-system';
@@ -492,7 +492,21 @@ function subscribeBreakRosterWarning(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-function PersonalBreak({ model }: { model: BreakSummary }) {
+function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJump?: HTMLElement }) {
+  const personal = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const section = personal.current;
+    if (!previousJump || previousJump.isConnected || !section?.isConnected ||
+        document.activeElement !== document.body || document.body.dataset.view !== 'breaks' ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+    const jump = section.querySelector<HTMLElement>('.jumpToMeButton');
+    (jump ?? section).focus({ preventScroll: true });
+    const text = jump ?? section.querySelector<HTMLElement>('h2') ?? section;
+    const bounds = text.getBoundingClientRect();
+    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+    if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(text);
+  }, [previousJump, model.date]);
   const now = useVisibleRosterClock('breaks');
   const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
@@ -520,11 +534,11 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
-    return <section className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+    return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
       <strong>Your break</strong> · {mine}{warningCopy}
     </section>;
   }
-  return <section className="personalBreakSummary" aria-label="Your break" aria-describedby={(provisionalGroup ? 'personalBreakAssignment breakDate' : 'personalBreakAssignment') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+  return <section ref={personal} className="personalBreakSummary" aria-label="Your break" aria-describedby={(provisionalGroup ? 'personalBreakAssignment breakDate' : 'personalBreakAssignment') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     <span className="personalBreakEyebrow">Your break</span>
     {warningCopy}
     <div className="personalBreakMain">
@@ -540,7 +554,9 @@ function PersonalBreak({ model }: { model: BreakSummary }) {
 }
 
 export function renderBreaksExperience(model: BreakSummary) {
-  rootFor('breakPersonalSummary')?.render(<PersonalBreak model={model} />);
+  const activeJump = document.querySelector<HTMLElement>('#breakPersonalSummary .jumpToMeButton:focus');
+  const previousJump = activeJump?.closest('[data-break-night]')?.getAttribute('data-break-night') === model.date ? activeJump ?? undefined : undefined;
+  rootFor('breakPersonalSummary')?.render(<PersonalBreak model={model} previousJump={previousJump} />);
   rootFor('breakClockChange')?.render(<ClockChangeNotice info={model.clockChange} context="breaks" />);
   rootFor('breakSummaryRow')?.render(<BreakSummaryItems model={model} />);
   const notice = document.getElementById('breakDate');
