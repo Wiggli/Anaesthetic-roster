@@ -1087,17 +1087,29 @@ function RoleDetail({ role }: { role: NightRole }) {
 function NightRoles({ model, previousPagerAction }: { model: NightSummary; previousPagerAction?: HTMLElement }) {
   const pagerRow = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const row = pagerRow.current;
-    if (!previousPagerAction || previousPagerAction.isConnected || !row ||
-        document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
-        document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
-        document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
-    row.dataset.pagerReturnFocus = 'true';
-    row.focus({ preventScroll: true });
-    const bounds = row.getBoundingClientRect();
-    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
-    const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
-    if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(row);
+    if (!previousPagerAction) return;
+    const restore = () => {
+      if (previousPagerAction.isConnected || document.activeElement !== document.body ||
+          document.body.dataset.view !== 'today' || document.body.classList.contains('authPending') ||
+          document.querySelector('dialog[open]') ||
+          document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+      const row = pagerRow.current;
+      const target = row?.getClientRects().length && !row.closest('details:not([open])')
+        ? row : document.getElementById('nightSectionTitle');
+      if (!target?.getClientRects().length) return;
+      if (target === row) row.dataset.pagerReturnFocus = 'true';
+      target.focus({ preventScroll: true });
+      const bounds = target.getBoundingClientRect();
+      const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+      const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+      if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) {
+        target.scrollIntoView({block: 'center', inline: 'nearest', behavior: 'instant'});
+      }
+      window.dispatchEvent(new Event('roster:dock-route-settled'));
+    };
+    // The seven-person launcher belongs to the separate Pager root.
+    if (previousPagerAction.matches('.pagerDrawLauncher')) requestAnimationFrame(restore);
+    else restore();
   }, [model.date, previousPagerAction]);
   return <>
     <div className="liquidRosterList nightSituationTimeline">
@@ -1171,8 +1183,9 @@ export function renderNightExperience(model: NightSummary) {
       : null} />);
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
-  const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus');
-  const previousPagerAction = active?.dataset.nightPagerOrder === model.date ? active ?? undefined : undefined;
+  const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');
+  const activeDate = active?.dataset.nightPagerOrder ?? active?.dataset.pagerDrawDate ?? active?.dataset.nightCoverDate;
+  const previousPagerAction = activeDate === model.date ? active ?? undefined : undefined;
   rootFor('roles')?.render(<NightRoles model={model} previousPagerAction={previousPagerAction} />);
   rootFor('fiveArrangement')?.render(<FivePersonArrangement model={model} />);
 }

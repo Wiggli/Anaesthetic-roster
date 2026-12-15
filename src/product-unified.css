@@ -1076,6 +1076,7 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 }
 
 /* Keep the keyboard's place visible after a colleague removes the Pager action. */
+#today #nightSectionTitle:focus-visible,
 #today #roles .rosterRow[data-pager-return-focus]:focus {
   outline: 2px solid var(--accent-primary);
   outline-offset: -2px;

@@ -2085,7 +2085,7 @@ for(const [width,theme,pending] of [[320,'dark',true],[440,'light',false]]) {
   await shortcut.press('Enter');
   const own=page.getByRole('region',{name:'Your break',exact:true});
   await expect(own).toBeFocused();
-  await expect(own).toHaveAccessibleDescription(pending?/Break plan pending/:/Coordinate your break/);
+  await expect(own).toHaveAccessibleDescription(pending?/Pager parts pending.*Agree who takes First Part/:/Coordinate your break/);
   if(pending) await expect(own).toHaveCSS('outline-offset','3px');
   await expect(own.getByRole('button',{name:'Jump to me',exact:true})).toHaveCount(0);
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
@@ -2113,12 +2113,12 @@ for(const [width,theme,firstPart] of [[320,'dark',false],[440,'light',true]]) {
   await shortcut.press('Enter');
   const personal=page.getByRole('region',{name:'Your break',exact:true});
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
-  await expect(page.locator('#breakDate')).toContainText('Review the Labour Ward allocation');
+  await expect(page.locator('#breakDate')).toContainText('Agree who takes First Part');
   const row=page.locator('#breakList .breakPerson.mine');
   await expect(row).toHaveAttribute('aria-label',new RegExp(label));
   await page.screenshot({path:info.outputPath('pending-pager-theatre-break.png')});
   await expect(personal.getByRole('heading')).toHaveText(label+' · provisional',{timeout:2000});
-  await expect(personal).toHaveAccessibleDescription(/provisional.*Review the Labour Ward allocation/);
+  await expect(personal).toHaveAccessibleDescription(/provisional.*Pager parts pending.*Agree who takes First Part/);
   await expect(personal.locator('.personalBreakPeriod')).toHaveCount(0);
   await personal.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
   await expect(row).toBeFocused();
