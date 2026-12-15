@@ -80,6 +80,7 @@ type NightSummary = {
   taskCount: number;
   decisionTasks: number;
   confirmNeeded: boolean;
+  confirmed?: boolean;
   alert: string;
   firstTask: string;
   labourPending: boolean;
@@ -730,6 +731,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     : model.pagerCoverPending ? 'Save assignments'
     : pagerPending ? 'Set Pager times'
     : confirmPending ? 'Plan to confirm'
+    : !provisional && model.confirmed ? 'Plan confirmed'
     : 'Plan ready';
   const needsReview = provisional || Boolean(rosterWarning);
   const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;

@@ -2049,3 +2049,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - Night → Changes → Assignments → Confirm night plan: on a five-nurse night with a theatre replacement and the same full-night Pager nurse, the changed-assignments comparison also repeated that nurse under both “Rostered” and “This night”. Omit the unchanged Pager row so the nurse can review the theatre change first. Keep real Pager changes (including a move from two nurses to one), the full plan, breaks and the guarded confirmation action unchanged.
 - Compare an unchanged full-night Pager on a 320px dark phone with a changed Pager on a 440px light phone using larger text and the real Night/Changes/Breaks navigation. Check the names, shared date, enabled confirmation and full plan without making a write. Guard the two-to-one comparison deterministically.
+
+## Release 88.261, 15 December 2026
+
+- Night and Changes used different wording for the same confirmed five-nurse plan. Night now says “Plan confirmed” when the saved confirmation still matches the changed roster. An ordinary automatic plan remains “Plan ready”; later staffing edits still require review. Verification/freshness warnings and provisional staffing still take priority. No allocation, save or confirmation rule changed.
+- Reproduce on a narrow dark phone and a wide light phone with larger text: start in Night, view a confirmed plan, check the same date and status in Changes, then return to Night and simulate a later staffing edit. No write expected. Also check keyboard focus following a colleague's cover save. Use Apple HIG Feedback's guidance on keeping system state clear.

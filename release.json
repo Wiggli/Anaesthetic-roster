@@ -1,10 +1,10 @@
 {
-  "version": "88.260",
+  "version": "88.261",
   "date": "15 December 2026",
-  "title": "Review real changes",
-  "summary": "Skip unchanged Pager cover.",
+  "title": "Clear confirmation status",
+  "summary": "Night distinguishes ready from confirmed.",
   "changes": [
-    "Compare only actual changes to full-night Pager cover."
+    "Night and Changes agree when a night plan is confirmed."
   ],
   "update_policy": "normal"
 }
