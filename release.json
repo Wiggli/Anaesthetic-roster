@@ -1,10 +1,10 @@
 {
-  "version": "88.230",
+  "version": "88.231",
   "date": "15 December 2026",
-  "title": "Manual copy",
-  "summary": "Review the plan.",
+  "title": "Your break",
+  "summary": "See your assignment.",
   "changes": [
-    "Select the plan if Copy fails."
+    "Keep the break heading in view."
   ],
   "update_policy": "normal"
 }

@@ -1030,7 +1030,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     const opener = document.activeElement;
     window.show?.('breaks');
     const dateControl = document.querySelector<HTMLInputElement>('#breakDatePick');
-    const date = dateControl?.value;
+    const date = model.date;
     const deadline = performance.now() + 700;
     const focusBreak = () => {
       const active = document.activeElement;
@@ -1039,13 +1039,14 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         || (active !== document.body && active !== opener)) return;
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
-        focusRosterTarget(summary);
+        const assignment = summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
+        focusRosterTarget(summary, () => revealDatedRosterTarget(summary, 'breaks', date, assignment));
       } else if (performance.now() < deadline) {
         window.requestAnimationFrame(focusBreak);
       } else {
         const heading = document.querySelector<HTMLElement>('#breaks .primaryScreenTitleRow h1');
         if (heading) heading.tabIndex = -1;
-        focusRosterTarget(heading);
+        if (heading) focusRosterTarget(heading, () => revealDatedRosterTarget(heading, 'breaks', date));
       }
     };
     window.requestAnimationFrame(focusBreak);
