@@ -5174,3 +5174,63 @@ for(const [width,height,theme,mode] of [[320,490,'dark','back to six'],[440,620,
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light'],[812,375,'dark']])test(`Pager and Assignments have a visible keyboard outline ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date][0].allocation_key='reliever';
+  nightOvertime[date][1].allocation_key='seventh';
+  labourOrders[date]={roster_date:date,first_part_name:nightOvertime[date][0].nurse_name,second_part_name:base.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  render();show('today');return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ const visibleOutline=async(control,id)=>{
+  await expect(control).toBeFocused();
+  const metrics=await control.evaluate(node=>{
+   const style=getComputedStyle(node),surface=getComputedStyle(document.body);
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});
+   const colour=()=>[...ctx.getImageData(0,0,1,1).data.slice(0,3)];
+   const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+    .reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)+.05;
+   const surfaces=['--surface-primary','--surface-secondary','--surface-elevated'].map(token=>{
+    ctx.clearRect(0,0,1,1);ctx.fillStyle=surface.getPropertyValue(token).trim();ctx.fillRect(0,0,1,1);
+    const background=luminance(colour());
+    ctx.fillStyle=style.outlineColor;ctx.fillRect(0,0,1,1);
+    const outline=luminance(colour());return Math.max(background,outline)/Math.min(background,outline);
+   });
+   return {min:Math.min(...surfaces),outline:style.outlineColor,width:parseFloat(style.outlineWidth),shown:style.outlineStyle!=='none'&&document.activeElement===node};
+  });
+  await page.screenshot({path:info.outputPath(id+'.png')});
+  console.log('Keyboard outline',width,theme,id,metrics.min.toFixed(2));
+  expect.soft(metrics.shown,id).toBe(true);
+  expect.soft(metrics.width,id).toBeGreaterThanOrEqual(2);
+  expect.soft(metrics.min,id+' '+metrics.outline).toBeGreaterThanOrEqual(3);
+ };
+ await dock.locator('[data-v=today]').press('Enter');
+ const night=page.locator('#nightPagerAction .pagerDrawLauncher');
+ await night.scrollIntoViewIfNeeded();await night.focus();
+ await visibleOutline(night,'night-pager-focus');
+ await dock.locator('[data-v=changes]').press('Enter');
+ const assignments=page.locator('#continueToAllocationBtn');
+ await page.locator('#changes').getByRole('button',{name:'Return to next roster night'}).focus();
+ await page.keyboard.press('Tab');
+ await expect(assignments).toBeFocused();
+ await expect.poll(()=>assignments.evaluate(node=>{
+  const bounds=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom??0;
+  return bounds.top>=header+4&&bounds.bottom<=dock.top-4;
+ })).toBe(true);
+ await visibleOutline(assignments,'changes-assignments-focus');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const pending=page.locator('#breakDate').getByRole('button',{name:/Set Pager times/});
+ await pending.scrollIntoViewIfNeeded();await pending.focus();
+ await visibleOutline(pending,'breaks-pager-focus');
+ await page.evaluate(date=>{nightOvertime[date].pop();render()},date);
+ await visibleOutline(page.locator('#breaks .breakPlanTitle h2'),'restored-break-plan-focus');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
