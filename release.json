@@ -1,10 +1,10 @@
 {
-  "version": "88.208",
+  "version": "88.209",
   "date": "15 December 2026",
-  "title": "Leave the phone’s gesture area clear",
-  "summary": "The bottom dock no longer treats swipes below its controls like tab switches.",
+  "title": "Respond to the next dock tap",
+  "summary": "Tap or use the keyboard straight after swiping.",
   "changes": [
-    "Swipes in the bottom and side safe areas no longer change roster screens. Tap or swipe across the dock controls as before."
+    "New taps work right after a swipe. Accidental double activation stays blocked."
   ],
   "update_policy": "normal"
 }

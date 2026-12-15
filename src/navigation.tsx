@@ -82,6 +82,8 @@ function Navigation({ badges }: { badges: Badges }) {
 
     const onStart = (event: TouchEvent) => {
       start = null;
+      // A fresh touch cannot be the compatibility click from the last swipe.
+      clickSuppressed = false;
       if (event.touches.length !== 1 || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
       const touch = event.touches[0];
       const hit = document.elementFromPoint(touch.clientX, touch.clientY);
@@ -174,7 +176,7 @@ function Navigation({ badges }: { badges: Badges }) {
 
     const onCancel = () => { start = null; };
     const onClickCapture = (event: MouseEvent) => {
-      if (!clickSuppressed) return;
+      if (!clickSuppressed || event.detail === 0) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       clickSuppressed = false;

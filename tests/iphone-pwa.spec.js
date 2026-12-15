@@ -151,8 +151,6 @@ for(const [width,height,bottom,left,right,theme] of [
  await swipe(first.x,first.y,second.x,second.y);
  await expect(changes).toHaveAttribute('aria-current','page');
  await expect(page.locator('#changes')).toBeVisible();
- // Keep this check about the safe area; the next gesture is a separate interaction.
- await page.waitForTimeout(250);
  await breaks.press('Enter');
  await expect(breaks).toHaveAttribute('aria-current','page');
  const actions=dock.getByRole('button',{name:'Quick actions',exact:true});
@@ -164,4 +162,61 @@ for(const [width,height,bottom,left,right,theme] of [
  await expect(actions).toBeFocused();
  await expect(breaks).toHaveAttribute('aria-current','page');
  await page.screenshot({path:info.outputPath('dock-breaks.png')});
+});
+
+for(const [width,height,bottom,theme] of [[375,667,0,'light'],[430,932,34,'dark']])test(`A second dock action works immediately after swiping ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>true});});
+ await openShell(page);
+ await setSafeArea(page,{top:0,right:0,bottom,left:0});
+ await page.evaluate(theme=>setThemePreference(theme),theme);
+ const dock=page.locator('.bottom');
+ await expect(dock.locator('[data-react-navigation="ready"]')).toBeAttached();
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(dock.locator('[data-v=today]')).toHaveAttribute('aria-current','page');
+ const outcome=await dock.evaluate(bar=>{
+  const button=(v)=>bar.querySelector(`button[data-v="${v}"]`);
+  const point=button=>{const r=button.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}};
+  function touch(target,type,p) {
+   const t={identifier:8,clientX:p.x,clientY:p.y};
+   const e=new Event(type,{bubbles:true,cancelable:true});
+   Object.defineProperties(e,{touches:{value:type==='touchend'?[]:[t]},changedTouches:{value:[t]}});
+   return target.dispatchEvent(e);
+  }
+  function swipe(from,to){
+   const source=button(from),start=point(source),end=point(button(to));
+   touch(source,'touchstart',start);
+   touch(source,'touchmove',{x:(start.x+end.x)/2,y:start.y});
+   touch(source,'touchend',end);
+  }
+  const pointerClick=button=>button.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+  const current=()=>document.body.dataset.view;
+  swipe('today','changes');
+  const first=current();
+  const strayCancelled=!pointerClick(button('today'));
+  const afterStray=current();
+  swipe('changes','breaks');
+  const second=current();
+  const fresh=button('today');
+  touch(fresh,'touchstart',point(fresh));
+  touch(fresh,'touchend',point(fresh));
+  pointerClick(fresh);
+  const afterFreshTouch=current();
+  // Restore the starting tab if the engine swallowed the new tap so the keyboard case is independent.
+  if(afterFreshTouch!=='today')window.show('today');
+  swipe('today','changes');
+  const actions=bar.querySelector('[data-quick-rudder]');
+  actions.focus();
+  // The keyboard/AT activation is the detail-zero click, unlike a touch-generated click.
+  actions.click();
+  return {first,strayCancelled,afterStray,second,afterFreshTouch,afterKeyboard:current()};
+ });
+ expect(outcome).toEqual({first:'changes',strayCancelled:true,afterStray:'changes',second:'breaks',afterFreshTouch:'today',afterKeyboard:'changes'});
+ const sheet=page.getByRole('dialog',{name:'Actions',exact:true});
+ await expect(sheet).toBeVisible();
+ await page.screenshot({path:info.outputPath('actions-immediately-after-swipe.png')});
+ await page.keyboard.press('Escape');
+ await expect(dock.getByRole('button',{name:'Quick actions',exact:true})).toBeFocused();
+ await expect(dock.locator('[data-v=changes]')).toHaveAttribute('aria-current','page');
 });
