@@ -1,11 +1,11 @@
 {
-  "version": "88.158",
+  "version": "88.159",
   "date": "15 December 2026",
-  "title": "Clarify provisional four-nurse breaks",
-  "summary": "Breaks makes the next step clear if four nurses still need theatre positions.",
+  "title": "Keep Night’s current headcount in view",
+  "summary": "Night leads with the number of nurses present and keeps the staffing breakdown underneath.",
   "changes": [
-    "The four-nurse Pager heading stays readable on narrow phones with larger text.",
-    "Before the theatre positions are set, Breaks directs the team to Changes instead of only saying that the Pager order is not saved."
+    "See how many nurses are present alongside the readiness status, without reading the whole staffing calculation first.",
+    "Assignment and phase updates no longer replace the headcount or hide the reason it changed."
   ],
   "update_policy": "normal"
 }

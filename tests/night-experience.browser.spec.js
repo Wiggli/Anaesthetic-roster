@@ -3550,8 +3550,15 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  });
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  await page.screenshot({path:info.outputPath('same-count-staffing.png')});
- await expect(status.locator('.nightTeamStaffing')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working',{timeout:1500});
- await expect(status.locator('.nightTeamStaffing')).toHaveAttribute('role','status');
+ const count=status.locator('.nightTeamCount'),breakdown=status.locator('.nightTeamStaffingBreakdown');
+ await expect(count).toHaveText('5 present');
+ await expect(breakdown).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working',{timeout:1500});
+ await expect(status.locator('.nightTeamStaffing[role=status] .srOnly')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working');
+ expect((await count.boundingBox()).y).toBeLessThan((await breakdown.boundingBox()).y);
+ await page.evaluate(date=>window.dispatchEvent(new CustomEvent('roster:phase-transition',{detail:{date}})),date);
+ await expect(status.locator('.productUpdateText')).toHaveText('First Part → Second Part');
+ await expect(count).toBeVisible();
+ await expect(breakdown).toBeVisible();
  expect(await status.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
  await expect(page.locator('#datePick')).toHaveValue(date);
  await page.locator('.bottom [data-v=changes]').press('Enter');
