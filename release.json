@@ -1,10 +1,10 @@
 {
-  "version": "88.235",
+  "version": "88.236",
   "date": "15 December 2026",
-  "title": "Absence",
-  "summary": "Clear retry.",
+  "title": "Actions",
+  "summary": "Clear header.",
   "changes": [
-    "Show duplicate absence early."
+    "Keep menu text below the header."
   ],
   "update_policy": "normal"
 }
