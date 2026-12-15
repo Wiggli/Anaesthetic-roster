@@ -961,12 +961,6 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   box-shadow: none;
   overflow-wrap: anywhere;
 }
-#today #roles .rosterRoleLine .rosterRow[data-assignment-highlight]:focus {
-  background: var(--unified-accent-soft);
-  outline: 2px solid var(--accent-primary);
-  outline-offset: 3px;
-  border-radius: 10px;
-}
 #today #roles .rosterRoleLine .rosterRoleMark {
   color: var(--text-primary);
   font-size: var(--unified-type-body);
