@@ -1,10 +1,10 @@
 {
-  "version": "88.224",
+  "version": "88.225",
   "date": "15 December 2026",
-  "title": "Keep the field visible",
-  "summary": "Stay on the assignment you were editing.",
+  "title": "Clearer staffing receipts",
+  "summary": "Keep the name, date and Undo easy to read.",
   "changes": [
-    "Keep fields in view on reconnect."
+    "Give the exact name and date more room."
   ],
   "update_policy": "normal"
 }

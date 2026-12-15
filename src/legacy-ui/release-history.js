@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.225","15 December 2026","Clearer staffing receipts",["Give the exact name and date more room."],"normal"],
   ["88.224","15 December 2026","Keep the field visible",["Keep fields in view on reconnect."],"normal"],
   ["88.223","15 December 2026","Keep drafts in reach",["Make Return reachable."],"normal"],
   ["88.222","15 December 2026","Clearer refresh failures",["One message explains a failed refresh."],"normal"],
