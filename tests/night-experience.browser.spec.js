@@ -5501,6 +5501,9 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light'],[812,375,'
  await page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/}).tap();
  const brief=page.locator('#pagerBrief'),choice=brief.getByRole('radio').last(),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
  await choice.scrollIntoViewIfNeeded();
+ // On the wide fixture leave room for the second-part preview, so a browser
+ // with different line metrics is not asked to keep an actually obscured Save.
+ if(width===440)await page.evaluate(()=>window.scrollBy({top:48,behavior:'instant'}));
  const initialY=await page.evaluate(()=>scrollY);
  await choice.tap();
  await expect(choice).toBeChecked();
@@ -7669,4 +7672,57 @@ for(const [width,height,theme,mode] of [[320,420,'dark','receipt'],[320,490,'dar
   expect(await page.evaluate(()=>fixtureReceiptCalls)).toBe(0);
  }
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme] of [[320,420,'dark'],[375,510,'light'],[440,620,'light']])test(`Changes keeps Pager Save reachable with staffing Undo ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  nightOvertime[date].pop();nightOvertime[date][0].allocation_key='reliever';
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-breaks-save-reach',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  render();show('today');return date;
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.locator('.bottom [data-v=breaks]').tap();
+ await page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/}).tap();
+ const brief=page.locator('#pagerBrief'),choice=brief.getByRole('radio').last(),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
+ await expect(choice).toBeVisible();
+ await page.evaluate(date=>{
+  window.fixturePagerReceiptUndo=0;
+  toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixturePagerReceiptUndo++}});
+  clearTimeout(toastTimer);
+ },date);
+ const initialY=await choice.evaluate(node=>{
+  const label=node.closest('label');
+  label.scrollIntoView({block:'start',behavior:'instant'});window.scrollBy({top:-132,behavior:'instant'});
+  return scrollY;
+ });
+ const receipt=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+ await expect(receipt).toBeVisible();
+ await choice.tap();
+ await expect(choice).toBeChecked();
+ await expect(save).toBeEnabled();
+ const snapshot=()=>save.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const toast=document.querySelector('#toast').getBoundingClientRect();
+  return {top:Math.max(0,header?.getBoundingClientRect().bottom??0),bottom:Math.min(dock.top,toast.top,innerHeight),first:r.top,last:r.bottom,hit:[r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)))};
+ });
+ const clear=async()=>{const r=await snapshot();return r.hit&&r.first>=r.top-1&&r.last<=r.bottom+1?'visible':JSON.stringify(r);};
+ await page.screenshot({path:info.outputPath('pager-save-with-undo-after-choice.png')});
+ await expect.poll(clear,{timeout:2200}).toBe('visible');
+ await expect(brief.locator('#pagerBriefSummary')).toContainText('Not saved. Second Part:');
+ await expect(page.locator('#assignmentSheet')).not.toBeVisible();
+ await choice.focus();await page.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),initialY);
+ await page.keyboard.press('Tab');await expect(save).toBeFocused();
+ await page.screenshot({path:info.outputPath('pager-save-with-undo-after-tab.png')});
+ await expect.poll(clear,{timeout:2200}).toBe('visible');
+ await expect(receipt).toBeVisible();
+ expect(await page.evaluate(()=>fixturePagerReceiptUndo)).toBe(0);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
