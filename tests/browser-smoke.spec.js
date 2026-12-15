@@ -288,7 +288,7 @@ test('Night hero exposes the richer rail and Share Night Roster stays scan-first
   await expect(clockException).toContainText('4h per part');
   await expect(page.locator('#personalNightCard .nightTimeline')).toContainText('02:00¹');
   await expect(page.locator('#personalNightCard .nightTimeline')).toContainText('02:00²');
-  await expect(page.locator('#personalNightCard .personalHeroFactGrid')).toContainText('View break');
+  await expect(page.locator('#personalNightCard .personalHeroFactGrid').getByRole('button', { name: 'Break Second break' })).toBeVisible();
   await expect(page.locator('#personalNightCard')).toContainText('Changed this night');
   await expect(page.locator('#personalNightCard .nightTimelineSlimRail')).toHaveCount(1);
   await expect(page.locator('#personalNightCard .nightTimelineOwnBand.mine')).toHaveCount(1);
@@ -313,7 +313,8 @@ test('Night hero exposes the richer rail and Share Night Roster stays scan-first
   await expect(page.locator('#shareAppDialog')).toHaveAttribute('open', '');
   await expect(page.locator('#shareAppDialog')).toContainText('Scan to get Night Roster');
   await expect(page.locator('#shareAppDialog .shareQrSvg')).toHaveCount(1);
-  await expect(page.locator('#shareAppDialog')).toContainText('Open camera');
+  await expect(page.locator('#shareAppDialog')).toContainText('open Camera, scan this code, then tap the link');
+  await expect(page.locator('#shareAppDialog').getByLabel('QR installation steps')).toHaveCount(0);
   await expect(page.locator('#shareAppDialog')).toContainText('This only shares the public app');
   await expect(page.locator('#shareAppDialog')).toContainText('wiggli.github.io/Anaesthetic-roster/?welcome=1');
   await page.getByRole('button', { name: 'Send Night Roster' }).click();

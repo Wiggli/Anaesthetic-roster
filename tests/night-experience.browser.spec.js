@@ -8432,3 +8432,78 @@ for(const [width,height,theme,source] of [[320,490,'dark','changes'],[440,620,'l
  await close.press('Enter');await expect(sheet).toBeHidden();
  await expect(dateInput).toHaveValue(dates.next);
 });
+
+for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light','link']])test(`Share app link and roster cannot overwrite each other's clipboard copy ${first} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({theme,first})=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightSelectionMode='manual';initialNightChosen=true;window.shareWrites=0;runRosterMutation=()=>{shareWrites++;throw Error('Unexpected mocked write')};
+  loadSharedData=async()=>{setSharedSyncState('live','');return true};
+  Object.defineProperty(navigator,'share',{configurable:true,value:first==='link'?async()=>shareWrites++:undefined});
+  window.clipboardQueue=[];window.fixtureClipboard='';
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:text=>new Promise(resolve=>clipboardQueue.push({
+   text,finish:()=>{fixtureClipboard=text;resolve()}
+  }))}});
+  return {date:cur().date, publicLink:sharedAppUrl()};
+ },{theme,first});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const action=page.getByRole('button',{name:'Quick actions',exact:true});
+ const open=async target=>{await action.press('Enter');await page.getByRole('button',{name:target,exact:true}).tap();};
+ const plan=page.getByRole('dialog',{name:'Share night plan',exact:true}),link=page.locator('#shareAppDialog');
+ const copyPlan=plan.getByRole('button',{name:'Copy for Messenger',exact:true});
+ const copyLink=link.getByRole('button',{name:first==='link'?'Copy link':'Copy app link',exact:true});
+ const firstWrite=()=>page.evaluate(()=>clipboardQueue.length);
+ const fitsLink=()=>link.evaluate(el=>{
+  const bounds=el.getBoundingClientRect();
+  const items=Array.from(el.querySelectorAll('.shareAppExperience,.shareQrHero,.shareQrFrame,.shareAppActions button,#closeShareAppDialog')).map(node=>{
+   const box=node.getBoundingClientRect();return [node.className,box.left,box.right,node.scrollWidth,node.clientWidth];
+  });
+  const over=Array.from(el.querySelectorAll('*')).filter(node=>node instanceof HTMLElement).map(node=>{
+   const box=node.getBoundingClientRect();return [node.className||node.tagName,box.left,box.right,node.clientWidth,node.scrollWidth];
+  }).filter(([,left,right,client,scroll])=>left<bounds.left-1||right>bounds.right+1||scroll>client+3).slice(0,12);
+  return el.scrollWidth<=el.clientWidth+1&&items.every(([,left,right])=>left>=bounds.left-1&&right<=bounds.right+1)
+   ? 'fits' : JSON.stringify({bounds:[bounds.left,bounds.right],scroll:el.scrollWidth,client:el.clientWidth,items,over});
+ });
+ let rosterText;
+ if(first==='plan'){
+  await open('Share night plan');await expect(copyPlan).toBeEnabled();
+  rosterText=await plan.locator('pre').textContent();
+  await copyPlan.press('Enter');await expect.poll(firstWrite).toBe(1);
+  await plan.getByRole('button',{name:'Close night plan'}).press('Enter');
+  await open('Share the app');await expect(copyLink).toBeVisible();
+  await expect.poll(fitsLink).toBe('fits');
+  await expect(link.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(0);
+  await expect(link.getByRole('button',{name:'Send Night Roster',exact:true})).toHaveCount(0);
+  await copyLink.press('Enter');
+  expect(await firstWrite()).toBe(1);
+  const inline=link.getByRole('status').filter({hasText:'previous copy'});
+  await expect(inline).toBeVisible();await page.screenshot({path:info.outputPath('app-link-waits-for-plan-copy.png')});
+  await page.evaluate(()=>clipboardQueue[0].finish());
+  await copyLink.press('Enter');await expect.poll(firstWrite).toBe(2);
+  await page.evaluate(()=>clipboardQueue[1].finish());
+  await expect(link.getByText('App link copied.',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>fixtureClipboard)).toBe(infoDate.publicLink);
+ }else{
+  await open('Share the app');await expect(copyLink).toBeVisible();
+  await expect.poll(fitsLink).toBe('fits');
+  await expect(link.getByRole('button',{name:'Send Night Roster',exact:true})).toBeVisible();
+  await copyLink.press('Enter');await expect.poll(firstWrite).toBe(1);
+  await link.locator('#closeShareAppDialog').press('Enter');
+  await open('Share night plan');await expect(plan.locator('time')).toHaveAttribute('datetime',infoDate.date);
+  await expect(plan.locator('pre')).toBeVisible();rosterText=await plan.locator('pre').textContent();
+  await copyPlan.focus();await page.keyboard.press('Enter');
+  expect(await firstWrite()).toBe(1);
+  await expect(copyPlan).toBeDisabled();
+  await page.screenshot({path:info.outputPath('roster-waits-for-public-link-copy.png')});
+  await page.evaluate(()=>clipboardQueue[0].finish());
+  await expect(copyPlan).toBeEnabled();await expect(copyPlan).toBeFocused();
+  await page.keyboard.press('Enter');await expect.poll(firstWrite).toBe(2);
+  await page.evaluate(()=>clipboardQueue[1].finish());
+  await expect(plan.locator('[data-status]')).toContainText('Copied.');
+  expect(await page.evaluate(()=>fixtureClipboard)).toBe(rosterText);
+ }
+ expect(await page.evaluate(()=>clipboardQueue.map(x=>x.text))).toEqual(first==='plan'?[rosterText,infoDate.publicLink]:[infoDate.publicLink,rosterText]);
+ expect(await page.evaluate(()=>shareWrites)).toBe(0);
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+});

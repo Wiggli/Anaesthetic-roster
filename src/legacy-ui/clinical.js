@@ -387,10 +387,10 @@ function showNightPlanSummary(){
   breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
   refresh.onclick=reload;
   copy.onclick=async function(){
-    if(nightPlanCopyOwner||!canSend())return;
+    if(shareCopyOwner||!canSend())return;
     var revision=previewRevision,failed;
     status.textContent='Copying the preview…';
-    try{await writeNightPlanClipboard(copy,preview)}
+    try{await writeShareClipboard(copy,preview)}
     catch(error){failed=true}
     if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
     status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';

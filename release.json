@@ -1,10 +1,10 @@
 {
-  "version": "88.258",
+  "version": "88.259",
   "date": "15 December 2026",
-  "title": "Team shortcuts",
-  "summary": "Copy names or message a colleague from Night.",
+  "title": "Separate app link copies",
+  "summary": "Separate copies.",
   "changes": [
-    "Removed the highlight shortcut."
+    "Keep copies separate and remove the duplicate link button."
   ],
   "update_policy": "normal"
 }

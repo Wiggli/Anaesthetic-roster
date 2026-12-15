@@ -498,17 +498,17 @@ function ShareApp({ model }: { model: ShareExperience }) {
     <section className="shareQrHero" aria-labelledby="shareQrHeading">
       <span className="shareQrEyebrow">For authorised theatre staff</span>
       <h3 id="shareQrHeading">Scan to get Night Roster</h3>
-      <p>Open the phone camera, point it at the code, then tap the link that appears.</p>
+      <p>On the other phone, open Camera, scan this code, then tap the link.</p>
       <div className="shareQrFrame">{qrMatches ? <ShareQr /> : <span className="shareQrUnavailable">Use Send or Copy link on this device.</span>}</div>
-      <div className="shareQrSteps" aria-label="QR installation steps">
-        <span><b>1</b>Open camera</span><span><b>2</b>Scan code</span><span><b>3</b>Tap the link</span>
-      </div>
     </section>
-    <div className="shareAppActions">
-      <Pressable type="button" className="primary sharePrimaryAction" onClick={() => shareAct('native')}>
-        <span aria-hidden="true">↗</span>{model.nativeShare ? 'Send Night Roster' : 'Copy app link'}
+    <div className={'shareAppActions' + (model.nativeShare ? '' : ' shareAppLinkOnly')}>
+      {model.nativeShare && <Pressable type="button" className="primary sharePrimaryAction" onClick={() => shareAct('native')}>
+        <span aria-hidden="true">↗</span>Send Night Roster
+      </Pressable>}
+      <Pressable type="button" className={model.nativeShare ? 'soft shareCopyAction' : 'primary sharePrimaryAction'} onClick={() => shareAct('copy')}>
+        {model.nativeShare ? 'Copy link' : 'Copy app link'}
       </Pressable>
-      <Pressable type="button" className="soft shareCopyAction" onClick={() => shareAct('copy')}>Copy link</Pressable>
+      <p data-app-copy-status role="status" />
       <Pressable type="button" className="shareInstallHelp" onClick={() => shareAct('install')}>Installation help <span aria-hidden="true">›</span></Pressable>
     </div>
     <p className="sharePrivacyNote"><span aria-hidden="true">⌁</span>This only shares the public app. It never shares your account or roster data.</p>

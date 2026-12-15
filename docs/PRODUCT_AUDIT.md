@@ -2039,3 +2039,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 ### Night colleague shortcuts, reconciled with 0acbfef1
 
 Removed the round trip from an assignment back to itself, its highlight observer and styles, and the redundant private chat success line. Keep copy, available message actions, Done, retry and stale-night warnings. Local Chromium touch checks at 320 px dark and 390 px light exercised the menu module with fixture events, a simulated clipboard and a synthetic directory. Release consistency, product interaction, layout, performance budget and Night tests passed. Full built app and physical iPhone were not tested.
+
+## Release 88.259, 15 December 2026
+
+- Opening Share the app after a roster copy was started could leave two clipboard requests pending. In an isolated test, the earlier roster copy could finish after the public link copy. Apply the same one-copy guard in both directions. The app-link sheet gives its own wait and copied status, near its actions. It still copies only the public install link, and native sharing remains an explicit separate action. On browsers without native sharing, remove the duplicate copy-only button. Replace the repeated QR steps with one instruction. Keep the QR and all share controls inside the sheet at enlarged text on a 320px phone.
+- Walk both actual Actions share routes and use the exact roster text and public URL as synthetic payloads. Complete each mock request separately, require a second tap after the prior request, preserve the date, and do not send or modify any data. Cover 320px dark and 440px light, enlarged text, keyboard and neighboring Share recovery. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
