@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.134","15 December 2026","Keep restored entries",["Undo a removal only if the entry is still gone."],"normal"],
   ["88.133","15 December 2026","Keep staffing Undo on the saved entry",["Undo won’t remove an absence or overtime entry that changed after your save."],"normal"],
   ["88.132","15 December 2026","Explain missing breaks",["Breaks become available once staffing and Pager choices are complete."],"normal"],
   ["88.131","15 December 2026","Sharing offline",["Reconnect before refreshing a night plan."],"normal"],
