@@ -1,10 +1,10 @@
 {
-  "version": "88.191",
+  "version": "88.192",
   "date": "15 December 2026",
-  "title": "Label Activity when the roster is out of date",
-  "summary": "Changes distinguishes an empty history from an out-of-date roster.",
+  "title": "Keep keyboard focus when staffing Undo expires",
+  "summary": "Changes keeps keyboard navigation usable after Undo goes away.",
   "changes": [
-    "Changes labels older Activity and won’t call it empty until the roster is current."
+    "If Undo expires while you’re focused on it, focus returns to your current tab."
   ],
   "update_policy": "normal"
 }

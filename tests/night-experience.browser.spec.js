@@ -6891,3 +6891,41 @@ for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'lig
  const expected=mode==='absence'?['remove_night_absence_v49','record_night_absence_v49']:['remove_night_overtime_v49','add_night_overtime_v49'];
  expect(await page.evaluate(()=>[fixtureUndoCalls,fixtureUndoReads,fixtureReloads])).toEqual([[[expected[0],source.id],[expected[1],source.date]],2,1]);
 });
+
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`An expired staffing Undo leaves useful focus ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const date=cur().date,next=R[idx+1].date,entry=nightOvertime[date][0];
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};
+  realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+  window.confirm=()=>true;window.fixtureExpiryCalls=[];
+  const rpc=supa.rpc;
+  supa.rpc=async(method,args)=>{
+   if(method==='remove_night_overtime_v49'){
+    fixtureExpiryCalls.push([method,args.p_overtime_id]);
+    nightOvertime[date]=nightOvertime[date].filter(row=>row.id!==args.p_overtime_id);
+    return {data:null,error:null};
+   }
+   if(method==='add_night_overtime_v49'){fixtureExpiryCalls.push([method,args.p_roster_date]);return {data:null,error:null}}
+   return rpc(method,args);
+  };
+  setSharedSyncState('live','');render();return {date,next,label:fmt(date),id:entry.id,name:professionalName(entry.nurse_name)};
+ },theme);
+ const list=page.locator('#overtimeList'),status=page.locator('#toast');
+ const undo=status.getByRole('button',{name:'Undo',exact:true});
+ const dateControl=page.locator('#changesSelectedDateControl'),tab=page.locator('.bottom [data-v=changes]');
+ await list.getByRole('button',{name:`More actions for ${infoDate.name}`}).press('Enter');
+ await page.getByRole('button',{name:'Remove overtime nurse',exact:true}).press('Enter');
+ await expect(undo).toBeVisible();
+ await page.locator('#changesNextNightBtn').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.next);
+ await expect(status).toContainText(infoDate.label);
+ await undo.focus();await expect(undo).toBeFocused();
+ if(move)await dateControl.focus();
+ await expect(status).toBeHidden({timeout:9000});
+ await page.screenshot({path:info.outputPath('undo-expired-focus.png')});
+ await expect(move?dateControl:tab).toBeFocused({timeout:1700});
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.next);
+ expect(await page.evaluate(()=>fixtureExpiryCalls)).toEqual([['remove_night_overtime_v49',infoDate.id]]);
+});
