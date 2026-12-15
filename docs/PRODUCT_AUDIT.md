@@ -1495,3 +1495,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Night activity → Changes: if the latest history cannot load but earlier results are still present, the list looked current and the retry was below it. Label those rows when checking, offline or after a failure, and put the existing retry ahead of the rows. No history data, pagination or shared writes change.
 - With earlier results from a synthetic night, open Activity through Night and simulate a failed first page, then retry with a delayed success. Verify earlier entries stay while checking, the newer entry appears once, and the same night remains open. Check the offline path at 440×620 light and failure at 320×490 dark with enlarged text in Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.151, 15 December 2026
+
+- Changes Activity: pressing Retry with the keyboard made the button disappear during the read and dropped focus out of Activity. Keep the existing button in place, unavailable while the request runs, and return focus to the dated heading when it is done only if focus was still on Retry. If it fails again, keep focus on the available Retry. Avoid scrolling when the heading is already reachable.
+- Use the Night Activity shortcut with saved synthetic history. Test waiting, another failed read and successful recovery, no repeat while pending, mobile portrait and landscape, plus leaving focus on another control if the user moved it. No changes to reads or shared writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
