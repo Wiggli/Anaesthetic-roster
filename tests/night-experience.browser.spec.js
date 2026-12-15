@@ -657,7 +657,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
    render();
    show('today');
  });
- const night=page.getByRole('region',{name:'Tonight at a glance'});
+ const night=page.getByRole('region',{name:'Selected night at a glance'});
  await expect(night).toContainText('Set Pager times');
  await page.evaluate(()=>showQuickActions());
  await expect(page.locator('#quickActionsSheet')).toContainText('Pager times to assign');
@@ -2298,7 +2298,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
  await expect(workflow).toHaveText('Assignments saved · Pager times to set');
  await nightTab.press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(date);
- await expect(page.getByRole('region',{name:'Tonight at a glance'})).toContainText('Set Pager times');
+ await expect(page.getByRole('region',{name:'Selected night at a glance'})).toContainText('Set Pager times');
  const names=await page.evaluate(()=>{
   const order=threeWayPagerNames(applyChanges(cur()));
   appStorage.setItem('anaes_my_name',order[0]);currentPrivateProfile={profile_name:professionalName(order[0])};render();
@@ -2316,7 +2316,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
   lastSuccessfulSyncAt=new Date(appNowMs()-90*60000).toISOString();
   setSharedSyncState('reconnecting','Reconnecting live updates…');
  });
- await expect(page.getByRole('region',{name:'Tonight at a glance'})).toContainText('Roster may be out of date');
+ await expect(page.getByRole('region',{name:'Selected night at a glance'})).toContainText('Roster may be out of date');
  await expect(team).not.toContainText('23:30–02:00');
  await page.evaluate(()=>{lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','')});
  await opener.click();
@@ -3680,7 +3680,7 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  await pane.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
- await page.getByRole('region',{name:'Tonight at a glance'}).getByRole('button',{name:/Review and confirm/}).click();
+ await page.getByRole('region',{name:'Selected night at a glance'}).getByRole('button',{name:/Review and confirm/}).click();
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  await expect(sheet).toHaveAttribute('data-roster-night',infoDate);
  const days=sheet.locator('#confirmationPreview');
@@ -4124,7 +4124,7 @@ for(const [width,height,theme,offline] of [[320,420,'dark',true],[440,600,'light
   runRosterMutation=async()=>{planReviewWrites++;return{error:{message:'Unexpected write in fixture'}}};
   nightSelectionMode='automatic';automaticSelectedDate=date;render();show('today');return date;
  },{periods,theme});
- const intro=page.getByRole('region',{name:'Tonight at a glance'}),task=intro.locator('.nightSignalTask');
+ const intro=page.getByRole('region',{name:'Selected night at a glance'}),task=intro.locator('.nightSignalTask');
  await expect(task).toHaveAccessibleName(/Review and confirm/);
  await task.focus();
  await page.evaluate(offline=>{
@@ -5959,7 +5959,7 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
   window.nightConfirmWrites=0;runRosterMutation=async()=>{nightConfirmWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
   setSharedSyncState('live','');render();show('today');return date;
  },{periods,theme});
- const panel=page.getByRole('region',{name:'Tonight at a glance'}),opener=panel.getByRole('button',{name:/Review and confirm/});
+ const panel=page.getByRole('region',{name:'Selected night at a glance'}),opener=panel.getByRole('button',{name:/Review and confirm/});
  await opener.focus();await expect(opener).toBeFocused();
  await page.screenshot({path:info.outputPath('before-night-confirmed.png')});
  const dateControl=page.locator('#nightSelectedDateControl');
@@ -7018,7 +7018,7 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  },theme);
  const dock=page.locator('.bottom');
  await dock.locator('[data-v=today]').press('Enter');
- const panel=page.getByRole('region',{name:'Tonight at a glance'}),opener=panel.getByRole('button',{name:'Review and confirm',exact:true});
+ const panel=page.getByRole('region',{name:'Selected night at a glance'}),opener=panel.getByRole('button',{name:'Review and confirm',exact:true});
  const status=panel.locator('.nightSignalState'),dateControl=page.locator('#nightSelectedDateControl');
  await expect(status.locator('b')).toHaveText('Plan to confirm');
  await opener.focus();await expect(opener).toBeFocused();
@@ -8340,4 +8340,37 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'li
  await dock.locator('[data-v=today]').press('Enter');await expect(page.locator('#datePick')).toHaveValue(date);
  await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','previous'],[440,620,'light','future']])test(`Night and Changes describe the selected date, not just tonight ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(mode==='previous')await fourNight(page,'James',false);else await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(({theme,mode})=>{
+  const now=Date.parse(mode==='previous'?'2026-10-29T12:00Z':'2026-11-22T12:00Z');
+  appNowMs=()=>now;appNow=()=>new Date(now);
+  currentUser={id:'review-session',email:'review@example.test'};lastSuccessfulSyncAt=appNow().toISOString();
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  window.labelWrites=0;runRosterMutation=()=>{labelWrites++;throw Error('Unexpected mocked write')};
+  document.querySelector('#assignmentSheet').close();render();return cur().date;
+ },{theme,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ const overview=page.locator('#nightStatusRow .nightSignal').first();
+ await expect(overview).toBeVisible();
+ const overviewName=await overview.getAttribute('aria-label');
+ await page.screenshot({path:info.outputPath('selected-date-night.png')});
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const label=mode==='previous'?sheet.locator('.fourNursePresent strong'):sheet.locator('#coverAssignmentsHeading');
+ await label.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('selected-date-assignments.png')});
+ await expect(label).toHaveText(mode==='previous'?'Present · 4 nurses':'Team assignments');
+ expect(overviewName).toBe('Selected night at a glance');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>labelWrites)).toBe(0);
 });

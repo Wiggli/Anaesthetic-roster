@@ -761,7 +761,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   }, [model.date, previousAction]);
 
 
-  return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
+  return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Selected night at a glance">
     <div className="nightTeamStatusLine">
       <span role="status" aria-atomic="true" className="nightTeamStaffing">
         <b className="nightTeamCount" aria-hidden={hasBreakdown || undefined}>{headcount}</b>

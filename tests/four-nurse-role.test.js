@@ -24,5 +24,5 @@ console.log('Four-nurse theatre reassignment contract verified.');
 
 assert.match(sharedPager, /wait for the team to explicitly save the theatre reassignment/, 'shared Pager must wait for a saved theatre arrangement when a theatre nurse is absent');
 const changesUi = fs.readFileSync(path.join(root, 'src', 'changes-experience.tsx'), 'utf8');
-assert.match(changesUi, /Present tonight · \{model\.present\.length\} nurses/, 'four-nurse editor must show the nurses present tonight');
+assert.match(changesUi, /Present · \{model\.present\.length\} nurses/, 'four-nurse editor must show the nurses present for the selected night');
 assert.match(changesUi, /<option value=\"\" disabled>Select nurse<\/option>/, 'vacant theatre select must show an explicit Select nurse placeholder');

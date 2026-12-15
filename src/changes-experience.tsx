@@ -954,7 +954,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
       <span aria-hidden="true">›</span>
     </summary>
     <div className="nightRoleEditorBody">
-      {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present tonight · {model.present.length} nurses</strong><ul className="fourNursePresentList" role="list">{model.present.map(name => <li key={name.value}>{name.label}</li>)}</ul></div> : null}
+      {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present · {model.present.length} nurses</strong><ul className="fourNursePresentList" role="list">{model.present.map(name => <li key={name.value}>{name.label}</li>)}</ul></div> : null}
       <p className="time">{model.guidance}</p>
       {model.stale && <div className="alert gold compactNotice" ref={review}>
         <p id="nightRoleDraftReviewText" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>

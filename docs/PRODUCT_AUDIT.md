@@ -2025,3 +2025,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Assignments: a changed-staffing warning could say “Nothing was saved” before the in-flight save had returned. Show that the app is waiting for its result; let the separate result message report when the guarded save actually stopped. When confirming a plan with no additional allocations, say “Confirming plan” instead of “Saving 0 allocations”. Keep saved, failed and unverified outcomes, dates, retry and guards unchanged.
 - Verify paused cover and confirmation through their normal controls at 320px dark and 440px light, and neighboring stale-draft, retry, saved-plan and Breaks journeys using only mocked writes and at most seven nurses. Ensure the status changes without stealing keyboard focus. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.256, 15 December 2026
+
+- Night and Changes reused “Tonight” labels when a nurse pinned a previous or future shift. Name the Night overview for the selected night and use “Team assignments” and “Present” within the already dated sheet. Keep explicitly live indicators, the date itself, staffing counts and controls unchanged.
+- Walk Night → Changes → Assignments → Breaks with a prior four-nurse provisional arrangement and a future seven-nurse draft. Check that the selected date, count, heading and accessible overview agree and that the controls remain usable at 320px dark and 440px light with larger text. Synthetic data only. See [W3C Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).
