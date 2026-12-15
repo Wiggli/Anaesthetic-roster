@@ -1,10 +1,10 @@
 {
-  "version": "88.196",
+  "version": "88.197",
   "date": "15 December 2026",
-  "title": "Keep the return shortcut current",
-  "summary": "A pinned night stays put while the return shortcut updates.",
+  "title": "Keep New message on Chat",
+  "summary": "A delayed private-chat shortcut won’t follow you off Chat.",
   "changes": [
-    "After 07:00, the shortcut says it will open the next roster night."
+    "New message only opens if you’re still on Chat in the same session."
   ],
   "update_policy": "normal"
 }

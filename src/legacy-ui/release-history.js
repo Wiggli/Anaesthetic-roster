@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.197","15 December 2026","Keep New message on Chat",["New message only opens if you’re still on Chat in the same session."],"normal"],
   ["88.196","15 December 2026","Keep the return shortcut current",["After 07:00, the shortcut says it will open the next roster night."],"normal"],
   ["88.195","15 December 2026","Make the Chat dock count accessible",["The Chat button announces unread messages, including the actual count when the badge shows 99+. Reading messages or signing out clears the count from the button."],"normal"],
   ["88.194","15 December 2026","Announce updated Pager status in Breaks",["Screen readers can receive the change from pending Pager times to the saved order without moving away from the focused control."],"normal"],

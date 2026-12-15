@@ -203,10 +203,7 @@ function performQuickAction(action){
     if(!requireOnline())return;
     show('changes');openQuickStaffing(action,base.date);return;
   }
-  if(action==='private-chat'){
-    show('chat');if(typeof window.openChatView==='function')window.openChatView();
-    window.setTimeout(function(){var button=byId('chatNewPrivateBtn');if(button)button.click()},120);return;
-  }
+  if(action==='private-chat'){show('chat');window.openChatFromActions?.();return}
   if(action==='night-plan'){showNightPlanSummary();return}
   if(action==='share'){showShareApp();return}
 }

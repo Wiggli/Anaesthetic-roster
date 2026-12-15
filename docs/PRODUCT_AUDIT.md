@@ -1725,3 +1725,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night and Changes: a manually selected earlier date stayed pinned on reopening, but the return shortcut could still offer the current working night after 07:00. Refresh its label independently from the selected-night card. The date only changes when the nurse uses the shortcut.
 - At 390×620 dark and 440×620 light, choose an earlier date and simulate the installed app reopening at 07:00. Verify the label changes without moving focus or date, then press it to open the next night. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.197, 15 December 2026
+
+- Dock Actions: New private message could finish opening over Changes or after the account changed. Let Chat own the delayed open and cancel it after navigation, sign-out or another open dialog. This only changes sheet visibility; it does not send messages or mark them read.
+- From Night at 390×620 dark and 440×620 light, delay the compose handoff, switch to Changes or simulate account rotation, then release it. Confirm the sheet stays closed, dock focus and selected night remain in place, and the same shortcut still opens New message when staying on Chat. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
