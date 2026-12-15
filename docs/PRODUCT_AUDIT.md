@@ -1700,3 +1700,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes Activity: the roster indicator could say the data was out of date while Activity offered no warning, or said there was no staffing history. Follow the same effective stale status, yet keep previously loaded rows visible. A verified empty night still shows the normal empty message.
 - At 320×490 dark with enlarged text, retain an earlier activity row; at 440×620 light, start with a known empty list. Age the simulated roster without disconnecting the phone, then restore freshness. Verify the warning, focus on the same dated disclosure, no writes, and the correct empty-state transition. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.192, 15 December 2026
+
+- Changes: if a keyboard user was focused on the staffing Undo button when it expired, focus fell back to the page. Return focus to the current tab as the app already does when Undo is pressed. Keep the existing timeout and respect focus if the user moved elsewhere.
+- Remove synthetic overtime, switch to another night, and let Undo expire at 320×490 dark with enlarged text. At 440×620 light, move to the date control before expiry. Verify focus goes back to the tab only in the first case, no Undo is sent, and neither case switches the selected night. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

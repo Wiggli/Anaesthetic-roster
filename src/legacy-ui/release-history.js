@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.192","15 December 2026","Keep keyboard focus when staffing Undo expires",["If Undo expires while you’re focused on it, focus returns to your current tab."],"normal"],
   ["88.191","15 December 2026","Label Activity when the roster is out of date",["Changes labels older Activity and won’t call it empty until the roster is current."],"normal"],
   ["88.190","15 December 2026","Keep earlier Activity readable without a connection",["Already loaded Activity stays open. Loading more waits for a live roster."],"normal"],
   ["88.189","15 December 2026","Keep the original night visible when Undo is saved",["Undo keeps the original nurse and date visible while the roster list refreshes."],"normal"],
