@@ -4388,7 +4388,12 @@ for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[
  const status=pane.locator('[data-pager-write-notice]');
  await expect(status).toHaveText(mode==='offline'?'Offline · reconnect to save.':'Shared editing is paused for this fixture.');
  await expect(status).toBeFocused();
- await expect(status).toBeInViewport();
+ // Measure the dialog's scroll area: some WebKit runs report an empty
+ // IntersectionObserver rect for the visible top-layer element.
+ await expect.poll(()=>status.evaluate(node=>{
+  const bounds=node.getBoundingClientRect(),area=node.closest('.pagerDrawContent').getBoundingClientRect();
+  return bounds.top>=area.top-1&&bounds.bottom<=Math.min(area.bottom,innerHeight)+1;
+ })).toBe(true);
  expect(await save.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(liveFill);
  await page.screenshot({path:info.outputPath('pager-writing-protected.png')});
  for(const [i,name] of names.entries())await expect(pane.getByRole('combobox').nth(i)).toHaveValue(name);
@@ -7240,4 +7245,57 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Sev
  const pager=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
  for(const name of saved)await expect(pager).toContainText(name);
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(2);
+});
+
+for(const [width,height,theme,committed] of [[320,490,'dark',true],[440,620,'light',false]])test(`Seven-person Pager checks the roster after an unconfirmed save ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ await page.evaluate(({theme,committed})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  window.pagerCheckReads=0;window.pagerCheckWrites=0;window.pagerCheckResult=null;
+  supa.rpc=async(name,args)=>{
+   if(name==='apply_night_role_override_v57'){
+    pagerCheckWrites++;
+    pagerCheckResult={assignments:args.p_assignments,reason:args.p_override_reason};
+   }
+   return{data:null,error:null};
+  };
+  loadSharedData=async()=>{
+   pagerCheckReads++;
+   if(pagerCheckReads<3)return false; // Initial verification and one deliberate refresh fail.
+   if(committed)nightRoleOverrides[cur().date]=pagerCheckResult;
+   render();
+   return true;
+  };
+ },{theme,committed});
+ await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
+ const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
+ const choices=sheet.getByRole('combobox');
+ for(const [index,name] of names.entries())await choices.nth(index).selectOption(name);
+ const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ await save.press('Enter');
+ await expect(sheet.getByRole('alert')).toContainText('Refresh the roster to check whether the Pager times were saved.');
+ await page.screenshot({path:info.outputPath('pager-unconfirmed-before-refresh.png')});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster',exact:true});
+ await expect(refresh).toBeFocused();
+ await expect(save).toBeDisabled();
+ await page.keyboard.press('Enter');
+ await expect(sheet.getByRole('status').filter({hasText:'Refresh failed'})).toBeVisible();
+ await expect(refresh).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(refresh).toBeHidden();
+ expect(await page.evaluate(()=>[pagerCheckReads,pagerCheckWrites])).toEqual([3,1]);
+ if(committed){
+  await expect(sheet.getByRole('button',{name:'Close Pager times'})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.locator('#nightPagerAction').getByRole('button',{name:/^View Pager times/}).press('Enter');
+  const saved=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).map(professionalName));
+  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(saved);
+ }else{
+  await expect(save).toBeEnabled();
+  await expect(save).toBeFocused();
+  for(const [index,name] of names.entries())await expect(choices.nth(index)).toHaveValue(name);
+ }
+ await page.screenshot({path:info.outputPath('pager-unconfirmed-after-refresh.png')});
 });

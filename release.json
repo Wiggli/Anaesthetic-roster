@@ -1,10 +1,10 @@
 {
-  "version": "88.211",
+  "version": "88.212",
   "date": "15 December 2026",
-  "title": "Keep Pager keyboard focus",
-  "summary": "Pager focus follows manual entry, redraw and Done.",
+  "title": "Check unconfirmed Pager saves",
+  "summary": "Refresh the roster from Pager times before editing again.",
   "changes": [
-    "Keep keyboard focus on the next Pager control."
+    "Check the last Pager save without submitting a second one."
   ],
   "update_policy": "normal"
 }
