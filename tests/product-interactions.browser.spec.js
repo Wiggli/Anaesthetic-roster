@@ -1281,10 +1281,13 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  const listValues=()=>options.evaluateAll(items=>items.map(item=>item.value).sort());
  await expect.poll(listValues).toEqual(['Fixture Alternative','Fixture Available']);
  await name.fill(rostered);
- await save.press('Enter');
- await expect(feedback).toContainText('already rostered for this night');
+ await expect(sheet.locator('#overtimeConflict')).toHaveText('Already on this night’s roster.');
+ await expect(save).toBeDisabled();
  await expect(name).toHaveAttribute('aria-invalid','true');
- await expect(name).toHaveAccessibleDescription(/already rostered/);
+ await expect(name).toHaveAccessibleDescription(/already on this night’s roster/i);
+ await name.press('Enter');
+ expect(await page.evaluate(()=>window.overtimeMutationCount)).toBe(0);
+ await expect(feedback).toBeEmpty();
  await expect(name).toHaveValue(rostered);
  await expect(name).toBeFocused();
  await page.screenshot({path:info.outputPath('overtime-name-validation.png')});
@@ -1297,9 +1300,9 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Overtime suggestio
  });
  await expect.poll(listValues).toEqual(['Fixture Alternative']);
  await expect(name).toHaveValue('Fixture Available');
- const conflict=sheet.getByRole('status').filter({hasText:'Fixture Available is already on the overtime list'});
+ const conflict=sheet.getByRole('status').filter({hasText:'Already on this night’s overtime list'});
  await expect(conflict).toBeVisible();
- await expect(name).toHaveAccessibleDescription(/already on the overtime list/);
+ await expect(name).toHaveAccessibleDescription(/already on this night’s overtime list/i);
  await expect(name).toBeFocused();
  await expect(save).toBeDisabled();
  await name.press('Enter');

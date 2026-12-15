@@ -296,6 +296,7 @@
   line-height: 1.25;
   white-space: normal;
 }
+#overtimeConflict:empty { position: absolute; }
 #changes .staffingSheetBody label > span,
 #changes .staffingRetryArea :is(.formMessage, .staffingConnection):not(:empty),
 #changes .staffingConflict:not(:empty) {

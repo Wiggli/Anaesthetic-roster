@@ -835,14 +835,14 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         {model.forms.overtimeSuggestions.map(name => <option key={name} value={name} />)}
       </datalist>
     </FieldShell>
+    <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
+      {rosteredOvertime ? 'Already on this night’s roster.'
+        : duplicateOvertime ? 'Already on this night’s overtime list.'
+        : similarOvertime ? `Possible match: ${similarOvertime}. Check the overtime list before adding.` : ''}
+    </div>
     <div className="staffingRetryArea">
       <div>
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
-        <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
-          {rosteredOvertime ? `${rosteredOvertime.label} is already on this night’s roster.`
-            : duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.`
-            : similarOvertime ? `Possible match: ${similarOvertime}. Check the overtime list before adding.` : ''}
-        </div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
         {refreshFeedback}
       </div>
