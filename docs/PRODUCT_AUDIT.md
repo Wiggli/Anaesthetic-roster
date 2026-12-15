@@ -1765,3 +1765,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: the colleague sheet could clip the end of a compound surname in its heading or in a Message action. Let text in this sheet wrap before it can spill out, keeping the date, controls and full names.
 - Open role shortcuts on 320×490 dark and 440×620 light with enlarged text and a synthetic directory. Check the name and Message button fit, Done returns focus, the date stays fixed, and opening the sheet does not send anything. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.205, 15 December 2026
+
+- Changes: a compound surname in an absence record could stretch beyond its own row and crowd the More button. Give absence and overtime the same wrapping rule and keep the action’s separate tap target. No names or staffing logic are changed.
+- At 320×490 dark and 440×620 light with enlarged text, check both rows with synthetic similar names. Verify the last letters stay inside the text area, More remains 44px and opens the correct dated sheet, and cancelling leaves focus on the same row. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).

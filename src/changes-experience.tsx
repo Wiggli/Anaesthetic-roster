@@ -142,7 +142,7 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
       ? <ListRow
           key={`absence-${record.id}`}
           className="changeItem"
-          title={<span className="tw:flex tw:items-center tw:gap-2"><span>{record.name}</span></span>}
+          title={record.name}
           subtitle={<><span>{record.meta.split(' · Updated by ')[0]}</span></>}
           trailing={<Pressable
             type="button"

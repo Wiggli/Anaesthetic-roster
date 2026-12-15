@@ -1,10 +1,10 @@
 {
-  "version": "88.204",
+  "version": "88.205",
   "date": "15 December 2026",
-  "title": "Keep full names in the colleague sheet",
-  "summary": "Long names wrap in Night’s colleague actions.",
+  "title": "Keep staffing names clear of actions",
+  "summary": "Long names wrap in Changes without covering the More button.",
   "changes": [
-    "See the full surname in the heading and in each Message button."
+    "Absence and overtime records keep the full name and an unobstructed action button."
   ],
   "update_policy": "normal"
 }

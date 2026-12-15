@@ -2757,3 +2757,38 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Nig
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[layoutChatActions,layoutRosterWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Changes lets compound surnames wrap clear of staffing actions ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const names=['Maria Francesca TestaferrataCassardemoSantManduca','Maria Franca TestaferrataCassardemoSantManduca'];
+ const date=await page.evaluate(({theme,names})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=theme==='dark'?'26px':'22px';
+  nightSelectionMode='manual';setSharedSyncState('live','');
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'long-a',absent_name:names[0],reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'long-o',nurse_name:names[1]}]};
+  window.readableStaffWrites=0;runRosterMutation=()=>{readableStaffWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return date;
+ },{theme,names});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ for(const [index,list] of ['#changeList','#overtimeList'].entries()){
+  const row=page.locator(list).locator(index===0?'.changeItem':'.overtimeItem'),label=row.locator('strong').first(),more=row.getByRole('button',{name:'More actions for '+names[index]});
+  await expect(label).toHaveText(names[index]);await row.scrollIntoViewIfNeeded();
+  await page.screenshot({path:info.outputPath('changes-record-long-name-'+index+'.png')});
+  const metrics=await label.evaluate(el=>{
+   const range=document.createRange();range.selectNodeContents(el);
+   const more=el.closest('.changeItem,.overtimeItem').querySelector('.recordMoreButton').getBoundingClientRect();
+   const label=el.getBoundingClientRect();
+   const fragments=[...range.getClientRects()];
+   return {right:Math.max(...fragments.map(r=>r.right)),limit:Math.min(label.right,more.left),button:[more.width,more.height]};
+  });
+  expect(metrics.right,JSON.stringify(metrics)).toBeLessThanOrEqual(metrics.limit+1);
+  expect(Math.min(...metrics.button)).toBeGreaterThanOrEqual(44);
+  await more.press('Enter');
+  const menu=page.locator('#recordActionSheet');
+  await expect(menu.getByRole('heading')).toHaveText(names[index]);
+  await expect(menu.locator('time')).toHaveAttribute('datetime',date);
+  await menu.getByRole('button',{name:'Cancel',exact:true}).press('Enter');await expect(more).toBeFocused();
+ }
+ expect(await page.evaluate(()=>readableStaffWrites)).toBe(0);
+});
