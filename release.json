@@ -1,11 +1,11 @@
 {
-  "version": "88.161",
+  "version": "88.162",
   "date": "15 December 2026",
-  "title": "Distinguish a sent assignment from an unverified roster",
-  "summary": "Changes no longer says nothing saved after cover was sent but the roster did not refresh.",
+  "title": "Show the saved four-nurse Pager order accurately",
+  "summary": "Night shows that the team’s Pager order is saved even if you are not working that night.",
   "changes": [
-    "When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.",
-    "Refreshing checks the same night without sending the assignment again."
+    "The personal shortcut no longer says the team’s order is unsaved just because you do not have a turn.",
+    "If you do have a turn, Night still shows your own turn and its saved time."
   ],
   "update_policy": "normal"
 }

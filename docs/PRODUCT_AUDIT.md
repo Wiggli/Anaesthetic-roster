@@ -1550,3 +1550,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: on an ordinary five-nurse night with an absence and overtime relief, the allocation service accepted the selected First Part cover but the immediate roster read failed. Changes said “No allocation saved” from the older snapshot. Distinguish the accepted write from the unverified display and point to the existing read-only Refresh roster; the genuine write error and already-verified states remain separate.
 - Walk Assignments → Save assignments → Refresh roster → View breaks with a synthetic write, a failed read and then a fresh snapshot. Check the original night, no repeat write, and the relief name in the break group. Also test immediate refresh success in light mode. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.162, 15 December 2026
+
+- Night: when a four-nurse Pager order was saved but the signed-in nurse was absent, the team card listed four turns while the personal shortcut said the order was unsaved. Distinguish a valid saved team order from having a personal turn. Preserve the existing pending theatre and unsaved-order states and the period shown for a nurse with a turn.
+- Load an isolated saved order for the same night at 320×490 dark with an absent identity, and 440×620 light with the first Pager turn. Compare the personal shortcut with the team card and verify the actual shortcut opens the selected night without a write. See [W3C Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).

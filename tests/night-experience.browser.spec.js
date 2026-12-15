@@ -5798,3 +5798,43 @@ for(const [width,height,theme,refreshSucceeds] of [[320,490,'dark',false],[440,6
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  await expect(page.locator('#breakList')).toContainText('Fixture Relief Nurse');
 });
+
+for(const [width,height,theme,working] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night personal shared Pager reflects a saved order even without my own turn ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme,working})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.pager,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  const nurse=working?base.first1:base.pager;
+  appStorage.setItem('anaes_my_name',nurse);
+  const names=[base.first1,base.first2,base.second1,base.second2];
+  window.savedFourFixture={roster_date:date,nurse_order:names,updated_by:'Review nurse',updated_at:'2026-11-25T18:00:00Z'};
+  const from=supa.from;supa.from=function(table){
+   if(table==='night_shared_pager_order')return {select(){return this},eq(){return this},maybeSingle:async()=>({data:savedFourFixture,error:null})};
+   return from.call(supa,table);
+  };
+  window.savedFourWrites=0;runRosterMutation=async()=>{savedFourWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');
+  return {date,nurse};
+ },{periods,theme,working});
+ const team=page.locator('#sharedPagerHero'),personal=page.locator('.personalPagerBrief');
+ await expect(team.locator('.sharedPagerSegments > div')).toHaveCount(4);
+ await expect(personal).toBeVisible();
+ await personal.screenshot({path:info.outputPath('four-nurse-personal-saved.png')});
+ if(working){
+  await expect(personal).toContainText('Your Pager · turn 1');
+  await expect(personal).toContainText('00:00–01:45');
+ }else{
+  await expect(page.locator('#personalNightCard')).toContainText('Not working for this night');
+  await expect(personal).toContainText('Pager order saved');
+  await expect(personal).not.toContainText('Your Pager');
+  await expect(personal).not.toContainText('not saved');
+ }
+ await personal.press('Enter');
+ await expect(page.locator('#assignmentSheet')).toHaveAttribute('data-roster-night',fixture.date);
+ await expect(page.locator('#sharedPagerEditor [data-shared-pager-index]')).toHaveCount(4);
+ expect(await page.evaluate(()=>window.savedFourWrites)).toBe(0);
+});
