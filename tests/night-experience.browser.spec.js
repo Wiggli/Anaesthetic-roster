@@ -8584,3 +8584,42 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Nig
  await page.screenshot({path:info.outputPath('new-edit-needs-confirming.png')});
  expect(await page.evaluate(()=>confirmedLabelWrites)).toBe(0);
 });
+
+for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'light',true]])test(`Quick actions describes a retained assignment draft ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ if(fallback)await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightPlanStatuses={};nightRoleOverrides={};nightChanges={};nightOvertime={};
+  window.quickDraftWrites=0;runRosterMutation=()=>{quickDraftWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return cur().date;
+ },{periods,theme});
+ const dock=page.locator('.bottom'),sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await sheet.locator('.nightRoleEditor summary').press('Enter');
+ await sheet.locator('[data-night-role="first1"]').selectOption({index:2});
+ await sheet.locator('#nightRoleReason').fill('Fixture draft reason');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');
+ await dock.locator('[data-v=today]').press('Enter');
+ await page.getByRole('button',{name:'Quick actions',exact:true}).press('Enter');
+ const quick=page.locator('#quickActionsSheet');
+ const button=quick.getByRole('button',{name:/Review unsaved assignments/});
+ await expect(button).toBeVisible();
+ await page.screenshot({path:info.outputPath('quick-actions-draft.png')});
+ const status=fallback?quick.locator('#quickActionsFallbackStaffing'):button.locator('small');
+ await expect(status).toContainText('Draft on this device',{timeout:2400});
+ await button.press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);await expect(sheet).toBeVisible();
+ await expect(sheet.locator('#nightRoleReason')).toHaveValue('Fixture draft reason');
+ await sheet.getByRole('button',{name:'Cancel editing',exact:true}).press('Enter');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.getByRole('button',{name:'Quick actions',exact:true}).press('Enter');
+ await expect(quick.getByRole('button',{name:/^View assignments\s*›?$/})).toBeVisible();
+ await expect(quick.getByText('Draft on this device',{exact:false})).toHaveCount(0);
+ expect(await page.evaluate(()=>quickDraftWrites)).toBe(0);
+});
