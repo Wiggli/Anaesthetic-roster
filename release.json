@@ -1,10 +1,10 @@
 {
-  "version": "88.132",
+  "version": "88.133",
   "date": "15 December 2026",
-  "title": "Explain missing breaks",
-  "summary": "Share explains why breaks are not included.",
+  "title": "Keep staffing Undo on the saved entry",
+  "summary": "Keep a colleague’s newer change.",
   "changes": [
-    "Breaks become available once staffing and Pager choices are complete."
+    "Undo won’t remove an absence or overtime entry that changed after your save."
   ],
   "update_policy": "normal"
 }
