@@ -615,11 +615,9 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushDeviceRow { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--unified-border); }
 .pushDeviceCopy { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 .pushDisableBtn { min-height: 44px; margin-top: 12px; padding: 8px 0; border: 0; background: transparent; color: var(--liquid-critical); font-size: var(--unified-type-body); }
-#nightCalmToggle { grid-column: 2; grid-row: 1; min-width: 72px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--liquid-secondary); font-size: 0; }
-#nightCalmToggle::before { content: '☾'; margin-right: 4px; font-size: var(--unified-type-lead); }
-#nightCalmToggle::after { content: 'Focus'; font-size: var(--unified-type-caption); font-weight: 650; }
-html.nightCalmMode #nightCalmToggle::before { content: '☀'; }
-html.nightCalmMode #nightCalmToggle::after { content: 'Full view'; }
+#nightCalmToggle { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 72px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--liquid-secondary); }
+.nightFocusIcon { font-size: var(--unified-type-lead); }
+.nightFocusLabel { font-size: var(--unified-type-caption); font-weight: 650; }
 /* Sheets, launch and update use the same radius, text and motion contracts. */
 .quickActionsSheet, .appDialog, .onboardingDialog, .releaseDialog { border-radius: var(--unified-radius-shell); color: var(--liquid-label); background: var(--unified-surface); }
 /* Actions owns both typed and fallback content, including bounded line icons. */

@@ -770,7 +770,7 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test
  await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
  const mode=page.locator('#nightCalmToggle'),entry=page.locator('#viewRosterBtn'),hint=page.locator('#quickNightNotice');
  await expect(entry).toBeVisible();await mode.press('Enter');
- await expect(mode).toHaveAttribute('aria-pressed','true');await expect(entry).toBeHidden();
+ await expect(mode).toHaveAccessibleName('Full view');await expect(entry).toBeHidden();
  const preference=await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'));
  const actions=page.getByRole('dialog',{name:'Actions',exact:true});await page.getByRole('button',{name:'Quick actions'}).click();
  const roster=actions.getByRole('button',{name:/^Full roster/});
@@ -786,7 +786,7 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test
  await expect(page.locator('[data-roster-date="'+changed+'"]')).toBeVisible();
  await page.getByRole('button',{name:'Back to Night'}).press('Enter');
  await expect(page.locator('#nightSectionTitle')).toBeFocused();
- await expect(mode).toHaveAttribute('aria-pressed','true');await expect(entry).toBeHidden();
+ await expect(mode).toHaveAccessibleName('Full view');await expect(entry).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(preference);
  await page.getByRole('button',{name:'Quick actions'}).click();await roster.press('Enter');
  await expect(page.locator('#search')).toHaveValue(changed);
@@ -957,7 +957,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  const expected=await page.evaluate(()=>({date:cur().date,label:fmt(cur().date)}));
  const screen=page.locator('#today'),date=screen.locator('#datePick'),mode=screen.locator('#nightCalmToggle');
  const reset=screen.getByRole('button',{name:copy,exact:true});
- await mode.press('Enter');await expect(mode).toHaveAttribute('aria-pressed','true');
+ await mode.press('Enter');await expect(mode).toHaveAccessibleName('Full view');
  await expect(reset).toHaveCount(0);
  await screen.getByRole('button',{name:'Previous roster night'}).press('Enter');
  await expect(date).not.toHaveValue(expected.date);
@@ -968,7 +968,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  await reset.press('Enter');
  await expect(date).toHaveValue(expected.date);await expect(reset).toHaveCount(0);
  await expect(screen.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
- await expect(mode).toHaveAttribute('aria-pressed','true');
+ await expect(mode).toHaveAccessibleName('Full view');
  await page.locator('.bottom [data-v=changes]').click();
  const changes=page.locator('#changes');
  await changes.getByRole('button',{name:'Previous roster night'}).press('Enter');
@@ -3273,7 +3273,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic team'],[440,6
  await expect(input).toHaveValue(date);
  if(mode==='manual')await input.fill(date);
  await page.locator('#nightCalmToggle').tap();
- await expect(page.locator('#nightCalmToggle')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#nightCalmToggle')).toHaveAccessibleName('Full view');
  const opener=page.locator('#personalNightCard .personalColleagueJump');
  const back=page.getByRole('button',{name:'Back to Focus',exact:true});
  await opener.tap();await expect(back).toBeVisible();
@@ -3287,7 +3287,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic team'],[440,6
  const selected=mode==='manual'?date:next;
  await expect(input).toHaveValue(selected);
  await page.screenshot({path:info.outputPath('focus-peek-after-rollover.png')});
- await expect(page.locator('#nightCalmToggle')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('#nightCalmToggle')).toHaveAccessibleName('Full view');
  if(mode==='manual'){await expect(back).toBeVisible();await expect(back).toBeFocused();}
  else{
   await expect(back).toBeHidden();
@@ -3328,7 +3328,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'lig
  await page.addStyleTag({content:'html {font-size:20px!important}'});
  const view=page.locator('#today');
  const toggle=view.locator('#nightCalmToggle');await toggle.tap();
- await expect(toggle).toHaveAttribute('aria-pressed','true');
+ await expect(toggle).toHaveAccessibleName('Full view');
  await expect(view.locator('.personalColleagueJump')).toHaveCount(0);
  const jump=view.getByRole('button',{name:`Show team assignments, ${count} nurses`});
  const team=view.getByRole('region',{name:'Team assignments'});
@@ -3345,7 +3345,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'lig
   await expect(heading).toBeFocused();
   await expect(view).toHaveAttribute('data-focus-team-peek',date);
   await expect(team.locator('#roles')).toContainText('First Part');
-  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect(toggle).toHaveAccessibleName('Full view');
   await expect.poll(()=>back.evaluate(el=>{
    const bounds=el.getBoundingClientRect(),title=el.parentElement.getBoundingClientRect();
    return bounds.left>=title.left-1&&bounds.right<=Math.min(title.right,innerWidth)+1&&bounds.height>=44&&
@@ -3365,8 +3365,8 @@ for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'lig
  const dock=page.locator('.bottom');
  await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await dock.locator('[data-v=changes]').tap();await expect(page.locator('#changesDatePick')).toHaveValue(date);
- await dock.locator('[data-v=today]').press('Enter');await expect(team).toBeHidden();await expect(toggle).toHaveAttribute('aria-pressed','true');
- await toggle.press('Enter');await expect(toggle).toHaveAttribute('aria-pressed','false');
+ await dock.locator('[data-v=today]').press('Enter');await expect(team).toBeHidden();await expect(toggle).toHaveAccessibleName('Full view');
+ await toggle.press('Enter');await expect(toggle).toHaveAccessibleName('Focus');
  await jump.tap();await expect(heading).toBeFocused();await expect(back).toBeHidden();
  expect(await page.evaluate(()=>teamShortcutWrites)).toBe(0);
 });
