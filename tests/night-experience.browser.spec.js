@@ -1598,7 +1598,8 @@ for(const [width,height,theme] of [[320,300,'dark'],[440,360,'light'],[960,650,'
  },{periods,theme,mode});
  await expect(page.locator('#modeStatus')).toContainText(mode==='absence'?'6 nurses':'5 nurses');
  await page.evaluate(()=>show('changes'));
- const opener=page.locator(`[data-staffing-open="${mode}"]`);
+ const fixtureDate='2026-10-28';
+ const opener=page.locator(`[data-staffing-open="${mode}"][data-staffing-night="${fixtureDate}"]`);
  await opener.focus();await page.keyboard.press('Enter');
  const sheet=page.locator('.staffingSheet[open]');
  await expect(sheet).toBeVisible();
