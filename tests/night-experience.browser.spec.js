@@ -5352,3 +5352,69 @@ for(const [width,height,theme,away] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','live'],[440,620,'light','paused'],[390,560,'dark','updated']])test(`Breaks opens the six-nurse Pager choice without a detour ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const extra=nightOvertime[date].pop();extra.allocation_key='seventh';nightOvertime[date][0].allocation_key='reliever';
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-breaks-route',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.breakRouteWrites=[];
+  supa.rpc=async(name,args)=>{
+   if(name==='finalise_night_plan_v49'){
+    breakRouteWrites.push([args.p_roster_date,args.p_labour_first,args.p_labour_second]);
+    labourOrders[date]={roster_date:date,first_part_name:args.p_labour_first,second_part_name:args.p_labour_second};
+    nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};
+   }
+   return {data:null,error:null};
+  };
+  if(mode==='paused')setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'});
+  if(mode==='updated')window.addEventListener('roster:viewchange',function updated(event){
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',updated);
+   nightOvertime[date].push(extra);render();
+  });
+  render();show('today');return date;
+ },{theme,mode});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const notice=page.locator('#breakDate');
+ const agree=notice.getByRole('button',{name:/Agree Pager parts/});
+ await expect(agree).toBeVisible();
+ expect((await agree.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await agree.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('breaks-agree-pager-parts.png')});
+ await agree.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate);
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ if(mode==='updated'){
+  await expect(sheet).toBeVisible();await expect(sheet).toHaveAttribute('data-roster-night',infoDate);
+  await expect(sheet.getByRole('region',{name:'Seven-nurse assignments'})).toBeVisible();
+  expect(await page.evaluate(()=>breakRouteWrites)).toEqual([]);
+  return;
+ }
+ const brief=page.locator('#pagerBrief');
+ await expect(sheet).toBeHidden();
+ const resultFocus=mode==='paused'?brief.getByRole('status'):brief.locator('legend');
+ await expect(resultFocus).toBeFocused();await expect(resultFocus).toBeInViewport();
+ await expect(brief.locator('time')).toHaveAttribute('datetime',infoDate);
+ await page.screenshot({path:info.outputPath('breaks-opens-inline-pager-parts.png')});
+ expect(await page.evaluate(()=>breakRouteWrites)).toEqual([]);
+ const save=brief.getByRole('button',{name:'Save Pager order',exact:true});
+ if(mode==='paused'){
+  await expect(save).toBeDisabled();
+  await expect(brief.getByRole('status')).toContainText('Shared editing is paused');
+  return;
+ }
+ await brief.getByRole('radio').last().check();
+ const first=await page.locator('#twoNursePagerFirst').inputValue();
+ await save.press('Enter');
+ await expect(sheet.locator('#coverAssignmentsHeading')).toHaveText('Pager parts saved');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate);
+ await expect(page.getByRole('region',{name:'Labour Ward / Pager'}).locator('.breakPagerSaved')).toHaveText('Parts agreed');
+ expect(await page.evaluate(()=>breakRouteWrites.map(row=>row.slice(0,2)))).toEqual([[infoDate,first]]);
+});

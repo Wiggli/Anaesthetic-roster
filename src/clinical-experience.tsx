@@ -38,6 +38,7 @@ type BreakSummary = {
   pendingReason: string;
   labourPending: boolean;
   confirm?: boolean;
+  pagerPartsReady?: boolean;
   pager?: 'pending' | 'set';
   agreed?: boolean;
   first: string[];
@@ -300,7 +301,7 @@ function nightVisualPhase(model: PersonalNight, value = new Date()) {
   return 'selected';
 }
 
-function goToChanges(step: 'staffing' | 'allocation' | 'confirm', date?: string) {
+function goToChanges(step: 'staffing' | 'allocation' | 'confirm' | 'pager-order', date?: string) {
   const view = document.body.dataset.view;
   const sourceInput = view === 'breaks' ? 'breakDatePick' : 'datePick';
   const selectedDate = date || (document.getElementById(sourceInput) as HTMLInputElement | null)?.value;
@@ -359,8 +360,8 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
     {model.nurseCount < 4
       ? <div className="breakSummaryItem labour informational"><b>Pending</b><small>Labour Ward</small></div>
       : model.labourPending
-      ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges('allocation', model.date)}>
-          <b>Action needed</b><small>Review allocation</small>
+      ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges(model.pagerPartsReady ? 'pager-order' : 'allocation', model.date)}>
+          <b>Action needed</b><small>{model.pagerPartsReady ? 'Pager parts' : 'Review allocation'}</small>
         </button>
       : <div className="breakSummaryItem labour ready informational">
           <b>Automatic</b><small>Labour Ward</small>
@@ -373,6 +374,11 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
     <b>Pager times pending</b>
     <span>The theatre break groups are shown below.</span>
     <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={event => openPagerFromBreaks(model.date, event.currentTarget)}>Set Pager times <i aria-hidden="true">›</i></Pressable>
+  </>;
+  if (model.pagerPartsReady) return <>
+    <b>Pager parts pending</b>
+    <span>Agree who takes First Part to update the break plan.</span>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => goToChanges('pager-order', model.date)}>Agree Pager parts <i aria-hidden="true">›</i></Pressable>
   </>;
   if (!model.pending) return null;
   const needsStaffing = model.nurseCount < 4;
@@ -407,7 +413,7 @@ function BreakAttention({ model, previous }: { model: BreakSummary; previous?: H
     const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
     if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
   }, [previous, model.date]);
-  if (model.pending || model.pager === 'pending') return <PendingBreakPlan model={model} />;
+  if (model.pending || model.pager === 'pending' || model.pagerPartsReady) return <PendingBreakPlan model={model} />;
   return model.confirm ? <BreakConfirmationNotice date={model.date} /> : null;
 }
 
@@ -581,7 +587,7 @@ export function renderBreaksExperience(model: BreakSummary) {
   rootFor('breakSummaryRow')?.render(<BreakSummaryItems model={model} />);
   const active = document.querySelector<HTMLElement>('#breakDate [data-break-action]:focus');
   const previous = active?.dataset.breakAction === model.date ? active : undefined;
-  document.getElementById('breakDate')?.classList.toggle('hidden', !model.pending && model.pager !== 'pending' && !model.confirm);
+  document.getElementById('breakDate')?.classList.toggle('hidden', !model.pending && model.pager !== 'pending' && !model.confirm && !model.pagerPartsReady);
   rootFor('breakDate')?.render(<BreakAttention model={model} previous={previous} />);
   rootFor('breakList')?.render(<BreakPlan model={model} />);
 }
