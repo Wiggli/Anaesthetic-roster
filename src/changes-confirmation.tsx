@@ -216,8 +216,11 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
       observed = pending;
       void pending.then(sync, sync);
     }
-    if (result.textContent && (!navigator.onLine || Boolean(runtime.forcedOfflineSession) === lastResult)) result.textContent = '';
+    if (result.textContent && (!navigator.onLine || Boolean(runtime.forcedOfflineSession) === lastResult || (pending && lastResult === false))) result.textContent = '';
     const show = Boolean(date && navigator.onLine && !confirming() && (runtime.forcedOfflineSession || request));
+    const showFailure = show && lastResult === false && Boolean(result.textContent);
+    sheet.toggleAttribute('data-refresh-failed', showFailure);
+    button.setAttribute('aria-describedby', showFailure ? result.id : 'assignmentConnection');
     if (!show && date && document.activeElement === button) {
       title.tabIndex = -1;
       title.focus({ preventScroll: true });
@@ -246,7 +249,7 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
     if (!request || detail?.id !== request.id || request.date !== currentDate()) return;
     request = undefined;
     lastResult = detail.ok;
-    result.textContent = detail.ok ? 'Live roster refreshed.' : 'Refresh failed. Try again.';
+    result.textContent = detail.ok ? 'Live roster refreshed.' : 'Refresh failed. Saved roster is read-only.';
     sync();
   });
   sync();
