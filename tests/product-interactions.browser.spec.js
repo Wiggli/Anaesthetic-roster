@@ -2674,3 +2674,43 @@ for(const [width,height,theme,system,view] of [[320,620,'dark','light','today'],
  expect(metrics.height).toBeGreaterThanOrEqual(44);
  await entry.press('Enter');await expect(page.locator(date)).toHaveValue(infoDate.next);
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`A saved absence correction returns to that record ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  const base=cur(),date=base.date,stamp='2026-10-08T19:00:00Z';
+  nightChanges[date]=[{id:'leave-one',absent_name:activeNames(base)[0],reason:'Leave',updated_at:stamp},{id:'leave-two',absent_name:activeNames(base)[1],reason:'Leave',updated_at:stamp}];
+  window.savedAbsenceEdits=[];
+  runRosterMutation=(_key,operation)=>operation('fixture-correction',0);
+  supa.rpc=async(name,args)=>{
+   if(name==='record_night_absence_v49'){
+    savedAbsenceEdits.push([args.p_roster_date,args.p_absent_name,args.p_reason]);
+    nightChanges[date][0].reason=args.p_reason;nightChanges[date][0].updated_at='2026-10-08T19:03:00Z';
+   }
+   return {data:[],error:null};
+  };
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  notifyRosterUpdate=()=>{};setSharedSyncState('live','');render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const opener=page.locator('#changeList [data-absence-record="leave-one"]');
+ await opener.press('Enter');
+ await page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Edit absence',exact:true});
+ await sheet.getByLabel('Reason').selectOption('Sick leave');
+ await page.screenshot({path:info.outputPath('absence-correction-before-save.png')});
+ await sheet.getByRole('button',{name:'Update absence',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#changeList')).toContainText('Sick leave');
+ await expect(opener).toBeFocused({timeout:2600});await expect(opener).toBeInViewport({ratio:1});
+ await expect.poll(()=>opener.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+  return r.top>=(header?.bottom??0)-1&&r.bottom<=dock.top+1&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ }),{timeout:2600}).toBe(true);
+ await page.screenshot({path:info.outputPath('absence-correction-after-save.png')});
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>savedAbsenceEdits.map(([d,,r])=>[d,r]))).toEqual([[date,'Sick leave']]);
+});

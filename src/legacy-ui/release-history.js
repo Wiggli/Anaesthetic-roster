@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.201","15 December 2026","Keep the edited absence visible",["After updating an absence, keyboard focus stays on its record above the save message."],"normal"],
   ["88.200","15 December 2026","Keep focus after cover is filled",["After cover is filled, Night can move focus to Review and confirm for the same night."],"normal"],
   ["88.199","15 December 2026","Make the return-to-roster shortcut easier to read",["The shortcut stays readable in light and dark mode and has a clearer focus outline."],"normal"],
   ["88.198","15 December 2026","Keep focus when Night Activity disappears",["If you’re focused on Activity when the app moves to a night with no history, focus returns to the selected date."],"normal"],

@@ -682,10 +682,13 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         const dialog = sheet.current;
         const active = document.activeElement;
         const leftDraftNight = dialog?.open && dialog.dataset.rosterNight !== currentChangesModel?.date;
-        const returnToChanges = leftDraftNight && (active === document.body || dialog.contains(active));
+        const hadFocus = dialog?.open && (active === document.body || dialog.contains(active));
+        const record = dialog?.dataset.absenceEditId;
+        const date = dialog?.dataset.rosterNight;
         dialog?.close();
         setOpenFor(null);
-        if (returnToChanges) focusChangesAfterRollover();
+        if (hadFocus && leftDraftNight) focusChangesAfterRollover();
+        else if (hadFocus && record) returnToAbsence(record, date);
       } else if (!detail.saving) {
         const dialog = sheet.current;
         requestAnimationFrame(() => {
@@ -704,28 +707,35 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const summary = records.length ? `${records.length} recorded` : '';
   const draftEdited = editing ? reason !== (editing.reason || 'Leave') : Boolean(name.trim() || (mode === 'absence' && reason !== 'Leave'));
 
+  function returnToAbsence(id: string, date?: string) {
+    requestAnimationFrame(() => {
+      if (!date || date !== currentChangesModel?.date || document.body.dataset.view !== 'changes' ||
+          document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+      const row = Array.from(document.querySelectorAll<HTMLButtonElement>('#changeList [data-absence-record]'))
+        .find(button => button.dataset.absenceRecord === id);
+      const target = row ?? addTrigger.current;
+      const active = document.activeElement;
+      if (!target?.isConnected || (active !== document.body && active !== target)) return;
+      if (active !== target) target.focus({ preventScroll: true });
+      // Restore the record above the save receipt, sticky header and dock.
+      const box = target.getBoundingClientRect();
+      const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+      const dock = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+      const receipt = document.querySelector('#toast.presenting')?.getBoundingClientRect().top ?? innerHeight;
+      if (box.top < top + 8 || box.bottom > Math.min(dock, receipt, innerHeight) - 8) {
+        scrollToProductElement(target);
+        window.dispatchEvent(new Event('roster:dock-route-settled'));
+      }
+    });
+  }
+
   const close = () => {
     if (saving) return;
     sheet.current?.close();
     setOpenFor(null);
     if (editing) {
       dispatchAction({ action: 'absence-cancel' });
-      const date = openFor?.date;
-      if (!dateChanged) requestAnimationFrame(() => {
-        if (!date || date !== currentChangesModel?.date || document.body.dataset.view !== 'changes' ||
-            document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
-        const row = Array.from(document.querySelectorAll<HTMLButtonElement>('#changeList [data-absence-record]'))
-          .find(button => button.dataset.absenceRecord === editing.id);
-        const target = row ?? addTrigger.current;
-        const active = document.activeElement;
-        if (!target?.isConnected || (active !== document.body && active !== target)) return;
-        if (active !== target) target.focus({ preventScroll: true });
-        // The native dialog can restore a row underneath the sticky header or dock.
-        const box = target.getBoundingClientRect();
-        const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
-        const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
-        if (box.top < top + 8 || box.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
-      });
+      if (!dateChanged) returnToAbsence(editing.id, openFor?.date);
     } else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
     if (dateChanged) focusChangesAfterRollover(addTrigger.current);
   };
