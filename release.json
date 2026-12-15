@@ -1,10 +1,10 @@
 {
-  "version": "88.190",
+  "version": "88.191",
   "date": "15 December 2026",
-  "title": "Keep earlier Activity readable without a connection",
-  "summary": "Changes explains when earlier history needs a connection.",
+  "title": "Label Activity when the roster is out of date",
+  "summary": "Changes distinguishes an empty history from an out-of-date roster.",
   "changes": [
-    "Already loaded Activity stays open. Loading more waits for a live roster."
+    "Changes labels older Activity and won’t call it empty until the roster is current."
   ],
   "update_policy": "normal"
 }

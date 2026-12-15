@@ -1695,3 +1695,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes Activity: Load earlier changes could request a new page when the phone was offline or the app was showing a saved roster. Keep the dated list available to read and make the page action unavailable with a reason. Do not fetch a page until the nurse taps after reconnecting or refreshing the saved roster. Opening the existing cached list still works.
 - Open Activity from Night with an earlier page available on 320×490 dark with enlarged text and 440×620 light. Lose the connection or use a saved roster. Check focus stays on the page button and pressing it makes no read. Restore the connection, press again and check one read for the original date and cursor. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.191, 15 December 2026
+
+- Changes Activity: the roster indicator could say the data was out of date while Activity offered no warning, or said there was no staffing history. Follow the same effective stale status, yet keep previously loaded rows visible. A verified empty night still shows the normal empty message.
+- At 320×490 dark with enlarged text, retain an earlier activity row; at 440×620 light, start with a known empty list. Age the simulated roster without disconnecting the phone, then restore freshness. Verify the warning, focus on the same dated disclosure, no writes, and the correct empty-state transition. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

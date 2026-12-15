@@ -2514,3 +2514,41 @@ for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>[earlierCalls,activityFixtureWrites])).toEqual([[[date,'earlier-page']],0]);
 });
+
+for(const [width,height,theme,hasRows] of [[320,490,'dark',true],[440,620,'light',false]])test(`Activity distinguishes an out-of-date roster from verified empty history ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({theme,hasRows})=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  overtimeHistory[date]=hasRows?[{action:'added',nurse_name:'Earlier fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'}]:[];
+  historyLoadedDates[date]=true;realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live','');
+  window.activityFixtureWrites=0;runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },{theme,hasRows});
+ const activity=page.locator('#changesActivity'),summary=activity.locator('summary'),status=activity.locator('[data-activity-refresh-status]');
+ if(hasRows)await page.locator('#today .recentActivityPanel > summary').press('Enter');
+ else{
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  await summary.press('Enter');
+ }
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ if(hasRows)await expect(activity).toContainText('Earlier fixture nurse');
+ else await expect(activity).toContainText('No staffing change history for this night');
+ await expect(status).toBeEmpty();
+ await summary.focus();
+ await page.evaluate(()=>{
+  lastSuccessfulSyncAt=new Date(appNowMs()-7200000).toISOString();
+  setSync('','');
+ });
+ await expect(page.locator('#syncText')).toContainText('Roster may be out of date');
+ await page.screenshot({path:info.outputPath('dated-activity-stale-roster.png')});
+ await expect(activity).toContainText(hasRows?'Showing earlier results. Activity may not be up to date.':'Activity may not be up to date.',{timeout:1700});
+ await expect(summary).toBeFocused();
+ await expect(activity).not.toContainText('No staffing change history for this night');
+ if(hasRows)await expect(activity).toContainText('Earlier fixture nurse');
+ await page.evaluate(()=>{lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSync('','')});
+ await expect(status).toBeEmpty();
+ if(!hasRows)await expect(activity).toContainText('No staffing change history for this night');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
+});
