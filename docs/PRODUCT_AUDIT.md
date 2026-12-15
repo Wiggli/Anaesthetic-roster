@@ -1600,3 +1600,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: if a fifth nurse arrives while a four-nurse Pager refresh is pending, the provisional Pager editor leaves the sheet. The old retry result could not restore keyboard focus because its entire section no longer existed. Link the same open sheet to its now-visible cover or confirmation section instead of returning to the obsolete editor. No automatic changes are made.
 - Hold the actual Retry refresh, apply a synthetic fifth relief nurse, then finish the old four-person read. On 320×490 dark with enlarged text, check focus at Choose cover and Tab to the replacement field. At 440×620 light, move to Close before the result and verify it stays there. Use Chromium/WebKit, same date and zero writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.172, 15 December 2026
+
+- Changes: a focused View breaks link on a six-nurse confirmation disappeared when a colleague’s update brought in seven nurses whose Pager times still had to be set. Transfer focus to the visible same-night task, or the cover/Assignments heading if no Pager action is available. Leave other controls and other dates alone, and do not open anything automatically.
+- At 320×490 dark with enlarged text, keep focus on View breaks until an incoming seven-nurse snapshot removes it. Check the visible Set Pager times action, original night and no writes. At 440×620 light, move to Close before the update and verify no focus theft. Verify in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

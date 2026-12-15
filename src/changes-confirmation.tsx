@@ -251,8 +251,58 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
   });
   sync();
 }
+function preserveConfirmationFocus(sheet: HTMLDialogElement) {
+  const status = sheet.querySelector<HTMLElement>('#confirmationStatus');
+  const viewBreaks = sheet.querySelector<HTMLElement>('#confirmedBreaksBtn');
+  if (!status || !viewBreaks) return;
+  let previous: { date: string; control: HTMLElement } | undefined;
+  sheet.addEventListener('focusin', event => {
+    const control = event.target;
+    const date = sheet.dataset.rosterNight;
+    previous = date && (control === status || control === viewBreaks) && !status.classList.contains('hidden')
+      ? { date, control: control as HTMLElement } : undefined;
+  });
+  sheet.addEventListener('pointerdown', event => {
+    if (previous && !previous.control.contains(event.target as Node)) previous = undefined;
+  });
+  sheet.addEventListener('close', () => { previous = undefined; });
+  new MutationObserver(() => {
+    if (!status.classList.contains('hidden') || !previous) return;
+    const { date, control } = previous;
+    previous = undefined;
+    const deadline = performance.now() + 700;
+    const visible = (selector: string) => {
+      const node = sheet.querySelector<HTMLElement>(selector);
+      return node?.getClientRects().length ? node : null;
+    };
+    function handOff() {
+      const active = document.activeElement;
+      if (!sheet.open || sheet.dataset.rosterNight !== date ||
+          document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+          document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+          !status?.classList.contains('hidden') || document.querySelector('dialog[open]:not(#assignmentSheet)') ||
+          (active !== document.body && active !== sheet && active !== control)) return;
+      const review = visible('#reviewLatestCoverBtn:not(:disabled)');
+      const pager = visible('[data-pager-next]:not(:disabled)');
+      // The next Pager action is rendered in a separate React root from the legacy receipt.
+      const awaitingPager = document.getElementById('changesWorkflowState')?.textContent?.includes('Pager times to set');
+      if (!review && !pager && awaitingPager && performance.now() < deadline) {
+        requestAnimationFrame(handOff);
+        return;
+      }
+      const target = review ?? pager ?? visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
+      if (!target) return;
+      if (!(target instanceof HTMLButtonElement)) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+    requestAnimationFrame(handOff);
+  }).observe(status, { attributes: true, attributeFilter: ['class'] });
+}
+
 if (assignmentSheet) {
   bindAssignmentRecovery(assignmentSheet);
+  preserveConfirmationFocus(assignmentSheet);
   assignmentSheet.addEventListener('close', () => {
     const dateInput = document.querySelector<HTMLInputElement>('#changesDatePick');
     const date = dateInput?.value;
