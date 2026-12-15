@@ -1760,3 +1760,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: at 390 CSS pixels with enlarged text, the two-column theatre groups broke realistic similar names across six lines each. Stack the two groups at enlarged text on phone widths. Keep ordinary-size two-column comparison at wider widths and leave role shortcuts in place.
 - At 320/390 dark enlarged and 440 light standard, test two synthetic same-night replacements whose first names differ by one character. Verify names fit in at most three lines on enlarged text, shortcuts retain 44px targets, and Changes shows both on the same night. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.204, 15 December 2026
+
+- Night: the colleague sheet could clip the end of a compound surname in its heading or in a Message action. Let text in this sheet wrap before it can spill out, keeping the date, controls and full names.
+- Open role shortcuts on 320×490 dark and 440×620 light with enlarged text and a synthetic directory. Check the name and Message button fit, Done returns focus, the date stays fixed, and opening the sheet does not send anything. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
