@@ -1730,3 +1730,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Dock Actions: New private message could finish opening over Changes or after the account changed. Let Chat own the delayed open and cancel it after navigation, sign-out or another open dialog. This only changes sheet visibility; it does not send messages or mark them read.
 - From Night at 390×620 dark and 440×620 light, delay the compose handoff, switch to Changes or simulate account rotation, then release it. Confirm the sheet stays closed, dock focus and selected night remain in place, and the same shortcut still opens New message when staying on Chat. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.198, 15 December 2026
+
+- Night: at 07:00, the app may automatically move from a night with Activity to one without it. If the disappearing Activity control held keyboard focus, move focus to the new date control instead of the page body. Do not steal focus if the nurse moved elsewhere.
+- At 390×620 dark and 440×620 light, start on Night with a synthetic Activity entry, then reopen after 07:00. Verify the new date is shown and visible, keyboard focus is on the date only when Activity held it, and no data is written. In the adjacent touch test, scroll down to the actual overlap point rather than using a fixed coordinate that could scroll back up and reveal the dock. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

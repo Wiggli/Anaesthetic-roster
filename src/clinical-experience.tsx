@@ -1127,7 +1127,20 @@ export function renderPersonalNightExperience(model: PersonalNight) {
 export function renderRecentActivityExperience(model: RecentActivity) {
   const list = document.getElementById('recentActivityList');
   const panel = list?.closest<HTMLElement>('.recentActivityPanel');
-  if (panel) panel.hidden = model.items.length === 0;
+  const hide = model.items.length === 0;
+  const needsReturn = hide && panel?.contains(document.activeElement);
+  if (panel) panel.hidden = hide;
+  if (needsReturn) requestAnimationFrame(() => {
+    const active = document.activeElement;
+    if (!panel?.hidden || (active !== document.body && !panel.contains(active)) ||
+        document.body.dataset.view !== 'today' || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]') || document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+    const target = document.getElementById('nightSelectedDateControl');
+    if (!target?.getClientRects().length) return;
+    target.focus({preventScroll: true});
+    target.scrollIntoView({block: 'center', behavior: 'instant'});
+    window.dispatchEvent(new Event('roster:dock-route-settled'));
+  });
   const count = document.getElementById('nightActivityCount');
   const total = model.totalCount ?? model.items.length;
   if (count) count.textContent = ' · ' + total;

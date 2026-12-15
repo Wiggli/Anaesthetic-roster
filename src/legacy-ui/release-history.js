@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.198","15 December 2026","Keep focus when Night Activity disappears",["If you’re focused on Activity when the app moves to a night with no history, focus returns to the selected date."],"normal"],
   ["88.197","15 December 2026","Keep New message on Chat",["New message only opens if you’re still on Chat in the same session."],"normal"],
   ["88.196","15 December 2026","Keep the return shortcut current",["After 07:00, the shortcut says it will open the next roster night."],"normal"],
   ["88.195","15 December 2026","Make the Chat dock count accessible",["The Chat button announces unread messages, including the actual count when the badge shows 99+. Reading messages or signing out clears the count from the button."],"normal"],
