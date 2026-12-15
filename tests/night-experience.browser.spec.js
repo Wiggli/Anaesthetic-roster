@@ -8045,18 +8045,19 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','today','receipt'],
  if(mode==='touch')await close.tap();else await close.press('Enter');
  await expect(sheet).toBeHidden();
  await expect(opener).toBeFocused();
- await page.screenshot({path:info.outputPath('pager-return-to-original-launcher.png')});
  await expect.poll(()=>opener.evaluate(el=>{
   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
   const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
   const toast=document.querySelector('#toast'),bottom=Math.min(dock.top,toast?.getClientRects().length?toast.getBoundingClientRect().top:innerHeight);
   const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
-  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
   const title=el.querySelector('strong')?.getBoundingClientRect();
-  const enough=Math.min(bottom,r.bottom)-Math.max(top,r.top)>=44;
+  const visibleTop=Math.max(top,r.top),visibleBottom=Math.min(bottom,r.bottom);
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,(visibleTop+visibleBottom)/2));
+  const enough=visibleBottom-visibleTop>=44;
   const fits=r.height<=bottom-top ? r.top>=top&&r.bottom<=bottom : enough&&(!title||title.top>=top&&title.bottom<=bottom);
   return fits&&hit?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit,enough});
  })).toBe('visible');
+ await page.screenshot({path:info.outputPath('pager-return-to-original-launcher.png')});
  await expect(page.locator(view==='today'?'#datePick':'#breakDatePick')).toHaveValue(date);
  if(mode==='receipt'){
   await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeVisible();
@@ -8643,4 +8644,51 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await expect(quick.getByRole('button',{name:/^View assignments\s*›?$/})).toBeVisible();
  await expect(quick.getByText('Draft on this device',{exact:false})).toHaveCount(0);
  expect(await page.evaluate(()=>quickDraftWrites)).toBe(0);
+});
+
+for(const [width,height,theme,mode] of [[320,420,'dark','confirm'],[440,620,'light','preview'],[390,500,'dark','close']])test(`A colleague confirming the same night keeps Assignments usable ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.otherConfirmationWrites=0;runRosterMutation=async()=>{otherConfirmationWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const status=sheet.locator('#confirmationStatus'),breaks=sheet.getByRole('button',{name:'View breaks',exact:true});
+ await expect(confirm).toBeEnabled();
+ const from=mode==='confirm'?confirm:mode==='preview'?sheet.locator('.confirmationFullPlan summary'):close;
+ await from.scrollIntoViewIfNeeded();
+ await from.focus();await expect(from).toBeFocused();
+ await page.screenshot({path:info.outputPath('before-colleague-confirms.png')});
+ await page.evaluate(date=>{
+  nightPlanStatuses[date]={published_at:'2026-11-25T22:10:00Z',revision:1};render();
+ },date);
+ await expect(status).toHaveText('Plan confirmed');await expect(confirm).toBeHidden();
+ await page.screenshot({path:info.outputPath('after-colleague-confirms.png')});
+ const target=mode==='close'?close:status;
+ await expect(target).toBeFocused({timeout:2600});
+ if(mode!=='close'){
+  await expect.poll(()=>status.evaluate(el=>{
+   const box=el.getBoundingClientRect(),area=el.closest('#assignmentSheetContent').getBoundingClientRect();
+   return box.top>=area.top-1&&box.bottom<=area.bottom+1&&el.contains(document.elementFromPoint(box.left+2,box.top+box.height/2));
+  })).toBe(true);
+  await page.keyboard.press('Tab');await expect(breaks).toBeFocused();
+ }
+ await breaks.press('Enter');
+ await expect(sheet).toBeHidden();await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>otherConfirmationWrites)).toBe(0);
 });

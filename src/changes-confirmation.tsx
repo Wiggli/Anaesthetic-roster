@@ -296,14 +296,14 @@ function keepAssignmentFieldVisible(sheet: HTMLDialogElement) {
 function preserveConfirmationFocus(sheet: HTMLDialogElement) {
   const status = sheet.querySelector<HTMLElement>('#confirmationStatus');
   const viewBreaks = sheet.querySelector<HTMLElement>('#confirmedBreaksBtn');
-  const preview = sheet.querySelector('#confirmationPreview');
+  const reviewCard = sheet.querySelector('#changesConfirmPane .confirmationCard');
   const pane = sheet.querySelector('#changesConfirmPane');
   if (!status || !viewBreaks) return;
   let previous: { date: string; control: HTMLElement; fromPreview: boolean } | undefined;
   sheet.addEventListener('focusin', event => {
     const control = event.target;
     const date = sheet.dataset.rosterNight;
-    const fromPreview = Boolean(preview?.contains(control as Node));
+    const fromPreview = Boolean(reviewCard?.contains(control as Node));
     const fromResult = (control === status || control === viewBreaks) && !status.classList.contains('hidden');
     previous = date && (fromPreview || fromResult)
       ? { date, control: control as HTMLElement, fromPreview } : undefined;

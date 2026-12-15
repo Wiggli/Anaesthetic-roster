@@ -48,7 +48,8 @@ export function setupDockScroll() {
         !target.matches('#continueToAllocationBtn:focus-visible, #today .pagerDrawLauncher:focus-visible, #breakDate .pendingShortcut:focus-visible')) return;
     // The browser scrolls the focused control into the viewport but cannot see the fixed dock.
     requestAnimationFrame(() => {
-      if (target !== document.activeElement || !target.isConnected || document.querySelector('dialog[open]')) return;
+      // A guided return already accounts for the header, dock and any Undo receipt.
+      if (target !== document.activeElement || !target.isConnected || target.classList.contains('focusPulse') || document.querySelector('dialog[open]')) return;
       const box = target.getBoundingClientRect();
       const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
       const bottom = Math.min(dock.getBoundingClientRect().top, innerHeight);
