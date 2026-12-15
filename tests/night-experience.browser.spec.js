@@ -80,8 +80,11 @@ test('A four-nurse provisional Pager save can retry after the editor refreshes @
  await submit.press('Enter');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishProvisionalPager))).toBe(true);
  await pendingButton.evaluate(node=>{window.saveBeforeRefresh=node});
- await page.evaluate(()=>window.dispatchEvent(new CustomEvent('roster:changes')));
- await expect.poll(()=>pendingButton.evaluate(node=>node!==window.saveBeforeRefresh)).toBe(true);
+ await page.evaluate(async()=>{
+  window.dispatchEvent(new CustomEvent('roster:changes'));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+ });
+ expect(await pendingButton.evaluate(node=>node===window.saveBeforeRefresh)).toBe(true);
  await expect(pendingButton).toBeDisabled();
  const savingStatus=editor.getByRole('status');
  await expect(savingStatus).toContainText('Saving shared Pager order');
@@ -5769,11 +5772,12 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An 
 for(const [width,height,theme,route] of [[320,490,'dark','card'],[440,620,'light','rollover'],[390,560,'dark','personal']])test(`Night four-nurse Assignments opens only the intended theatre setup ${width} @iphone`,async({page},info)=>{
  const rollover=route==='rollover';
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- const {date,next}=await page.evaluate(({periods,theme,rollover})=>{
+ const {date,next}=await page.evaluate(({periods,theme,rollover,route})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
   nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   const base=cur(),date=base.date,next=R[idx+1].date;
   nightChanges={[date]:[{id:'test-absence',absent_name:base.first1,reason:'Leave'}]};
+  if(route==='personal')appStorage.setItem('anaes_my_name',base.first1);
   nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
   currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
   window.fourRouteWrites=0;runRosterMutation=async()=>{fourRouteWrites++;return {error:{message:'Mutations unavailable in this fixture'}}};
@@ -5786,9 +5790,9 @@ for(const [width,height,theme,route] of [[320,490,'dark','card'],[440,620,'light
    window.addEventListener('roster:viewchange',selectOnEntry);
   }
   return {date,next};
- },{periods,theme,rollover});
+ },{periods,theme,rollover,route});
  const card=page.getByRole('region',{name:'Shared Pager plan'});
- const action=route==='personal'?page.getByRole('button',{name:/Shared Pager Theatre arrangement needed/}):card.getByRole('button',{name:'Assignments',exact:true});
+ const action=route==='personal'?page.getByRole('button',{name:/Team Pager Theatre arrangement needed/}):card.getByRole('button',{name:'Assignments',exact:true});
  await expect(action).toBeVisible();
  await card.screenshot({path:info.outputPath('four-nurse-night.png')});
  if(!rollover){
@@ -5892,7 +5896,7 @@ for(const [width,height,theme,working] of [[320,490,'dark',false],[440,620,'ligh
   await expect(personal).toContainText('00:00–01:45');
  }else{
   await expect(page.locator('#personalNightCard')).toContainText('Not working for this night');
-  await expect(personal).toContainText('Pager order saved');
+  await expect(personal).toHaveAccessibleName('Team Pager Order saved');
   await expect(personal).not.toContainText('Your Pager');
   await expect(personal).not.toContainText('not saved');
  }
@@ -6010,8 +6014,11 @@ for(const [width,height,theme,findSaved] of [[320,490,'dark',true],[440,620,'lig
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  await expect(editor.getByRole('button',{name:'Save shared Pager order'})).toBeDisabled();
  await expect(editor.getByRole('status')).toContainText('Pager order could not be refreshed');
+ const retry=editor.getByRole('button',{name:'Retry refresh'});
+ await retry.focus();await expect(retry).toBeFocused();
  await page.evaluate(()=>{window.allowFixturePagerRead=true});
- await editor.getByRole('button',{name:'Retry refresh'}).press('Enter');
+ // The successful retry replaces its trigger; do not retry an already delivered key on a detached button.
+ await page.keyboard.press('Enter');
  await expect(editor.getByRole('status')).toContainText(findSaved?'Saved by Review nurse':'Not saved yet');
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await page.locator('.bottom [data-v=today]').press('Enter');
@@ -6051,6 +6058,8 @@ for(const [width,height,theme,mode] of [[320,490,'dark','success'],[440,620,'lig
  const status=editor.getByRole('status'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
  await expect(editor).toContainText('Pager order could not be refreshed');
  await retry.focus();await expect(retry).toBeFocused();
+ await page.evaluate(async()=>{render();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))});
+ await expect(retry).toBeFocused();
  await page.screenshot({path:info.outputPath('pager-retry-before.png')});
  await page.evaluate(()=>{window.pagerRetryArmed=true});
  await retry.press('Enter');
@@ -8189,4 +8198,71 @@ for(const [width,height,theme,large] of [[320,490,'dark',true],[440,620,'light',
  await expect(caption).toBeVisible();await expect(rostered).toBeVisible();
  await expect(sheet.locator('#saveAllocationsBtn')).toBeEnabled();
  expect(await page.evaluate(()=>compareWrites)).toBe(0);
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','breaks'],[440,620,'light','today']])test(`A new four-nurse night never shows the prior saved Pager order while loading ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),next=R[idx+1],records=n=>n?[n.first1,n.first2,n.second1,n.second2]:[],row=(date,nurse_order)=>({roster_date:date,nurse_order,updated_by:'Fixture',updated_at:date+'T18:00:00Z'});
+  nightChanges=Object.fromEntries([base,next].map(n=>[n.date,[{id:'away-'+n.date,absent_name:n.pager,reason:'Leave'}]]));
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  appStorage.setItem('anaes_my_name',base.first1);
+  const old=records(base),future=records(next).reverse();
+  window.distinctNightReads=[];window.distinctNightWrites=0;runRosterMutation=async()=>{distinctNightWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  const from=supa.from;supa.from=function(table){
+   if(table!=='night_shared_pager_order')return from.call(supa,table);
+   let date;return {select(){return this},eq(_,d){date=d;return this},maybeSingle:async()=>{
+    distinctNightReads.push(date);
+    if(date===base.date)return {data:row(date,old),error:null};
+    if(date===next.date)return await new Promise(resolve=>{window.finishOtherPager=()=>resolve({data:row(date,future),error:null})});
+    return {data:null,error:null};
+   }};
+  };
+  setSharedSyncState('live','');render();show('today');
+  return {old:old.map(professionalName),future:future.map(professionalName),date:base.date,next:next.date};
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ if(mode==='breaks')await dock.locator('[data-v=breaks]').press('Enter');
+ const panel=page.locator(mode==='breaks'?'#sharedPagerBreaks':'#sharedPagerHero');
+ const order=panel.locator(mode==='breaks'?'.sharedPagerMiniOrder b':'.sharedPagerSegments b');
+ const date=page.locator(mode==='breaks'?'#breakDatePick':'#datePick');
+ const arrow=page.locator(mode==='breaks'?'#breakNextNightBtn':'#nextNightBtn');
+ await expect(date).toHaveValue(fixture.date);
+ await expect(order).toHaveCount(4);await expect(order.first()).toContainText(fixture.old[0]);
+ await arrow.press('Enter');
+ await expect(date).toHaveValue(fixture.next);
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishOtherPager))).toBe(true);
+ await panel.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('second-night-before-pager-read.png')});
+ await expect(order).toHaveCount(0,{timeout:1500});
+ await expect(panel.getByRole('status')).toContainText('Checking Pager order');
+ // No provisional or saved claim from either night while the other record loads.
+ await expect(panel).not.toContainText(/not saved|Agree the Pager order/);
+ if(mode==='today'){
+  await panel.getByRole('button',{name:'Assignments',exact:true}).press('Enter');
+  const sheet=page.locator('#assignmentSheet'),editor=sheet.locator('#sharedPagerEditor');
+  await expect(sheet).toHaveAttribute('data-roster-night',fixture.next);
+  await expect(editor.getByRole('status')).toContainText('Checking Pager order');
+  await expect(editor.getByRole('combobox',{name:'Shared Pager turn 1'})).toHaveCount(0);
+  await page.evaluate(()=>window.finishOtherPager());
+  await expect(editor.getByRole('combobox',{name:'Shared Pager turn 1'})).toBeVisible();
+  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+  await dock.locator('[data-v=today]').press('Enter');
+ }else{
+  await page.locator('#breakPrevNightBtn').press('Enter');
+  await expect(date).toHaveValue(fixture.date);
+  await expect(order.first()).toContainText(fixture.old[0]);
+  await page.evaluate(()=>window.finishOtherPager());
+  await expect(date).toHaveValue(fixture.date);
+  await expect(order.first()).toContainText(fixture.old[0]);
+  await arrow.press('Enter');
+ }
+ await expect(order).toHaveCount(4);
+ expect(fixture.future).not.toEqual(fixture.old);
+ await expect.poll(()=>order.evaluateAll(nodes=>nodes.map(node=>node.textContent.replace(/^\d+\.\s*/,'')))).toEqual(fixture.future);
+ await expect(date).toHaveValue(fixture.next);
+ expect(await page.evaluate(()=>distinctNightWrites)).toBe(0);
 });
