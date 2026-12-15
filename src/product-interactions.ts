@@ -163,6 +163,29 @@ function keepInlinePagerFocus() {
 
 function selectedTeamDate() { return document.querySelector<HTMLInputElement>('#datePick')?.value || ''; }
 
+function highlightTeamAssignment(row: HTMLElement, date: string, names: string) {
+  row.focus({ preventScroll: true });
+  if (document.activeElement !== row) return;
+
+  // Touch focus alone doesn't show :focus-visible. Don't highlight a reused row
+  // if the selected date or the nurses in that row change while it's focused.
+  const clear = () => {
+    observer.disconnect();
+    row.removeEventListener('blur', clear);
+    delete row.dataset.assignmentHighlight;
+  };
+  const observer = new MutationObserver(() => {
+    if (!row.isConnected || selectedTeamDate() !== date || row.dataset.colleagueNames !== names) clear();
+  });
+  const control = document.getElementById('nightSelectedDateControl');
+  const roles = document.getElementById('roles');
+  row.dataset.assignmentHighlight = 'true';
+  row.addEventListener('blur', clear, { once: true });
+  observer.observe(row, { attributes: true, attributeFilter: ['data-colleague-names'] });
+  if (control) observer.observe(control, { attributes: true, attributeFilter: ['data-date-label'] });
+  if (roles) observer.observe(roles, { childList: true, subtree: true });
+}
+
 function openColleagueMenu(names: string) {
   if (document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
   const dialog = document.createElement('dialog');
@@ -181,7 +204,7 @@ function openColleagueMenu(names: string) {
   };
   const matchingRows = () => Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
   const colleagues = names.split(' + ').map(name => name.trim());
-  const teamButton = add('Show in Team assignments', () => {
+  const teamButton = add('Highlight assignment', () => {
     dialog.close();
     window.requestAnimationFrame(() => {
       if (document.body.classList.contains('authPending') || document.body.dataset.view !== 'today' || document.querySelector('dialog[open]')) return;
@@ -201,7 +224,7 @@ function openColleagueMenu(names: string) {
         notify('That team assignment is no longer shown for this night.');
         return;
       }
-      row.focus({ preventScroll: true });
+      highlightTeamAssignment(row, rosterDate, names);
       scrollToProductElement(row);
     });
   });

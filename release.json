@@ -1,10 +1,10 @@
 {
-  "version": "88.219",
+  "version": "88.220",
   "date": "15 December 2026",
-  "title": "More room for dates",
-  "summary": "Keep the month and year together.",
+  "title": "Highlight an assignment",
+  "summary": "See which row the menu picked.",
   "changes": [
-    "Give dates more space on small phones."
+    "Highlight assignment outlines the selected team row."
   ],
   "update_policy": "normal"
 }
