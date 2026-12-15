@@ -1,10 +1,10 @@
 {
-  "version": "88.231",
+  "version": "88.232",
   "date": "15 December 2026",
-  "title": "Your break",
-  "summary": "See your assignment.",
+  "title": "Activity after Retry",
+  "summary": "Keep Activity in view.",
   "changes": [
-    "Keep the break heading in view."
+    "Return to the heading above Undo."
   ],
   "update_policy": "normal"
 }

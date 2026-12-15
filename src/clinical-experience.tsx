@@ -1,6 +1,6 @@
 import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
-import { productHaptic, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { inlinePagerHeading } from './product-interactions';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
@@ -486,33 +486,6 @@ function focusRosterTarget(target?: HTMLElement | null, reveal?: () => void) {
   else scrollToProductElement(target);
   target.classList.add('focusPulse');
   window.setTimeout(() => target.classList.remove('focusPulse'), 900);
-}
-
-function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks', date: string, priority?: HTMLElement) {
-  const selector = view === 'today' ? '#datePick' : '#breakDatePick';
-  const reveal = () => {
-    if (document.activeElement !== target || document.body.dataset.view !== view ||
-        document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
-        document.querySelector<HTMLInputElement>(selector)?.value !== date) return;
-    const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;
-    const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
-    const dock = document.querySelector('.bottom')?.getBoundingClientRect();
-    const receipt = document.querySelector<HTMLElement>('#toast');
-    const top = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0) + 6;
-    const viewportBottom = viewportTop + (viewport?.height ?? innerHeight);
-    const bottom = Math.min(viewportBottom, dock?.top ?? viewportBottom,
-      receipt?.getClientRects().length ? receipt.getBoundingClientRect().top : viewportBottom) - 6;
-    if (bottom <= top) return;
-    let item = target.getBoundingClientRect();
-    // At large type on short screens, prefer the tapped colleague's name over the entire role.
-    if (priority && target.contains(priority) && item.height > bottom - top) item = priority.getBoundingClientRect();
-    if (item.top >= top && item.bottom <= bottom) return;
-    const offset = item.height > bottom - top ? item.top - top : (item.top + item.bottom - top - bottom) / 2;
-    if (Math.abs(offset) > 1) window.scrollBy({top: offset, behavior: 'instant'});
-  };
-  reveal();
-  // A scroll can reveal the compact header or dock in the next paint.
-  requestAnimationFrame(() => { reveal(); requestAnimationFrame(reveal); });
 }
 
 function jumpToBreak() {

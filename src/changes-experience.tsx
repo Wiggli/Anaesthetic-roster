@@ -1,5 +1,5 @@
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
-import { scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -218,10 +218,7 @@ function History({ model }: { model: ChangesExperience }) {
       const summary = retryButton.current.closest('details')?.querySelector('summary');
       if (summary) {
         summary.focus({preventScroll: true});
-        const bounds = summary.getBoundingClientRect();
-        const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
-        const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
-        if (bounds.top < top + 8 || bounds.bottom > bottom - 8) summary.scrollIntoView({block: 'center', behavior: 'instant'});
+        revealDatedRosterTarget(summary, 'changes', model.date, summary.querySelector<HTMLElement>('.historySummaryCopy') ?? undefined);
       }
     }
     setRetryDate('');
@@ -237,7 +234,7 @@ function History({ model }: { model: ChangesExperience }) {
     <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
     {!showingEarlier && (!networkUnavailable && connection === 'online' && model.historyStatus === 'loaded'
       ? <p className="emptyActivity">{noActivity}</p>
-      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…'} />)}
+      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : connection === 'reconnecting' ? 'Reconnecting to check activity' : connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…'} />)}
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
       onClick={() => {
