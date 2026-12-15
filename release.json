@@ -1,10 +1,10 @@
 {
-  "version": "88.225",
+  "version": "88.226",
   "date": "15 December 2026",
-  "title": "Clearer staffing receipts",
-  "summary": "Keep the name, date and Undo easy to read.",
+  "title": "Keep Review cover in view",
+  "summary": "Bring the next Breaks action higher.",
   "changes": [
-    "Give the exact name and date more room."
+    "Show pending actions sooner."
   ],
   "update_policy": "normal"
 }
