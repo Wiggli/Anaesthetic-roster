@@ -1,11 +1,10 @@
 {
-  "version": "88.249",
+  "version": "88.250",
   "date": "15 December 2026",
-  "title": "Pager dates",
-  "summary": "Keep Pager with the selected night.",
+  "title": "Pager layout",
+  "summary": "See both theatre teams.",
   "changes": [
-    "Clear the prior order while checking the new night.",
-    "Distinguish team Pager from your duty."
+    "Put theatre teams on labelled rows."
   ],
   "update_policy": "normal"
 }

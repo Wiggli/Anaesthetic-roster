@@ -8222,7 +8222,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','breaks'],[440,620,'ligh
    }};
   };
   setSharedSyncState('live','');render();show('today');
-  return {old:old.map(professionalName),future:future.map(professionalName),date:base.date,next:next.date};
+  return {old:old.map(professionalName),future:future.map(professionalName),theatre:records(next).map(professionalName),date:base.date,next:next.date};
  },{periods,theme});
  const dock=page.locator('.bottom');
  if(mode==='breaks')await dock.locator('[data-v=breaks]').press('Enter');
@@ -8239,6 +8239,16 @@ for(const [width,height,theme,mode] of [[320,490,'dark','breaks'],[440,620,'ligh
  await page.screenshot({path:info.outputPath('second-night-before-pager-read.png')});
  await expect(order).toHaveCount(0,{timeout:1500});
  await expect(panel.getByRole('status')).toContainText('Checking Pager order');
+ const groups=panel.locator('.sharedPagerTheatre');
+ await expect(groups.locator('dt')).toHaveText(['First Part','Second Part']);
+ const parts=[fixture.theatre.slice(0,2).join(' + '),fixture.theatre.slice(2).join(' + ')];
+ await expect(groups.locator('dd')).toHaveText(parts);
+ expect(await panel.evaluate(el=>{
+  const groups=el.querySelector('.sharedPagerTheatre');
+  const status=el.querySelector('[role=status]').getBoundingClientRect();
+  const bounds=groups.getBoundingClientRect();
+  return status.bottom<=bounds.top+1&&groups.scrollWidth<=groups.clientWidth+1&&bounds.right<=innerWidth+1;
+ })).toBe(true);
  // No provisional or saved claim from either night while the other record loads.
  await expect(panel).not.toContainText(/not saved|Agree the Pager order/);
  if(mode==='today'){
