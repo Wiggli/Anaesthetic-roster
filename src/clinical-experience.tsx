@@ -1,6 +1,6 @@
 import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
-import { productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { highlightProductFocus, productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { inlinePagerHeading } from './product-interactions';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
@@ -484,8 +484,7 @@ function focusRosterTarget(target?: HTMLElement | null, reveal?: () => void) {
   target.focus({ preventScroll: true });
   if (reveal) reveal();
   else scrollToProductElement(target);
-  target.classList.add('focusPulse');
-  window.setTimeout(() => target.classList.remove('focusPulse'), 900);
+  highlightProductFocus(target);
 }
 
 function jumpToBreak() {
@@ -945,13 +944,17 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
 }
 
 function clearNightTeamPeek() {
-  document.getElementById('today')?.removeAttribute('data-focus-team-peek');
+  const night = document.getElementById('today');
+  night?.removeAttribute('data-focus-team-peek');
+  night?.removeAttribute('data-focus-team-return');
 }
 
 function returnToNightFocus() {
   const date = document.querySelector<HTMLInputElement>('#datePick')?.value;
+  const fromCount = document.getElementById('today')?.dataset.focusTeamReturn === 'count';
   clearNightTeamPeek();
-  const opener = document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
+  const opener = (fromCount ? document.querySelector<HTMLElement>('#today .nightTeamJump') : null)
+    ?? document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
   // A shared update can replace the colleague shortcut while the team is open.
   const target = opener ?? document.querySelector<HTMLElement>('#personalNightCard .personalRoleCopy');
   if (!date || !target) return;
@@ -1047,7 +1050,11 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
   };
   const openColleague = () => {
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
-    if (details && document.documentElement.classList.contains('nightCalmMode')) document.getElementById('today')?.setAttribute('data-focus-team-peek', model.date);
+    if (details && document.documentElement.classList.contains('nightCalmMode')) {
+      const night = document.getElementById('today');
+      night?.removeAttribute('data-focus-team-return');
+      night?.setAttribute('data-focus-team-peek', model.date);
+    }
     details?.setAttribute('open', '');
     const rows = Array.from(document.querySelectorAll<HTMLElement>('#roles .rosterRow'));
     const colleague = scanContext.trim().toLocaleLowerCase();

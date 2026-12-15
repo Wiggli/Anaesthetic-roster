@@ -1,4 +1,5 @@
 import './shared-pager';
+import { highlightProductFocus, revealDatedRosterTarget } from './product-motion';
 
 /** One selected-night layout, preserving the canonical date inputs and their listeners. */
 export function composeSelectedNight(panel: HTMLElement, staffingSelector: string) {
@@ -28,7 +29,7 @@ export function composeSelectedNight(panel: HTMLElement, staffingSelector: strin
       jump.append(hint);
       const phone = window.matchMedia('(max-width: 600px)');
       const syncTarget = () => {
-        if (phone.matches && !document.documentElement.classList.contains('nightCalmMode')) {
+        if (phone.matches) {
           if (jump.parentNode === row) return;
           jump.append(count);
           row.append(jump);
@@ -40,15 +41,25 @@ export function composeSelectedNight(panel: HTMLElement, staffingSelector: strin
       };
       syncTarget();
       phone.addEventListener('change', syncTarget);
-      new MutationObserver(syncTarget).observe(document.documentElement, { attributeFilter: ['class'] });
       jump.addEventListener('click', () => {
+        const night = panel.closest<HTMLElement>('#today');
         const heading = document.getElementById('nightSummaryHeading');
-        if (!heading?.getClientRects().length) return;
-        const team = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
-        if (team) team.open = true;
+        const date = night?.querySelector<HTMLInputElement>('#datePick')?.value;
+        const team = night?.querySelector<HTMLDetailsElement>('.nightTeamDetails');
+        if (!night || !heading || !team || !date) return;
+        const focus = document.documentElement.classList.contains('nightCalmMode');
+        if (focus) {
+          night.dataset.focusTeamPeek = date;
+          night.dataset.focusTeamReturn = 'count';
+        }
+        if (!heading.getClientRects().length) return;
+        team.open = true;
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
-        heading.scrollIntoView({ block: 'start' });
+        if (focus) {
+          highlightProductFocus(heading);
+          revealDatedRosterTarget(heading, 'today', date);
+        } else heading.scrollIntoView({ block: 'start' });
       });
     }
   }
