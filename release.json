@@ -1,10 +1,10 @@
 {
-  "version": "88.236",
+  "version": "88.237",
   "date": "15 December 2026",
-  "title": "Actions",
-  "summary": "Clear header.",
+  "title": "Pager edits",
+  "summary": "Start from saved.",
   "changes": [
-    "Keep menu text below the header."
+    "Swap draft turns before saving."
   ],
   "update_policy": "normal"
 }

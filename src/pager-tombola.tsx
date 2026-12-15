@@ -84,6 +84,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const writeNotice = useSyncExternalStore(subscribeRosterWriteNotice, readRosterWriteNotice);
   const scrollArea = useRef<HTMLDivElement>(null);
   const feedbackId = useId();
+  const draftStatusId = feedbackId + '-draft';
   const staffingChangeId = feedbackId + '-staffing';
   const writeNoticeId = feedbackId + '-connection';
   const refreshErrorId = feedbackId + '-refresh';
@@ -97,6 +98,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const [pool, setPool] = useState<PagerSnapshot>(model);
   const [preSaveModel, setPreSaveModel] = useState<PagerSnapshot | null>(null);
   const [manualOrder, setManualOrder] = useState<string[] | null>(null);
+  const manualChanged = !!manualOrder && (!pool.saved || manualOrder.some((name, slot) => name !== pool.names[slot]));
   const [confirmRedraw, setConfirmRedraw] = useState(false);
   const [phase, setPhase] = useState<DrawPhase>('ready');
   const [sound, setSound] = useState(true);
@@ -222,7 +224,14 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const action = sheet.querySelector<HTMLElement>(`[data-pager-focus="${target}"]:not(:disabled)`);
     if (target === 'refresh') refreshControl.current?.focus();
     else if (target === 'retry') (retry.current?.disabled ? closeButton.current : retry.current)?.focus();
-    else action?.focus();
+    else if (target === 'choice' && pool.saved && scrollArea.current && action) {
+      // Start at the saved-order explanation without losing the keyboard target.
+      const area = scrollArea.current;
+      action.focus({preventScroll: true});
+      area.scrollTop = 0;
+      const below = action.getBoundingClientRect().bottom - area.getBoundingClientRect().bottom + 8;
+      if (below > 0) area.scrollTop += below;
+    } else action?.focus();
   }, [blocked, busy, confirmRedraw, manualOrder, phase, unverified]);
 
   useLayoutEffect(() => {
@@ -296,7 +305,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }
 
   async function save(order?: string[]) {
-    if (running.current || !canEdit || readRosterWriteNotice()) return;
+    if (running.current || !canEdit || readRosterWriteNotice() || (order && !manualChanged)) return;
     const source = document.activeElement;
     const startedInSheet = dialog.current?.contains(source);
     function notConfirmed(message: string, requiresRefresh?: true) {
@@ -423,8 +432,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             </li>)}
           </ul>
         </div>}
-        <p className="pagerDrawStatus" role="status">
-          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? 'Choose one nurse for each turn.' : phase === 'complete' ? 'Saved' : ''}
+        <p className="pagerDrawStatus" role="status" id={draftStatusId}>
+          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : phase === 'complete' ? 'Saved' : ''}
         </p>
         <ol className="pagerDrawTurns" aria-label="Pager turns">
           {model.periods.map((period, index) => {
@@ -435,16 +444,21 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
                 data-pager-focus={index === 0 ? 'choice' : undefined}
                 className="pagerDrawTurnName pagerDrawNurse"
                 aria-label={`Pager turn ${index + 1}, ${period}`}
+                aria-describedby={pool.saved ? draftStatusId : undefined}
                 value={manualOrder[index]}
                 disabled={busy || !canEdit}
                 onChange={event => {
                   const value = event.currentTarget.value;
                   setError('');
-                  setManualOrder(current => current?.map((choice, slot) => slot === index ? value : choice) ?? null);
+                  setManualOrder(current => {
+                    if (!current) return null;
+                    const other = pool.saved && value ? current.indexOf(value) : -1;
+                    return current.map((choice, slot) => slot === index ? value : slot === other ? current[index] : choice);
+                  });
                 }}
               >
-                <option value="">Choose nurse</option>
-                {pool.names.map(nurse => <option key={nurse} value={nurse} disabled={manualOrder.includes(nurse) && manualOrder[index] !== nurse}>{label(nurse)}</option>)}
+                <option value="" disabled={pool.saved}>Choose nurse</option>
+                {pool.names.map(nurse => <option key={nurse} value={nurse} disabled={!pool.saved && manualOrder.includes(nurse) && manualOrder[index] !== nurse}>{label(nurse)}</option>)}
               </select><SelectedAssignmentName revision={manualOrder} /></div> : <span ref={node => { results.current[index] = node; }} className="pagerDrawTurnName" aria-live="polite">{name ? label(name) : 'Unassigned'}</span>}
             </li>;
           })}
@@ -459,7 +473,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
               aria-disabled={!!pagerRuntime.sharedLoadPromise} onClick={refreshPagerRoster}>Refresh roster</Pressable>
           </>}
           {manualOrder ? <>
-            <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
+            <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || !manualChanged || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
             <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { nextFocus.current = 'manual'; setManualOrder(null); setError(''); }}>Cancel</Pressable>
           </> : confirmRedraw ? <>
             <p>Redrawing will replace the saved Pager order for everyone.</p>
@@ -470,7 +484,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
               {phase === 'complete'
                 ? <Pressable type="button" className="primary" data-pager-focus="done" onClick={() => dialog.current?.close()}>Done</Pressable>
                 : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
-              {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
+              {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(pool.saved ? [...pool.names] : model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
               {!busy && pool.saved && <Pressable ref={retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'confirm'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
             </div>
             {writeNotice === null && !model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
