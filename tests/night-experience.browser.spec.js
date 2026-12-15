@@ -5713,8 +5713,8 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An 
  await dock.locator('[data-v=breaks]').press('Enter');
  await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
  await expect(exception).toHaveCount(0);
- await expect(page.locator('#breakDate')).toContainText('Break plan pending');
- const next=page.locator('#breakDate [data-break-action]');
+ await expect(page.locator('#breakDate')).toContainText('Cover not assigned');
+ const next=page.locator('#breakDate').getByRole('button',{name:'Review cover',exact:true});
  await next.press('Enter');
  const sheet=page.locator('#assignmentSheet');
  await expect(sheet).toBeVisible();
@@ -7433,4 +7433,54 @@ for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'ligh
  }
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'light','elsewhere']])test(`Breaks distinguishes fifth nurse arrival from an assigned cover ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.pager,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.breakCoverWrites=0;runRosterMutation=async()=>{breakCoverWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const dateControl=page.locator('#breaksSelectedNightControl'),notice=page.locator('#breakDate');
+ const announcement=page.locator('#breakPlanChangeAnnouncement'),headcount=page.locator('#breakModeStatus');
+ await expect(headcount).toHaveText('4 nurses');
+ await expect(announcement).toBeEmpty();
+ await dateControl.focus();
+ if(mode==='elsewhere')await dock.locator('[data-v=today]').press('Enter');
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'added-cover',nurse_name:'Fixture Relief Nurse',allocation_key:null,updated_at:'2026-11-25T22:01:00Z'}];render();
+ },date);
+ if(mode==='elsewhere'){
+  await expect(announcement).toBeEmpty();
+  await dock.locator('[data-v=breaks]').press('Enter');
+  await expect(announcement).toBeEmpty();
+  await dateControl.focus();
+ }
+ await expect(headcount).toHaveText('5 nurses');
+ await expect(notice).toContainText('Cover not assigned');
+ await page.screenshot({path:info.outputPath('fifth-nurse-not-assigned.png')});
+ if(mode==='active')await expect(announcement).toHaveText('Five nurses recorded. Cover still needs assigning.');
+ await page.evaluate(date=>{
+  nightOvertime[date][0].allocation_key='pager';nightOvertime[date][0].updated_at='2026-11-25T22:02:00Z';render();
+ },date);
+ await expect(page.getByRole('region',{name:'Labour Ward / Pager',exact:true})).toContainText('Fixture Relief Nurse');
+ await expect(announcement).toHaveText('Cover assigned. Break groups updated.');
+ await expect(dateControl).toBeFocused();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('fifth-nurse-assigned.png')});
+ if(mode==='active'){
+  await page.evaluate(date=>{nightOvertime[date]=[];render()},date);
+  await expect(headcount).toHaveText('4 nurses');
+  await expect(announcement).toHaveText('Four nurses recorded. The break plan is provisional.');
+  await expect(dateControl).toBeFocused();
+ }
+ expect(await page.evaluate(()=>breakCoverWrites)).toBe(0);
 });

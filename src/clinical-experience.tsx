@@ -391,10 +391,11 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   </>;
   if (!model.pending) return null;
   const needsStaffing = model.nurseCount < 4;
+  const needsFiveCover = model.nurseCount === 5 && !model.labourPending;
   return <>
-    <b>Break plan pending</b>
-    <span>{model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
+    <b>{needsFiveCover ? 'Cover not assigned' : 'Break plan pending'}</b>
+    <span>{needsFiveCover ? 'Assign cover in Changes to update the break groups.' : model.pendingReason}</span>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : needsFiveCover ? 'Review cover' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
   </>;
 }
 
@@ -609,7 +610,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
 }
 
 type BreakPagerState = 'pending' | 'set' | 'agreed' | '';
-let previousBreakPager: { date: string; state: BreakPagerState; order: string[] } | undefined;
+let previousBreakPager: { date: string; state: BreakPagerState; order: string[]; count: number; pending: boolean } | undefined;
 
 function announceBreakPagerChange(model: BreakSummary) {
   const announcement = document.getElementById('breakPlanChangeAnnouncement');
@@ -617,20 +618,25 @@ function announceBreakPagerChange(model: BreakSummary) {
   const previous = previousBreakPager;
   const state = model.pager || (model.agreed && !model.pending ? 'agreed' : '');
   const order = state === 'set' ? model.notes.filter(note => /^Pager turn [1-3]:/.test(note)) : [];
-  previousBreakPager = { date: model.date, state, order };
+  const count = model.nurseCount, pending = model.pending;
+  previousBreakPager = { date: model.date, state, order, count, pending };
   const changedTurn = state === 'set' && previous?.state === 'set' && previous.order.length === order.length
     ? order.find((turn, index) => turn !== previous.order[index]) : undefined;
-  if (previous?.date === model.date && previous.state === state && !changedTurn) return;
+  if (previous?.date === model.date && previous.state === state && !changedTurn && previous.count === count && previous.pending === pending) return;
+  const coverChange = count === 5 && previous?.count === 4
+    ? pending ? 'Five nurses recorded. Cover still needs assigning.' : 'Five nurses recorded. Break groups updated.'
+    : count === 5 && previous?.count === 5 && previous.pending && !pending ? 'Cover assigned. Break groups updated.'
+    : count === 4 && previous && previous.count >= 5 ? 'Four nurses recorded. The break plan is provisional.' : '';
   const updated = changedTurn ? coverageRow(changedTurn) : null;
   const canAnnounce = previous?.date === model.date && document.body.dataset.view === 'breaks' &&
     document.visibilityState === 'visible' && !document.body.classList.contains('authPending') &&
     !document.querySelector('dialog[open]');
   const text = canAnnounce
-    ? updated ? `Pager order updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
+    ? coverChange || (updated ? `Pager order updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
       : state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
       : previous.state !== 'pending' ? ''
       : state === 'set' ? 'Pager times are now saved.'
-      : state === 'agreed' ? 'The agreed Pager parts are now shown.' : ''
+      : state === 'agreed' ? 'The agreed Pager parts are now shown.' : '')
     : '';
   if (announcement.textContent !== text) announcement.textContent = text;
 }
