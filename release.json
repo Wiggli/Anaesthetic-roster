@@ -1,11 +1,11 @@
 {
-  "version": "88.162",
+  "version": "88.163",
   "date": "15 December 2026",
-  "title": "Show the saved four-nurse Pager order accurately",
-  "summary": "Night shows that the team’s Pager order is saved even if you are not working that night.",
+  "title": "Keep your place when a colleague confirms assignments",
+  "summary": "An incoming confirmation no longer drops keyboard focus from Assignments.",
   "changes": [
-    "The personal shortcut no longer says the team’s order is unsaved just because you do not have a turn.",
-    "If you do have a turn, Night still shows your own turn and its saved time."
+    "When a colleague confirms cover and the focused allocation field disappears, focus moves to Plan confirmed for the same night.",
+    "If you already moved to another control, the app leaves focus there."
   ],
   "update_policy": "normal"
 }

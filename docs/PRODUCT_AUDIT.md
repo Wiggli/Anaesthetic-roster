@@ -1555,3 +1555,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: when a four-nurse Pager order was saved but the signed-in nurse was absent, the team card listed four turns while the personal shortcut said the order was unsaved. Distinguish a valid saved team order from having a personal turn. Preserve the existing pending theatre and unsaved-order states and the period shown for a nurse with a turn.
 - Load an isolated saved order for the same night at 320×490 dark with an absent identity, and 440×620 light with the first Pager turn. Compare the personal shortcut with the team card and verify the actual shortcut opens the selected night without a write. See [W3C Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).
+
+## Release 88.163, 15 December 2026
+
+- Changes: while the overtime field is focused in Assignments for an ordinary five-nurse night, a colleague's incoming confirmed plan removed the field and focus fell out of the workflow. Focus the existing dated Plan confirmed status only when the old field is actually gone and the user hasn't moved elsewhere. Next Tab reaches View breaks.
+- Use the actual Changes sheet on 320×490 dark with enlarged text and apply a mocked confirmed plan. At 440×620 light, move to Close before the update and verify focus stays there. Test Breaks and Night on the same date, no writes, and both Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
