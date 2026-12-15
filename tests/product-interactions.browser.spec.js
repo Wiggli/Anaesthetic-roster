@@ -3306,3 +3306,67 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic team'],[440,6
  await dock.locator('[data-v=today]').press('Enter');await expect(input).toHaveValue(selected);await expect(back).toBeHidden();
  expect(await page.evaluate(()=>focusNightWrites)).toBe(0);
 });
+for(const [width,height,theme,mode] of [[320,490,'dark','absence'],[440,620,'light','no assignment']])test(`Night staffing count opens the team without leaving Focus ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const {date,count}=await page.evaluate(({theme,mode,periods})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;nightChanges={};nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};lastSuccessfulSyncAt=appNow().toISOString();
+  const base=cur(),date=base.date;
+  if(mode==='absence'){
+   appStorage.setItem('anaes_my_name',base.first1);
+   nightChanges[date]=[{id:'focus-leave-fixture',absent_name:base.first1,reason:'Leave'}];
+  } else appStorage.setItem('anaes_my_name','Fixture Nurse Not On Shift');
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  window.teamShortcutWrites=0;runRosterMutation=()=>{teamShortcutWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();
+  return {date,count:buildNightPlan(base).staffing.count};
+ },{theme,mode,periods:require('./fixtures/establishment-periods.json')});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const view=page.locator('#today');
+ const toggle=view.locator('#nightCalmToggle');await toggle.tap();
+ await expect(toggle).toHaveAttribute('aria-pressed','true');
+ await expect(view.locator('.personalColleagueJump')).toHaveCount(0);
+ const jump=view.getByRole('button',{name:`Show team assignments, ${count} nurses`});
+ const team=view.getByRole('region',{name:'Team assignments'});
+ await expect(team).toBeHidden();
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ await page.screenshot({path:info.outputPath('focus-staffing-count.png')});
+ await expect(jump).toBeVisible();
+ await expect.poll(async()=>Math.round((await jump.boundingBox()).height)).toBeGreaterThanOrEqual(44);
+ const heading=team.getByRole('heading',{name:'Team assignments'});
+ const back=team.getByRole('button',{name:'Back to Focus'});
+ for(const method of ['keyboard','touch']){
+  if(method==='keyboard')await jump.press('Enter');else await jump.tap();
+  await expect(heading).toBeFocused();
+  await expect(view).toHaveAttribute('data-focus-team-peek',date);
+  await expect(team.locator('#roles')).toContainText('First Part');
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  await expect.poll(()=>back.evaluate(el=>{
+   const bounds=el.getBoundingClientRect(),title=el.parentElement.getBoundingClientRect();
+   return bounds.left>=title.left-1&&bounds.right<=Math.min(title.right,innerWidth)+1&&bounds.height>=44&&
+    document.documentElement.scrollWidth<=innerWidth+1;
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath(`focus-team-from-count-${method}.png`)});
+  if(method==='keyboard')await back.press('Enter');else await back.tap();
+  await expect(team).toBeHidden();await expect(jump).toBeFocused();
+  await expect.poll(()=>jump.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+   const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+   return r.top>=top-1&&r.bottom<=Math.min(dock.top,innerHeight)+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })).toBe(true);
+ }
+ await jump.tap();await expect(back).toBeVisible();
+ const dock=page.locator('.bottom');
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ await dock.locator('[data-v=changes]').tap();await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await dock.locator('[data-v=today]').press('Enter');await expect(team).toBeHidden();await expect(toggle).toHaveAttribute('aria-pressed','true');
+ await toggle.press('Enter');await expect(toggle).toHaveAttribute('aria-pressed','false');
+ await jump.tap();await expect(heading).toBeFocused();await expect(back).toBeHidden();
+ expect(await page.evaluate(()=>teamShortcutWrites)).toBe(0);
+});

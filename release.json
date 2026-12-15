@@ -1,10 +1,10 @@
 {
-  "version": "88.251",
+  "version": "88.252",
   "date": "15 December 2026",
-  "title": "Night Focus",
-  "summary": "Keep focus on rollover.",
+  "title": "Team in Focus",
+  "summary": "See the team from the nurse count.",
   "changes": [
-    "Return keyboard focus to the date when the team preview closes."
+    "Tap the nurse count on a phone to see team assignments in Focus."
   ],
   "update_policy": "normal"
 }

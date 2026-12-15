@@ -33,6 +33,11 @@ export function scrollToProductElement(element?: HTMLElement | null, block: Scro
   element?.scrollIntoView({ behavior: motionIsReduced() ? 'auto' : 'smooth', block });
 }
 
+export function highlightProductFocus(target: HTMLElement) {
+  target.classList.add('focusPulse');
+  window.setTimeout(() => target.classList.remove('focusPulse'), 900);
+}
+
 export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes', date: string, priority?: HTMLElement) {
   const selector = { today: '#datePick', breaks: '#breakDatePick', changes: '#changesDatePick' }[view];
   const reveal = () => {
