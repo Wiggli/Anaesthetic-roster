@@ -5680,6 +5680,69 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`An 
  await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
  await expect(exception).toHaveCount(0);
  await expect(page.locator('#breakDate')).toContainText('Break plan pending');
+ const next=page.locator('#breakDate [data-break-action]');
+ await next.press('Enter');
+ const sheet=page.locator('#assignmentSheet');
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
+ await expect(sheet).toContainText('Fixture Relief Nurse');
+ await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ const resume=page.locator('#continueToAllocationBtn');
+ await expect(resume).toBeFocused();
+ await page.screenshot({path:info.outputPath('assignments-close.png')});
+ expect(await resume.evaluate(button=>{
+  const bounds=button.getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+  const dock=document.querySelector('.bottom')?.getBoundingClientRect();
+  return {top:bounds.top,bottom:bounds.bottom,header:header?.bottom||0,dock:dock?.top||innerHeight,hit:button.contains(document.elementFromPoint(bounds.left+bounds.width/2,bounds.top+bounds.height/2))};
+ })).toEqual(expect.objectContaining({hit:true}));
+ await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
+
  await page.screenshot({path:info.outputPath('relief-breaks.png'),fullPage:true});
  expect(await page.evaluate(()=>window.ordinaryWrites)).toEqual([['record_night_absence_v49',fixture.date],['add_night_overtime_v49',fixture.date]]);
+});
+
+for(const [width,height,theme,route] of [[320,490,'dark','card'],[440,620,'light','rollover'],[390,560,'dark','personal']])test(`Night four-nurse Assignments opens only the intended theatre setup ${width} @iphone`,async({page},info)=>{
+ const rollover=route==='rollover';
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const {date,next}=await page.evaluate(({periods,theme,rollover})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date,next=R[idx+1].date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.fourRouteWrites=0;runRosterMutation=async()=>{fourRouteWrites++;return {error:{message:'Mutations unavailable in this fixture'}}};
+  render();setSharedSyncState('live','');show('today');
+  if(rollover){
+   const selectOnEntry=event=>{
+    if(event.detail.view!=='changes')return;
+    window.removeEventListener('roster:viewchange',selectOnEntry);idx++;render();
+   };
+   window.addEventListener('roster:viewchange',selectOnEntry);
+  }
+  return {date,next};
+ },{periods,theme,rollover});
+ const card=page.getByRole('region',{name:'Shared Pager plan'});
+ const action=route==='personal'?page.getByRole('button',{name:/Shared Pager Theatre arrangement needed/}):card.getByRole('button',{name:'Assignments',exact:true});
+ await expect(action).toBeVisible();
+ await card.screenshot({path:info.outputPath('four-nurse-night.png')});
+ if(!rollover){
+  await expect(card).toContainText('Save the four theatre positions in Assignments first.');
+  await expect(card).not.toContainText('Record your agreed order in Arrangement.');
+ }
+ await action.press('Enter');
+ const sheet=page.locator('#assignmentSheet');
+ if(rollover){
+  await expect(page.locator('#changesDatePick')).toHaveValue(next);
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#toast')).toContainText('Night changed');
+ }else{
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  await expect(sheet.locator('.nightRoleEditor')).toHaveAttribute('open','');
+  await expect(sheet.locator('#sharedPagerEditor')).toContainText('Save the four theatre positions above');
+ }
+ expect(await page.evaluate(()=>window.fourRouteWrites)).toBe(0);
 });
