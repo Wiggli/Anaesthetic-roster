@@ -1,10 +1,10 @@
 {
-  "version": "88.174",
+  "version": "88.175",
   "date": "15 December 2026",
-  "title": "Pause Share when the roster loses its live connection",
-  "summary": "Refresh the original night before sharing after a disconnect.",
+  "title": "Keep Share current when this night changes",
+  "summary": "Share flags an updated or withdrawn night while the preview is open.",
   "changes": [
-    "Share pauses copying and emailing when live updates drop. Refresh to review the same night again."
+    "Changes to the open night are flagged immediately. Changes to other nights leave the preview alone."
   ],
   "update_policy": "normal"
 }

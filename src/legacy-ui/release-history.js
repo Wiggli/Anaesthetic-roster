@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.175","15 December 2026","Keep Share current when this night changes",["Changes to the open night are flagged immediately. Changes to other nights leave the preview alone."],"normal"],
   ["88.174","15 December 2026","Pause Share when the roster loses its live connection",["Share pauses copying and emailing when live updates drop. Refresh to review the same night again."],"normal"],
   ["88.173","15 December 2026","Announce when a new Pager order is needed on Breaks",["When a colleague’s update leaves Pager times pending for the open night, the existing Breaks view makes that change available to assistive technology.","The announcement does not fire in another tab or change any break times."],"normal"],
   ["88.172","15 December 2026","Keep the next assignment step in reach when a plan changes",["If View breaks disappears from a focused receipt, move focus to the current same-night task, such as Set Pager times.","Keep other focus positions and the selected date, and do not open the Pager picker automatically."],"normal"],

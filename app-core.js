@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.174';
+var APP_VERSION = '88.175';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -137,15 +137,17 @@ if(effectiveState==='stale'&&!checking&&!text)text='Roster may be out of date';
 var savedCopy=navigator.onLine&&!online&&!['access-lost','error','saving'].includes(state)?'Saved roster · read-only':'';
 if(savedCopy){effectiveState='offline';text=savedCopy}
 if(el){el.dataset.statusTone=effectiveState==='saving'||effectiveState==='reconnecting'||effectiveState==='starting'?'info':effectiveState==='offline'||effectiveState==='stale'?'warning':effectiveState==='error'?'danger':'neutral';el.className='liveStatus '+effectiveState;var statusText=byId('syncText'),label=text||liveLabel;if(statusText.textContent!==label)statusText.textContent=label}if(header){header.className='headerChip headerLiveChip '+effectiveState;headerText.textContent=savedCopy||(effectiveState==='stale'||refreshing||(checking&&effectiveState!==state)?text:state==='saving'?'Saving':state==='reconnecting'?'Reconnecting':state==='offline'?(fresh&&fresh.label||'Offline'):state==='error'?'Problem':liveLabel);header.title=lastSuccessfulSyncAt?'Last refreshed '+(fresh&&fresh.age?fresh.age.label:stamp):''}if(changesLive)changesLive.textContent=savedCopy||(state==='saving'?'Saving changes':state==='offline'?(fresh&&fresh.label||'Offline · saved information'):state==='error'?'Connection problem':text||liveLabel);renderBreakConnection(effectiveState,fresh,online,savedCopy);renderNightConnection(effectiveState,fresh,online,savedCopy);renderAssignmentConnection(state);syncChangesIdleCopy(online)}
-function pauseNightPlanPreview(){
-  var offline=!navigator.onLine;
-  if(!offline&&!['offline','reconnecting','stale','error','access-lost'].includes(sharedSyncState))return;
+function pauseNightPlanPreview(checkPlan){
+  var offline=!navigator.onLine,interrupted=offline||['offline','reconnecting','stale','error','access-lost'].includes(sharedSyncState);
+  if(!interrupted&&!checkPlan)return;
   var dialog=byId('nightPlanSummaryDialog');
   if(!dialog?.open||!dialog.invalidatePreview||dialog.querySelector('[data-copy]').disabled)return;
-  var focus=document.activeElement,restore=focus?.matches('pre,[data-breaks],[data-copy],[data-email]')&&dialog.contains(focus);
+  var changed=checkPlan&&dialog.previewChanged?.();
+  if(!interrupted&&!changed)return;
+  var missing=changed===2,focus=document.activeElement,restore=focus?.matches('pre,[data-breaks],[data-copy],[data-email]')&&dialog.contains(focus);
   dialog.invalidatePreview();
-  dialog.querySelector('[data-status]').textContent=offline?'Offline. Reconnect before sharing.':'Refresh the live roster before sharing.';
-  if(restore)dialog.querySelector('[data-refresh]').focus();
+  dialog.querySelector('[data-status]').textContent=missing?'Night unavailable. Close and choose another night.':offline?'Offline. Reconnect before sharing.':changed?'Roster changed. Refresh to review this night before sharing.':'Refresh the live roster before sharing.';
+  if(restore)dialog.querySelector(missing?'[data-close]':'[data-refresh]').focus();
 }
 function renderAssignmentConnection(state){
   var notice=byId('assignmentConnection');if(!notice||typeof writeHelp!=='function')return;

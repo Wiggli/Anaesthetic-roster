@@ -6227,7 +6227,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic'],[440,620,'l
  },{theme,mode});
  expect(dates.before).not.toBe(dates.after);
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
- await page.getByRole('button',{name:'Share night plan'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
  const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan',exact:true});
  await expect(copy).toBeEnabled();
@@ -6254,4 +6254,64 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic'],[440,620,'l
  await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.before);
  expect(await page.evaluate(()=>[shareReads,shareCopies,shareWrites])).toEqual([2,[],0]);
  await page.screenshot({path:info.outputPath('share-reviewed-original-night.png')});
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','updated'],[440,620,'light','removed']])test(`Share clears a ready preview after its own published plan is ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,next=R[idx+1].date,absent=cur().first1;
+  nightChanges={[date]:[{id:'share-absence',absent_name:absent,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'share-cover',nurse_name:'Fixture Early Cover',allocation_key:'first1'}]};
+  nightRoleOverrides={};labourOrders={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.shareReads=0;window.shareCopies=[];window.shareWrites=0;
+  loadSharedData=async()=>{++shareReads;setSharedSyncState('live','');render();return true};
+  runRosterMutation=async()=>{shareWrites++;throw new Error('Unexpected fixture write')};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>shareCopies.push(text)}});
+  render();show('changes');return {date,next};
+ },{periods,theme});
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).click();
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ const preview=sheet.locator('pre');
+ await expect(copy).toBeEnabled();
+ await expect(preview).toContainText('Fixture Early Cover');
+ await sheet.getByRole('checkbox').check();
+ await preview.focus();
+ await page.evaluate(({next})=>{
+  nightOvertime[next]=[{id:'other-night-cover',nurse_name:'Fixture Another Night',allocation_key:'reliever'}];render();
+ },dates);
+ await expect(copy).toBeEnabled();
+ await expect(preview).toBeFocused();
+ await expect(preview).not.toContainText('Fixture Another Night');
+ await page.evaluate(({date,next,mode})=>{
+  if(mode==='removed'){
+   R=R.filter(row=>row.date!==date);
+   idx=R.findIndex(row=>row.date===next);
+  }else nightOvertime[date][0].nurse_name='Fixture Later Cover';
+  render();
+ },{...dates,mode});
+ await page.screenshot({path:info.outputPath('share-after-incoming-publication.png')});
+ await expect(copy).toBeDisabled({timeout:1800});
+ await expect(sheet.getByRole('button',{name:'Email plan'})).toBeDisabled();
+ await expect(preview).toBeHidden();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.date);
+ if(mode==='removed'){
+  await expect(close).toBeFocused();
+  await expect(status).toHaveText('Night unavailable. Close and choose another night.');
+  await close.press('Enter');
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#changesDatePick')).toHaveValue(dates.next);
+ }else{
+  await expect(refresh).toBeFocused();
+  await expect(status).toHaveText('Roster changed. Refresh to review this night before sharing.');
+  await refresh.press('Enter');
+  await expect(preview).toContainText('Fixture Later Cover');
+  await expect(preview).toContainText('First break:');
+  await expect(copy).toBeEnabled();
+ }
+ expect(await page.evaluate(()=>[shareReads,shareCopies,shareWrites])).toEqual([mode==='removed'?1:2,[],0]);
 });
