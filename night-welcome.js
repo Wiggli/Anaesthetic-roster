@@ -143,7 +143,8 @@ function openChangesFromNight(event){
     requestAnimationFrame(function(){
       if(sameRoute()&&activity.open&&document.activeElement===heading){
         var inset=parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
-        window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-inset,behavior:'instant'})
+        window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-inset,behavior:'instant'});
+        window.dispatchEvent(new Event('roster:dock-route-settled'))
       }
     })
   })

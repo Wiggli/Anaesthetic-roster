@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.153","15 December 2026","Keep the dock visible when Night opens Activity",["You can tap Night or another tab straight after the app scrolls to Activity.","The dock still follows your own scrolling as before."],"normal"],
   ["88.152","15 December 2026","Show connection changes while Activity is open",["Changes labels the Activity list as earlier results when the connection drops or is still coming back.","If the app is using a saved roster, Activity points to Refresh roster instead of asking you to reconnect."],"normal"],
   ["88.151","15 December 2026","Keep your place when retrying Activity",["You can see that a retry is already running without starting it again.","If you were still focused on Retry, successful refresh returns focus to the dated Activity heading."],"normal"],
   ["88.150","15 December 2026","Tell when Activity is showing earlier results",["Activity labels earlier results if it is checking, offline, or could not load the latest entries.","Retry activity appears above those entries after a failed refresh."],"normal"],

@@ -2396,3 +2396,32 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Ope
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
  await page.screenshot({path:info.outputPath('already-open-activity-reconnected.png')});
 });
+
+for(const [width,height,theme] of [[320,490,'dark'],[812,375,'dark'],[440,620,'light']])test(`Night Activity leaves the dock reachable after the jump ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  overtimeHistory[date]=[{action:'added',nurse_name:'Earlier fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'},{action:'added',nurse_name:'Another fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:02:00Z'}];historyLoadedDates[date]=true;
+  window.activityFixtureWrites=0;runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },theme);
+ const nightEntry=page.locator('#today .recentActivityPanel > summary');
+ await nightEntry.tap();
+ const activity=page.locator('#changesActivity'),summary=activity.locator('summary'),dock=page.locator('.bottom');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(summary).toBeFocused();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))));
+ const geometry=await summary.evaluate(el=>{
+  const dock=document.querySelector('.bottom'),back=dock.querySelector('[data-v=today]'),r=back.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
+  return {x,y,dock:Math.round(dock.getBoundingClientRect().top),top:Math.round(el.getBoundingClientRect().top),opacity:getComputedStyle(dock).opacity,hit:back.contains(document.elementFromPoint(x,y))};
+ });
+ expect(geometry.top).toBeGreaterThanOrEqual(50);
+ await page.screenshot({path:info.outputPath('activity-jump-dock.png')});
+ await expect(dock).not.toHaveClass(/dockScrollHidden/,{timeout:1500});
+ expect(geometry.hit).toBe(true);
+ await page.touchscreen.tap(geometry.x,geometry.y);
+ await expect(page.locator('#today')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
+});
