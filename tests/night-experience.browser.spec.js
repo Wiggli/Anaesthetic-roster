@@ -6173,3 +6173,36 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light',true]])test(`Breaks announces a same-night change to pending Pager times without interrupting other tabs ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date,stamp='2026-11-25T22:00:00Z';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';nightOvertime[date]=[cover];window.breaksPendingSeventh=extra;
+  labourOrders[date]={first_part_name:base.pager,second_part_name:cover.nurse_name,updated_at:stamp};
+  nightPlanStatuses[date]={published_at:stamp,revision:1};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  forcedOfflineSession=false;setSharedSyncState('live','');render();show('today');return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const focus=page.locator('#breaksSelectedNightControl'),notice=page.locator('#breakDate'),live=page.locator('#breakPlanChangeAnnouncement');
+ await focus.focus();await expect(focus).toBeFocused();await expect(notice).toBeHidden();
+ await page.screenshot({path:info.outputPath('breaks-agreed-six.png')});
+ if(leave)await dock.locator('[data-v=today]').press('Enter');
+ await page.evaluate(date=>{
+  const now='2026-11-25T22:05:00Z';
+  nightOvertime[date].push({...breaksPendingSeventh,allocation_key:'seventh',updated_at:now});
+  nightPlanStatuses[date]={published_at:now,revision:2};render();
+ },date);
+ if(!leave){await expect(notice).toContainText('Pager times pending');await expect(focus).toBeFocused()}
+ else {await expect(page.locator('#nightStatusRow .nightSignalState b')).toHaveText('Set Pager times')}
+ await expect(live).toHaveAttribute('role','status');
+ await expect(live).toHaveAttribute('aria-atomic','true');
+ await expect(live).toHaveText(leave?'':'Pager times are now pending. Theatre break groups are still shown.');
+ await expect(page.locator(leave?'#datePick':'#breakDatePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('breaks-new-seven-pending.png')});
+ if(!leave){await dock.locator('[data-v=changes]').press('Enter');await expect(live).toBeEmpty()}
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

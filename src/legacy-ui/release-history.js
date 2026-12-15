@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.173","15 December 2026","Announce when a new Pager order is needed on Breaks",["When a colleague’s update leaves Pager times pending for the open night, the existing Breaks view makes that change available to assistive technology.","The announcement does not fire in another tab or change any break times."],"normal"],
   ["88.172","15 December 2026","Keep the next assignment step in reach when a plan changes",["If View breaks disappears from a focused receipt, move focus to the current same-night task, such as Set Pager times.","Keep other focus positions and the selected date, and do not open the Pager picker automatically."],"normal"],
   ["88.171","15 December 2026","Keep your place if staffing changes during a Pager retry",["If the four-nurse Pager editor disappears during a retry, focus moves to the current cover section for that night.","The app leaves focus alone if you have already moved to another control."],"normal"],
   ["88.170","15 December 2026","Show live-update reconnection inside Assignments",["See that the assignments may change while the app reconnects to live updates.","Offline, saved-roster and editing-paused warnings keep their existing priority. Saving keeps its existing checks."],"normal"],
