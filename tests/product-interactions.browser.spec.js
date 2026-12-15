@@ -2562,3 +2562,39 @@ for(const [width,height,theme,hasRows] of [[320,490,'dark',true],[440,620,'light
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[390,620,'dark','leave'],[440,620,'light','switch user'],[390,620,'light','stay']])test(`A delayed private-chat shortcut respects where the nurse is now ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentUser={id:'review-session',email:'review@example.test'};show('today');
+  window.chatShortcutUnexpected=[];
+  supa.rpc=name=>{
+   if(!['app_server_clock_v47','night_history_page_v50','chat_unread_counts','chat_list_members','chat_team_member_directory'].includes(name))chatShortcutUnexpected.push(name);
+   return Promise.resolve({data:[],error:null});
+  };
+  window.shortcutDeferred=[];
+  const set=window.setTimeout.bind(window);
+  window.setTimeout=(fn,delay,...args)=>delay===120?(shortcutDeferred.push(()=>fn(...args)),set(()=>{},10000)):set(fn,delay,...args);
+ },theme);
+ const dock=page.locator('.bottom');
+ const originalDate=await page.locator('#datePick').inputValue();
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:/^New private message/}).press('Enter');
+ await expect(dock.locator('[data-v=chat]')).toHaveAttribute('aria-current','page');
+ await expect.poll(()=>page.evaluate(()=>shortcutDeferred.length)).toBeGreaterThan(0);
+ if(mode==='leave')await dock.locator('[data-v=changes]').press('Enter');
+ if(mode==='switch user')await page.evaluate(()=>{
+  chatTeardownSession();
+  currentUser={id:'another-review-session',email:'another@example.test'};
+ });
+ const target=dock.locator(mode==='leave'?'[data-v=changes]':'[data-v=chat]');
+ await target.focus();
+ await page.evaluate(()=>shortcutDeferred.splice(0).forEach(f=>f()));
+ const compose=page.getByRole('dialog',{name:'New message',exact:true});
+ if(mode==='stay')await expect(compose).toBeVisible();
+ else{await expect(compose).toBeHidden();await expect(target).toBeFocused()}
+ await expect(target).toHaveAttribute('aria-current','page');
+ await page.screenshot({path:info.outputPath('private-chat-shortcut-'+mode.replace(' ','-')+'.png')});
+ await expect(page.locator('#datePick')).toHaveValue(originalDate);
+ expect(await page.evaluate(()=>chatShortcutUnexpected.filter(rpc=>/send|persist|start.*(private|direct)/i.test(rpc)))).toEqual([]);
+});

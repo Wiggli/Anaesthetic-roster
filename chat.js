@@ -839,6 +839,18 @@ async function chatOpenFromPush(conversationId){
 }
 window.openChatFromPush=chatOpenFromPush;
 window.openChatView=chatOpenView;
+window.openChatFromActions=function(){
+  var owner=chatUser(),token=chatState.threadToken,departed=false;
+  chatOpenView();
+  function noteView(event){if(event.detail?.view!=='chat')departed=true}
+  window.addEventListener('roster:viewchange',noteView);
+  window.setTimeout(function(){
+    window.removeEventListener('roster:viewchange',noteView);
+    if(departed||!chatVisible()||chatUser()!==owner||chatState.threadToken!==token||
+        document.body.classList.contains('authPending')||document.querySelector('dialog[open]'))return;
+    chatOpenNewConversation()
+  },120)
+};
 // Night can check the existing directory without entering Chat or starting a thread.
 window.nightChatDirectory=function(){
   var user=chatUser();if(!user||!chatProfile())return;
