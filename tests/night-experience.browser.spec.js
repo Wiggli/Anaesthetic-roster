@@ -8692,3 +8692,47 @@ for(const [width,height,theme,mode] of [[320,420,'dark','confirm'],[440,620,'lig
  await expect(sheet).toBeHidden();await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>otherConfirmationWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode,method] of [[320,490,'dark','absence','keyboard'],[440,620,'light','overtime','touch'],[375,520,'dark','overtime','picker'],[390,560,'dark','absence','reset']])test(`Changing the date yourself cancels a delayed staffing shortcut ${width} @iphone`,async({page},info)=>{
+ let release;
+ const delay=new Promise(resolve=>{release=resolve});
+ await page.route('**/changes-experience-*.js',async route=>{await delay;await route.continue()});
+ try{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const dates=await page.evaluate(({theme,method})=>{
+   const clock=Date.parse('2026-10-12T19:00:00Z');appNowMs=()=>clock;appNow=()=>new Date(clock);
+   const base=cur(),next=method==='reset'?R[resolveNightContext().index]:R[idx+1];nightSelectionMode='manual';initialNightChosen=true;
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+   window.manualDateStaffingWrites=0;runRosterMutation=async()=>{manualDateStaffingWrites++;throw Error('Unexpected mocked write')};
+   setSharedSyncState('live','');render();show('today');return {original:base.date,next:next.date};
+  },{theme,method});
+  expect(dates.original).not.toBe(dates.next);
+  const title=mode==='absence'?'Add absence':'Add overtime';
+  const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+  await page.getByRole('button',{name:'Quick actions'}).click();
+  await actions.getByRole('button',{name:title,exact:true}).click();
+  const status=page.locator('#staffingShortcutProgress'),entry=page.getByRole('dialog',{name:title,exact:true});
+  const date=page.locator('#changesDatePick'),arrow=page.locator('#changesNextNightBtn');
+  await expect(date).toHaveValue(dates.original);
+  await expect(status).toContainText('Opening');
+  if(method==='picker'){await date.fill(dates.next);await date.dispatchEvent('change');}
+  else if(method==='reset')await page.locator('#changesSmartNightBtn').press('Enter');
+  else if(method==='keyboard')await arrow.press('Enter');else await arrow.tap();
+  await expect(date).toHaveValue(dates.next);await expect(entry).toBeHidden();
+  await page.screenshot({path:info.outputPath('manually-moved-staffing-shortcut.png')});
+  await expect(actions).toBeHidden({timeout:1800});
+  if(method==='keyboard')await expect(arrow).toBeFocused();
+  release();
+  const add=page.locator('[data-staffing-open="'+mode+'"]');
+  await expect(add).toHaveAttribute('data-staffing-night',dates.next);
+  await expect(entry).toBeHidden();
+  await expect(status).toBeEmpty();
+  if(method==='keyboard')await add.press('Enter');else await add.tap();
+  await expect(entry).toHaveAttribute('data-roster-night',dates.next);
+  await page.keyboard.press('Escape');await expect(entry).toBeHidden();
+  await page.locator('.bottom [data-v=breaks]').press('Enter');
+  await expect(page.locator('#breakDatePick')).toHaveValue(dates.next);
+  expect(await page.evaluate(()=>manualDateStaffingWrites)).toBe(0);
+ }finally{release()}
+});

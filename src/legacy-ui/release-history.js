@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.271","15 December 2026","Changing nights",["Changing the date cancels a loading staffing form."],"normal"],
   ["88.270","15 December 2026","Clearer assignments",["Assignments is easier to scan at larger text sizes."],"normal"],
   ["88.269","15 December 2026","Keep your place",["Changes keeps the confirmed plan in focus.","Night keeps the Pager action readable after closing."],"normal"],
   ["88.268","15 December 2026","Keep the dock visible",["Night keeps the dock in view when you tap the nurse count."],"normal"],
