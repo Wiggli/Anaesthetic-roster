@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.245","15 December 2026","Staffing",["Explain why the next staffing entry waits."],"normal"],
   ["88.244","15 December 2026","Full plan",["Keep the full plan open."],"normal"],
   ["88.243","15 December 2026","Retry",["Keep retry in view."],"normal"],
   ["88.242","15 December 2026","Confirm",["Verify the live plan."],"normal"],
