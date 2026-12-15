@@ -372,14 +372,14 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   if (model.pager === 'pending') return <>
     <b>Pager times pending</b>
     <span>The theatre break groups are shown below.</span>
-    <Pressable type="button" className="pendingShortcut" onClick={event => openPagerFromBreaks(model.date, event.currentTarget)}>Set Pager times <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={event => openPagerFromBreaks(model.date, event.currentTarget)}>Set Pager times <i aria-hidden="true">›</i></Pressable>
   </>;
   if (!model.pending) return null;
   const needsStaffing = model.nurseCount < 4;
   return <>
     <b>Break plan pending</b>
     <span>{model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
   </>;
 }
 
@@ -387,8 +387,28 @@ function BreakConfirmationNotice({ date }: { date: string }) {
   return <>
     <b role="status">Plan to confirm</b>
     <span>Check the latest assignments in Changes.</span>
-    <Pressable type="button" className="pendingShortcut" data-break-review={date} onClick={() => goToChanges('confirm', date)}>Review plan <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" data-break-action={date} onClick={() => goToChanges('confirm', date)}>Review plan <i aria-hidden="true">›</i></Pressable>
   </>;
+}
+
+function BreakAttention({ model, previous }: { model: BreakSummary; previous?: HTMLElement }) {
+  useLayoutEffect(() => {
+    if (!previous || previous.isConnected || document.activeElement !== document.body ||
+        document.body.dataset.view !== 'breaks' || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]')) return;
+    if (document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== model.date) return;
+    const next = document.querySelector<HTMLElement>('#breakDate:not(.hidden) [data-break-action]');
+    const target = next ?? document.querySelector<HTMLElement>('#breaks .breakPlanTitle h2');
+    if (!target) return;
+    if (!next) target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    const bounds = target.getBoundingClientRect();
+    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+    if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
+  }, [previous, model.date]);
+  if (model.pending || model.pager === 'pending') return <PendingBreakPlan model={model} />;
+  return model.confirm ? <BreakConfirmationNotice date={model.date} /> : null;
 }
 
 function BreakScheduleSection({
@@ -559,24 +579,10 @@ export function renderBreaksExperience(model: BreakSummary) {
   rootFor('breakPersonalSummary')?.render(<PersonalBreak model={model} previousJump={previousJump} />);
   rootFor('breakClockChange')?.render(<ClockChangeNotice info={model.clockChange} context="breaks" />);
   rootFor('breakSummaryRow')?.render(<BreakSummaryItems model={model} />);
-  const notice = document.getElementById('breakDate');
-  if (notice) {
-    const hide = !model.pending && model.pager !== 'pending' && !model.confirm;
-    const active = document.activeElement as HTMLElement | null;
-    if (hide && active?.dataset.breakReview === model.date && document.body.dataset.view === 'breaks'
-      && !document.body.classList.contains('authPending') && !document.querySelector('dialog[open]')) {
-      const title = document.querySelector<HTMLElement>('#breaks .breakPlanTitle h2');
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-        scrollToProductElement(title, 'nearest');
-      }
-    }
-    notice.classList.toggle('hidden', hide);
-  }
-  rootFor('breakDate')?.render(model.pending || model.pager === 'pending'
-    ? <PendingBreakPlan model={model} />
-    : model.confirm ? <BreakConfirmationNotice date={model.date} /> : null);
+  const active = document.querySelector<HTMLElement>('#breakDate [data-break-action]:focus');
+  const previous = active?.dataset.breakAction === model.date ? active : undefined;
+  document.getElementById('breakDate')?.classList.toggle('hidden', !model.pending && model.pager !== 'pending' && !model.confirm);
+  rootFor('breakDate')?.render(<BreakAttention model={model} previous={previous} />);
   rootFor('breakList')?.render(<BreakPlan model={model} />);
 }
 

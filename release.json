@@ -1,10 +1,10 @@
 {
-  "version": "88.142",
+  "version": "88.143",
   "date": "15 December 2026",
-  "title": "Keep focus when Pager cover changes",
-  "summary": "Go straight to the updated Assignments entry when staffing changes.",
+  "title": "Keep your place when Breaks updates",
+  "summary": "Breaks keeps the relevant next step in keyboard focus.",
   "changes": [
-    "Changes keeps keyboard focus on the next step if a seventh nurse is added while the two-person Pager choice is open."
+    "When Set Pager times disappears on refresh, focus follows the new Breaks action or returns to the break plan."
   ],
   "update_policy": "normal"
 }
