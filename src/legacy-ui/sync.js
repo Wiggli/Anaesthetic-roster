@@ -6,7 +6,7 @@ function setSharedSyncState(state,message){
     if(runtimeState==='starting'&&runtime.state.sync.value!=='starting')runtimeState='reconnecting';
     runtime.state.sync.set(runtimeState,{message:sharedSyncMessage});
   }
-  setSync(state==='live'?'':state,message||'');pauseNightPlanPreview();renderDiagnostics();
+  setSync(state==='live'?'':state,message||'');renderDiagnostics();
   if(forcedOfflineSession&&state==='starting')updateOfflineControls();
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:sync-state',{detail:{state:sharedSyncState}}));
 }

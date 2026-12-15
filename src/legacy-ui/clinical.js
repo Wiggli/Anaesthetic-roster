@@ -1180,7 +1180,7 @@ function render(){
   appStorage.setItem('anaes_selected_date',base.date);
   renderChanges(base,canonical);if(document.body.dataset.view==='roster')renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);
   if(currentUserProfile.user_role==='admin')renderAdmin();
-  ensureNightHistory(base.date);updateNetworkStatus();pauseNightPlanPreview(true);save();
+  ensureNightHistory(base.date);updateNetworkStatus();pauseNightPlanPreview(null,true);save();
 }
 
 function goToChanges(target){
