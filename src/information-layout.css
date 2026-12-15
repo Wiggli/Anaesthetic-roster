@@ -377,6 +377,8 @@
 #coverRetryArea:not(:has(> .hidden)) { margin-top: 12px; }
 #coverRetryArea:has(> .hidden):has(> .formMessage:empty) { display: none; }
 #coverAllocationFeedback:empty { display: none; }
+#coverAssignmentsHeading:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; border-radius:4px; }
+
 #coverAllocationFeedback.warning:not(:empty) { color: var(--status-warning); background: color-mix(in srgb,var(--status-warning) 10%,var(--surface)); }
 
 #nightPagerAction { margin-bottom: 12px; }

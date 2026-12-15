@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.171","15 December 2026","Keep your place if staffing changes during a Pager retry",["If the four-nurse Pager editor disappears during a retry, focus moves to the current cover section for that night.","The app leaves focus alone if you have already moved to another control."],"normal"],
   ["88.170","15 December 2026","Show live-update reconnection inside Assignments",["See that the assignments may change while the app reconnects to live updates.","Offline, saved-roster and editing-paused warnings keep their existing priority. Saving keeps its existing checks."],"normal"],
   ["88.169","15 December 2026","Keep confirmation separate from pending Pager times",["When updated staffing arrives, Assignments only shows the confirmation receipt for a plan that is ready.","A saved seven-nurse staffing arrangement still points to Set Pager times until the Pager order is saved."],"normal"],
   ["88.168","15 December 2026","Fit the first Chat result above the keyboard",["On narrow phones with the keyboard open, the first match fits inside the recipient list without an extra scroll.","Names and the Done button retain their original text and touch sizes."],"normal"],

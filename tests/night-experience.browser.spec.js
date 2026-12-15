@@ -6091,3 +6091,49 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Ass
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Pager retry follows the same night when a fifth nurse arrives ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.pager,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.fourToFiveWrites=0;runRosterMutation=async()=>{fourToFiveWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  window.fourToFiveReadArmed=false;window.fourToFiveReads=0;
+  const from=supa.from;supa.from=function(table){
+   if(table==='night_shared_pager_order')return {select(){return this},eq(){return this},maybeSingle:async()=>{
+    if(!fourToFiveReadArmed)return {data:null,error:{message:'Fixture Pager read failed'}};
+    fourToFiveReads++;
+    return await new Promise(resolve=>{window.finishObsoletePagerRead=()=>resolve({data:{roster_date:date,nurse_order:[base.first1,base.first2,base.second1,base.second2],updated_by:'Review nurse'},error:null})});
+   }};
+   return from.call(supa,table);
+  };
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const personal=page.locator('.personalPagerBrief');
+ await expect(personal).toContainText('Pager order unavailable');
+ await personal.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),editor=sheet.locator('#sharedPagerEditor'),retry=editor.getByRole('button',{name:'Retry refresh'});
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ await expect(editor).toContainText('Pager order could not be refreshed');
+ await page.evaluate(()=>{window.fourToFiveReadArmed=true});
+ await retry.press('Enter');await expect.poll(()=>page.evaluate(()=>Boolean(window.finishObsoletePagerRead))).toBe(true);
+ await expect(editor.getByRole('button',{name:'Refreshing Pager order'})).toBeFocused();
+ await page.screenshot({path:info.outputPath('four-nurse-retry-before-cover.png')});
+ if(move)await close.focus();
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'incoming-cover',nurse_name:'Fixture Relief Nurse',allocation_key:null}];
+  render();window.finishObsoletePagerRead();
+ },date);
+ await expect(editor).toHaveCount(0);
+ const target=sheet.locator('#coverAssignmentsHeading'),field=sheet.locator('[data-final-allocation="pager"]');
+ await expect(target).toHaveText('Choose cover');
+ await page.screenshot({path:info.outputPath('five-nurse-cover-after-retry.png')});
+ await expect(move?close:target).toBeFocused();
+ if(!move){await expect(target).toBeInViewport();await page.keyboard.press('Tab');await expect(field).toBeFocused()}
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[fourToFiveReads,fourToFiveWrites])).toEqual([1,0]);
+});

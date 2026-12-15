@@ -1595,3 +1595,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the open Assignments sheet showed no warning when the live updates connection dropped but the phone remained online, even though Night and Changes were reconnecting. Show the reconnecting status in the sheet, distinguish it from true offline, and remove it when live updates return. Keep all existing save guards and the user’s selected cover.
 - Test the actual cover selector at 320×420 dark and 440×620 light with enlarged text. Drop the mocked subscription, then simulate offline and recovery. Verify visible focus and the same field value, date and write availability, no writes, and both Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.171, 15 December 2026
+
+- Changes: if a fifth nurse arrives while a four-nurse Pager refresh is pending, the provisional Pager editor leaves the sheet. The old retry result could not restore keyboard focus because its entire section no longer existed. Link the same open sheet to its now-visible cover or confirmation section instead of returning to the obsolete editor. No automatic changes are made.
+- Hold the actual Retry refresh, apply a synthetic fifth relief nurse, then finish the old four-person read. On 320×490 dark with enlarged text, check focus at Choose cover and Tab to the replacement field. At 440×620 light, move to Close before the result and verify it stays there. Use Chromium/WebKit, same date and zero writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
