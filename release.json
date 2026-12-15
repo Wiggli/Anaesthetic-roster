@@ -1,10 +1,10 @@
 {
-  "version": "88.207",
+  "version": "88.208",
   "date": "15 December 2026",
-  "title": "Keep roster retry controls clear of the dock",
-  "summary": "Keyboard focus and roster retry messages stay visible above the bottom dock.",
+  "title": "Leave the phone’s gesture area clear",
+  "summary": "The bottom dock no longer treats swipes below its controls like tab switches.",
   "changes": [
-    "When you move focus to Refresh roster, keep the button and its feedback in view on Night, Changes and Breaks."
+    "Swipes in the bottom and side safe areas no longer change roster screens. Tap or swipe across the dock controls as before."
   ],
   "update_policy": "normal"
 }

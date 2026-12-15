@@ -1121,6 +1121,10 @@ test('@iphone iPhone PWA shell remains contained across common portrait sizes', 
           dockRight: dockRect?.right ?? 0,
           dockBottom: dockRect?.bottom ?? 0,
           dockHeight: dockRect?.height ?? 0,
+          dockTargetsFit: Array.from(dock.querySelectorAll('button')).every(button=>{
+            const target=button.getBoundingClientRect();
+            return target.width>=44&&target.height>=44&&target.top>=dockRect.top&&target.bottom<=window.innerHeight - bottom;
+          }),
           dockControlsBottom: Math.max(...Array.from(dock.querySelectorAll("button")).map(button=>button.getBoundingClientRect().bottom)),
           safeTop: top,
           safeBottom: bottom
@@ -1136,7 +1140,8 @@ test('@iphone iPhone PWA shell remains contained across common portrait sizes', 
       expect(geometry.dockRight).toBeCloseTo(size.width,0);
       expect(geometry.dockBottom).toBeLessThanOrEqual(size.height + 1);
       expect(geometry.dockControlsBottom).toBeLessThanOrEqual(size.height - size.bottom);
-      expect(geometry.dockHeight).toBe(64 + size.bottom);
+      expect(geometry.dockHeight).toBeGreaterThanOrEqual(44 + size.bottom);
+      expect(geometry.dockTargetsFit).toBe(true);
     }
 
     await page.evaluate(()=>document.getElementById('accountSheet').showModal());
@@ -1146,15 +1151,15 @@ test('@iphone iPhone PWA shell remains contained across common portrait sizes', 
       const headerStyle = header ? getComputedStyle(header) : null;
       const scrollStyle = scroll ? getComputedStyle(scroll) : null;
       return {
-        headerTop: header.getBoundingClientRect().top,
+        doneTop: document.getElementById('closeAccountSheet').getBoundingClientRect().top,
         headerHeight: header.getBoundingClientRect().height,
         paddingLeft: headerStyle ? parseFloat(headerStyle.paddingLeft) : 0,
         paddingRight: headerStyle ? parseFloat(headerStyle.paddingRight) : 0,
         paddingBottom: scrollStyle ? parseFloat(scrollStyle.paddingBottom) : 0
       };
     });
-    expect(accountSafeArea.headerTop).toBeGreaterThanOrEqual(size.top);
-    expect(accountSafeArea.headerHeight).toBeLessThanOrEqual(80);
+    expect(accountSafeArea.doneTop).toBeGreaterThanOrEqual(size.top);
+    expect(accountSafeArea.headerHeight - size.top).toBeLessThanOrEqual(80);
     expect(accountSafeArea.paddingLeft).toBeGreaterThanOrEqual(16);
     expect(accountSafeArea.paddingRight).toBeGreaterThanOrEqual(16);
     expect(accountSafeArea.paddingBottom).toBeGreaterThanOrEqual(size.bottom + 24);

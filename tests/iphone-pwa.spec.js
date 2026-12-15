@@ -7,6 +7,7 @@ async function openShell(page) {
     body: 'window.supabase={createClient:function(){return null}};'
   }));
   await page.goto('/index.html');
+  await expect(page.locator('#authGate')).toBeVisible();
   await page.evaluate(() => {
     document.body.classList.remove('authPending');
     const launch = document.getElementById('launchScreen');
@@ -90,4 +91,77 @@ test('iPhone landscape keeps content and bottom navigation outside notch gutters
   expect(geometry.lastRight).toBeLessThanOrEqual(844 - 44);
   expect(geometry.dockLeft).toBeCloseTo(0,0);
   expect(geometry.dockRight).toBeCloseTo(844,0);
+});
+
+for(const [width,height,bottom,left,right,theme] of [
+ [375,667,0,0,0,'light'],[390,844,34,0,0,'dark'],[430,932,34,0,0,'light'],[844,390,21,44,44,'dark']
+])test(`Installed dock leaves system insets free and keeps tabs reachable ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>true});});
+ await openShell(page);
+ await setSafeArea(page,{top:0,right,bottom,left});
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ const dock=page.locator('.bottom');
+ await expect(dock.locator('[data-react-navigation="ready"]')).toBeAttached();
+ const night=dock.locator('[data-v=today]'),changes=dock.locator('[data-v=changes]'),breaks=dock.locator('[data-v=breaks]');
+ await night.press('Enter');
+ await expect(night).toHaveAttribute('aria-current','page');
+ const rectangles=await dock.evaluate(el=>{
+  const bar=el.getBoundingClientRect();
+  const buttons=[...el.querySelectorAll('button')].map(button=>{
+   const target=button.getBoundingClientRect(),label=button.querySelector('.navLabel').getBoundingClientRect();
+   return {x:(target.left+target.right)/2,y:(target.top+target.bottom)/2,top:target.top,left:target.left,right:target.right,bottom:target.bottom,width:target.width,height:target.height,labelFits:label.left>=target.left&&label.right<=target.right&&label.top>=target.top&&label.bottom<=target.bottom};
+  });
+  return {buttons,bottom:bar.bottom,width:bar.width};
+ });
+ expect(rectangles.width).toBeCloseTo(width);
+ expect(rectangles.bottom).toBeCloseTo(height);
+ expect(rectangles.buttons).toHaveLength(5);
+ for(const box of rectangles.buttons){
+  expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+  expect(box.left).toBeGreaterThanOrEqual(left);expect(box.right).toBeLessThanOrEqual(width-right);
+  expect(box.bottom).toBeLessThanOrEqual(height-bottom);expect(box.labelFits).toBe(true);
+ }
+ const swipe=(x1,y1,x2,y2)=>page.evaluate(({x1,y1,x2,y2})=>{
+  const hit=document.elementFromPoint(x1,y1);
+  if(!hit?.closest('.bottom'))throw new Error('Gesture did not start in the dock');
+  function event(type,x,y){
+   const touch={identifier:7,clientX:x,clientY:y};
+   const e=new Event(type,{bubbles:true,cancelable:true});
+   Object.defineProperties(e,{touches:{value:type==='touchend'?[]:[touch]},changedTouches:{value:[touch]}});
+   return hit.dispatchEvent(e);
+  }
+  event('touchstart',x1,y1);const allowed=event('touchmove',(x1+x2)/2,(y1+y2)/2);event('touchend',x2,y2);return allowed;
+ },{x1,y1,x2,y2});
+ const [first,second,,fourth]=rectangles.buttons;
+ await page.screenshot({path:info.outputPath('dock-night.png')});
+ if(bottom){
+  expect(await swipe(first.x,height-bottom/2,second.x,height-bottom/2)).toBe(true);
+  await expect(night).toHaveAttribute('aria-current','page');
+ }
+ if(left){
+  expect(await swipe(left/2,first.y,second.x,first.y)).toBe(true);
+  await expect(night).toHaveAttribute('aria-current','page');
+ }
+ if(right){
+  expect(await swipe(width-right/2,fourth.y,second.x,fourth.y)).toBe(true);
+  await expect(night).toHaveAttribute('aria-current','page');
+ }
+ await swipe(first.x,first.y,second.x,second.y);
+ await expect(changes).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#changes')).toBeVisible();
+ // Keep this check about the safe area; the next gesture is a separate interaction.
+ await page.waitForTimeout(250);
+ await breaks.press('Enter');
+ await expect(breaks).toHaveAttribute('aria-current','page');
+ const actions=dock.getByRole('button',{name:'Quick actions',exact:true});
+ await actions.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Actions',exact:true});
+ await expect(sheet).toBeVisible();
+ await expect(breaks).toHaveAttribute('aria-current','page');
+ await page.keyboard.press('Escape');
+ await expect(actions).toBeFocused();
+ await expect(breaks).toHaveAttribute('aria-current','page');
+ await page.screenshot({path:info.outputPath('dock-breaks.png')});
 });

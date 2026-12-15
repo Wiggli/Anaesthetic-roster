@@ -89,6 +89,13 @@ function Navigation({ badges }: { badges: Badges }) {
       if (!(target instanceof Element)) return;
 
       const inBar = Boolean(target.closest('.bottom'));
+      if (inBar) {
+        const first = bar.querySelector('button[data-v="today"]')?.getBoundingClientRect();
+        const last = bar.querySelector('button[data-v="chat"]')?.getBoundingClientRect();
+        // Keep dock swipes in the control strip, not the home or side safe areas.
+        if (first && last && (touch.clientY < first.top || touch.clientY >= first.bottom ||
+            touch.clientX < first.left || touch.clientX >= last.right)) return;
+      }
       if (target.closest('[data-quick-rudder]')) return;
       if (!inBar && (!target.closest('main .view') || target.closest(blocked))) return;
       if (!inBar && window.getSelection()?.type === 'Range') return;
