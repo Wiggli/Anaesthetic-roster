@@ -1,10 +1,10 @@
 {
-  "version": "88.271",
+  "version": "88.272",
   "date": "15 December 2026",
-  "title": "Changing nights",
-  "summary": "Stay on the chosen night.",
+  "title": "Keep staffing Undo",
+  "summary": "Undo stays on screen.",
   "changes": [
-    "Changing the date cancels a loading staffing form."
+    "Returning to the current night keeps Undo."
   ],
   "update_policy": "normal"
 }

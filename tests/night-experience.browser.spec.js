@@ -8736,3 +8736,55 @@ for(const [width,height,theme,mode,method] of [[320,490,'dark','absence','keyboa
   expect(await page.evaluate(()=>manualDateStaffingWrites)).toBe(0);
  }finally{release()}
 });
+
+for(const [width,height,theme,tab,method] of [[320,490,'dark','changes','keyboard'],[440,620,'light','today','touch'],[390,560,'dark','breaks','keyboard']])test(`Returning to the current night preserves a dated staffing Undo ${tab} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(theme=>{
+  const clock=Date.parse('2026-10-12T19:00:00Z');appNowMs=()=>clock;appNow=()=>new Date(clock);
+  idx=R.findIndex(r=>r.date==='2026-10-08');nightSelectionMode='manual';initialNightChosen=true;
+  const base=cur(),date=base.date,next=resolveNightContext().automaticDate,person=base.first1;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightChanges={[date]:[{id:'test-leave',absent_name:person,reason:'Leave',updated_at:'2026-10-08T19:30:00Z'}]};
+  window.smartReturnWrites=[];window.confirm=()=>true;
+  runRosterMutation=(_key,operation)=>operation('mock-command',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  notifyRosterUpdate=()=>{};
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){
+    smartReturnWrites.push(['remove',args.p_change_id]);nightChanges[date]=[];
+   }else if(name==='record_night_absence_v49'){
+    smartReturnWrites.push(['restore',args.p_roster_date]);
+    (nightChanges[args.p_roster_date]??=[]).push({id:'restored',absent_name:args.p_absent_name,reason:args.p_reason});
+   }
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');render();show('today');return {date,next,name:professionalName(person)};
+ },theme);
+ expect(infoDate.next).not.toBe(infoDate.date);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+ await page.locator('#changeList').getByRole('button',{name:'More actions for '+infoDate.name}).press('Enter');
+ await page.getByRole('button',{name:'Remove absence',exact:true}).press('Enter');
+ const receipt=page.locator('#toast'),undo=receipt.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',infoDate.date);
+ await page.evaluate(()=>{window.originalStaffingTimer=toastTimer;clearTimeout(toastTimer);window.originalStaffingUndo=document.querySelector('#toast button')});
+ if(tab!=='changes')await dock.locator('[data-v='+tab+']').press('Enter');
+ const control=page.locator('#'+tab+' .selectedNightContext .rosterDateControl');
+ const date=control.locator('input');
+ const returnNight=page.locator('#'+tab).getByRole('button',{name:'Return to current night',exact:true});
+ await expect(returnNight).toBeVisible();
+ if(method==='touch')await returnNight.tap();else await returnNight.press('Enter');
+ await expect(date).toHaveValue(infoDate.next);
+ await expect(control).toBeFocused();
+ await page.screenshot({path:info.outputPath('current-night-with-undo.png')});
+ await expect(undo).toBeVisible({timeout:1800});
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',infoDate.date);
+ expect(await undo.evaluate(el=>el===originalStaffingUndo&&toastTimer===originalStaffingTimer)).toBe(true);
+ if(method==='touch')await undo.tap();else await undo.press('Enter');
+ await expect(receipt).toContainText('Absence restored');
+ await expect(date).toHaveValue(infoDate.next);
+ expect(await page.evaluate(()=>smartReturnWrites)).toEqual([['remove','test-leave'],['restore',infoDate.date]]);
+});
