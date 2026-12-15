@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.147","15 December 2026","Keep your place when Pager order is saved",["When someone else saves the two-person Pager order, keyboard focus stays with the updated Pager row on the same night."],"normal"],
   ["88.146","15 December 2026","Explain why a rostered nurse cannot be added twice",["Changes now explains the existing rostered-name restriction as you type, before you try to save.","You can correct the name in place. The selected night and staffing rules stay the same."],"normal"],
   ["88.145","15 December 2026","Spot similar overtime names early",["Add overtime shows the existing similar name while you type or when a colleague records it.","Exact duplicates still cannot be added, and similar names still require the same confirmation."],"normal"],
   ["88.144","15 December 2026","Make keyboard focus easier to see",["A stronger outline shows where keyboard navigation lands in Night, Changes and Breaks.","Pager and Assignments scroll clear of the dock if it would otherwise cover a focused shortcut."],"normal"],
