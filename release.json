@@ -1,10 +1,10 @@
 {
-  "version": "88.135",
+  "version": "88.136",
   "date": "15 December 2026",
-  "title": "Keep focus after staffing Undo",
-  "summary": "Keyboard Undo returns focus to the current tab.",
+  "title": "Keep newer night assignments",
+  "summary": "Undo respects changes to a night plan.",
   "changes": [
-    "Undo keeps the selected screen and date."
+    "Undo a night-only role change only while its saved plan is still current."
   ],
   "update_policy": "normal"
 }

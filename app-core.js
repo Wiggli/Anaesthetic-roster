@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.135';
+var APP_VERSION = '88.136';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -163,6 +163,42 @@ function renderBreakConnection(state,fresh,online,savedCopy){
 function localCur(){return R[idx] || R[0]}
 function changesFor(date){return nightChanges[date]||[]}
 function overtimeFor(date){return nightOvertime[date]||[]}
+function offerNightRoleUndo(date,previous,refreshed,expected,reason,success){
+  var detail=fmt(date),stored=nightRoleOverrides[date],owner=currentUser,session=startupAttempt;
+  if(!refreshed||forcedOfflineSession||sharedSyncState!=='live'){
+    toast('Role change saved. Refresh the roster to review it.',{detail});return;
+  }
+  if(expected?(!stored||roleAssignmentsDiffer(stored.assignments,expected)||stored.reason!==reason):!!stored){
+    toast('Role change saved, but the latest plan differs.',{detail});return;
+  }
+  var basis=allocationWriteBasis(date),stamp=stored?.updated_at;
+  var changed=()=>allocationPlanChanged(date,basis)||nightRoleOverrides[date]?.updated_at!==stamp;
+  var same=()=>currentUser===owner&&startupAttempt===session;
+  toast(success,{label:'Undo',detail,run:()=>undoNightRoleChange(date,previous,changed,same,detail)});
+}
+async function undoNightRoleChange(date,previous,changed,same,detail){
+  if(!same())return;
+  var superseded=()=>toast('Undo not sent. The night plan changed.',{detail});
+  if(changed()){superseded();return}
+  if(!requireOnline())return;
+  setSync('saving','Undoing role change');
+  var expected=previous?.assignments??null;
+  var verify=()=>{var current=nightRoleOverrides[date]?.assignments;return expected?!!current&&!roleAssignmentsDiffer(current,expected):!current};
+  var result=await runRosterMutation('roles:undo:'+date,(id,revision)=>{
+    if(changed())return{error:{code:'UNDO_ROLE_CHANGED'}};
+    return supa.rpc('apply_night_role_override_v57',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_action:previous?'save':'reset',p_assignments:expected,p_override_reason:previous?.reason||'Previous night-only arrangement',p_history_reason:'Undid the latest role change'});
+  },verify);
+  if(!same())return;
+  if(result?.error?.code==='UNDO_ROLE_CHANGED'){setSync('','');superseded();return}
+  if(missingRpc(result)){setSync('error','Undo unavailable');toast('Undo needs a newer database. Nothing changed.',{detail});return}
+  if(rpcError(result))return;
+  var fresh=false;try{fresh=!!(await loadSharedData())&&!forcedOfflineSession&&sharedSyncState==='live'&&verify()}catch(error){}
+  if(!same())return;
+  notifyRosterUpdate('roles',date);
+  if(fresh)toast('Role change undone',{detail});
+  else{scheduleSharedReload();setSync('stale','Undo saved · refresh pending');toast('Undo saved. The roster list hasn’t refreshed yet.',{detail})}
+}
+
 function staffingUndoRow(mode,date,name){
   var absence=mode==='absence';
   return (absence?changesFor:overtimeFor)(date).find(row=>sameNurse(absence?row.absent_name:row.nurse_name,name));
