@@ -459,3 +459,42 @@ setupRefresh();
 watchShareRetryFocus();
 
 setupDockScroll();
+
+
+// When clipboard access is refused, leave the same preview ready for manual
+// selection. Do not follow an asynchronous failure if focus or reading moved.
+const planCopyAttempts = new WeakMap<Element, { focus: Element | null; scrolled: boolean }>();
+document.addEventListener('click', event => {
+  const control = event.target instanceof Element
+    ? event.target.closest('#nightPlanSummaryDialog :is([data-copy],[data-email],[data-refresh],[data-breaks])') : null;
+  const dialog = control?.closest('#nightPlanSummaryDialog');
+  if (!control || !dialog || control.matches(':disabled,[aria-disabled="true"]')) return;
+  const status = dialog.querySelector('[data-status]');
+  const preview = dialog.querySelector('pre');
+  if (status?.nextElementSibling === preview) preview?.after(status);
+  if (control.matches('[data-copy]')) planCopyAttempts.set(dialog, { focus: document.activeElement, scrolled: false });
+}, true);
+const markPlanCopyScroll = (event: Event) => {
+  const dialog = event.target instanceof Element ? event.target.closest('#nightPlanSummaryDialog') : null;
+  const attempt = dialog && planCopyAttempts.get(dialog);
+  if (attempt) attempt.scrolled = true;
+};
+document.addEventListener('wheel', markPlanCopyScroll, { passive: true });
+document.addEventListener('touchmove', markPlanCopyScroll, { passive: true });
+document.addEventListener('keydown', event => {
+  if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) markPlanCopyScroll(event);
+});
+document.addEventListener('plan-copy-fail', event => {
+  if (!(event.target instanceof HTMLElement)) return;
+  const status = event.target;
+  const dialog = status.closest('#nightPlanSummaryDialog[open]');
+  if (!dialog) return;
+  const attempt = planCopyAttempts.get(dialog);
+  planCopyAttempts.delete(dialog);
+  const preview = dialog.querySelector<HTMLElement>('pre:not([hidden])');
+  const body = status.closest('.nightPlanSummaryBody');
+  if (!attempt || attempt.scrolled || document.activeElement !== attempt.focus || !preview || !body) return;
+  preview.before(status);
+  preview.focus({ preventScroll: true });
+  body.scrollBy({ top: status.getBoundingClientRect().top - body.getBoundingClientRect().top - 6, behavior: 'instant' });
+});

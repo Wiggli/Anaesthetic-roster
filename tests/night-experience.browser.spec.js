@@ -7726,3 +7726,70 @@ for(const [width,height,theme] of [[320,420,'dark'],[375,510,'light'],[440,620,'
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'light','touch'],[440,620,'light','moved'],[320,490,'dark','scrolled']])test(`Share manual copy returns to the start of the same night preview ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  currentUser={id:'fixture-share-retry',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  nightSelectionMode='manual';setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  window.fixtureShareAttempts=[];window.fixtureShareWrites=0;window.rejectShareCopy=null;
+  loadSharedData=async()=>{setSharedSyncState('live','');return true;};
+  runRosterMutation=async()=>{fixtureShareWrites++;throw new Error('Unexpected mocked write')};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{
+   fixtureShareAttempts.push(text);
+   if(fixtureShareAttempts.length===1)return new Promise((resolve,reject)=>{window.rejectShareCopy=()=>reject(new Error('Clipboard unavailable in fixture'))});
+  }}});
+  show('changes');return date;
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await page.getByRole('button',{name:'Share night plan'}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
+ const preview=sheet.getByRole('region',{name:'Night plan preview'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ await expect(copy).toBeEnabled();
+ const original=await preview.textContent();
+ const firstLine=()=>preview.evaluate(el=>{
+  const area=el.closest('.nightPlanSummaryBody'),b=area.getBoundingClientRect();
+  const range=document.createRange();range.setStart(el.firstChild,0);range.setEnd(el.firstChild,1);
+  const r=range.getBoundingClientRect();return {position:area.scrollTop,first:r.top,last:r.bottom,top:b.top,bottom:b.bottom};
+ });
+ if(mode==='touch')await copy.tap();else await copy.press('Enter');
+ await expect(status).toHaveText('Copying the preview…');
+ await expect.poll(()=>page.evaluate(()=>fixtureShareAttempts.length)).toBe(1);
+ if(mode==='moved')await close.focus();
+ if(mode==='scrolled'){
+  await preview.evaluate(el=>{
+   const body=el.closest('.nightPlanSummaryBody');
+   body.dispatchEvent(new WheelEvent('wheel',{deltaY:-80,bubbles:true}));
+   body.scrollBy({top:-80,behavior:'instant'});
+  });
+ }
+ const before=await firstLine();
+ await page.evaluate(()=>rejectShareCopy());
+ await expect(status).toContainText('Copy unavailable');
+ await page.screenshot({path:info.outputPath('share-manual-copy.png')});
+ if(mode==='moved'){
+  await expect(close).toBeFocused();
+  expect((await firstLine()).position).toBe(before.position);
+ }else if(mode==='scrolled'){
+  await expect(copy).toBeFocused();
+  expect(Math.abs((await firstLine()).position-before.position)).toBeLessThan(30);
+ }else{
+  await expect(preview).toBeFocused();
+  await expect.poll(()=>status.evaluate(el=>{
+   const r=el.getBoundingClientRect(),c=el.closest('.nightPlanSummaryBody').getBoundingClientRect();
+   return r.top>=c.top&&r.bottom<=c.bottom;
+  })).toBe(true);
+  await expect.poll(async()=>{const r=await firstLine();return r.first>=r.top&&r.last<=r.bottom?'visible':JSON.stringify(r);}).toBe('visible');
+ }
+ await expect(preview).toHaveText(original);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
+ if(mode==='touch')await copy.tap();else await copy.press('Enter');
+ await expect(status).toContainText('Copied.');
+ expect(await status.evaluate(el=>el.previousElementSibling.matches('pre'))).toBe(true);
+ expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
+});

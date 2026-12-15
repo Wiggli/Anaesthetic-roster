@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.229","date":"15 December 2026","title":"Keep Pager Save in reach","changes":["Reveal Save Pager order without dismissing staffing Undo."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.229 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.230","date":"15 December 2026","title":"Manual copy","changes":["Select the plan if Copy fails."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.230 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.229" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.230" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1416,13 +1416,14 @@ function showNightPlanSummary(){
   refresh.onclick=reload;
   copy.onclick=async function(){
     if(copy.getAttribute('aria-disabled')==='true'||!canSend())return;
-    var revision=previewRevision,message;
+    var revision=previewRevision,failed;
     copy.setAttribute('aria-disabled','true');status.textContent='Copying the preview…';
-    try{await navigator.clipboard.writeText(preview);message='Copied. Open Messenger and paste into your conversation.'}
-    catch(error){message='Copy unavailable. Select and copy the message above.'}
+    try{await navigator.clipboard.writeText(preview)}
+    catch(error){failed=true}
     copy.removeAttribute('aria-disabled');
     if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
-    status.textContent=message;
+    status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
+    if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));
   };
   email.onclick=function(){if(!canSend())return;previewRevision++;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
   document.body.appendChild(dialog);dialog.showModal();reload();
