@@ -4896,3 +4896,78 @@ for(const [width,height,theme,mode,during,beforeReceipt] of [[320,490,'dark','ab
  await expect(toast).toContainText(infoDate.label);
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
 });
+
+for(const [width,theme,mode] of [[320,'dark','after save'],[440,'light','during Undo of reset'],[390,'dark','unchanged'],[360,'light','during refresh']])test(`Night-only role Undo protects the saved assignment ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.roleUndoCalls=[];
+  runRosterMutation=async(key,work)=>{
+   if(mode==='during Undo of reset'&&key.startsWith('roles:undo:'))await new Promise(resolve=>{window.finishRoleUndo=resolve});
+   return work('fixture-operation',0);
+  };
+  loadSharedData=async()=>{
+   if(mode==='during refresh'&&roleUndoCalls.length===1){
+    const row=nightRoleOverrides[date];
+    nightRoleOverrides[date]={...row,reason:'Colleague’s agreed roles',updated_at:'2026-11-25T18:01:00Z'};
+   }
+   render();setSharedSyncState('live','');return true;
+  };
+  const previous=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name!=='apply_night_role_override_v57')return previous(name,args);
+   roleUndoCalls.push(args.p_action);
+   if(args.p_action==='reset')delete nightRoleOverrides[date];
+   else nightRoleOverrides[date]={assignments:{...args.p_assignments},reason:args.p_override_reason,updated_at:'2026-11-25T18:00:00Z'};
+   return {data:null,error:null};
+  };
+  return {date,label:fmt(date)};
+ },{theme,mode});
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await page.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
+ await expect.poll(()=>page.evaluate(()=>assignmentWrites)).toBe(1);
+ const editor=page.locator('.nightRoleEditor');
+ await editor.locator('summary').press('Enter');
+ await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await editor.locator('#nightRoleReason').fill('Agreed theatre cover');
+ await editor.locator('#saveNightRolesBtn').press('Enter');
+ const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
+ if(mode==='during refresh'){
+  await expect(toast).toContainText('Role change saved, but the latest plan differs.');
+  await expect(toast).toContainText(infoDate.label);
+  await expect(undo).toBeHidden();
+  expect(await page.evaluate(date=>({calls:roleUndoCalls,reason:nightRoleOverrides[date].reason}),infoDate.date))
+   .toEqual({calls:['save'],reason:'Colleague’s agreed roles'});
+  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+  return;
+ }
+ await expect(toast).toContainText('Saved for this night only');
+ await page.evaluate(date=>{
+  const stored=nightRoleOverrides[date],a={...stored.assignments};
+  [a.second1,a.second2]=[a.second2,a.second1];
+  window.colleagueRoles={assignments:a,reason:'Colleague’s agreed roles',updated_at:'2026-11-25T18:01:00Z'};
+ },infoDate.date);
+ if(mode==='during Undo of reset'){
+  if(!await editor.locator('#resetNightRolesBtn').isVisible())await editor.locator('summary').press('Enter');
+  page.once('dialog',dialog=>dialog.accept());
+  await editor.locator('#resetNightRolesBtn').press('Enter');
+  await expect(toast).toContainText('Rostered roles restored');
+ }
+ await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await expect(undo).toBeVisible();
+ if(mode==='during Undo of reset'){
+  await undo.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishRoleUndo))).toBe(true);
+ }
+ if(mode!=='unchanged')await page.evaluate(date=>{nightRoleOverrides[date]=colleagueRoles;render()},infoDate.date);
+ if(mode==='during Undo of reset')await page.evaluate(()=>finishRoleUndo());else await undo.press('Enter');
+ await expect(toast).toBeVisible();
+ await page.screenshot({path:info.outputPath('undo-night-roles.png')});
+ expect(await page.evaluate(date=>({calls:roleUndoCalls,reason:nightRoleOverrides[date]?.reason??null}),infoDate.date))
+  .toEqual({calls:mode==='after save'?['save']:['save','reset'],reason:mode==='unchanged'?null:'Colleague’s agreed roles'});
+ await expect(toast).toContainText(mode==='unchanged'?'Role change undone':'Undo not sent. The night plan changed.');
+ await expect(toast).toContainText(infoDate.label);
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+});

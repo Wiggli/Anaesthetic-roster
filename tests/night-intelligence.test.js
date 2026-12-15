@@ -15,6 +15,7 @@ const theme = read('theme-bootstrap.js');
 const worker = read('service-worker.js');
 const vite = read('vite.config.mts');
 const clinical = read('src/legacy-ui/clinical.js');
+const core = read('app-core.js');
 const sync = read('src/legacy-ui/sync.js');
 const push = read('push.js');
 
@@ -74,7 +75,11 @@ attentionContext.unread = 0;
 vm.runInContext('niSyncBadge()', attentionContext);
 assert.equal(badgeCalls.at(-1), 0, 'resolved attention clears the badge');
 
-assert.match(clinical, /label:'Undo'/, 'existing clinical mutations must retain supported Undo paths');
+assert.match(clinical, /offerNightRoleUndo\(base\.date,previous,fresh,expectedAssignments/, 'role save must offer Undo for its verified outcome');
+assert.match(clinical, /offerNightRoleUndo\(base\.date,stored,fresh,null/, 'role reset must offer Undo for its verified outcome');
+assert.match(core, /function offerNightRoleUndo[\s\S]*?label:'Undo'[\s\S]*?function undoNightRoleChange[\s\S]*?apply_night_role_override_v57/, 'role Undo must retain the guarded database function');
+assert.match(clinical, /offerStaffingUndo/, 'staffing mutations must retain the Undo path');
+assert.match(core, /function offerStaffingUndo[\s\S]*?label:'Undo'/, 'staffing Undo must stay available for unchanged entries');
 assert.match(sync, /function runRosterMutation/);
 assert.match(sync, /ensureFreshBeforeMutation/);
 assert.match(sync, /conflictSummary/);
