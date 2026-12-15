@@ -254,6 +254,46 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
   });
   sync();
 }
+function keepAssignmentFieldVisible(sheet: HTMLDialogElement) {
+  const area = sheet.querySelector<HTMLElement>('#assignmentSheetContent');
+  if (!area || typeof ResizeObserver !== 'function') return;
+  let height = 0;
+  let scrolledPast: HTMLElement | null = null;
+  const focusedField = () => {
+    const field = document.activeElement;
+    return field instanceof HTMLElement && area.contains(field) &&
+      field.matches('select, input:not([type=hidden]), textarea') ? field : null;
+  };
+  area.addEventListener('focusin', () => { scrolledPast = null; });
+  sheet.addEventListener('close', () => { scrolledPast = null; });
+  area.addEventListener('scroll', () => {
+    const field = focusedField(), bounds = area.getBoundingClientRect();
+    // A scroll caused by the header resizing is not the nurse scrolling away.
+    if (!field || !height || Math.abs(bounds.height - height) > 1) return;
+    const item = field.getBoundingClientRect();
+    scrolledPast = item.bottom <= bounds.top || item.top >= bounds.bottom ? field : null;
+  }, { passive: true });
+  new ResizeObserver(() => {
+    const bounds = area.getBoundingClientRect();
+    const before = height;
+    height = bounds.height;
+    const field = focusedField(), date = sheet.dataset.rosterNight;
+    if (!height || !before || height >= before - 1 || !field || field === scrolledPast || !sheet.open || !date ||
+        document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+        document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date) return;
+    const reveal = () => {
+      if (!sheet.open || sheet.dataset.rosterNight !== date || document.activeElement !== field ||
+          document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date || field === scrolledPast) return;
+      const areaBounds = area.getBoundingClientRect(), item = field.getBoundingClientRect();
+      if (!areaBounds.height || !item.height) return;
+      const above = item.top - areaBounds.top, below = item.bottom - areaBounds.bottom;
+      if (above < 0 || below > 0) area.scrollTop += above < 0 || item.height > areaBounds.height - 8 ? above : below + 5;
+    };
+    reveal();
+    requestAnimationFrame(reveal);
+  }).observe(area);
+}
+
 function preserveConfirmationFocus(sheet: HTMLDialogElement) {
   const status = sheet.querySelector<HTMLElement>('#confirmationStatus');
   const viewBreaks = sheet.querySelector<HTMLElement>('#confirmedBreaksBtn');
@@ -352,6 +392,7 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
 
 if (assignmentSheet) {
   bindAssignmentRecovery(assignmentSheet);
+  keepAssignmentFieldVisible(assignmentSheet);
   preserveConfirmationFocus(assignmentSheet);
   const returnNight = assignmentSheet.querySelector<HTMLButtonElement>('#assignmentReturnNight');
   returnNight?.addEventListener('focus', () => {
