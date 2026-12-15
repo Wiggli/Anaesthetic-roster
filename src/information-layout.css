@@ -832,7 +832,10 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 #today .nightRosterReturn { min-height: 44px; margin-block: 4px; padding-inline: 10px; text-align: left; color: var(--accent-strong); }
 #roster :is(.rosterNightSummary,.rosterOpenNight) { scroll-margin-block: calc(60px + var(--app-safe-top)) calc(64px + var(--app-safe-bottom)); }
 
-#assignmentNightNotice button { min-height: 44px; margin-block-start: 8px; }
+/* The different-night notice replaces the blocked form and its editing status. */
+#assignmentSheet:has(#assignmentNightNotice:not(.hidden)) #assignmentConnection { display: none; }
+#assignmentNightMessage { margin-block: 0 10px; line-height: 1.35; }
+#assignmentNightNotice button { min-height: 44px; }
 
 #reviewLatestCoverBtn { min-height: 44px; }
 

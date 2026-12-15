@@ -353,6 +353,16 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
 if (assignmentSheet) {
   bindAssignmentRecovery(assignmentSheet);
   preserveConfirmationFocus(assignmentSheet);
+  const returnNight = assignmentSheet.querySelector<HTMLButtonElement>('#assignmentReturnNight');
+  returnNight?.addEventListener('focus', () => {
+    requestAnimationFrame(() => {
+      if (!assignmentSheet.open || document.activeElement !== returnNight) return;
+      const notice = returnNight.closest<HTMLElement>('#assignmentNightNotice:not(.hidden)');
+      if (!notice) return;
+      const hidden = returnNight.getBoundingClientRect().bottom - notice.getBoundingClientRect().bottom;
+      if (hidden > 0) notice.scrollTop += hidden + 4;
+    });
+  });
   assignmentSheet.addEventListener('close', () => {
     const dateInput = document.querySelector<HTMLInputElement>('#changesDatePick');
     const date = dateInput?.value;
