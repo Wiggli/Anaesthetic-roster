@@ -1379,7 +1379,7 @@ function updateStaffingActionAvailability(){
   refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true';
-  var message=staffingSaveInFlight?'':writeHelp();
+  var message=staffingStatusCopy();
   ['absenceConnection','overtimeConnection'].forEach(function(id){
     var status=byId(id);if(status&&status.textContent!==message)status.textContent=message;
   });

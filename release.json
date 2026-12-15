@@ -1,10 +1,10 @@
 {
-  "version": "88.183",
+  "version": "88.184",
   "date": "15 December 2026",
-  "title": "Keep saved break times without a live cue",
-  "summary": "Breaks only marks a personal break as current on a live roster.",
+  "title": "Explain reconnecting in staffing drafts",
+  "summary": "Open staffing forms show when live updates are reconnecting.",
   "changes": [
-    "Saved, stale and reconnecting rosters still show the time, but no longer label it Now."
+    "Absence and overtime forms keep your draft visible and explain when live updates are reconnecting."
   ],
   "update_policy": "normal"
 }

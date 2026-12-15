@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.184","15 December 2026","Explain reconnecting in staffing drafts",["Absence and overtime forms keep your draft visible and explain when live updates are reconnecting."],"normal"],
   ["88.183","15 December 2026","Keep saved break times without a live cue",["Saved, stale and reconnecting rosters still show the time, but no longer label it Now."],"normal"],
   ["88.182","15 December 2026","Pause four-nurse Pager progress when the roster is not live",["Offline or reconnecting: the four-nurse Pager plan shows saved times without a live progress marker."],"normal"],
   ["88.181","15 December 2026","Distinguish agreed and automatic Pager coverage in Breaks",["Breaks no longer calls agreed Pager parts or unresolved coverage automatic."],"normal"],

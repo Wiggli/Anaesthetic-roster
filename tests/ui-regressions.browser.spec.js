@@ -2191,6 +2191,7 @@ for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']
  expect(await pollReads(page)).toBe(2);
  await page.evaluate(()=>snapshotReads[1](rosterReply));
  await expect(save).toBeEnabled();await expect(field).toBeFocused();await expect(field).toHaveValue(savedDraft);
+ await page.evaluate(()=>{realtimeSubscribed=true;setSharedSyncState('live','')});
  await expect(status).toBeEmpty();await expect(refresh).toHaveCount(0);await expect(sheet).toHaveAttribute('data-roster-night',date);
  await sheet.getByRole('button',{name:/^Close Add/}).press('Enter');
  await dock.locator('[data-v=today]').press('Enter');
