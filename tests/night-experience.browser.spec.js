@@ -5910,3 +5910,49 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>window.nightConfirmWrites)).toBe(0);
 });
+
+for(const [width,height,theme,findSaved] of [[320,490,'dark',true],[440,620,'light',false]])test(`Night distinguishes a failed four-nurse Pager read from an unsaved order ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme,findSaved})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.pager,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  appStorage.setItem('anaes_my_name',base.first1);
+  window.fixturePagerReads=0;window.successfulPagerReads=0;window.allowFixturePagerRead=false;window.failedPagerWrites=0;runRosterMutation=async()=>{failedPagerWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  const from=supa.from;supa.from=function(table){
+   if(table==='night_shared_pager_order')return {select(){return this},eq(){return this},maybeSingle:async()=>{
+    fixturePagerReads++;
+    if(fixturePagerReads===1)return await new Promise(resolve=>{window.finishPagerRead=()=>resolve({data:null,error:{message:'Fixture Pager read failed'}})});
+    if(!allowFixturePagerRead)return {data:null,error:{message:'Fixture Pager read failed'}};
+    successfulPagerReads++;
+    return {data:findSaved?{roster_date:date,nurse_order:[base.first1,base.first2,base.second1,base.second2],updated_by:'Review nurse'}:null,error:null};
+   }};
+   return from.call(supa,table);
+  };
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme,findSaved});
+ const personal=page.locator('.personalPagerBrief'),team=page.locator('#sharedPagerHero');
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishPagerRead))).toBe(true);
+ await expect.soft(personal).toContainText('Checking Pager order');
+ await page.evaluate(()=>window.finishPagerRead());
+ await expect(team).toContainText('Pager order unavailable');
+ await page.screenshot({path:info.outputPath('four-nurse-read-unavailable.png')});
+ await expect(personal).toContainText('Pager order unavailable');
+ await expect(personal).not.toContainText('not saved');
+ await personal.press('Enter');
+ const sheet=page.locator('#assignmentSheet'),editor=sheet.locator('#sharedPagerEditor');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(editor.getByRole('button',{name:'Save shared Pager order'})).toBeDisabled();
+ await expect(editor.getByRole('status')).toContainText('Pager order could not be refreshed');
+ await page.evaluate(()=>{window.allowFixturePagerRead=true});
+ await editor.getByRole('button',{name:'Retry refresh'}).press('Enter');
+ await expect(editor.getByRole('status')).toContainText(findSaved?'Saved by Review nurse':'Not saved yet');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(personal).toContainText(findSaved?'Your Pager · turn 1':'Agreed order not saved');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[window.successfulPagerReads,window.failedPagerWrites])).toEqual([1,0]);
+});

@@ -1,11 +1,11 @@
 {
-  "version": "88.164",
+  "version": "88.165",
   "date": "15 December 2026",
-  "title": "Keep your place on Night when cover is confirmed",
-  "summary": "Night keeps keyboard focus near the plan status when another nurse confirms cover.",
+  "title": "Distinguish an unavailable Pager order from an unsaved one",
+  "summary": "Night does not call a four-nurse Pager order unsaved before it can check.",
   "changes": [
-    "If Review and confirm disappears while focused, Night moves focus to the updated readiness status.",
-    "The selected night, other controls and existing dock gestures stay in place."
+    "The personal shortcut distinguishes an ongoing check, a failed read, and a confirmed unsaved order.",
+    "Retry refresh in Assignments updates the Night shortcut for the same date without saving or changing a Pager order."
   ],
   "update_policy": "normal"
 }

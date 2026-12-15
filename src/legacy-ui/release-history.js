@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.165","15 December 2026","Distinguish an unavailable Pager order from an unsaved one",["The personal shortcut distinguishes an ongoing check, a failed read, and a confirmed unsaved order.","Retry refresh in Assignments updates the Night shortcut for the same date without saving or changing a Pager order."],"normal"],
   ["88.164","15 December 2026","Keep your place on Night when cover is confirmed",["If Review and confirm disappears while focused, Night moves focus to the updated readiness status.","The selected night, other controls and existing dock gestures stay in place."],"normal"],
   ["88.163","15 December 2026","Keep your place when a colleague confirms assignments",["When a colleague confirms cover and the focused allocation field disappears, focus moves to Plan confirmed for the same night.","If you already moved to another control, the app leaves focus there."],"normal"],
   ["88.162","15 December 2026","Show the saved four-nurse Pager order accurately",["The personal shortcut no longer says the team’s order is unsaved just because you do not have a turn.","If you do have a turn, Night still shows your own turn and its saved time."],"normal"],
