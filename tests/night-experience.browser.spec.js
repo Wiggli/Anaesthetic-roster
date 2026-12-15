@@ -6586,3 +6586,51 @@ for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'ligh
  await expect(page.locator('#datePick')).toHaveValue(fixture.date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,1]);
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light',false]])test(`Night pauses live four-nurse Pager progress when the roster disconnects ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await fourNight(page);
+ const editor=page.locator('#sharedPagerEditor'),first=editor.getByRole('combobox',{name:'Shared Pager turn 1'});
+ if(!await first.isVisible())await page.locator('#changesWorkflowExperience').getByRole('button',{name:'Assignments',exact:true}).click();
+ for(const [index,name] of ['Shaun','Michael G','Andre','Michael D'].entries())await editor.locator('[data-shared-pager-index]').nth(index).selectOption(name);
+ await editor.locator('[data-shared-pager-save]').click();
+ await expect(editor.locator('.sharedPagerEditorStatus')).toContainText('Saved');
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  window.pagerClock=Date.parse('2026-10-24T23:40:00Z');appNowMs=()=>pagerClock;appNow=()=>new Date(pagerClock);
+  initialNightChosen=true;nightSelectionMode='manual';currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=new Date(pagerClock).toISOString();
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  window.pagerOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>pagerOnline});
+  window.unexpectedFourWrites=0;runRosterMutation=async()=>{unexpectedFourWrites++;throw new Error('Unexpected write in fixture')};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  setSharedSyncState('live','');render();show('today');return date;
+ },theme);
+ const hero=page.getByRole('region',{name:'Shared Pager plan'}),action=hero.getByRole('button',{name:'Assignments',exact:true});
+ const now=hero.locator('.sharedPagerNow');
+ await expect(hero.locator('.sharedPagerSegments > div')).toHaveCount(4);
+ await expect(hero.locator('.sharedPagerSegments > .active')).toHaveCount(1);
+ await expect(now).toContainText('now');
+ await action.focus();
+ await page.evaluate(offline=>{
+  if(offline){pagerOnline=false;window.dispatchEvent(new Event('offline'))}
+  else {realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')}
+ },offline);
+ await hero.screenshot({path:info.outputPath('four-nurse-saved-order-without-live.png')});
+ await expect(hero.getByRole('status')).toContainText('Saved order',{timeout:1800});
+ await expect(hero.locator('.sharedPagerSegments > .active')).toHaveCount(0);
+ await expect(hero.locator('.sharedPagerTrack')).toHaveCount(0);
+ await expect(hero.locator('.sharedPagerElapsed')).toHaveCount(0);
+ await expect(hero).toContainText('02:00 OLD');
+ await expect(action).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.evaluate(()=>{
+  pagerOnline=true;pagerClock=Date.parse('2026-10-25T01:10:00Z');lastSuccessfulSyncAt=new Date(pagerClock).toISOString();
+  realtimeSubscribed=true;setSharedSyncState('live','');window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(hero.locator('.sharedPagerSegments > .active')).toHaveCount(1);
+ await expect(now).toContainText('now');
+ await expect(action).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[testPagerSaves.length,unexpectedFourWrites])).toEqual([1,0]);
+});
