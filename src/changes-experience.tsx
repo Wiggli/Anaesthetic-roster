@@ -181,13 +181,20 @@ function activityConnection() {
   if (!navigator.onLine) return 'offline';
   if (forcedOfflineSession) return 'saved';
   if (sharedSyncState === 'reconnecting' || sharedSyncState === 'offline') return 'reconnecting';
+  if (sharedSyncState === 'stale' || document.getElementById('syncStatus')?.classList.contains('stale')) return 'stale';
   return 'online';
 }
 
 function subscribeActivityConnection(notify: () => void) {
   const events = ['online', 'offline', 'roster:sync-state'];
   for (const event of events) window.addEventListener(event, notify);
-  return () => { for (const event of events) window.removeEventListener(event, notify); };
+  const status = document.getElementById('syncStatus');
+  const observer = new MutationObserver(notify);
+  if (status) observer.observe(status, { attributes: true, attributeFilter: ['class'] });
+  return () => {
+    observer.disconnect();
+    for (const event of events) window.removeEventListener(event, notify);
+  };
 }
 
 function History({ model }: { model: ChangesExperience }) {
@@ -224,12 +231,13 @@ function History({ model }: { model: ChangesExperience }) {
     connection === 'saved' ? 'Showing earlier results. Refresh the roster for the latest activity.' :
     refreshFailed ? 'Could not load the latest activity. Showing earlier results.' :
     model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' :
+    connection === 'stale' ? 'Showing earlier results. Activity may not be up to date.' :
     connection === 'reconnecting' || model.historyStatus === 'offline' ? 'Reconnecting. Activity may not be up to date.' : '';
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
     <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
     {!showingEarlier && (!networkUnavailable && connection === 'online' && model.historyStatus === 'loaded'
       ? <p className="emptyActivity">{noActivity}</p>
-      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : 'Loading activity…'} />)}
+      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…'} />)}
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
       onClick={() => {
