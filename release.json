@@ -1,10 +1,10 @@
 {
-  "version": "88.214",
+  "version": "88.215",
   "date": "15 December 2026",
-  "title": "Announce a changed Pager order",
-  "summary": "Breaks announces a saved Pager turn changing.",
+  "title": "Keep Pager times intact",
+  "summary": "Pager intervals no longer split in review.",
   "changes": [
-    "Hear the first changed turn while viewing the same night."
+    "Read each Pager interval on one line."
   ],
   "update_policy": "normal"
 }

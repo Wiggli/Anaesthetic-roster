@@ -3694,6 +3694,17 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  expect((await planned.innerText()).split('\n')).toEqual(pairs);
  for(const target of [current,planned]){
   await expect(target.locator('br')).toHaveCount(2);
+  const periodsAreWhole=await target.evaluate(node=>{
+   const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT),lines=[];
+   for(let text=walker.nextNode();text;text=walker.nextNode()){
+    for(const period of text.textContent.matchAll(/\d{2}:\d{2}–\d{2}:\d{2}/g)){
+     const range=document.createRange();range.setStart(text,period.index);range.setEnd(text,period.index+period[0].length);
+     lines.push(new Set(Array.from(range.getClientRects(),rect=>Math.round(rect.top))).size);
+    }
+   }
+   return lines;
+  });
+  expect(periodsAreWhole).toEqual([1,1,1]);
   expect(await target.evaluate(node=>{
    const bounds=node.closest('.assignmentSheetBody').getBoundingClientRect(),r=node.getBoundingClientRect();
    return r.left>=bounds.left-1&&r.right<=bounds.right+1&&node.scrollWidth<=node.clientWidth+1;

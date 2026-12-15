@@ -10823,3 +10823,5 @@ body.personalMotionReduced *,body.personalMotionReduced *::before,body.personalM
 }
 #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues ins,
 #changes #confirmationPreview:not([data-react-ready=true]) .confirmationRow b{overflow-wrap:anywhere}
+
+#changes #confirmationPreview .confirmationPeriod{display:inline-block;white-space:nowrap;font-variant-numeric:tabular-nums}

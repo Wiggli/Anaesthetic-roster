@@ -15,9 +15,9 @@ export type ConfirmationModel = {
 let root: Root | undefined;
 
 function ConfirmationLines({ value }: { value: string }) {
-  const lines = value.split('\n');
-  return lines.length === 1 ? value : lines.map((line, index) => <Fragment key={index}>
-    {index > 0 && <br />}{line}
+  return value.split('\n').map((line, index) => <Fragment key={index}>
+    {index > 0 && <br />}{line.split(/(\d{2}:\d{2}–\d{2}:\d{2})/g).map((text, part) =>
+      part % 2 ? <bdi className="confirmationPeriod" key={part}>{text}</bdi> : text)}
   </Fragment>);
 }
 
