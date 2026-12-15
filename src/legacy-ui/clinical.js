@@ -150,19 +150,29 @@ function showQuickActions(){
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
 function openQuickStaffing(action,date){
-  var owner=currentUser,observer,timeout;
-  function stop(){if(observer)observer.disconnect();clearTimeout(timeout);window.removeEventListener('roster:viewchange',stop);cancelQuickStaffing=null}
+  var owner=currentUser,session=startupAttempt,observer,timeout;
+  function stop(){
+    if(observer)observer.disconnect();clearTimeout(timeout);
+    window.removeEventListener('roster:viewchange',stop);window.removeEventListener('roster:night',check);
+    cancelQuickStaffing=null
+  }
+  function check(){
+    if(currentUser!==owner||startupAttempt!==session||document.body.dataset.view!=='changes'||document.body.classList.contains('authPending')){stop();return false}
+    if(cur().date===date)return true;
+    stop();if(!document.querySelector('dialog[open]'))askToCheckQuickActionDate();return false
+  }
   function open(){
-    if(cur().date!==date||currentUser!==owner||document.body.getAttribute('data-view')!=='changes'||document.body.classList.contains('authPending')){stop();return}
-    var button=document.querySelector('[data-staffing-open="'+action+'"]');
+    if(!check())return;
+    var button=document.querySelector('[data-staffing-open="'+action+'"][data-staffing-night="'+date+'"]');
     if(button){stop();if(!button.disabled)button.click()}
   }
   cancelQuickStaffing=stop;
-  observer=new MutationObserver(open);observer.observe(byId('changesStaffingPane'),{childList:true,subtree:true});
-  window.addEventListener('roster:viewchange',stop);
+  observer=new MutationObserver(open);observer.observe(byId('changesStaffingPane'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-staffing-night']});
+  window.addEventListener('roster:viewchange',stop);window.addEventListener('roster:night',check);
   timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
   open();
 }
+
 function askToCheckQuickActionDate(){
   showQuickActions();
   noteQuickActionNight(cur().date,true);

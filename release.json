@@ -1,10 +1,10 @@
 {
-  "version": "88.177",
+  "version": "88.178",
   "date": "15 December 2026",
-  "title": "Show date changes while Actions is open",
-  "summary": "Actions flags the new night without waiting for a tap.",
+  "title": "Recover a staffing shortcut when the night changes",
+  "summary": "Actions explains when a slow staffing shortcut could not open.",
   "changes": [
-    "When the night changes, Actions warns you first and still asks you to check the date before continuing."
+    "If the night rolls over while a staffing form loads, Actions asks you to check the date and retry."
   ],
   "update_policy": "normal"
 }

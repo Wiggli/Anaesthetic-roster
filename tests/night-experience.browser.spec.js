@@ -6419,3 +6419,62 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await expect(actions.locator('#quickRolloverStatus')).toBeEmpty();
  expect(await page.evaluate(()=>actionWrites)).toBe(0);
 });
+
+for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light',true]])test(`A delayed staffing shortcut handles a night change on ${width} @iphone`,async({page},info)=>{
+ let unblock;
+ const blocked=new Promise(resolve=>{unblock=resolve});
+ await page.route('**/changes-experience-*.js',async route=>{await blocked;await route.continue()});
+ try{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const dates=await page.evaluate(theme=>{
+   window.fixtureClock=Date.parse('2026-11-22T05:59:50Z');
+   appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+   initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+   syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+   checkSharedRevision=async()=>({changed:false});
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   window.staffingShortcutWrites=0;runRosterMutation=async()=>{staffingShortcutWrites++;throw new Error('Unexpected fixture write')};
+   show('today');goToAutomaticNight();
+   const after=R.find(row=>row.date>='2026-11-22').date;
+   return {before:cur().date,after,label:fmt(after)};
+  },theme);
+  expect(dates.before).not.toBe(dates.after);
+  await page.getByRole('button',{name:'Quick actions'}).click();
+  const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+  const action=actions.getByRole('button',{name:'Add overtime',exact:true});
+  const overtime=page.getByRole('dialog',{name:'Add overtime',exact:true});
+  await action.click();
+  await expect(page.locator('#changes')).toBeVisible();
+  await expect(overtime).toHaveCount(0);
+  await expect.poll(()=>page.evaluate(()=>Boolean(cancelQuickStaffing))).toBe(true);
+  if(leave)await page.locator('.bottom [data-v=breaks]').press('Enter');
+  await page.evaluate(()=>{
+   fixtureClock=Date.parse('2026-11-22T06:00:10Z');
+   window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  await expect(page.locator('#changesDatePick')).toHaveValue(dates.after);
+  await page.screenshot({path:info.outputPath('staffing-shortcut-reopened-at-0700.png')});
+  if(leave){
+   await expect(page.locator('#breaks')).toBeVisible();
+   await expect(actions).toBeHidden();
+  }else{
+   await expect(actions).toBeVisible({timeout:1800});
+   await expect(actions.locator('#quickNightNotice')).toHaveText('Night changed to '+dates.label+'. Check the date, then choose the action again.');
+   await expect(actions.locator('#quickNightNotice')).toBeFocused();
+  }
+  unblock();
+  await expect(page.locator('[data-staffing-open="overtime"]')).toHaveCount(1);
+  await expect(overtime).toBeHidden();
+  if(!leave){
+   await action.click();
+   await expect(overtime).toBeVisible();
+   await expect(overtime).toHaveAttribute('data-roster-night',dates.after);
+   await page.keyboard.press('Escape');
+   await expect(overtime).toBeHidden();
+  }else{
+   await expect(actions).toBeHidden();
+   await expect(page.locator('#breaks')).toBeVisible();
+  }
+  expect(await page.evaluate(()=>staffingShortcutWrites)).toBe(0);
+ }finally{unblock()}
+});
