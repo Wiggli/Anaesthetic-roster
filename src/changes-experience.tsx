@@ -462,6 +462,7 @@ let staffingRefreshSequence = 0;
 type StaffingRecovery = 'offline' | 'checking' | 'saved' | 'ready';
 const staffingRuntime = window as Window & {
   forcedOfflineSession?: boolean;
+  clearStaffingShortcutProgress?: () => void;
   sharedSyncState?: string;
   sharedLoadPromise?: Promise<unknown>;
   findSimilarOvertimeName?: (name: string, names: string[]) => string;
@@ -635,6 +636,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }
 
   function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
+    staffingRuntime.clearStaffingShortcutProgress?.();
     setOpenFor({ date, label, editing: record ? { ...record } : null });
     setRefreshFailed(false);
     setName(record?.absent_name ?? '');
