@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.133';
+var APP_VERSION = '88.134';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -173,9 +173,10 @@ function staffingUndoSignature(row){
 function showStaffingUndoChanged(receipt){
   toast('Undo not sent. The entry changed.',{detail:receipt});
 }
-function offerStaffingAddUndo(mode,date,name,success,receipt,undo,sameSession){
+function offerStaffingUndo(mode,date,name,success,receipt,undo,sameSession,removed){
   var row=staffingUndoRow(mode,date,name),signature=staffingUndoSignature(row);
-  if(!row?.id)return;
+  if(removed&&row){toast('The entry is already back on the roster.',{detail:receipt});return}
+  if(!removed&&!row?.id)return;
   var changed=()=>staffingUndoSignature(staffingUndoRow(mode,date,name))!==signature;
   toast(success,{label:'Undo',detail:receipt,run:function(){
     if(!sameSession())return;

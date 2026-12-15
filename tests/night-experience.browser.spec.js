@@ -4818,3 +4818,71 @@ for(const [width,height,theme,mode,during] of [[320,490,'dark','absence'],[440,6
  await expect(toast).toContainText(infoDate.label);
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
 });
+
+for(const [width,height,theme,mode,during,beforeReceipt] of [[320,490,'dark','absence',false],[440,620,'light','overtime',true],[360,500,'dark','absence',false,true]])test(`Undo a removal preserves a colleague's restored staffing entry ${mode} ${beforeReceipt?'during refresh':during?'during Undo':'before Undo'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({periods,theme,mode,during,beforeReceipt})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),date=base.date;
+  nightChanges=mode==='absence'?{[date]:[{id:'original',absent_name:base.first1,reason:'Leave'}]}:{};
+  nightOvertime=mode==='overtime'?{[date]:[{id:'original',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}]}:{};
+  nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.fixtureStaffingWrites=[];
+  runRosterMutation=async(key,work)=>{
+   if(during&&key.includes(':undo-remove:'))await new Promise(resolve=>{window.finishFreshness=resolve});
+   return work('fixture-operation',0);
+  };
+  window.restoreByColleague=()=>{
+   if(mode==='absence')nightChanges[date]=[{id:'colleague',absent_name:base.first1,reason:'Sick leave'}];
+   else nightOvertime[date]=[{id:'colleague',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];
+   render();
+  };
+  loadSharedData=async()=>{
+   if(beforeReceipt&&fixtureStaffingWrites.length===1)restoreByColleague();else render();
+   setSharedSyncState('live','');return true;
+  };
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){fixtureStaffingWrites.push([name,args.p_change_id]);nightChanges[date]=[]}
+   else if(name==='remove_night_overtime_v49'){fixtureStaffingWrites.push([name,args.p_overtime_id]);nightOvertime[date]=[]}
+   else if(name==='record_night_absence_v49'){
+    fixtureStaffingWrites.push([name,args.p_roster_date]);
+    // The absence operation also handles edits to an existing absence.
+    nightChanges[date][0].reason=args.p_reason;
+   }else if(name==='add_night_overtime_v49'){
+    fixtureStaffingWrites.push([name,args.p_roster_date]);
+    return {data:null,error:{code:'23505',message:'duplicate overtime'}};
+   }
+   return {data:null,error:null};
+  };
+  notifyRosterUpdate=()=>{};render();setSharedSyncState('live','');show('today');
+  return {date,nurse:base.first1,label:fmt(date)};
+ },{periods,theme,mode,during,beforeReceipt});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator(mode==='absence'?'#changeList .recordMoreButton':'#overtimeList .recordMoreButton').press('Enter');
+ page.once('dialog',dialog=>dialog.accept());
+ await page.locator('#recordActionSheet').getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}).press('Enter');
+ const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
+ if(beforeReceipt){
+  await expect(toast).toContainText('The entry is already back on the roster.');
+  await expect(undo).toBeHidden();
+ }else{
+  await expect(undo).toBeVisible();
+  await expect(toast).toContainText(infoDate.label);
+  if(during){
+   await undo.press('Enter');
+   await expect.poll(()=>page.evaluate(()=>Boolean(window.finishFreshness))).toBe(true);
+  }
+  await page.evaluate(()=>restoreByColleague());
+  if(during)await page.evaluate(()=>finishFreshness());else await undo.press('Enter');
+  await expect(toast).toContainText('Undo not sent. The entry changed.');
+ }
+ await page.screenshot({path:info.outputPath('undo-removal-after-colleague-update.png')});
+ expect(await page.evaluate(({mode,date})=>({
+  writes:fixtureStaffingWrites,
+  row:mode==='absence'?nightChanges[date][0]?.reason:nightOvertime[date][0]?.allocation_key,
+ }),{mode,date:infoDate.date})).toEqual({writes:[[mode==='absence'?'remove_night_absence_v49':'remove_night_overtime_v49','original']],row:mode==='absence'?'Sick leave':'reliever'});
+ await expect(toast).toContainText(infoDate.label);
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+});

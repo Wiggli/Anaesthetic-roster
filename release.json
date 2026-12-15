@@ -1,10 +1,10 @@
 {
-  "version": "88.133",
+  "version": "88.134",
   "date": "15 December 2026",
-  "title": "Keep staffing Undo on the saved entry",
-  "summary": "Keep a colleague’s newer change.",
+  "title": "Keep restored entries",
+  "summary": "Undo respects a restored entry.",
   "changes": [
-    "Undo won’t remove an absence or overtime entry that changed after your save."
+    "Undo a removal only if the entry is still gone."
   ],
   "update_policy": "normal"
 }

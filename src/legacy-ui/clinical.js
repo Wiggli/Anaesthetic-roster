@@ -1423,7 +1423,7 @@ async function saveStaffingRecord(mode,base,key,execute,verify,success,name,undo
     catch(error){recordAppDiagnostic('mutation',mode,'post-save-refresh-failed')}
     if(currentUser!==owner||startupAttempt!==session)return;
     if(!refreshed||!verify()){scheduleSharedReload();setSync('stale','Saved · refresh pending')}
-    else if(undo&&!result.recovered)offerStaffingAddUndo(mode,base.date,name,success,receipt,undo,()=>currentUser===owner&&startupAttempt===session);
+    else if(undo&&!result.recovered)offerStaffingUndo(mode,base.date,name,success,receipt,undo,()=>currentUser===owner&&startupAttempt===session);
   }finally{staffingSaveState(mode,false,false)}
 }
 
@@ -1637,11 +1637,11 @@ async function undoStaffing(date,key,execute,verify,progress,success,receipt){
 
 function undoAddedAbsence(date,item,receipt){return undoStaffing(date,'absence:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_change_id:item.id,p_allocation_key:allocationKeyForName(baseForDate(date),item.absent_name)}),()=>!changesFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing absence','Absence undone',receipt)}
 
-function undoRemovedAbsence(date,item){return undoStaffing(date,'absence:undo-remove:'+date+':'+canonicalNurseName(item.absent_name),(id,revision)=>supa.rpc('record_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_absent_name:item.absent_name,p_reason:item.reason||'Leave'}),()=>changesFor(date).some(entry=>sameNurse(entry.absent_name,item.absent_name)),'Restoring absence','Absence restored')}
+function undoRemovedAbsence(date,item,receipt){return undoStaffing(date,'absence:undo-remove:'+date+':'+canonicalNurseName(item.absent_name),(id,revision)=>supa.rpc('record_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_absent_name:item.absent_name,p_reason:item.reason||'Leave'}),()=>changesFor(date).some(entry=>sameNurse(entry.absent_name,item.absent_name)),'Restoring absence','Absence restored',receipt)}
 
 function undoAddedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_overtime_id:item.id}),()=>!overtimeFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing overtime','Overtime addition undone',receipt)}
 
-function undoRemovedOvertime(date,item){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored')}
+function undoRemovedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored',receipt)}
 
 async function removeStaffingRecord(mode,id){
   if(!requireOnline()||pendingRemovals[id])return;
@@ -1671,9 +1671,7 @@ async function removeStaffingRecord(mode,id){
       setSync('stale','Removed · refresh pending');
       toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
     }else if(already)toast('Already removed. The roster list is up to date.');
-    else toast(absence?'Absence removed':'Overtime removed',{label:'Undo',detail:professionalName(name)+' · '+fmt(date),run:function(){
-      if(sameSession())return absence?undoRemovedAbsence(date,item):undoRemovedOvertime(date,item);
-    }});
+    else offerStaffingUndo(mode,date,name,absence?'Absence removed':'Overtime removed',professionalName(name)+' · '+fmt(date),(_,receipt)=>(absence?undoRemovedAbsence:undoRemovedOvertime)(date,item,receipt),sameSession,true);
   }catch(error){
     if(!sameSession())return;
     setSync('error','Removal unconfirmed');
