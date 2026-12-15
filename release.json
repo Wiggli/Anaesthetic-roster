@@ -1,11 +1,11 @@
 {
-  "version": "88.167",
+  "version": "88.168",
   "date": "15 December 2026",
-  "title": "Keep your place while retrying the four-nurse Pager order",
-  "summary": "Retry refresh stays reachable and shows what happened without losing keyboard focus.",
+  "title": "Fit the first Chat result above the keyboard",
+  "summary": "A narrow Chat recipient picker makes room for the full first result.",
   "changes": [
-    "When you retry, the existing button shows that the Pager order is being checked.",
-    "Focus moves to the result on success, returns to Retry on failure, and stays where you moved it if you left the control."
+    "On narrow phones with the keyboard open, the first match fits inside the recipient list without an extra scroll.",
+    "Names and the Done button retain their original text and touch sizes."
   ],
   "update_policy": "normal"
 }
