@@ -708,6 +708,9 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await confirm.scrollIntoViewIfNeeded();
  await confirm.press('Enter');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishConfirmation))).toBe(true);
+ await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirming plan…');
+ await expect(sheet.locator('#saveAllocationsBtn')).toHaveText('Confirming…');
+ await page.screenshot({path:info.outputPath('confirm-plan-check-pending.png')});
  await page.evaluate(()=>window.finishConfirmation());
  await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
  await expect(confirm).toBeEnabled();
@@ -2462,7 +2465,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes leads to t
  const sheet=page.getByRole('dialog',{name:'Assignments'});
  const review=sheet.getByRole('button',{name:'Discard draft and review'});
  await expect(review).toBeFocused();
- await expect(sheet.locator('#allocationDraftReview')).toContainText('Nothing was saved');
+ await expect(sheet.locator('#allocationDraftReview')).toContainText('Discard this draft');
  await expect.poll(()=>sheet.evaluate(el=>{
   const body=el.querySelector('#assignmentSheetContent').getBoundingClientRect();
   const notice=el.querySelector('#allocationDraftReview p').getBoundingClientRect();
@@ -8307,10 +8310,15 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'li
  },date);
  await expect(review).toBeVisible();
  await expect(review).toBeDisabled();
+ const reviewNotice=sheet.locator('#allocationDraftReviewText');
+ await expect(reviewNotice).toHaveText('Staffing changed during the save. Waiting for the result.');
+ await reviewNotice.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('changed-during-cover-save.png')});
  if(mode==='focus moved')await close.focus();
  await page.evaluate(()=>finishCoverCheck());
  await expect(review).toBeEnabled();
+ await expect(reviewNotice).toContainText('Discard this draft');
+ await expect(sheet.locator('#coverAllocationFeedback')).toContainText('Nothing was saved');
  await expect(choice).toHaveValue('one');
  await expect(save).toBeDisabled();
  await expect(sheet).toHaveAttribute('data-roster-night',date);
