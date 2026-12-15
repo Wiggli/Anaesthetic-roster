@@ -1,10 +1,10 @@
 {
-  "version": "88.206",
+  "version": "88.207",
   "date": "15 December 2026",
-  "title": "Show when the saved roster is being checked",
-  "summary": "Night, Changes and Breaks show that a roster check is underway without offering edits.",
+  "title": "Keep roster retry controls clear of the dock",
+  "summary": "Keyboard focus and roster retry messages stay visible above the bottom dock.",
   "changes": [
-    "When the connection returns, show that the shared roster is being checked while the saved copy is still read-only."
+    "When you move focus to Refresh roster, keep the button and its feedback in view on Night, Changes and Breaks."
   ],
   "update_policy": "normal"
 }
