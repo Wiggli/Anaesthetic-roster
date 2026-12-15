@@ -994,7 +994,6 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #changes .nightRoleEditorBody>.time{margin-block:8px 14px;font-size:var(--unified-type-caption);line-height:1.5}
 #changes .nightRoleEditor .editGrid{gap:12px}
 #changes .nightRoleEditor select{min-height:48px}
-#changes .confirmationReady{display:none}
 #changes .confirmationCard{padding:16px}
 #changes .confirmationChangeRow{padding:12px 0}
 .workloadSort{display:flex;align-items:center;gap:12px;margin-block:12px;font-size:var(--unified-type-caption)}

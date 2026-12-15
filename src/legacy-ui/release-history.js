@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.242","15 December 2026","Confirm",["Verify the live plan."],"normal"],
   ["88.241","15 December 2026","Plan text",["Scale assignment comparisons."],"normal"],
   ["88.240","15 December 2026","Plan review",["Show plan arrows and read-only state."],"normal"],
   ["88.239","15 December 2026","Chat",["Move the count below the draft."],"normal"],
