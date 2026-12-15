@@ -230,9 +230,14 @@ function renderEditor(date?: string) {
             document.body.dataset.view !== 'changes' || g.cur?.().date !== state.date || epoch !== generation ||
             document.body.classList.contains('authPending') || document.querySelector('dialog[open]:not(#assignmentSheet)') ||
             (document.activeElement !== document.body && document.activeElement !== sheet && document.activeElement !== retry)) return;
-        const target = host.querySelector<HTMLElement>('[data-pager-retry]:not([aria-disabled="true"])') ??
-          host.querySelector<HTMLElement>('.sharedPagerEditorStatus');
-        if (!target?.getClientRects().length) return;
+        const target = (host.isConnected
+          ? [host.querySelector<HTMLElement>('[data-pager-retry]:not([aria-disabled="true"])'),
+             host.querySelector<HTMLElement>('.sharedPagerEditorStatus')]
+          : [sheet.querySelector<HTMLElement>('#coverAssignmentsHeading'),
+             sheet.querySelector<HTMLElement>('#confirmationStatus.isShared:not(.hidden)'),
+             sheet.querySelector<HTMLElement>('#assignmentSheetTitle')])
+          .find(element => element?.getClientRects().length);
+        if (!target) return;
         if (!(target instanceof HTMLButtonElement)) target.tabIndex = -1;
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
