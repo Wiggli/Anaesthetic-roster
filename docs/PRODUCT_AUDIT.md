@@ -2054,3 +2054,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - Night and Changes used different wording for the same confirmed five-nurse plan. Night now says “Plan confirmed” when the saved confirmation still matches the changed roster. An ordinary automatic plan remains “Plan ready”; later staffing edits still require review. Verification/freshness warnings and provisional staffing still take priority. No allocation, save or confirmation rule changed.
 - Reproduce on a narrow dark phone and a wide light phone with larger text: start in Night, view a confirmed plan, check the same date and status in Changes, then return to Night and simulate a later staffing edit. No write expected. Also check keyboard focus following a colleague's cover save. Use Apple HIG Feedback's guidance on keeping system state clear.
+
+## Release 88.262, 15 December 2026
+
+- A five-nurse assignment draft closed without saving made Actions say “Standard plan ready” directly under “Review unsaved assignments”. Now the status explains “Draft on this device”; genuine staffing decisions and shortages retain priority. The return action restores the selected night's draft unchanged. No change to saved or shared allocations.
+- Reproduce by editing a role, adding a draft note, closing Assignments, and opening Actions from Night. Verify the note remains on the original night and that cancelling editing clears draft status without a write. Exercise both enhanced and fallback Actions at 320px dark and 440px light with larger text.

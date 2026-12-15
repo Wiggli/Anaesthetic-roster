@@ -134,7 +134,7 @@ function quickReviewRoute(base,plan,r,review){
 }
 function quickActionsModel(){
   var base=cur(),plan=staffingPlan(base),r=applyChanges(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline;
-  var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count<5?'Cover required before the plan can be finalised':review||(count===baseEstablishmentSize(base)?'Standard plan ready':'Plan ready');
+  var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count<5?'Cover required before the plan can be finalised':review||(nightRoleOverrideDrafts[base.date]?'Draft on this device':'Plan ready');
   return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
 }
 function renderQuickActionsFallback(model){

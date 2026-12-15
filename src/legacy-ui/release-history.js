@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.262","15 December 2026","Clear assignment drafts",["Actions identifies local drafts instead of saying the plan is ready."],"normal"],
   ["88.261","15 December 2026","Clear confirmation status",["Night and Changes agree when a night plan is confirmed."],"normal"],
   ["88.260","15 December 2026","Review real changes",["Compare only actual changes to full-night Pager cover."],"normal"],
   ["88.259","15 December 2026","Separate app link copies",["Keep copies separate and remove the duplicate link button."],"normal"],
