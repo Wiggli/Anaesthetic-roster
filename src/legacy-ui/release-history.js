@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.258","15 December 2026","Team shortcuts",["Removed the highlight shortcut."],"normal"],
   ["88.257","15 December 2026","Copy one plan at a time",["Prevent overlapping copies across night previews."],"normal"],
   ["88.256","15 December 2026","Selected night",["Match team and overview labels to the selected night."],"normal"],
   ["88.255","15 December 2026","Save status",["Say what is pending while an assignment or confirmation is saving."],"normal"],

@@ -208,29 +208,6 @@ function revealCoverReview(sheet: HTMLDialogElement) {
 
 function selectedTeamDate() { return document.querySelector<HTMLInputElement>('#datePick')?.value || ''; }
 
-function highlightTeamAssignment(row: HTMLElement, date: string, names: string) {
-  row.focus({ preventScroll: true });
-  if (document.activeElement !== row) return;
-
-  // Touch focus alone doesn't show :focus-visible. Don't highlight a reused row
-  // if the selected date or the nurses in that row change while it's focused.
-  const clear = () => {
-    observer.disconnect();
-    row.removeEventListener('blur', clear);
-    delete row.dataset.assignmentHighlight;
-  };
-  const observer = new MutationObserver(() => {
-    if (!row.isConnected || selectedTeamDate() !== date || row.dataset.colleagueNames !== names) clear();
-  });
-  const control = document.getElementById('nightSelectedDateControl');
-  const roles = document.getElementById('roles');
-  row.dataset.assignmentHighlight = 'true';
-  row.addEventListener('blur', clear, { once: true });
-  observer.observe(row, { attributes: true, attributeFilter: ['data-colleague-names'] });
-  if (control) observer.observe(control, { attributes: true, attributeFilter: ['data-date-label'] });
-  if (roles) observer.observe(roles, { childList: true, subtree: true });
-}
-
 function openColleagueMenu(names: string) {
   if (document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
   const dialog = document.createElement('dialog');
@@ -249,35 +226,11 @@ function openColleagueMenu(names: string) {
   };
   const matchingRows = () => Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
   const colleagues = names.split(' + ').map(name => name.trim());
-  const teamButton = add('Highlight assignment', () => {
-    dialog.close();
-    window.requestAnimationFrame(() => {
-      if (document.body.classList.contains('authPending') || document.body.dataset.view !== 'today' || document.querySelector('dialog[open]')) return;
-      const notify = (message: string) => window.dispatchEvent(new CustomEvent('roster:product-notice', { detail: { message } }));
-      if (!rosterDate || selectedTeamDate() !== rosterDate) {
-        const dateControl = document.getElementById('nightSelectedDateControl');
-        dateControl?.focus({ preventScroll: true });
-        scrollToProductElement(dateControl, 'nearest');
-        notify('The selected night changed. Check Team assignments for the new date.');
-        return;
-      }
-      const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
-      if (details) details.open = true;
-      const rows = matchingRows();
-      const row = rows.length === 1 ? rows[0] : undefined;
-      if (!row?.getClientRects().length) {
-        notify('That team assignment is no longer shown for this night.');
-        return;
-      }
-      highlightTeamAssignment(row, rosterDate, names);
-      scrollToProductElement(row);
-    });
-  });
   const plural = colleagues.length > 1;
   let copyPending = false;
   let copyField: HTMLTextAreaElement | undefined;
   let copyStatus: HTMLParagraphElement | undefined;
-  add(plural ? 'Copy names' : 'Copy name', async button => {
+  const copyButton = add(plural ? 'Copy names' : 'Copy name', async button => {
     if (copyPending) return;
     copyPending = true;
     button.setAttribute('aria-disabled', 'true');
@@ -342,14 +295,14 @@ function openColleagueMenu(names: string) {
         dialog.close(); window.show?.('chat'); window.openChatView?.();
         window.dispatchEvent(new CustomEvent('roster:chat-action', { detail: { action: 'member', value: member.personKey } }));
       }, actions);
-      status.textContent = matchesForTeam.length ? 'Private chat available.' : 'No matching private chat is available.';
-      if (document.activeElement === retry) (actions.querySelector('button') || teamButton).focus();
+      status.textContent = matchesForTeam.length ? '' : 'No matching private chat is available.';
+      if (document.activeElement === retry) (actions.querySelector('button') || copyButton).focus();
       retry.hidden = true;
     };
     checkChat = async () => {
       const directory = current();
       if (!directory || checking) return;
-      if (actions.contains(document.activeElement)) teamButton.focus();
+      if (actions.contains(document.activeElement)) copyButton.focus();
       actions.replaceChildren();
       if (!navigator.onLine) { status.textContent = 'Connect to the internet to use private chat.'; retry.hidden = false; return; }
       if (directory.members) { ready(directory.members); return; }

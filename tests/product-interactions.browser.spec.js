@@ -1457,7 +1457,7 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
  expect(await page.evaluate(()=>[window.recordFixtureWrites,window.recordFixtureConfirmations])).toEqual([0,mode==='overtime'?1:0]);
 });
 
-for(const [width,theme,mode] of [[320,'dark','focus'],[320,'dark','team'],[440,'light','team']])test(`Colleague menu returns to the selected night role ${mode} ${width} @iphone`,async({page},info)=>{
+for(const [width,theme,mode] of [[320,'dark','focus'],[320,'dark','team'],[440,'light','team']])test(`Colleague menu keeps useful actions for the selected night ${mode} ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({theme,mode})=>{
   setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
@@ -1466,57 +1466,22 @@ for(const [width,theme,mode] of [[320,'dark','focus'],[320,'dark','team'],[440,'
   document.querySelector('#today .nightTeamDetails').open=true;
  },{theme,mode});
  await page.addStyleTag({content:'html {font-size:20px!important}'});
- const role=page.locator('#roles .rosterRoleLine').first(),more=role.getByRole('button',{name:/Shortcuts for/}),row=role.locator('.rosterRow');
+ const role=page.locator('#roles .rosterRoleLine').first(),more=role.getByRole('button',{name:/Shortcuts for/});
  const date=await page.locator('#datePick').inputValue(),menu=page.locator('.productColleagueMenu');
  if(mode==='team')await more.tap();else await more.press('Enter');
  await expect(menu).toBeVisible();
  await expect(menu.locator('time')).toHaveAttribute('datetime',date);
  await expect(menu).toHaveAccessibleDescription('04 Oct 2026');
  await page.screenshot({path:info.outputPath('colleague-menu.png')});
- const jump=menu.getByRole('button',{name:'Highlight assignment',exact:true});
- if(mode==='team')await jump.tap();
- else await jump.press('Enter');
+ await expect(menu.getByRole('button',{name:/^(Highlight assignment|Show in Team assignments)$/})).toHaveCount(0);
+ await expect(menu.getByRole('button',{name:'Copy names',exact:true})).toBeVisible();
+ const done=menu.getByRole('button',{name:'Done',exact:true});
+ if(mode==='team')await done.tap();
+ else await done.press('Enter');
  await expect(menu).toBeHidden();
- await expect(row).toBeFocused();
- await expect(row).toHaveAttribute('data-assignment-highlight','true');
- await expect(row).toHaveCSS('outline-style','solid');
- await expect(row).toHaveCSS('outline-offset','3px');
- await expect(page.locator('#roles [data-assignment-highlight]')).toHaveCount(1);
- await page.screenshot({path:info.outputPath('highlighted-team-assignment.png')});
- await expect.poll(()=>row.evaluate(el=>{
-  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom')?.getBoundingClientRect(),header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
-  return r.left>=5&&r.right+5<=innerWidth&&r.top>=Math.max(0,header?.bottom||0)+5&&r.bottom+5<=Math.min(innerHeight,dock?.top||innerHeight);
- })).toBe(true);
+ await expect(more).toBeFocused();
  await expect(page.locator('#datePick')).toHaveValue(date);
  if(mode==='focus')await expect(page.locator('#today')).toHaveAttribute('data-focus-team-peek',date);
- await page.keyboard.press('Tab');await expect(more).toBeFocused();
- await expect(row).not.toHaveAttribute('data-assignment-highlight','true');
- await more.press('Enter');await expect(menu).toBeVisible();
- await page.evaluate(()=>{idx++;render()});
- await jump.press('Enter');await expect(menu).toBeHidden();
- await expect(page.locator('#datePick')).not.toHaveValue(date);
- await expect(page.locator('#nightSelectedDateControl')).toBeFocused();
- await expect(page.locator('#toast')).toContainText('The selected night changed');
- await expect(page.locator('#roles [data-assignment-highlight]')).toHaveCount(0);
-
- if(mode==='team'&&width===320){
-  await page.locator('#prevNightBtn').press('Enter');
-  await expect(page.locator('#datePick')).toHaveValue(date);
-  await more.tap();await jump.tap();await expect(row).toBeFocused();
-  await expect(row).toHaveAttribute('data-assignment-highlight','true');
-  await page.evaluate(()=>{
-   const row=document.activeElement,names=row.dataset.colleagueNames;
-   window.addEventListener('roster:night',event=>{window.localAssignmentRefresh=event.detail},{once:true});
-   render();
-   const model=window.localAssignmentRefresh;
-   if(!model||!model.roles.some(role=>role.names===names))throw Error('Missing selected Night role');
-   const roles=model.roles.map(role=>role.names===names?{...role,names:'Alexandra Test Nurse',people:undefined}:role);
-   window.dispatchEvent(new CustomEvent('roster:night',{detail:{...model,roles}}));
-  });
-  await expect(row).toContainText('Alexandra Test Nurse');
-  await expect(row).toBeFocused();
-  await expect(row).not.toHaveAttribute('data-assignment-highlight','true');
- }
 });
 
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night flags a saved roster beside the team ${width} @iphone`,async({page},info)=>{
@@ -2087,6 +2052,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night colleague pr
  await expect.poll(()=>page.evaluate(()=>chatDirectoryFixture.requests.length)).toBe(2);
  await page.evaluate(()=>chatDirectoryFixture.requests[1]({error:null,data:chatDirectoryFixture.overview}));
  await expect(message).toBeVisible();await expect(message).toBeFocused();
+ await expect(status).toBeEmpty();
  await expect(menu.getByRole('button',{name:'Message '+name+' Junior',exact:true})).toHaveCount(0);
  await expect(page.locator('#chat')).toBeHidden();
  await page.screenshot({path:info.outputPath('night-colleague-ready.png')});
