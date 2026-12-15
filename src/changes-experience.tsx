@@ -404,7 +404,9 @@ function focusStaffingRetry(dialog: HTMLDialogElement, selector = '.staffingRetr
   const retry = footer?.querySelector<HTMLButtonElement>('button:not(:disabled):not([hidden])');
   if (!footer || !feedback?.textContent?.trim()) return;
   const active = document.activeElement;
-  const lostFocus = active === document.body || active === dialog;
+  // WebKit can leave the disabled Confirm button focused until the next frame.
+  const disabledConfirm = retry?.id === 'refreshConfirmationBtn' && active?.matches('#saveAllocationsBtn:disabled');
+  const lostFocus = active === document.body || active === dialog || disabledConfirm;
   if (lostFocus) (retry ?? feedback).focus({ preventScroll: true });
   const scrollArea = footer.closest<HTMLElement>('#assignmentSheetContent, .staffingSheetBody');
   const bounds = (scrollArea ?? dialog).getBoundingClientRect();

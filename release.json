@@ -1,10 +1,10 @@
 {
-  "version": "88.242",
+  "version": "88.243",
   "date": "15 December 2026",
-  "title": "Confirm",
-  "summary": "Check the save.",
+  "title": "Retry",
+  "summary": "Clear retry.",
   "changes": [
-    "Verify the live plan."
+    "Keep retry in view."
   ],
   "update_policy": "normal"
 }
