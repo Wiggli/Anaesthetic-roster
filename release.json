@@ -1,10 +1,10 @@
 {
-  "version": "88.256",
+  "version": "88.257",
   "date": "15 December 2026",
-  "title": "Selected night",
-  "summary": "Use date-neutral team labels.",
+  "title": "Copy one plan at a time",
+  "summary": "Wait for a previous copy.",
   "changes": [
-    "Match team and overview labels to the selected night."
+    "Prevent overlapping copies across night previews."
   ],
   "update_policy": "normal"
 }
