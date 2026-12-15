@@ -1,10 +1,10 @@
 {
-  "version": "88.178",
+  "version": "88.179",
   "date": "15 December 2026",
-  "title": "Recover a staffing shortcut when the night changes",
-  "summary": "Actions explains when a slow staffing shortcut could not open.",
+  "title": "Show the seven-nurse Pager state at the top of Breaks",
+  "summary": "Breaks says whether Pager times are pending or saved.",
   "changes": [
-    "If the night rolls over while a staffing form loads, Actions asks you to check the date and retry."
+    "The Breaks summary no longer calls seven-nurse Pager times automatic."
   ],
   "update_policy": "normal"
 }

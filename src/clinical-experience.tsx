@@ -358,7 +358,11 @@ function BreakSummaryItems({ model }: { model: BreakSummary }) {
     <button type="button" className={`breakSummaryItem ${model.absenceCount ? 'absence' : 'ready'}`} onClick={() => goToChanges('staffing', model.date)}>
       <b>{model.absenceCount || 'No'}</b><small>{model.absenceCount === 1 ? 'Absence' : 'Absences'}</small>
     </button>
-    {model.nurseCount < 4
+    {model.pager === 'pending' || model.pager === 'set'
+      ? <div className={`breakSummaryItem labour informational ${model.pager === 'pending' ? 'pending' : 'ready'}`}>
+          <b>{model.pager === 'pending' ? 'Times pending' : 'Times saved'}</b><small>Pager</small>
+        </div>
+      : model.nurseCount < 4
       ? <div className="breakSummaryItem labour informational"><b>Pending</b><small>Labour Ward</small></div>
       : model.labourPending
       ? <button type="button" className="breakSummaryItem labour pending" onClick={() => goToChanges(model.pagerPartsReady ? 'pager-order' : 'allocation', model.date)}>

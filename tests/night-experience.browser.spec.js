@@ -6478,3 +6478,43 @@ for(const [width,height,theme,leave] of [[320,490,'dark',false],[440,620,'light'
   expect(await page.evaluate(()=>staffingShortcutWrites)).toBe(0);
  }finally{unblock()}
 });
+
+for(const [width,height,theme,source] of [[320,490,'dark','breaks'],[440,620,'light','today']])test(`Breaks reports seven-nurse Pager setup across 23:30 ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(({source,theme})=>{
+  const date=cur().date;
+  window.pagerClock=Date.parse(date+'T22:29:55Z');appNowMs=()=>pagerClock;appNow=()=>new Date(pagerClock);
+  initialNightChosen=true;nightSelectionMode='manual';currentUser={id:'pager-review',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=new Date(pagerClock).toISOString();
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  render();show(source);return date;
+ },{source,theme});
+ const dock=page.locator('.bottom');
+ await page.evaluate(()=>{pagerClock+=10000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))});
+ if(source==='today')await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ const labour=page.locator('#breakSummaryRow .labour'),coverage=page.getByRole('region',{name:'Labour Ward / Pager'}),banner=page.locator('#breakDate');
+ await expect(banner).toContainText('Pager times pending');
+ await expect(coverage).not.toContainText('23:30–02:00');
+ await page.screenshot({path:info.outputPath('pager-summary-at-handover.png')});
+ await expect(labour.locator('b')).toHaveText('Times pending',{timeout:1800});
+ await expect(labour.locator('small')).toHaveText('Pager');
+ await banner.getByRole('button',{name:/Set Pager times/}).click();
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await pane.getByRole('button',{name:'Assign manually'}).click();
+ const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
+ for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ await pane.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pane.getByRole('status')).toHaveText('Saved');
+ await pane.getByRole('button',{name:'Done',exact:true}).click();
+ await expect(labour.locator('b')).toHaveText('Times saved');
+ await expect(coverage).toContainText('23:30–02:00');
+ await expect(coverage).toContainText('04:30–07:00');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,1]);
+ await page.screenshot({path:info.outputPath('pager-summary-saved.png')});
+});
