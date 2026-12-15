@@ -1,10 +1,10 @@
 {
-  "version": "88.263",
+  "version": "88.264",
   "date": "15 December 2026",
-  "title": "Shorter Actions review",
-  "summary": "Pager and confirmation prompts say what to do once.",
+  "title": "Hear when breaks need review",
+  "summary": "Breaks announces a change that needs confirming.",
   "changes": [
-    "Actions no longer repeats Pager and confirmation prompts."
+    "Breaks tells screen readers when a staffing change needs confirmation."
   ],
   "update_policy": "normal"
 }

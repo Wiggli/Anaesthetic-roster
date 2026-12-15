@@ -614,7 +614,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
 }
 
 type BreakPagerState = 'pending' | 'set' | 'agreed' | '';
-let previousBreakPager: { date: string; state: BreakPagerState; order: string[]; count: number; pending: boolean } | undefined;
+let previousBreakPager: { date: string; state: BreakPagerState; order: string[]; count: number; pending: boolean; review: boolean } | undefined;
 
 function announceBreakPagerChange(model: BreakSummary) {
   const announcement = document.getElementById('breakPlanChangeAnnouncement');
@@ -623,10 +623,11 @@ function announceBreakPagerChange(model: BreakSummary) {
   const state = model.pager || (model.agreed && !model.pending ? 'agreed' : '');
   const order = state === 'set' ? model.notes.filter(note => /^Pager turn [1-3]:/.test(note)) : [];
   const count = model.nurseCount, pending = model.pending;
-  previousBreakPager = { date: model.date, state, order, count, pending };
+  const review = Boolean(model.confirm && !pending && state !== 'pending');
+  previousBreakPager = { date: model.date, state, order, count, pending, review };
   const changedTurn = state === 'set' && previous?.state === 'set' && previous.order.length === order.length
     ? order.find((turn, index) => turn !== previous.order[index]) : undefined;
-  if (previous?.date === model.date && previous.state === state && !changedTurn && previous.count === count && previous.pending === pending) return;
+  if (previous?.date === model.date && previous.state === state && !changedTurn && previous.count === count && previous.pending === pending && previous.review === review) return;
   const coverChange = count === 5 && previous?.count === 4
     ? pending ? 'Five nurses recorded. Cover still needs assigning.' : 'Five nurses recorded. Break groups updated.'
     : count === 5 && previous?.count === 5 && previous.pending && !pending ? 'Cover assigned. Break groups updated.'
@@ -638,7 +639,7 @@ function announceBreakPagerChange(model: BreakSummary) {
   const text = canAnnounce
     ? coverChange || (updated ? `Pager order updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
       : state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
-      : previous.state !== 'pending' ? ''
+      : previous.state !== 'pending' ? review && !previous.review ? 'The break plan has changed and needs confirmation.' : ''
       : state === 'set' ? 'Pager times are now saved.'
       : state === 'agreed' ? 'The agreed Pager parts are now shown.' : '')
     : '';
