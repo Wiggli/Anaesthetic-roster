@@ -7491,3 +7491,48 @@ for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'ligh
  }
  expect(await page.evaluate(()=>breakCoverWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,320,'dark','draft'],[440,620,'light','close']])test(`Assignments rollover keeps its safe exit visible ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const dates=await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  const original=cur().date;
+  let clock=Date.parse(original+'T12:00:00Z')+18*60*60*1000-10000;
+  appNowMs=()=>clock;appNow=()=>new Date(clock);initialNightChosen=true;goToAutomaticNight();
+  loadSharedData=async()=>false;startSharedSyncMonitor=()=>{};syncServerClock=async()=>{};subscribeToChanges=()=>{};
+  window.goPastAssignmentRollover=()=>{clock+=20000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));};
+  return {original,next:R.find(night=>night.date>original).date};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:24px!important}'});
+ await expect(page.locator('#changesDatePick')).toHaveValue(dates.original);
+ const entry=page.locator('#continueToAllocationBtn'),sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ await entry.press('Enter');
+ const choice=sheet.locator('[data-final-allocation="first1"]'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ await choice.selectOption('one');
+ await (mode==='close'?close:choice).focus();
+ const dateLabel=await sheet.locator('#assignmentSheetDate').textContent();
+ await page.evaluate(()=>goPastAssignmentRollover());
+ await expect(page.locator('#changesDatePick')).toHaveValue(dates.next);
+ await expect(sheet.locator('#assignmentSheetDate')).toHaveText(dateLabel);
+ await expect(sheet.locator('#assignmentSheetContent')).toBeHidden();
+ const back=sheet.getByRole('button',{name:'Return to assignment night'});
+ await expect(sheet.locator('#assignmentNightMessage')).toContainText('The selected night changed');
+ await expect(sheet.locator('#assignmentConnection')).toBeHidden();
+ await expect(back).toHaveAccessibleDescription(dateLabel);
+ await expect(mode==='close'?close:back).toBeFocused();
+ if(mode==='close'){
+  await page.screenshot({path:info.outputPath('assignments-at-rollover.png')});
+  await close.press('Enter');
+ }
+ else{
+  await expect.poll(()=>back.evaluate(el=>{
+   const r=el.getBoundingClientRect(),a=el.closest('.assignmentSheetBody').getBoundingClientRect();
+   return r.top>=a.top-1&&r.bottom<=Math.min(a.bottom,innerHeight)+1&&r.height>=44&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath('assignments-at-rollover.png')});
+  await back.press('Enter');
+  await expect(page.locator('#changesDatePick')).toHaveValue(dates.original);
+  await expect(choice).toHaveValue('one');
+ }
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

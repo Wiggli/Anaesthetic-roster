@@ -459,9 +459,9 @@ function syncAssignmentSheetNight(date){
   notice.classList.toggle('hidden',!changed);content.classList.toggle('hidden',changed);
   if(!changed)return;
   var available=R.some(function(night){return night.date===original});
-  message.textContent='The selected night changed to '+fmt(date)+'. '+(available?'Return to the original night or close Assignments.':'The original night is no longer published.');
+  message.textContent='The selected night changed to '+fmt(date)+'.'+(available?'':' The original night is no longer published.');
   back.classList.toggle('hidden',!available);
-  if(wasHidden)(available?back:byId('closeAssignmentSheet')).focus({preventScroll:true});
+  if(wasHidden&&document.activeElement?.id!=='closeAssignmentSheet')(available?back:byId('closeAssignmentSheet')).focus();
 }
 
 function setChangesStep(step,scroll){

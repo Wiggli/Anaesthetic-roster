@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.223","15 December 2026","Keep drafts in reach",["Make Return reachable."],"normal"],
   ["88.222","15 December 2026","Clearer refresh failures",["One message explains a failed refresh."],"normal"],
   ["88.221","15 December 2026","Keep Focus in view",["Back to Focus keeps the colleague button visible."],"normal"],
   ["88.220","15 December 2026","Highlight an assignment",["Highlight assignment outlines the selected team row."],"normal"],
