@@ -389,7 +389,11 @@ function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string
 
 let staffingRefreshSequence = 0;
 type StaffingRecovery = 'offline' | 'checking' | 'saved' | 'ready';
-const staffingRuntime = window as Window & { forcedOfflineSession?: boolean; sharedLoadPromise?: Promise<unknown> };
+const staffingRuntime = window as Window & {
+  forcedOfflineSession?: boolean;
+  sharedLoadPromise?: Promise<unknown>;
+  findSimilarOvertimeName?: (name: string, names: string[]) => string;
+};
 function staffingRecovery(): StaffingRecovery {
   if (!navigator.onLine) return 'offline';
   if (!staffingRuntime.forcedOfflineSession) return 'ready';
@@ -443,6 +447,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
   const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
   const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => record.name.toLowerCase() === nameKey);
+  const similarOvertime = open && mode === 'overtime' && !dateChanged && !duplicateOvertime
+    ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))
+    : '';
   const reduced = useProductReducedMotion();
 
   useLayoutEffect(() => {
@@ -475,10 +482,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   useLayoutEffect(() => {
     if (dateChanged || saving) return;
-    if (unavailableName || duplicateOvertime) {
+    if (unavailableName || duplicateOvertime || similarOvertime) {
       revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
     }
-  }, [dateChanged, saving, mode, unavailableName, duplicateOvertime]);
+  }, [dateChanged, saving, mode, unavailableName, duplicateOvertime, similarOvertime]);
 
   useLayoutEffect(() => {
     if (!open || dateChanged) return;
@@ -692,7 +699,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     <div className="staffingRetryArea">
       <div>
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
-        <div id="overtimeConflict" className="staffingConflict" role="status">{duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.` : ''}</div>
+        <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
+          {duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.`
+            : similarOvertime ? `Possible match: ${similarOvertime}. Check the overtime list before adding.` : ''}
+        </div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
         {refreshFeedback}
       </div>
