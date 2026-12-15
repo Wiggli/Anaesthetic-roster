@@ -2333,10 +2333,15 @@ for(const [width,height,theme,mode] of [[320,425,'dark','saved'],[440,650,'light
  await expect(warning).toBeInViewport();
  expect(await warning.evaluate(el=>{const box=el.getBoundingClientRect();const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom||0;const dock=document.querySelector('.bottom').getBoundingClientRect().top;return box.top>=top&&box.bottom<=dock})).toBe(true);
  await expect(personal).toHaveAccessibleDescription(new RegExp(expected));
+ await expect(personal.locator('.personalBreakPeriod')).not.toContainText('Now',{timeout:1500});
  await page.evaluate(()=>{forcedOfflineSession=false;lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSharedSyncState('live')});
  await expect(warning).toHaveCount(0);await expect(personal).toBeFocused();
  await expect(personal.locator('.personalBreakPeriod')).toContainText('Now');
  await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(personal.locator('.personalBreakPeriod')).not.toContainText('Now');
+ await expect(page.locator('#breakConnectionText')).toHaveText('Reconnecting');
+ await expect(personal).toBeFocused();
  await personal.getByRole('button',{name:'Jump to me',exact:true}).press('Enter');
  await expect(page.locator('#breakList .breakPerson.mine')).toBeFocused();
  await expect(page.locator('#breakDatePick')).toHaveValue(date);

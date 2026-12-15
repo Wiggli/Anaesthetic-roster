@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.183","15 December 2026","Keep saved break times without a live cue",["Saved, stale and reconnecting rosters still show the time, but no longer label it Now."],"normal"],
   ["88.182","15 December 2026","Pause four-nurse Pager progress when the roster is not live",["Offline or reconnecting: the four-nurse Pager plan shows saved times without a live progress marker."],"normal"],
   ["88.181","15 December 2026","Distinguish agreed and automatic Pager coverage in Breaks",["Breaks no longer calls agreed Pager parts or unresolved coverage automatic."],"normal"],
   ["88.180","15 December 2026","Label the current saved Pager turn on Night",["Night marks the current turn once Pager times are saved and the roster is live."],"normal"],

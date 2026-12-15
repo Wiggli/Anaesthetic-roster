@@ -563,9 +563,10 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   }, [previousJump, model.date]);
   const now = useVisibleRosterClock('breaks');
   const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
+  const live = useSyncExternalStore(subscribeRosterTransport, readRosterTransport) && !warning;
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
   const freshnessDescription = warning ? ' breakConnectionText' : '';
-  const current = model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
+  const current = live && model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
   const second = model.second.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
@@ -792,19 +793,21 @@ function personalTone(model: PersonalNight) {
 
 
 
-function readPagerLive() {
+function readRosterTransport() {
   const sync = window as Window & { sharedSyncState?: string };
-  return navigator.onLine && sync.sharedSyncState === 'live' && !readNightConnection();
+  return navigator.onLine && sync.sharedSyncState === 'live';
 }
 
-function subscribePagerLive(update: () => void) {
+function readPagerLive() { return readRosterTransport() && !readNightConnection(); }
+
+function subscribeRosterTransport(update: () => void) {
   const events = ['roster:sync-state', 'roster:night-connection'];
   events.forEach(event => window.addEventListener(event, update));
   return () => events.forEach(event => window.removeEventListener(event, update));
 }
 
 function PagerTimeline({ periods, mine, bounds, now }: NonNullable<PersonalNight['pagerTimeline']> & { now: number }) {
-  const live = useSyncExternalStore(subscribePagerLive, readPagerLive);
+  const live = useSyncExternalStore(subscribeRosterTransport, readPagerLive);
   const current = live && bounds ? periods.findIndex((_, index) => now >= bounds[index] && now < bounds[index + 1]) : -1;
   return <section className="nightProgressRail nightTimeline pagerTimeline" aria-label="Pager timeline">
     <div className="nightTimelineHead"><span><b>Pager timeline</b></span></div>
