@@ -7915,3 +7915,71 @@ for(const [width,height,theme,mode,focus] of [[320,420,'dark','absence','field']
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[fixtureStaffingReads,fixtureStaffingWrites])).toEqual([2,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','offline'],[440,620,'light','save'],[812,375,'dark','cancel']])test(`Manual adjustment starts with the saved seven-nurse Pager order ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ const fixture=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'fixture-edit-pager',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  const r=applyChanges(cur());
+  nightRoleOverrides[date]={reason:PAGER_MANUAL_REASON,assignments:{mode:'7',...Object.fromEntries(SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,r[key]]))}};
+  window.fixtureManualOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureManualOnline});
+  setSharedSyncState('live','');render();show('today');
+  return {date,names:threeWayPagerNames(applyChanges(cur()))};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const opener=page.locator('#nightPagerAction').getByRole('button',{name:/^View Pager times/});
+ await opener.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const manual=sheet.getByRole('button',{name:'Assign manually'});
+ const choices=sheet.getByRole('combobox');
+ const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ const close=sheet.getByRole('button',{name:'Close Pager times'});
+ const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
+ const labels=async names=>page.evaluate(names=>names.map(professionalName),names);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(fixture.names));
+ await manual.press('Enter');
+ await expect(choices.first()).toBeFocused();
+ await page.screenshot({path:info.outputPath('manual-edit-from-saved-pager-order.png')});
+ for(const [index,name] of fixture.names.entries())await expect(choices.nth(index)).toHaveValue(name);
+ await expect(save).toBeDisabled();
+ await expect(sheet.getByRole('status')).toContainText('Saved order');
+ await choices.nth(1).selectOption(fixture.names[0]);
+ const draft=[fixture.names[1],fixture.names[0],fixture.names[2]];
+ for(const [index,name] of draft.entries())await expect(choices.nth(index)).toHaveValue(name);
+ await expect(sheet.getByRole('status')).toContainText('Not saved');
+ await expect(save).toBeEnabled();
+ // Moving back to the saved order must not create another write.
+ await choices.nth(1).selectOption(fixture.names[1]);
+ await expect(save).toBeDisabled();
+ await choices.nth(1).selectOption(fixture.names[0]);
+ await expect(save).toBeEnabled();
+ expect(await page.evaluate(()=>[pagerWriteCount,threeWayPagerNames(applyChanges(cur()))])).toEqual([0,fixture.names]);
+ if(mode==='save'){
+  await save.press('Enter');
+  await expect(sheet.getByRole('status')).toHaveText('Saved');
+  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(draft));
+  await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
+  expect(await page.evaluate(()=>[pagerWriteCount,threeWayPagerNames(applyChanges(cur()))])).toEqual([1,draft]);
+ }else if(mode==='offline'){
+  await page.evaluate(()=>{fixtureManualOnline=false;forcedOfflineSession=true;window.dispatchEvent(new Event('offline'))});
+  await expect(save).toBeDisabled();
+  for(const [index,name] of draft.entries())await expect(choices.nth(index)).toHaveValue(name);
+  await close.press('Enter');
+  await expect(sheet).toBeHidden();
+  await opener.press('Enter');
+  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(fixture.names));
+  await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+  expect(await page.evaluate(()=>[pagerWriteCount,threeWayPagerNames(applyChanges(cur()))])).toEqual([0,fixture.names]);
+ }else{
+  await cancel.press('Enter');
+  await expect(manual).toBeFocused();
+  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(fixture.names));
+  expect(await page.evaluate(()=>[pagerWriteCount,threeWayPagerNames(applyChanges(cur()))])).toEqual([0,fixture.names]);
+ }
+ await expect(page.locator('#datePick')).toHaveValue(fixture.date);
+});
