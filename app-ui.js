@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.174","date":"15 December 2026","title":"Pause Share when the roster loses its live connection","changes":["Share pauses copying and emailing when live updates drop. Refresh to review the same night again."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.174 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.175","date":"15 December 2026","title":"Keep Share current when this night changes","changes":["Changes to the open night are flagged immediately. Changes to other nights leave the preview alone."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.175 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.174" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.175" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1403,6 +1403,7 @@ function showNightPlanSummary(){
     finally{refresh.ariaDisabled=null}
   }
   dialog.invalidatePreview=clearPreview;
+  dialog.previewChanged=()=>nightExists()?selectedNightSummary(date,breaks.checked)!==preview:2;
   find('close').onclick=dismissNightPlanSummary;
   dialog.onclose=function(){clearPreview();dialog.remove()};
   breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
@@ -2207,7 +2208,7 @@ function render(){
   appStorage.setItem('anaes_selected_date',base.date);
   renderChanges(base,canonical);if(document.body.dataset.view==='roster')renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);
   if(currentUserProfile.user_role==='admin')renderAdmin();
-  ensureNightHistory(base.date);updateNetworkStatus();save();
+  ensureNightHistory(base.date);updateNetworkStatus();pauseNightPlanPreview(true);save();
 }
 
 function goToChanges(target){

@@ -375,6 +375,7 @@ function showNightPlanSummary(){
     finally{refresh.ariaDisabled=null}
   }
   dialog.invalidatePreview=clearPreview;
+  dialog.previewChanged=()=>nightExists()?selectedNightSummary(date,breaks.checked)!==preview:2;
   find('close').onclick=dismissNightPlanSummary;
   dialog.onclose=function(){clearPreview();dialog.remove()};
   breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
@@ -1179,7 +1180,7 @@ function render(){
   appStorage.setItem('anaes_selected_date',base.date);
   renderChanges(base,canonical);if(document.body.dataset.view==='roster')renderRoster();renderBreaks(canonical);bindTaskLinks();queueClockChangeAttention(base.date);
   if(currentUserProfile.user_role==='admin')renderAdmin();
-  ensureNightHistory(base.date);updateNetworkStatus();save();
+  ensureNightHistory(base.date);updateNetworkStatus();pauseNightPlanPreview(true);save();
 }
 
 function goToChanges(target){
