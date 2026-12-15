@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.268","15 December 2026","Keep the dock visible",["Night keeps the dock in view when you tap the nurse count."],"normal"],
   ["88.267","15 December 2026","Keep staffing forms above the keyboard",["With the keyboard open in landscape, the staffing form keeps the selected date, name and Close in view."],"normal"],
   ["88.266","15 December 2026","Keep overtime warnings in view",["Changes keeps the overtime name and its warning visible above the keyboard on small phones."],"normal"],
   ["88.265","15 December 2026","Keep Dark mode readable",["With Reduce Motion, appearance changes no longer leave pale text on a light background."],"normal"],

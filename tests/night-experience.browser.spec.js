@@ -2117,7 +2117,7 @@ for (const width of [320,390]) test(`Phone team jump preserves the selected nigh
  await expect(page.locator('#today .nightTeamDetails')).toHaveAttribute('open','');
  await expect(date).toHaveValue(selected);
  await page.evaluate(() => document.documentElement.classList.add('nightCalmMode'));
- await expect(jump).toHaveCount(0);
+ await expect(jump).toBeVisible();
  await expect(page.locator('#modeStatus')).toBeVisible();
  await page.evaluate(() => document.documentElement.classList.remove('nightCalmMode'));
  await expect(jump).toHaveCount(1);

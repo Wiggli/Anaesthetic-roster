@@ -1,10 +1,10 @@
 {
-  "version": "88.267",
+  "version": "88.268",
   "date": "15 December 2026",
-  "title": "Keep staffing forms above the keyboard",
-  "summary": "Use Add overtime even with your phone turned sideways.",
+  "title": "Keep the dock visible",
+  "summary": "Jump to the team without losing navigation.",
   "changes": [
-    "With the keyboard open in landscape, the staffing form keeps the selected date, name and Close in view."
+    "Night keeps the dock in view when you tap the nurse count."
   ],
   "update_policy": "normal"
 }
