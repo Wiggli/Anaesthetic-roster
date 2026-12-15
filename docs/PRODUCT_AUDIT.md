@@ -1665,3 +1665,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night → Actions → Add overtime or Add absence: when live updates dropped but the phone stayed online, the open form gave no connection status. Show a reconnecting message there without clearing the draft or changing save eligibility. Keep the existing online, offline, saved-roster, saving and edit-paused safeguards.
 - Open the actual dated shortcut on 320×490 dark and 440×620 light with enlarged text. Draft a name or absence reason, drop realtime while online, simulate offline and restore the connection. Check the focus, original night and draft stay put; save is unavailable offline and no mutations occur. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.185, 15 December 2026
+
+- Night → Actions → Add absence or Add overtime: on an unusually slow first load, a pending staffing shortcut could finish after the nurse opened Account, putting a second dialog over the one they were using. Cancel that deferred opening when another sheet opens, even if it closes before the form is ready; a deliberate tap in Changes still opens the form for its current date.
+- Hold the Changes bundle while using the shortcut. Open Account, then let Changes load at 320×490 dark with enlarged text and 440×620 light. Keep Account open on 320px and close it before the form finishes on 440px. Confirm nothing appears when it closes, and a fresh tap opens the intended date without a write. Recheck the existing slow-load and rollover cases. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

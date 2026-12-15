@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.184","date":"15 December 2026","title":"Explain reconnecting in staffing drafts","changes":["Absence and overtime forms keep your draft visible and explain when live updates are reconnecting."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.184 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.185","date":"15 December 2026","title":"Keep a slow staffing shortcut from interrupting another sheet","changes":["A slow absence or overtime shortcut won’t open over the Account sheet."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.185 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.184" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.185" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1191,11 +1191,12 @@ function openQuickStaffing(action,date){
   }
   function open(){
     if(!check())return;
+    if(document.querySelector('dialog[open]')){stop();return}
     var button=document.querySelector('[data-staffing-open="'+action+'"][data-staffing-night="'+date+'"]');
     if(button){stop();if(!button.disabled)button.click()}
   }
   cancelQuickStaffing=stop;
-  observer=new MutationObserver(open);observer.observe(byId('changesStaffingPane'),{childList:true,subtree:true,attributes:true,attributeFilter:['data-staffing-night']});
+  observer=observeStaffingShortcut(open);
   window.addEventListener('roster:viewchange',stop);window.addEventListener('roster:night',check);
   timeout=setTimeout(function(){stop();toast('Open the staffing form from Changes.')},10000);
   open();
