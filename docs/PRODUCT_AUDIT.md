@@ -2122,3 +2122,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - At 320px with enlarged type, the compact date used almost all the scroll header and turned Changes into “Cha…”. The title was allocated 44px for roughly 70px of text in Chromium. Narrow dated headers remove extra inner padding and retain a 10px minimum gutter outside either safe area, without reducing text size, changing height, or dropping the selected date and year.
 - Verify [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) by scrolling Night, Changes and Breaks past their actual date controls at 320px, in installed-style portrait and landscape, and on a wider light phone. Check that the real text bounds fit, including a wider September date, the same dates are linked across tabs, and the duplicate compact heading is still hidden from assistive technology. Phone Chromium/WebKit emulation only.
+
+## Release 88.275, 16 December 2026
+
+- Resuming just after 07:00 in automatic mode used to replace a staffing removal's dated Undo with the next-night notice. Keep the original Undo, original date and expiry alive while the selected date moves forward normally. Keep the usual rollover notice when no dated Undo is visible.
+- Exercise [user control and recovery](https://www.nngroup.com/articles/ten-usability-heuristics/) through a synthetic absence removal in Changes, an installed-style resume across 07:00 on Night, Changes or Breaks, and real keyboard/touch Undo. Check the original Undo and timer are unchanged, only the previous night's absence is restored, and the next night stays open. Check neighbouring manual/automatic transitions, reconnect and failed staffing reads in phone Chromium/WebKit. No live writes or physical iPhone test.
