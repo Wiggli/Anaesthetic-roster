@@ -5554,3 +5554,46 @@ for(const [width,height,theme,mode] of [[320,490,'dark','pending'],[440,620,'lig
  await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','visible'],[440,620,'light','moved'],[812,375,'dark','focus mode']])test(`Night keeps focus when the seven-person Pager shortcut disappears ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  currentUser={id:'fixture-seven-shortcut',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  labourOrders[date]={roster_date:date,first_part_name:nightOvertime[date][0].nurse_name,second_part_name:base.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ if(mode==='focus mode')await page.evaluate(()=>NightIntelligence.setCalmMode(true));
+ const opener=page.locator('#nightPagerAction .pagerDrawLauncher');
+ const row=page.locator('#roles [data-part=pager] .rosterRow'),elsewhere=page.locator('#nightSelectedDateControl');
+ await opener.scrollIntoViewIfNeeded();
+ await opener.focus();await expect(opener).toBeFocused();
+ if(mode==='moved'){await elsewhere.focus();await expect(elsewhere).toBeFocused()}
+ await page.screenshot({path:info.outputPath('seven-pager-launcher-with-focus.png')});
+ await page.evaluate(date=>{nightOvertime[date].pop();render()},infoDate);
+ await expect(opener).toHaveCount(0);
+ await expect(row.locator('.nightNurseLine small')).toHaveText(['00:00–03:30','03:30–07:00']);
+ await page.screenshot({path:info.outputPath('six-after-launcher-disappears.png')});
+ const target=mode==='moved'?elsewhere:mode==='focus mode'?page.locator('#nightSectionTitle'):row;
+ await expect(target).toBeFocused({timeout:1800});
+ if(mode==='visible'){
+  await expect(row).toHaveCSS('outline-style','solid');
+  await expect.poll(()=>row.evaluate(node=>{
+   const rect=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const top=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom??0;
+   return rect.top>=top&&rect.bottom<=dock.top;
+  })).toBe(true);
+ }
+ if(mode!=='moved'){
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))));
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await page.screenshot({path:info.outputPath('dock-after-pager-row-focus.png')});
+ }
+ if(mode==='focus mode')await expect(page.locator('html')).toHaveClass(/nightCalmMode/);
+ await expect(page.locator('#datePick')).toHaveValue(infoDate);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
