@@ -67,6 +67,7 @@ assert.equal(advance(dockState,80,80,false).hidden,false,'short screens need no 
 // The staffing list stays available through every plan state and four-person cover cannot be shared.
 const clinical=read('src/legacy-ui/clinical.js');
 const idleCopy=read('app-core.js').match(/function changesIdleCopy\(online\)\{[\s\S]*?\n\}/)[0];
+const reviewCopy=read('app-core.js').match(/function reviewPlanCopy\(writable\)\{[\s\S]*?\n\}/)[0];
 const workflow=clinical.match(/function updateChangesWorkflow\(base,plan\)\{[\s\S]*?\n\}/)[0];
 const node=()=>{const classes=new Set();return{hidden:false,disabled:false,textContent:'',classes,classList:{toggle(name,force){if(force)classes.add(name);else classes.delete(name)},add(name){classes.add(name)}}}};
 const controls=new Map();
@@ -78,15 +79,15 @@ control('changesTaskBadge').closest=selector=>selector==='button'?{
 }:null;
 const base={date:'2026-11-14'};
 const plan={count:6,availableKeys:[],unresolved:[]};
-let tasks=[],needsShare=false,manual=false,pagerSaved=false,staleDraft=false,blockedForReview=false;
+let tasks=[],needsShare=false,manual=false,pagerSaved=false,staleDraft=false,blockedForReview=false,writesUnavailable=false;
 const workflowContext={
- navigator:{onLine:true},changesViewPrepared:true,byId:control,document:{querySelector:control},
+ navigator:{onLine:true},writeHelp:()=>writesUnavailable?'Read-only':'',changesViewPrepared:true,byId:control,document:{querySelector:control},
  sevenNurseAssignmentReview:()=>null,refreshSevenNurseAssignmentReview(){},canGroupPagerCover:()=>false,staffingCalculation:()=>'',workflowTaskDetails:()=>tasks,workflowNeedsConfirmation:()=>needsShare,workflowHasManualPlan:()=>manual,
  fourNurseTheatreRoles:()=>true,window:{sharedPagerStatus:()=>({saved:pagerSaved})},
  nightPlanStatuses:{},nightRoleOverrideDrafts:{},allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},coverDraftStale:()=>staleDraft,updateConfirmationControls(_confirm,_tasks,_cover,_pager,stale){blockedForReview=stale},
  pagerOrderForm:()=>null,usesAgreedPagerOrder:()=>false,renderPagerOrderForm(){}
 };
-vm.runInNewContext(idleCopy+'\n'+workflow,workflowContext);
+vm.runInNewContext(idleCopy+'\n'+reviewCopy+'\n'+workflow,workflowContext);
 const update=()=>workflowContext.updateChangesWorkflow(base,plan);
 update();
 assert.equal(control('changesWorkflowExperience').hidden,false);
@@ -106,6 +107,11 @@ plan.unresolved=[];plan.complete=true;update();
 assert.equal(control('nightRoleOverrideStep').hidden,false,'optional editing becomes available for the completed team');
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,false);
+assert.equal(control('changesWorkflowState').textContent,'Review and confirm plan');
+writesUnavailable=true;update();
+assert.equal(control('changesWorkflowState').textContent,'Review plan · read-only');
+assert.equal(control('#changesConfirmPane .confirmationCard').hidden,false);
+writesUnavailable=false;
 manual=true;needsShare=false;workflowContext.nightPlanStatuses[base.date]={published_at:'2026-11-14T21:00Z'};update();
 assert.equal(control('confirmationStatus').textContent,'Plan confirmed');
 assert.equal(control('changesWorkflowState').textContent,'Plan confirmed');

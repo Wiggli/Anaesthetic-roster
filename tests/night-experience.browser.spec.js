@@ -8031,3 +8031,113 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','today','receipt'],
  }
  expect(await page.evaluate(()=>pagerWriteCount)).toBe(0);
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Changes exposes the full plan after staffing is ready ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.fullPlanWrites=0;runRosterMutation=async()=>{fullPlanWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ const entry=page.locator('#continueToAllocationBtn'),sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Four nurses · provisional cover');
+ await entry.press('Enter');
+ const confirm=sheet.locator('#saveAllocationsBtn');
+ await expect(confirm).toBeHidden();
+ await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}];render();
+ },date);
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Review and confirm plan');
+ await entry.press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(confirm).toBeEnabled();
+ const full=sheet.locator('.confirmationFullPlan'),summary=full.locator('summary');
+ await expect(summary).toHaveAccessibleName('View full plan');
+ await summary.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('full-plan-closed.png')});
+ const disclosure=()=>summary.evaluate(el=>{
+  const style=getComputedStyle(el,'::after');
+  const box=el.getBoundingClientRect();
+  return {marker:style.borderStyle,transform:style.transform,height:box.height,font:parseFloat(getComputedStyle(el).fontSize),hasOverflow:el.scrollWidth>el.clientWidth};
+ });
+ const closed=await disclosure();
+ console.log('confirmation disclosure',JSON.stringify(closed));
+ await summary.press('Enter');
+ await expect(full).toHaveAttribute('open','');
+ await expect(full).toContainText('Full-night Labour Ward / Pager');
+ await expect(summary).toBeFocused();
+ await page.screenshot({path:info.outputPath('full-plan-open.png')});
+ const opened=await disclosure();
+ expect.soft(closed.height).toBeGreaterThanOrEqual(44);
+ expect.soft(closed.font).toBeGreaterThan(16);
+ expect.soft(closed.hasOverflow).toBe(false);
+ expect.soft(closed.marker).toContain('solid');
+ expect.soft(opened.transform).not.toBe(closed.transform);
+ if(theme==='dark')await summary.tap();else await summary.press('Space');
+ await expect(full).not.toHaveAttribute('open','');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>fullPlanWrites)).toBe(0);
+});
+
+for(const [width,height,theme,connection] of [[320,420,'dark','offline'],[390,510,'dark','cached'],[440,620,'light','blocked']])test(`Changes tells nurses when confirmation is read-only ${connection} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.changesCanConnect=true;window.readOnlyPlanWrites=0;
+  Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>changesCanConnect});
+  runRosterMutation=async()=>{readOnlyPlanWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ const entry=page.locator('#continueToAllocationBtn'),workflow=page.locator('#changesWorkflowState');
+ await expect(entry).toHaveAccessibleDescription('Review and confirm plan');
+ await entry.focus();
+ await page.evaluate(connection=>{
+  changesCanConnect=connection!=='offline';forcedOfflineSession=connection==='cached';
+  if(connection==='blocked')appCompatibility={write_allowed:false,write_status:'blocked'};
+  updateNetworkStatus();
+ },connection);
+ await expect.soft(entry).toHaveAccessibleDescription('Review plan · read-only',{timeout:1500});
+ await expect(entry).toBeFocused();
+ await expect(workflow).toBeVisible();
+ await page.screenshot({path:info.outputPath('changes-read-only-entry.png')});
+ await entry.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Relief Nurse');
+ const confirm=sheet.locator('#saveAllocationsBtn');
+ await expect(confirm).toBeDisabled();
+ await expect(sheet.locator('#assignmentConnection')).toBeVisible();
+ await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await expect(entry).toBeFocused();
+ await expect.soft(entry).toHaveAccessibleDescription('Review plan · read-only',{timeout:1500});
+ await page.evaluate(()=>{
+  changesCanConnect=true;forcedOfflineSession=false;appCompatibility={write_allowed:true,write_status:'allowed'};
+  updateNetworkStatus();
+ });
+ await expect(entry).toHaveAccessibleDescription('Review and confirm plan');
+ await expect(entry).toBeFocused();
+ await entry.press('Enter');
+ await expect(confirm).toBeEnabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>readOnlyPlanWrites)).toBe(0);
+});
