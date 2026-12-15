@@ -7536,3 +7536,50 @@ for(const [width,height,theme,mode] of [[320,320,'dark','draft'],[440,620,'light
  }
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','field'],[320,420,'dark','late-layout'],[440,620,'light','field'],[320,420,'dark','close'],[440,620,'light','scrolled']])test(`An Assignments status change only reveals the current visible field ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.locator('#changesDatePick').inputValue();
+ await page.addStyleTag({content:'html {font-size:24px!important}'});
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  window.recoveryOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>recoveryOnline});
+  forcedOfflineSession=false;setSharedSyncState('live','');
+ },theme);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.locator('#assignmentSheet'),choice=sheet.locator('[data-final-allocation="first1"]'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const notice=sheet.locator('#assignmentConnection');
+ await choice.selectOption('one');
+ await expect(notice).toBeHidden();
+ const metrics=()=>choice.evaluate(el=>{
+  const area=el.closest('.assignmentSheetBody'),b=area.getBoundingClientRect(),r=el.getBoundingClientRect();
+  return {top:r.top-b.top,bottom:b.bottom-r.bottom,height:b.height,scroll:area.scrollTop};
+ });
+ await choice.evaluate((el,mode)=>{
+  const area=el.closest('.assignmentSheetBody'),b=area.getBoundingClientRect(),r=el.getBoundingClientRect();
+  el.focus({preventScroll:true});
+  area.scrollTop+=mode==='scrolled'?r.bottom-b.top+32:r.bottom-b.bottom+6;
+ },mode);
+ if(mode==='close')await close.focus();
+ const before=await metrics();
+ if(mode==='scrolled')expect(before.top).toBeLessThan(-1);
+ if(mode==='field'||mode==='late-layout')expect(before.bottom).toBeGreaterThanOrEqual(4);
+ await page.screenshot({path:info.outputPath('assignment-field-before-network-loss.png')});
+ await page.evaluate(mode=>{
+  if(mode==='late-layout'){
+   const content=document.querySelector('#changesAllocationPane'),filler=document.createElement('div');
+   filler.setAttribute('aria-hidden','true');filler.style.height='152px';
+   content.prepend(filler);
+  }
+  recoveryOnline=false;forcedOfflineSession=true;window.dispatchEvent(new Event('offline'));
+ },mode);
+ await expect(notice).toHaveText('Offline · reconnect to save.');
+ if(mode==='field'||mode==='late-layout')await expect.poll(async()=>{const r=await metrics();return r.top>=-1&&r.bottom>=-1;}).toBe(true);
+ else await expect.poll(async()=>Math.abs((await metrics()).scroll-before.scroll)<=2).toBe(true);
+ await page.screenshot({path:info.outputPath('assignment-field-after-network-loss.png')});
+ await expect(mode==='close'?close:choice).toBeFocused();
+ await expect(choice).toHaveValue('one');
+ await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toBeDisabled();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

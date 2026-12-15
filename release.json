@@ -1,10 +1,10 @@
 {
-  "version": "88.223",
+  "version": "88.224",
   "date": "15 December 2026",
-  "title": "Keep drafts in reach",
-  "summary": "Keep the original draft reachable.",
+  "title": "Keep the field visible",
+  "summary": "Stay on the assignment you were editing.",
   "changes": [
-    "Make Return reachable."
+    "Keep fields in view on reconnect."
   ],
   "update_policy": "normal"
 }
