@@ -1,10 +1,10 @@
 {
-  "version": "88.192",
+  "version": "88.193",
   "date": "15 December 2026",
-  "title": "Keep keyboard focus when staffing Undo expires",
-  "summary": "Changes keeps keyboard navigation usable after Undo goes away.",
+  "title": "Keep focus when Night’s plan changes",
+  "summary": "Night keeps keyboard focus on the plan status when the old confirmation action disappears.",
   "changes": [
-    "If Undo expires while you’re focused on it, focus returns to your current tab."
+    "If another nurse changes staffing while you’re focused on Review and confirm, Night moves focus to the updated status without changing the selected night."
   ],
   "update_policy": "normal"
 }
