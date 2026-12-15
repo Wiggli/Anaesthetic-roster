@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.180","15 December 2026","Label the current saved Pager turn on Night",["Night marks the current turn once Pager times are saved and the roster is live."],"normal"],
   ["88.179","15 December 2026","Show the seven-nurse Pager state at the top of Breaks",["The Breaks summary no longer calls seven-nurse Pager times automatic."],"normal"],
   ["88.178","15 December 2026","Recover a staffing shortcut when the night changes",["If the night rolls over while a staffing form loads, Actions asks you to check the date and retry."],"normal"],
   ["88.177","15 December 2026","Show date changes while Actions is open",["When the night changes, Actions warns you first and still asks you to check the date before continuing."],"normal"],

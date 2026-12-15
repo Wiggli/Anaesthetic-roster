@@ -97,7 +97,7 @@ type NightSummary = {
 
 type PersonalNight = {
   allocationExplained?: boolean;
-  pagerTimeline?: { periods: string[]; mine: number };
+  pagerTimeline?: { periods: string[]; mine: number; bounds?: number[] };
   pagerTimesPending?: boolean;
   date: string;
   displayName: string;
@@ -157,26 +157,28 @@ const roots = new Map<string, Root>();
 const softHaptic = productHaptic;
 const productNowMs = () => window.appNowMs?.() ?? Date.now();
 
-function useVisibleRosterClock(view: 'today' | 'breaks') {
+function useVisibleRosterClock(view: 'today' | 'breaks', boundaries?: readonly number[]) {
   const [now, setNow] = useState(productNowMs);
   useEffect(() => {
     let timer: number | undefined;
     const update = () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       if (document.visibilityState !== 'visible' || document.body.dataset.view !== view) return;
-      setNow(productNowMs());
-      timer = window.setInterval(() => setNow(productNowMs()), 30000);
+      const current = productNowMs();
+      setNow(current);
+      const next = boundaries?.find(timestamp => timestamp > current);
+      timer = window.setTimeout(update, next === undefined ? 30000 : Math.min(30000, next - current));
     };
     const events = ['roster:viewchange', 'pageshow', 'focus'];
     events.forEach(event => window.addEventListener(event, update));
     document.addEventListener('visibilitychange', update);
     update();
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       events.forEach(event => window.removeEventListener(event, update));
       document.removeEventListener('visibilitychange', update);
     };
-  }, [view]);
+  }, [view, boundaries]);
   return now;
 }
 
@@ -788,13 +790,26 @@ function personalTone(model: PersonalNight) {
 
 
 
-function PagerTimeline({ periods, mine }: NonNullable<PersonalNight['pagerTimeline']>) {
+function readPagerLive() {
+  const sync = window as Window & { sharedSyncState?: string };
+  return navigator.onLine && sync.sharedSyncState === 'live' && !readNightConnection();
+}
+
+function subscribePagerLive(update: () => void) {
+  const events = ['roster:sync-state', 'roster:night-connection'];
+  events.forEach(event => window.addEventListener(event, update));
+  return () => events.forEach(event => window.removeEventListener(event, update));
+}
+
+function PagerTimeline({ periods, mine, bounds, now }: NonNullable<PersonalNight['pagerTimeline']> & { now: number }) {
+  const live = useSyncExternalStore(subscribePagerLive, readPagerLive);
+  const current = live && bounds ? periods.findIndex((_, index) => now >= bounds[index] && now < bounds[index + 1]) : -1;
   return <section className="nightProgressRail nightTimeline pagerTimeline" aria-label="Pager timeline">
     <div className="nightTimelineHead"><span><b>Pager timeline</b></span></div>
     <ol className="pagerTimelineTurns">
       {periods.map((period, index) => (
-        <li key={period} className={index === mine ? 'pagerTimelineMine' : undefined}>
-          <small>{index === mine ? 'Your turn' : `Turn ${index + 1}`}</small>
+        <li key={period} className={index === mine ? 'pagerTimelineMine' : undefined} aria-current={index === current ? 'time' : undefined}>
+          <small>{index === mine ? (index === current ? 'Your turn now' : 'Your turn') : `Turn ${index + 1}${index === current ? ' · now' : ''}`}</small>
           <b>{period}</b>
         </li>
       ))}
@@ -909,7 +924,7 @@ function returnToNightFocus() {
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {
   const reducedMotion = useProductReducedMotion();
-  const now = useVisibleRosterClock('today');
+  const now = useVisibleRosterClock('today', model.pagerTimeline?.bounds);
   const previousNow = useRef(now);
   const [, setPagerRevision] = useState(0);
   useEffect(() => { const update = () => setPagerRevision(value => value + 1); window.addEventListener('roster:pager-updated', update); return () => window.removeEventListener('roster:pager-updated', update); }, []);
@@ -1027,7 +1042,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
           <b>{scanContext || 'Team'}</b>
         </Pressable>
       </div>}
-      {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} />}
+      {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
       {model.pagerTimeline?.periods.length === 3
         ? <details className="pagerTheatreTimeline"><summary>Theatre timeline</summary><NightTimeline model={model} value={value} /></details>
         : <NightTimeline model={model} value={value} />}

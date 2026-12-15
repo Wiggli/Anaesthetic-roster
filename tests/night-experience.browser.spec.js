@@ -6518,3 +6518,64 @@ for(const [width,height,theme,source] of [[320,490,'dark','breaks'],[440,620,'li
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,1]);
  await page.screenshot({path:info.outputPath('pager-summary-saved.png')});
 });
+
+for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night marks only the current saved Pager turn after reopening ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const fixture=await page.evaluate(theme=>{
+  const date=cur().date;
+  window.pagerClock=Date.parse(date+'T22:29:55Z');appNowMs=()=>pagerClock;appNow=()=>new Date(pagerClock);
+  initialNightChosen=true;nightSelectionMode='manual';currentUser={id:'pager-review',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=new Date(pagerClock).toISOString();
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  window.pagerOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>pagerOnline});
+  nightOvertime[date][0].allocation_key='reliever';nightOvertime[date][1].allocation_key='seventh';
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  const order=threeWayPagerNames(applyChanges(cur())),person=order[0];
+  appStorage.setItem('anaes_my_name',person);currentPrivateProfile={profile_name:professionalName(person)};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  setSharedSyncState('live','');render();show('today');return {date,order};
+ },theme);
+ const hero=page.locator('#personalNightCard'),timeline=hero.getByRole('region',{name:'Pager timeline'});
+ await expect(hero).toContainText('Pager times not set');
+ await expect(timeline).toHaveCount(0);
+ await page.locator('#nightPagerAction .pagerDrawLauncher').click();
+ const pane=page.getByRole('dialog',{name:'Pager times'});
+ await pane.getByRole('button',{name:'Assign manually'}).click();
+ for(const [index,name] of fixture.order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ await pane.getByRole('button',{name:'Save Pager times'}).click();
+ await expect(pane.getByRole('status')).toHaveText('Saved');
+ await pane.getByRole('button',{name:'Done',exact:true}).click();
+ await expect(timeline).toBeVisible();
+ const active=timeline.locator('[aria-current=time]');
+ await expect(active).toHaveCount(0);
+ await page.evaluate(offline=>{
+  if(offline){pagerOnline=false;window.dispatchEvent(new Event('offline'))}
+  pagerClock+=10000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ },offline);
+ await page.screenshot({path:info.outputPath('pager-turn-after-return.png')});
+ if(offline){
+  await expect(active).toHaveCount(0);
+  await expect(timeline).toContainText('23:30–02:00');
+  await page.evaluate(()=>{
+   pagerOnline=true;setSharedSyncState('reconnecting','Reconnecting live updates…');
+  });
+  await expect(active).toHaveCount(0);
+  await page.evaluate(()=>{realtimeSubscribed=true;lastSuccessfulSyncAt=new Date(pagerClock).toISOString();setSharedSyncState('live','')});
+ }
+ await expect(active).toContainText('Your turn now',{timeout:1800});
+ await expect(active).toContainText('23:30–02:00');
+ await timeline.screenshot({path:info.outputPath('current-saved-pager-turn.png')});
+ await page.evaluate(date=>{
+  pagerClock=Date.parse(date+'T00:59:59Z')+86400000;
+  lastSuccessfulSyncAt=new Date(pagerClock).toISOString();setSharedSyncState('live','');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ },fixture.date);
+ await expect(active).toContainText('Your turn now');
+ await page.evaluate(()=>{pagerClock+=1000});
+ await expect(active).toContainText('Turn 2 · now',{timeout:3000});
+ await expect(active).toContainText('02:00–04:30');
+ await expect(timeline.locator('.pagerTimelineMine')).toContainText('Your turn');
+ await expect(page.locator('#datePick')).toHaveValue(fixture.date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,1]);
+});

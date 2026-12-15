@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.179","date":"15 December 2026","title":"Show the seven-nurse Pager state at the top of Breaks","changes":["The Breaks summary no longer calls seven-nurse Pager times automatic."],"policy":"normal"}];
-/* Anaesthetic Night Roster V88.179 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.180","date":"15 December 2026","title":"Label the current saved Pager turn on Night","changes":["Night marks the current turn once Pager times are saved and the roster is live."],"policy":"normal"}];
+/* Anaesthetic Night Roster V88.180 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -498,7 +498,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.179" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.180" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1250,7 +1250,7 @@ function threeWayPagerNames(r){
 var THREE_WAY_PAGER_GUIDANCE='Coordinate breaks with Pager cover';
 
 function threeWayPagerPeriods(date){
-  var timing=nightDutyTiming(date),start=maltaLocalTimestamp(date,23,30),turnLength=(timing.endUtc-start)/3;
+  var timing=nightDutyTiming(date);
   function label(timestamp){
     var clock=maltaTimePartsAt(timestamp),time=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');
     if(timing.direction==='back'){
@@ -1259,7 +1259,7 @@ function threeWayPagerPeriods(date){
     }
     return time;
   }
-  var bounds=[start,start+turnLength,start+2*turnLength,timing.endUtc].map(label);
+  var bounds=threeWayPagerBounds(date).map(label);
   return THREE_WAY_PAGER_KEYS.map(function(_,index){return bounds[index]+'–'+bounds[index+1]});
 }
 
@@ -2094,7 +2094,7 @@ function renderPersonalNight(base,r){
   host.dataset.nightContext=nightCopy.label;detail.pagerTimesPending=!!assignment.pagerPending||!!(assignment.pending&&(assignment.key==='pager'||assignment.key==='reliever'));
   if(assignment.key==='sharedPagerThree'&&!assignment.pagerPending){
     var names=threeWayPagerNames(r);
-    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),mine:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
+    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),bounds:threeWayPagerBounds(r.date),mine:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
   }else if(assignment.key==='fullLW'){
     detail.pagerTimeline={periods:[assignment.period],mine:0};
   }else if((assignment.key==='pager'||assignment.key==='reliever')&&!assignment.pending){

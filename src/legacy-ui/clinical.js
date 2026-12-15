@@ -222,7 +222,7 @@ function threeWayPagerNames(r){
 var THREE_WAY_PAGER_GUIDANCE='Coordinate breaks with Pager cover';
 
 function threeWayPagerPeriods(date){
-  var timing=nightDutyTiming(date),start=maltaLocalTimestamp(date,23,30),turnLength=(timing.endUtc-start)/3;
+  var timing=nightDutyTiming(date);
   function label(timestamp){
     var clock=maltaTimePartsAt(timestamp),time=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');
     if(timing.direction==='back'){
@@ -231,7 +231,7 @@ function threeWayPagerPeriods(date){
     }
     return time;
   }
-  var bounds=[start,start+turnLength,start+2*turnLength,timing.endUtc].map(label);
+  var bounds=threeWayPagerBounds(date).map(label);
   return THREE_WAY_PAGER_KEYS.map(function(_,index){return bounds[index]+'–'+bounds[index+1]});
 }
 
@@ -1066,7 +1066,7 @@ function renderPersonalNight(base,r){
   host.dataset.nightContext=nightCopy.label;detail.pagerTimesPending=!!assignment.pagerPending||!!(assignment.pending&&(assignment.key==='pager'||assignment.key==='reliever'));
   if(assignment.key==='sharedPagerThree'&&!assignment.pagerPending){
     var names=threeWayPagerNames(r);
-    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),mine:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
+    detail.pagerTimeline={periods:threeWayPagerPeriods(r.date),bounds:threeWayPagerBounds(r.date),mine:names.findIndex(function(nurse){return sameNurse(nurse,name)})};
   }else if(assignment.key==='fullLW'){
     detail.pagerTimeline={periods:[assignment.period],mine:0};
   }else if((assignment.key==='pager'||assignment.key==='reliever')&&!assignment.pending){
