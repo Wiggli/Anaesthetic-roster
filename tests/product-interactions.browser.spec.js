@@ -3128,3 +3128,71 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await expect(action).toBeFocused();
  expect(await page.evaluate(()=>fixtureStickyWrites)).toBe(0);
 });
+
+for(const [width,height,theme,kind] of [[320,420,'dark','team'],[375,510,'light','private'],[440,620,'light','team']])test(`Chat keeps the typing width when the character count appears ${kind} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  document.documentElement.style.setProperty('--app-viewport-height',innerHeight+'px');
+  document.documentElement.style.setProperty('--app-viewport-offset-top','0px');
+  currentUser={id:'fixture-chat-composer',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.fixtureChatWrites=0;
+  currentUserProfile.roster_name='Andre';
+  const self='fixture-chat-composer',other='fixture-chat-member';
+  const person=TEAM.find(key=>professionalName(key)==='James Galea')||TEAM.find(key=>professionalName(key).startsWith('James'));
+  const mockQuery={select(){return this},eq(){return this},order(){return this},limit:async()=>({data:[],error:null}),maybeSingle:async()=>({data:{user_id:self},error:null}),insert(){fixtureChatWrites++;throw new Error('Unexpected mocked write')}};
+  supa.from=()=>mockQuery;
+  supa.rpc=async name=>{
+   if(name==='chat_overview_v2')return{data:{
+    directory:[{person_key:'Andre',preferred_user_id:self,registered:true},{person_key:person,preferred_user_id:other,registered:true}],
+    members:[{user_id:self,person_key:'Andre',display_name:'Fixture Author'},{user_id:other,person_key:person,display_name:'Fixture Colleague'}],
+    conversations:[{id:'fixture-team-composer',kind:'group',title:'Anaesthetic Team'},{id:'fixture-private-composer',kind:'direct',user_a:self,user_b:other}]
+   },error:null};
+   if(/send|insert/.test(name))fixtureChatWrites++;
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.locator('.bottom [data-v=chat]').press('Enter');
+ await expect(page.locator('#chat')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>typeof window.openChatView==='function')).toBe(true);
+ await page.evaluate(()=>window.openChatView({force:true}));
+ if(kind==='team')await page.locator('#chatTeamEntry').press('Enter');
+ else await page.locator('#chatConversationList [data-chat-conversation="fixture-private-composer"]').press('Enter');
+ const input=page.locator(kind==='team'?'#chatTeamInput':'#chatMessageInput');
+ const send=page.locator(kind==='team'?'#chatTeamSendBtn':'#chatSendBtn');
+ const count=page.locator(kind==='team'?'#chatTeamCharacterCount':'#chatPrivateCharacterCount');
+ await expect(input).toHaveAttribute('data-chat-composer','react');
+ await input.focus();
+ await input.fill('Draft in this conversation');
+ await expect(count).toBeHidden();
+ const measure=()=>input.evaluate(el=>{
+  const box=el.getBoundingClientRect(),wrapper=el.closest('.chatComposerGlass');
+  const button=wrapper.querySelector('button').getBoundingClientRect();
+  const c=wrapper.querySelector('[aria-live]').getBoundingClientRect();
+  const pane=el.closest('.chatConversationPane').getBoundingClientRect();
+  return {input:box.width,first:box.top,last:box.bottom,send:[button.left,button.top,button.width,button.height],counter:[c.left,c.top,c.right,c.bottom],wrapper:wrapper.getBoundingClientRect().width,bounds:wrapper.getBoundingClientRect().bottom,paneBottom:pane.bottom,scrollable:el.scrollHeight>el.clientHeight};
+ });
+ const short=await measure();
+ const draft='Fixture text for a private test only. '.repeat(60).slice(0,1925);
+ await input.fill(draft);
+ await expect(count).toHaveText('75 characters remaining');
+ await expect(input).toHaveValue(draft);
+ await expect(input).toBeFocused();
+ await expect(send).toBeEnabled();
+ const long=await measure();
+ await page.screenshot({path:info.outputPath('chat-long-draft-character-count.png')});
+ expect(long.input,JSON.stringify({short,long})).toBeGreaterThanOrEqual(short.input-2);
+ expect(long.send[2]).toBeGreaterThanOrEqual(44);
+ expect(long.send[3]).toBeGreaterThanOrEqual(44);
+ expect(Math.max(long.last,long.send[1]+long.send[3])).toBeLessThanOrEqual(long.counter[1]+1);
+ expect(long.counter[3]).toBeLessThanOrEqual(Math.min(long.bounds,long.paneBottom)+1);
+ expect(long.scrollable).toBe(true);
+ await input.fill('Shortened draft');
+ await expect(count).toBeHidden();
+ expect(Math.abs((await measure()).input-short.input)).toBeLessThanOrEqual(2);
+ expect(await page.evaluate(()=>fixtureChatWrites)).toBe(0);
+});
