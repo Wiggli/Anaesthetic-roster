@@ -1010,6 +1010,14 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 .nightPlanSummaryDialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:var(--unified-type-caption);line-height:1.65;background:var(--surface-elevated);padding:14px;border-radius:12px;user-select:text}
 .nightPlanSummaryDialog pre:focus-visible{outline:2px solid var(--accent-primary);outline-offset:2px}
 .nightPlanSummaryBody [data-copy-wait]{margin-block:8px;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
+#shareAppDialog :is(.shareAppExperience,.shareQrHero){grid-template-columns:minmax(0,1fr);min-width:0}
+#shareAppDialog .dialogHead > div{min-width:0;overflow-wrap:anywhere}
+#shareAppDialog #closeShareAppDialog{flex:none;min-height:44px}
+#shareAppDialog .shareQrFrame{max-inline-size:100%}
+#shareAppDialog .shareAppActions.shareAppLinkOnly{grid-template-columns:minmax(0,1fr)}
+#shareAppDialog .shareAppActions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.shareAppActions [data-app-copy-status]{grid-column:1/-1;margin:0;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
+.shareAppActions [data-app-copy-status]:empty{position:absolute;width:1px;height:1px;overflow:hidden}
 .nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}
 .nightPlanSummaryActions button,.nightPlanSummaryDialog [data-close]{min-height:44px}
 .nightPlanSummaryBody label:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px}
