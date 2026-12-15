@@ -1181,13 +1181,36 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity retries t
  await page.screenshot({path:info.outputPath('activity-retry-complete.png')});
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster headers retain the selected date after scrolling ${width} @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height:700});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- await page.evaluate(theme=>{
-  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+for(const [width,height,font,theme,installed] of [
+ [320,700,20,'dark',false],[320,380,32,'dark',false],[390,590,32,'dark',true],
+ [440,700,20,'light',false],[956,440,24,'light',true]
+])test(`Compact roster headers retain the selected date after scrolling ${width} × ${height} / ${font} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,font,installed,width})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=font+'px';
+  if(installed){
+   document.documentElement.dataset.iosStandalone='true';
+   document.documentElement.style.setProperty('--app-safe-top',width>600?'0px':'47px');
+   document.documentElement.style.setProperty('--app-safe-bottom','21px');
+   document.documentElement.style.setProperty('--app-safe-left',width>600?'59px':'0px');
+   document.documentElement.style.setProperty('--app-safe-right',width>600?'59px':'0px');
+  }
   for(const id of ['today','changes','breaks'])document.getElementById(id).style.paddingBottom='700px';
- },theme);
+ },{theme,font,installed,width});
  const bar=page.locator('.scrollGlassHeader'),date=bar.locator('time');
+ const checkLines=(label,dateLabel)=>expect.poll(()=>bar.locator('.scrollGlassCompactTitle').evaluate(el=>{
+   const outer=el.closest('.scrollGlassHeader').getBoundingClientRect();
+   return Array.from(el.children).map(node=>{
+    const r=node.getBoundingClientRect();
+    const range=new Range();range.selectNodeContents(node);
+    const text=range.getBoundingClientRect();
+    return {
+     label:node.textContent,
+     fits:r.left>=outer.left&&r.right<=outer.right&&r.top>=outer.top&&r.bottom<=outer.bottom&&
+      text.left>=r.left-1&&text.right<=r.right+1&&node.scrollWidth<=node.clientWidth+1
+    };
+   });
+ })).toEqual([{label,fits:true},{label:dateLabel,fits:true}]);
  const expected='2026-10-04';
  await page.locator('#today').getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
  for(const [view,input,label] of [['today','datePick','Night'],['changes','changesDatePick','Changes'],['breaks','breakDatePick','Breaks']]){
@@ -1204,10 +1227,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
   await expect(date).toHaveAttribute('datetime',expected);
   await expect(date).toHaveText('04 Oct 2026');
   await expect(bar).toHaveAttribute('aria-hidden','true');
-  await expect.poll(()=>date.evaluate(el=>{
-    const bar=el.closest('.scrollGlassHeader').getBoundingClientRect(),r=el.getBoundingClientRect();
-    return r.left>=bar.left && r.right<=bar.right && r.top>=bar.top && r.bottom<=bar.bottom && el.scrollWidth<=el.clientWidth+1;
-  })).toBe(true);
+  await checkLines(label,'04 Oct 2026');
   if(view==='today'){
    const staffing=page.locator('#nightStatusRow .nightTeamStaffing');
    await expect(staffing).toHaveText('6 present');
@@ -1220,6 +1240,20 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Compact roster hea
  await page.evaluate(()=>window.scrollBy(0,document.getElementById('breakDatePick').getBoundingClientRect().bottom+60));
  await expect(date).toHaveAttribute('datetime','2026-10-08');
  await expect(date).toHaveText('08 Oct 2026');
+ if(width===320&&font===32){
+  // en-GB formats September with a wider month abbreviation.
+  await page.evaluate(()=>window.scrollTo(0,0));
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await page.locator('.bottom [data-v=changes]').click();
+  const picker=page.locator('#changesDatePick');
+  await picker.fill('2026-09-26');
+  await expect(picker).toHaveValue('2026-09-26');
+  await page.evaluate(()=>window.scrollBy(0,document.getElementById('changesDatePick').getBoundingClientRect().bottom+60));
+  await expect(date).toHaveAttribute('datetime','2026-09-26');
+  const label=await page.evaluate(()=>new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date('2026-09-26T00:00:00Z')));
+  await checkLines('Changes',label);
+  await page.screenshot({path:info.outputPath('changes-september-compact-date.png')});
+ }
 });
 
 for(const fallback of [false,true])test(`Quick Actions does not review a different date during navigation${fallback?' in fallback':''} @iphone`,async({page},info)=>{
