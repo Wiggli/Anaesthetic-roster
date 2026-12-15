@@ -1043,14 +1043,15 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(async(theme)=>{
    setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   realtimeSubscribed=true;setSharedSyncState('live','');
    const date=cur().date;
    const items=[
-    {source:'overtime',payload:{action:'added',nurse_name:'Fixture Nurse 6',changed_by:'Review Member',changed_at:'2026-10-08T20:06:00Z'}},
-    {source:'absence',payload:{action:'added',absent_name:'Fixture Nurse 7',reason:'Leave',changed_by:'Review Member',changed_at:'2026-10-08T20:05:00Z'}},
-    {source:'overtime',payload:{action:'reallocated',nurse_name:'Fixture Nurse 8',previous_allocation_key:'first1',allocation_key:'second1',changed_by:'Review Member',changed_at:'2026-10-08T20:04:00Z'}},
+    {source:'overtime',payload:{action:'added',nurse_name:'Fixture Relief Nurse',changed_by:'Review Member',changed_at:'2026-10-08T20:06:00Z'}},
+    {source:'absence',payload:{action:'added',absent_name:'Fixture Leave Nurse',reason:'Leave',changed_by:'Review Member',changed_at:'2026-10-08T20:05:00Z'}},
+    {source:'overtime',payload:{action:'reallocated',nurse_name:'Fixture Reassigned Nurse',previous_allocation_key:'first1',allocation_key:'second1',changed_by:'Review Member',changed_at:'2026-10-08T20:04:00Z'}},
     {source:'roles',payload:{action:'saved',reason:'Agreed cover swap → confirmed after handover',changed_by:'Review Member',changed_at:'2026-10-08T20:03:00Z'}},
-    {source:'overtime',payload:{action:'allocated',nurse_name:'Fixture Nurse 9',allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:02:00Z'}},
-    {source:'overtime',payload:{action:'unallocated',nurse_name:'Fixture Nurse 10',previous_allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:01:00Z'}},
+    {source:'overtime',payload:{action:'allocated',nurse_name:'Fixture Theatre Nurse',allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:02:00Z'}},
+    {source:'overtime',payload:{action:'unallocated',nurse_name:'Fixture Unassigned Nurse',previous_allocation_key:'first2',changed_by:'Review Member',changed_at:'2026-10-08T20:01:00Z'}},
 
    ];
    supa.rpc=async(name,args)=>({data:name==='night_history_page_v50'?{items:args.p_roster_date===date?items:[]}:[],error:null});
@@ -1072,16 +1073,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(rows.nth(1).locator('.historyDetail')).toHaveText('Leave');
  await expect(rows.nth(3).locator('.historyDetail')).toHaveText('Agreed cover swap → confirmed after handover');
  await expect(rows.nth(3).locator('.historyComparison')).toHaveCount(0);
- await expect(rows.nth(2).locator('strong').first()).toHaveText('Moved Fixture Nurse 8');
+ await expect(rows.nth(2).locator('strong').first()).toHaveText('Moved Fixture Reassigned Nurse');
  const allocation=rows.nth(2).locator('.historyComparison');
  await expect(allocation.locator('.historyComparisonLabel')).toHaveText(['Before','After']);
  await expect(allocation.locator('del')).toHaveText('First Part theatre · position 1');
  await expect(allocation.locator('ins')).toHaveText('Second Part theatre · position 1');
  await expect(rows.nth(2).locator('.historyMeta')).toContainText('Review Member');
- await expect(rows.nth(4).locator('strong').first()).toHaveText('Allocated Fixture Nurse 9');
+ await expect(rows.nth(4).locator('strong').first()).toHaveText('Allocated Fixture Theatre Nurse');
  await expect(rows.nth(4).locator('del')).toHaveText('Awaiting allocation');
  await expect(rows.nth(4).locator('ins')).toHaveText('First Part theatre · position 2');
- await expect(rows.nth(5).locator('strong').first()).toHaveText('Unassigned Fixture Nurse 10');
+ await expect(rows.nth(5).locator('strong').first()).toHaveText('Unassigned Fixture Unassigned Nurse');
  await expect(rows.nth(5).locator('del')).toHaveText('First Part theatre · position 2');
  await expect(rows.nth(5).locator('ins')).toHaveText('Awaiting allocation');
  await expect.poll(()=>rows.first().locator('strong').evaluate(el=>el.getBoundingClientRect().width)).toBeGreaterThan(width===320?185:290);
@@ -2882,4 +2883,109 @@ for(const [width,height,theme,mode] of [[320,420,'dark','focus'],[320,490,'dark'
  await expect(page.locator('#datePick')).toHaveValue(date);
  await expect(receipt).toBeVisible();
  expect(await page.evaluate(()=>fixtureColleagueWrites)).toBe(0);
+});
+
+for(const [width,height,theme,mode] of [[320,420,'dark','focus'],[375,510,'light','focus'],[440,620,'light','moved'],[320,490,'dark','changed']])test(`Changes keeps Activity focus reachable with staffing Undo ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(async({theme,mode})=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  const record=(nurse,minute)=>({action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'});
+  overtimeHistory[date]=[record('Previously loaded Alexandra Maria Fixture Nurse','01')];historyLoadedDates[date]=true;
+  window.activityRefreshCalls=[];window.activityFixtureWrites=0;
+  runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   if(args.p_roster_date!==date)return{data:{items:[],has_more:false},error:null};
+   activityRefreshCalls.push(args.p_roster_date);
+   if(activityRefreshCalls.length===1)return{data:null,error:{message:'Fixture history unavailable'}};
+   return new Promise(resolve=>{window.finishNewestHistory=(failed)=>resolve(failed?{data:null,error:{message:'Fixture retry still unavailable'}}:{data:{items:[{source:'overtime',payload:record('Most recent nurse','02')},{source:'overtime',payload:record('Previously loaded Alexandra Maria Fixture Nurse','01')}],has_more:false},error:null})});
+  };
+  await loadNightHistory(date,false);
+  render();show('today');return date;
+ },{theme,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const nightEntry=page.locator('#today .recentActivityPanel > summary');
+ await nightEntry.press('Enter');
+ const activity=page.locator('#changesActivity'),status=activity.locator('[data-activity-refresh-status]'),summary=activity.locator('summary');
+ const retry=activity.getByRole('button',{name:'Retry activity',exact:true});
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(summary).toBeFocused();
+ await expect(retry).toBeVisible();
+ await retry.press('Enter');
+ await expect(status).toContainText('Checking for newer activity.');
+ const waiting=activity.getByRole('button',{name:'Checking activity…',exact:true});
+ await expect(waiting).toBeFocused();
+ await expect(waiting).toHaveAttribute('aria-disabled','true');
+ await waiting.press('Enter');
+ expect(await page.evaluate(()=>activityRefreshCalls)).toEqual([date,date]);
+ await page.evaluate(date=>{
+  window.fixtureActivityUndo=0;
+  toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{fixtureActivityUndo++}});
+  clearTimeout(toastTimer);
+ },date);
+ const receipt=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+ await expect(receipt).toBeVisible();
+ const elsewhere=page.locator('#changesSelectedDateControl');
+ const dateControl=page.locator('#changesDatePick');
+ if(mode==='changed'){
+  await page.getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
+  await expect(dateControl).not.toHaveValue(date);
+ }
+ if(mode==='moved'||mode==='changed')await elsewhere.focus();
+ await page.evaluate(()=>finishNewestHistory(false));
+ if(mode!=='changed')await expect(activity).toContainText('Most recent nurse');
+ else await expect(activity).not.toContainText('Most recent nurse');
+ await expect(mode==='moved'||mode==='changed'?elsewhere:summary).toBeFocused();
+ await page.screenshot({path:info.outputPath('activity-after-retry-with-receipt.png')});
+ if(mode==='focus')await expect.poll(()=>summary.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  const top=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0;
+  const bottom=Math.min(document.querySelector('.bottom').getBoundingClientRect().top,document.querySelector('#toast').getBoundingClientRect().top);
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  return r.top>=top&&r.bottom<=bottom&&hit?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit});
+ })).toBe('visible');
+ await expect(receipt).toBeVisible();
+ expect(await page.evaluate(()=>fixtureActivityUndo)).toBe(0);
+ await expect(retry).toHaveCount(0);
+ await expect(activity.locator('time')).toHaveAttribute('datetime',mode==='changed'?await dateControl.inputValue():date);
+ expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('activity-after-retry.png')});
+});
+
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Empty Changes Activity distinguishes reconnecting from a fresh read ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:490});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(async theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  const date=cur().date;
+  currentUser={id:'fixture-empty-activity',email:'review@example.test'};realtimeSubscribed=false;lastSuccessfulSyncAt=new Date().toISOString();
+  window.fixtureEmptyActivityReads=[];window.fixtureEmptyActivityWrites=0;
+  runRosterMutation=async()=>{fixtureEmptyActivityWrites++;throw new Error('Unexpected mocked write')};
+  supa.rpc=async(name,args)=>{
+   if(name==='night_history_page_v50')fixtureEmptyActivityReads.push(args.p_roster_date);
+   return{data:{items:[],has_more:false},error:null};
+  };
+  Object.defineProperty(navigator,'onLine',{configurable:true,value:true});
+  invalidateNightHistory(date);await loadNightHistory(date,false);
+  setSharedSyncState('reconnecting','Reconnecting live updates…');render();show('today');return date;
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ const activity=page.locator('#changesActivity'),summary=activity.locator('summary');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await summary.focus();
+ await expect(summary).toBeFocused();
+ await expect(activity).toContainText('Reconnecting to check activity');
+ await expect(activity).not.toContainText('Loading activity');
+ await expect(activity).not.toContainText('No staffing change history');
+ await page.screenshot({path:info.outputPath('empty-activity-reconnecting.png')});
+ await page.evaluate(()=>{realtimeSubscribed=true;setSharedSyncState('live','')});
+ await expect(activity).toContainText('No staffing change history for this night');
+ await expect(summary).toBeFocused();
+ expect(await page.evaluate(()=>[fixtureEmptyActivityReads,fixtureEmptyActivityWrites])).toEqual([[date],0]);
 });
