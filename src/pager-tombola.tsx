@@ -410,8 +410,16 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             target.focus({preventScroll: true});
             target.classList.add('focusPulse');
             window.dispatchEvent(new Event('roster:dock-route-settled'));
-            const copy = target.querySelector<HTMLElement>('strong');
-            revealDatedRosterTarget(target, view, opening.date, copy ?? undefined);
+            const title = target.querySelector<HTMLElement>('strong') ?? undefined;
+            const reveal = () => revealDatedRosterTarget(target, view, opening.date, title);
+            reveal();
+            // Safari and Chromium can restore the page scroll after the close handler.
+            const input = new AbortController();
+            for (const event of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'focusin']) {
+              document.addEventListener(event, () => input.abort(), { capture: true, passive: true, signal: input.signal });
+            }
+            window.setTimeout(() => { if (!input.signal.aborted) reveal(); }, 120);
+            window.setTimeout(() => { if (!input.signal.aborted) reveal(); input.abort(); }, 320);
             window.setTimeout(() => target.classList.remove('focusPulse'), 900);
           }
         }
