@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.207","15 December 2026","Keep roster retry controls clear of the dock",["When you move focus to Refresh roster, keep the button and its feedback in view on Night, Changes and Breaks."],"normal"],
   ["88.206","15 December 2026","Show when the saved roster is being checked",["When the connection returns, show that the shared roster is being checked while the saved copy is still read-only."],"normal"],
   ["88.205","15 December 2026","Keep staffing names clear of actions",["Absence and overtime records keep the full name and an unobstructed action button."],"normal"],
   ["88.204","15 December 2026","Keep full names in the colleague sheet",["See the full surname in the heading and in each Message button."],"normal"],

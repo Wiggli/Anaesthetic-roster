@@ -540,7 +540,13 @@ for(const [width,theme,moves] of [[320,'dark',false],[440,'light',true]])test(`B
  await expect(planned).toHaveAccessibleDescription(/Saved roster · read-only/);
  await page.screenshot({path:info.outputPath('breaks-roster-retry-start.png')});
  await expect(refresh).toBeVisible({timeout:1800});expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
- await refresh.press('Enter');await expect.poll(()=>page.evaluate(()=>breakReads)).toEqual([true]);
+ await refresh.focus();
+ await expect.poll(()=>refresh.evaluate(el=>{
+  const rect=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  return rect.top>=0&&rect.bottom<=Math.min(innerHeight,dock.top)+1;
+ })).toBe(true);
+ await expect(refresh).toBeFocused();
+ await page.keyboard.press('Enter');await expect.poll(()=>page.evaluate(()=>breakReads)).toEqual([true]);
  await expect(refresh).toHaveAttribute('aria-disabled','true');await expect(refresh).toBeFocused();
  await page.keyboard.press('Enter');expect(await page.evaluate(()=>breakReads)).toEqual([true]);
  await page.evaluate(()=>finishBreakRefresh(false));

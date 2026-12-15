@@ -174,7 +174,7 @@ function niRenderInlineRefresh(){
     var shown=false;
     if(engaged&&button.getClientRects().length&&!document.querySelector('dialog[open]')){
       var rect=button.getBoundingClientRect(),bounds=niInlineRecoveryBounds();
-      shown=rect.bottom>bounds.top&&rect.top<bounds.bottom;
+      shown=rect.bottom>bounds.top&&rect.top<(focused?innerHeight:bounds.bottom);
     }
     row.hidden=!available;
     button.setAttribute('aria-disabled',String(pending));
@@ -459,6 +459,14 @@ function niObserve(){
 }
 function niBindLifecycle(){
   ['changes','breaks'].forEach(function(surface){niEl(surface+'InlineRefreshButton')?.addEventListener('click',niRefreshInlineRoster)});
+  inlineRecoverySurfaces.forEach(function(surface){
+    var row=niEl(surface[0]+'InlineRefresh'),button=niEl(surface[0]+'InlineRefreshButton');
+    button?.addEventListener('focus',function(){
+      requestAnimationFrame(function(){
+        if(document.activeElement===button&&document.body.dataset.view===surface[1]&&!document.querySelector('dialog[open]'))niRevealInlineRecovery(row);
+      });
+    });
+  });
   var healthTimer;
   function refreshHealth(){
     if(!niEl('nightHealthDialog')?.open)return;
