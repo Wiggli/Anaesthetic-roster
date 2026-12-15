@@ -1,10 +1,10 @@
 {
-  "version": "88.252",
+  "version": "88.253",
   "date": "15 December 2026",
-  "title": "Team in Focus",
-  "summary": "See the team from the nurse count.",
+  "title": "Focus labels",
+  "summary": "Match spoken and visible controls.",
   "changes": [
-    "Tap the nurse count on a phone to see team assignments in Focus."
+    "Use the same Focus and Full view labels on screen and for assistive tools."
   ],
   "update_policy": "normal"
 }

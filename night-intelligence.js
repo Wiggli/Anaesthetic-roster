@@ -120,7 +120,7 @@ function niEnsureCentre(){
   if(niEl('nightIntelligenceCentre'))return;
   var panel=document.querySelector('#today .nightOverviewPanel'),personal=niEl('personalNight');if(!panel||!personal)return;
   var section=niMake('section','nightIntelligenceCentre');section.id='nightIntelligenceCentre';section.setAttribute('aria-labelledby','nightIntelligenceHeading');
-  section.innerHTML='<div class="nightIntelligenceHead"><div><span class="nightIntelligenceEyebrow">Night intelligence</span><h2 id="nightIntelligenceHeading">Command centre</h2></div><button type="button" id="nightCalmToggle" class="nightIntelligenceIconBtn" aria-pressed="false" aria-label="Toggle Calm Mode">◐</button></div><div class="nightIntelligenceSignalRow"><button type="button" id="nightFreshnessSignal" class="nightIntelligenceSignal" aria-haspopup="dialog"></button><span id="nightPresenceSignal" class="nightIntelligenceSignal"></span></div><button type="button" id="nightMyNightAction" class="nightIntelligencePrimary"><span><b>My Night</b><small id="nightMyNightSummary"></small></span><span aria-hidden="true">›</span></button><button type="button" id="nightAttentionAction" class="nightIntelligenceAttention"><span><b>Attention</b><small id="nightAttentionSummary"></small></span><span id="nightAttentionBadge" class="nightIntelligenceBadge hidden"></span></button><button type="button" id="nightRecommendedAction" class="nightIntelligenceRecommended" aria-label="Open Night Intelligence recommendation" aria-describedby="nightRecommendedTitle nightRecommendedDetail"><span><b id="nightRecommendedTitle">Review this night</b><small id="nightRecommendedDetail"></small></span><span aria-hidden="true">›</span></button>';
+  section.innerHTML='<div class="nightIntelligenceHead"><div><span class="nightIntelligenceEyebrow">Night intelligence</span><h2 id="nightIntelligenceHeading">Command centre</h2></div><button type="button" id="nightCalmToggle" class="nightIntelligenceIconBtn"><span class="nightFocusIcon" aria-hidden="true">☾</span><span class="nightFocusLabel">Focus</span></button></div><div class="nightIntelligenceSignalRow"><button type="button" id="nightFreshnessSignal" class="nightIntelligenceSignal" aria-haspopup="dialog"></button><span id="nightPresenceSignal" class="nightIntelligenceSignal"></span></div><button type="button" id="nightMyNightAction" class="nightIntelligencePrimary"><span><b>My Night</b><small id="nightMyNightSummary"></small></span><span aria-hidden="true">›</span></button><button type="button" id="nightAttentionAction" class="nightIntelligenceAttention"><span><b>Attention</b><small id="nightAttentionSummary"></small></span><span id="nightAttentionBadge" class="nightIntelligenceBadge hidden"></span></button><button type="button" id="nightRecommendedAction" class="nightIntelligenceRecommended" aria-label="Open Night Intelligence recommendation" aria-describedby="nightRecommendedTitle nightRecommendedDetail"><span><b id="nightRecommendedTitle">Review this night</b><small id="nightRecommendedDetail"></small></span><span aria-hidden="true">›</span></button>';
   panel.insertBefore(section,personal);
   niEl('nightMyNightAction').onclick=function(){var target=niEl('personalNight');if(target&&target.scrollIntoView)target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
   niEl('nightAttentionAction').onclick=niOpenAttention;
@@ -292,7 +292,7 @@ function niCommands(){
     {name:'Team Chat',detail:'Open Anaesthetic Team chat',keywords:'chat message team',run:function(){if(typeof show==='function')show('chat');if(window.openChatView)window.openChatView({force:true})}},
     {name:'Full roster',detail:'Open the full published roster',keywords:'full roster dates',run:function(){if(typeof show==='function')show('roster')}},
     {name:'App health',detail:'Check connection, freshness, service worker, storage and notifications',keywords:'health troubleshoot offline sync notification',run:niOpenHealth},
-    {name:state.calm?'Turn Calm Mode off':'Turn Calm Mode on',detail:'Prioritise time, your allocation, next break and important changes',keywords:'calm focus mode',run:function(){niSetCalm(!state.calm)}},
+    {name:'Switch to '+niFocusActionLabel(),detail:state.calm?'Show all Night sections':'Prioritise time, your allocation, next break and important changes',keywords:'calm focus mode full view',run:function(){niSetCalm(!state.calm)}},
     {name:'Density · '+state.density,detail:'Cycle Auto, Compact and Comfortable spacing',keywords:'density compact comfortable spacing',run:niCycleDensity}
   ].concat(state.undo&&Date.now()-state.undo.createdAt<20000?[{name:'Undo last shared change',detail:state.undo.label||'Reverse the most recent supported change',keywords:'undo rollback',run:function(){niRoute({action:'undo'})}}]:[])
 }
@@ -304,7 +304,13 @@ function niRenderCommands(){
 function niOpenPalette(){niRenderCommands();var dialog=niEl('nightCommandPalette');niOpenDialog(dialog);setTimeout(function(){var input=niEl('nightCommandInput');if(input){input.value='';input.focus();niRenderCommands()}},20)}
 function niCycleDensity(){state.density=state.density==='auto'?'compact':state.density==='compact'?'comfortable':'auto';niWritePrefs();niApplyDensity();niAnnounce('Density set to '+state.density);niScheduleRender(10)}
 function niApplyDensity(){var root=document.documentElement,mode=state.density;if(mode==='auto')mode=window.innerWidth<=390?'compact':'comfortable';root.setAttribute('data-night-density',mode);root.setAttribute('data-night-density-preference',state.density)}
-function niSetCalm(value){state.calm=!!value;niWritePrefs();var night=niEl('today');if(night){night.removeAttribute('data-focus-team-peek');night.removeAttribute('data-focus-team-return')}document.documentElement.classList.toggle('nightCalmMode',state.calm);var button=niEl('nightCalmToggle');if(button)button.setAttribute('aria-pressed',state.calm?'true':'false');niAnnounce(state.calm?'Calm Mode on':'Calm Mode off');niScheduleRender(10)}
+function niFocusActionLabel(){return state.calm?'Full view':'Focus'}
+function niSyncFocusControl(){
+  var button=niEl('nightCalmToggle');if(!button)return;
+  var label=button.querySelector('.nightFocusLabel'),icon=button.querySelector('.nightFocusIcon'),action=niFocusActionLabel();
+  if(label&&label.textContent!==action){label.textContent=action;if(icon)icon.textContent=state.calm?'☀':'☾'}
+}
+function niSetCalm(value){state.calm=!!value;niWritePrefs();var night=niEl('today');if(night){night.removeAttribute('data-focus-team-peek');night.removeAttribute('data-focus-team-return')}document.documentElement.classList.toggle('nightCalmMode',state.calm);niSyncFocusControl();niAnnounce(state.calm?'Focus mode on':'Full view restored');niScheduleRender(10)}
 function niLongPressName(target){
   if(!target)return'';var attrs=['nurseName','absenceName','overtimeName','personName','rosterName'];for(var i=0;i<attrs.length;i++){var value=target.dataset&&target.dataset[attrs[i]];if(value)return String(value)}
   var strong=target.querySelector&&target.querySelector('strong,b,.name,.personName');return strong?String(strong.textContent||'').trim():''
@@ -438,7 +444,7 @@ function niRenderCentre(){
     button.onclick=recommendation.run;
     button.hidden=!!(recommendation.action==='review'&&recommendation.severity!=='critical'&&(alreadyShown||!state.calm&&document.querySelector('#today .availableParts.partsPending')));
   }
-  var calm=niEl('nightCalmToggle');if(calm)calm.setAttribute('aria-pressed',state.calm?'true':'false');niSyncBadge()
+  niSyncFocusControl();niSyncBadge()
 }
 function niAccessibilityPass(){
   Array.prototype.forEach.call(document.querySelectorAll('dialog'),function(dialog){if(!dialog.hasAttribute('aria-label')&&!dialog.hasAttribute('aria-labelledby')){var heading=dialog.querySelector('h1,h2,h3');if(heading){if(!heading.id)heading.id='dialog-heading-'+Math.random().toString(36).slice(2);dialog.setAttribute('aria-labelledby',heading.id)}}});

@@ -1638,7 +1638,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   const colleague=await opener.locator('b').textContent();
   await expect(back).toHaveCount(0);
   await mode.press('Enter');
-  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(mode).toHaveAccessibleName('Full view');
   await expect(team).toBeHidden();
   const savedFocus=await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'));
   expect(JSON.parse(savedFocus).calm).toBe(true);
@@ -1649,7 +1649,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(page.locator('#nightStatusRow')).toBeHidden();
   await expect(page.locator('#viewRosterBtn')).toBeHidden();
   await expect(page.locator('#nightTeamInfoBtn')).toBeHidden();
-  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(mode).toHaveAccessibleName('Full view');
   await expect(date).toHaveValue(original);
   await expect.poll(contrast).toBeGreaterThanOrEqual(4.5);
   console.log('Team title contrast',width,(await contrast()).toFixed(2));
@@ -1666,13 +1666,13 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await page.locator('#nextNightBtn').press('Enter');
   await expect(date).not.toHaveValue(original);
   await expect(team).toBeHidden();
-  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(mode).toHaveAccessibleName('Full view');
   await opener.press('Enter');
   await expect(team).toBeVisible();
   await page.locator('.bottom [data-v=breaks]').press('Enter');
   await page.locator('.bottom [data-v=today]').press('Enter');
   await expect(team).toBeHidden();
-  await expect(mode).toHaveAttribute('aria-pressed','true');
+  await expect(mode).toHaveAccessibleName('Full view');
   expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(savedFocus);
  });
 }

@@ -517,3 +517,14 @@ document.addEventListener('click', event => {
   revealDatedRosterTarget(control, view, date);
   window.setTimeout(() => control.classList.remove('focusPulse'), 900);
 });
+
+// Browser scrolling does not account for the fixed dock, particularly when
+// the Focus control moves onto its own row at larger text sizes.
+const keepNightFocusControlVisible = (event: Event) => {
+  const button = event.target instanceof Element
+    ? event.target.closest<HTMLElement>('#nightCalmToggle:focus-visible') : null;
+  const date = document.querySelector<HTMLInputElement>('#datePick')?.value;
+  if (button && date) revealDatedRosterTarget(button, 'today', date);
+};
+document.addEventListener('focusin', keepNightFocusControlVisible);
+document.addEventListener('click', keepNightFocusControlVisible);

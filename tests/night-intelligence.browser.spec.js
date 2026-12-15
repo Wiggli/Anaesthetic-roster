@@ -34,7 +34,7 @@ test('@iphone Night Intelligence stays compact and avoids duplicating the person
   await expect(page.locator('#nightMyNightAction')).toBeHidden();
   await expect(page.locator('#nightAttentionAction')).toBeHidden();
   await expect(page.locator('#nightCalmToggle')).toBeVisible();
-  await expect(page.locator('#nightCalmToggle')).toHaveAccessibleName('Toggle Calm Mode');
+  await expect(page.locator('#nightCalmToggle')).toHaveAccessibleName('Focus');
 
   await page.evaluate(() => window.NightIntelligence.openPalette());
   const palette = page.locator('#nightCommandPalette');
@@ -103,7 +103,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']]) {
       setSharedSyncState('reconnecting','Reconnecting live updates…');
     },{theme,date});
     const toggle=page.locator('#nightCalmToggle');await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-pressed','true');
+    await expect(toggle).toHaveAccessibleName('Full view');
     await expect(page.locator('#nightFreshnessSignal')).toContainText('Roster may be out of date');
     const opener=page.getByRole('button',{name:'Roster may be out of date · App health'});
     if(viaShortcut){
@@ -367,10 +367,10 @@ for(const [width,font,theme] of [[320,32,'dark'],[320,26,'light'],[440,20,'light
     targets:a.height>=44&&b.height>=44,scroll:document.documentElement.scrollWidth,
    };
   })).toMatchObject({words:1,fit:true,separated:true,stacked:width===320,targets:true,scroll:width});
-  await page.screenshot({path:info.outputPath((await toggle.getAttribute('aria-pressed'))==='true'?'connection-focus.png':'connection.png')});
+  await page.screenshot({path:info.outputPath((await toggle.locator('.nightFocusLabel').textContent())==='Full view'?'connection-focus.png':'connection.png')});
  };
  await assertFits();
- await toggle.press('Enter');await expect(toggle).toHaveAttribute('aria-pressed','true');await assertFits();
+ await toggle.press('Enter');await expect(toggle).toHaveAccessibleName('Full view');await assertFits();
  await freshness.press('Enter');await expect(page.locator('#nightHealthDialog')).toBeVisible();
  await page.keyboard.press('Escape');await expect(page.locator('#nightHealthDialog')).toBeHidden();
  await expect(freshness).toBeFocused();
@@ -823,4 +823,49 @@ test.describe('Saved roster recovery',()=>{
  await expect(form).toHaveAttribute('data-roster-night',selected);
  expect(unexpected).toEqual([]);
 });
+});
+
+for(const [width,height,theme,method] of [[320,490,'dark','keyboard'],[440,620,'light','touch']])test(`Night Focus and Full view use their visible names ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  window.focusLabelWrites=0;runRosterMutation=()=>{focusLabelWrites++;throw new Error('Unexpected mocked write')};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.locator('#datePick').inputValue(),night=page.locator('#today');
+ const control=night.locator('#nightCalmToggle');
+ await page.screenshot({path:info.outputPath('focus-control-before-use.png')});
+ await expect(control).toHaveAccessibleName('Focus');
+ await expect(control).toContainText('Focus');
+ if(method==='keyboard')await control.press('Enter');else await control.tap();
+ await expect(control).toHaveAccessibleName('Full view');
+ await expect(control).toContainText('Full view');
+ await expect(page.locator('#nightIntelligenceLive')).toContainText('Focus mode on');
+ await expect(night.locator('.teamOverviewGroup')).toBeHidden();
+ await expect(control.locator('[aria-hidden=true]')).toHaveCount(1);
+ await expect(control).not.toHaveAttribute('aria-pressed',/./);
+ if(method==='keyboard'){
+  await expect(control).toBeFocused();
+  await expect.poll(()=>control.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+   const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+   return r.top>=top&&r.bottom<=Math.min(dock.top,innerHeight)&&
+    [r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)));
+  })).toBe(true);
+ }
+ await page.screenshot({path:info.outputPath('full-view-control.png')});
+ expect(await control.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return r.height>=44&&r.left>=0&&r.right<=innerWidth&&el.scrollWidth<=el.clientWidth+1;
+ })).toBe(true);
+ await page.keyboard.press('Control+k');
+ const palette=page.getByRole('dialog',{name:'Search & commands'}),search=palette.getByRole('searchbox',{name:'Search actions'});
+ await expect(search).toBeFocused();await search.fill('calm');
+ await palette.getByRole('button',{name:/^Switch to Full view/}).click();
+ await expect(palette).toBeHidden();await expect(control).toHaveAccessibleName('Focus');
+ await expect(page.locator('#nightIntelligenceLive')).toContainText('Full view restored');
+ await expect(night.locator('.teamOverviewGroup')).toBeVisible();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>focusLabelWrites)).toBe(0);
 });

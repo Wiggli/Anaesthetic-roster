@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.253","15 December 2026","Focus labels",["Use the same Focus and Full view labels on screen and for assistive tools."],"normal"],
   ["88.252","15 December 2026","Team in Focus",["Tap the nurse count on a phone to see team assignments in Focus."],"normal"],
   ["88.251","15 December 2026","Night Focus",["Return keyboard focus to the date when the team preview closes."],"normal"],
   ["88.250","15 December 2026","Pager layout",["Put theatre teams on labelled rows."],"normal"],
