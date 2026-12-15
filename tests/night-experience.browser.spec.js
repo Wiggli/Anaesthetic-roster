@@ -5280,3 +5280,34 @@ for(const [width,height,theme,mode] of [[320,490,'dark','incoming'],[440,620,'li
  await name.fill('Fixture Independent Nurse');
  await expect(conflict).toHaveText('');await expect(save).toBeEnabled();
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','rostered'],[440,620,'light','absence']])test(`Add overtime flags a name already on the base roster before Save ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  const base=cur(),date=base.date,key=base.first1,label=professionalName(key);
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date]=[];
+  if(mode==='absence')nightChanges[date]=[{id:'test-absence',absent_name:key,reason:'Leave'}];
+  currentUser={id:'fixture-overtime-roster-clash',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.rosteredOvertimeWrites=0;runRosterMutation=async()=>{rosteredOvertimeWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return {date,draft:' '+key.toLowerCase()+' ',label};
+ },{theme,mode});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true}),name=sheet.getByLabel('Overtime nurse');
+ const save=sheet.getByRole('button',{name:'Add overtime',exact:true}),conflict=sheet.locator('#overtimeConflict');
+ await name.fill(infoDate.draft);await name.focus();
+ await page.screenshot({path:info.outputPath('already-rostered-feedback.png')});
+ await expect(conflict).toHaveText(infoDate.label+' is already on this night’s roster.');
+ await expect(name).toHaveAccessibleDescription(/already on this night’s roster/);
+ await expect(name).toHaveAttribute('aria-invalid','true');
+ await expect(save).toBeDisabled();
+ await name.press('Enter');
+ await expect(name).toBeFocused();
+ await expect(name).toHaveValue(infoDate.draft);
+ await expect(sheet).toHaveAttribute('data-roster-night',infoDate.date);
+ expect(await page.evaluate(()=>rosteredOvertimeWrites)).toBe(0);
+ await name.fill('Fixture Independent Nurse');
+ await expect(conflict).toHaveText('');await expect(save).toBeEnabled();
+ await expect(name).not.toHaveAttribute('aria-invalid','true');
+});

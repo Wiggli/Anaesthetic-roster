@@ -1,11 +1,11 @@
 {
-  "version": "88.145",
+  "version": "88.146",
   "date": "15 December 2026",
-  "title": "Spot similar overtime names early",
-  "summary": "Changes flags a possible match before you add an overtime nurse.",
+  "title": "Explain why a rostered nurse cannot be added twice",
+  "summary": "Add overtime shows when the typed nurse is already on that night’s roster.",
   "changes": [
-    "Add overtime shows the existing similar name while you type or when a colleague records it.",
-    "Exact duplicates still cannot be added, and similar names still require the same confirmation."
+    "Changes now explains the existing rostered-name restriction as you type, before you try to save.",
+    "You can correct the name in place. The selected night and staffing rules stay the same."
   ],
   "update_policy": "normal"
 }

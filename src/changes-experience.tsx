@@ -35,6 +35,7 @@ type ChangesForms = {
   names: { value: string; label: string }[];
   editing: { id: string; absent_name: string; reason?: string; updated_at?: string } | null;
   overtimeSuggestions: string[];
+  overtimeRostered?: { value: string; label: string }[];
 };
 
 type RoleOverride = {
@@ -447,7 +448,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
   const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
   const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => record.name.toLowerCase() === nameKey);
-  const similarOvertime = open && mode === 'overtime' && !dateChanged && !duplicateOvertime
+  const rosteredOvertime = mode === 'overtime' && !dateChanged && model.forms.overtimeRostered?.find(record => record.value.toLowerCase() === nameKey);
+  const blockedOvertime = Boolean(rosteredOvertime || duplicateOvertime);
+  const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime
     ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))
     : '';
   const reduced = useProductReducedMotion();
@@ -455,9 +458,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   useLayoutEffect(() => {
     if (!open) return;
     if (sheet.current && !sheet.current.open) sheet.current.showModal();
-    if (duplicateOvertime) sheet.current?.querySelector('#overtimeName')?.setAttribute('aria-invalid', 'true');
+    if (blockedOvertime) sheet.current?.querySelector('#overtimeName')?.setAttribute('aria-invalid', 'true');
     dispatchAction({ action: 'staffing-mounted' });
-  }, [model, mode, open, name, duplicateOvertime]);
+  }, [model, mode, open, name, blockedOvertime]);
 
   useLayoutEffect(() => {
     if (dateChanged) {
@@ -482,10 +485,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   useLayoutEffect(() => {
     if (dateChanged || saving) return;
-    if (unavailableName || duplicateOvertime || similarOvertime) {
+    if (unavailableName || blockedOvertime || similarOvertime) {
       revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
     }
-  }, [dateChanged, saving, mode, unavailableName, duplicateOvertime, similarOvertime]);
+  }, [dateChanged, saving, mode, unavailableName, rosteredOvertime, duplicateOvertime, similarOvertime]);
 
   useLayoutEffect(() => {
     if (!open || dateChanged) return;
@@ -678,7 +681,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <input
         id="overtimeName"
         aria-describedby="overtimeFormMessage overtimeConflict"
-        aria-invalid={duplicateOvertime ? true : undefined}
+        aria-invalid={blockedOvertime ? true : undefined}
         disabled={saving}
         type="text"
         autoComplete="off"
@@ -700,14 +703,15 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <div>
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
-          {duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.`
+          {rosteredOvertime ? `${rosteredOvertime.label} is already on this night’s roster.`
+            : duplicateOvertime ? `${duplicateOvertime.name} is already on the overtime list for this night.`
             : similarOvertime ? `Possible match: ${similarOvertime}. Check the overtime list before adding.` : ''}
         </div>
         <div id="overtimeConnection" className="staffingConnection" role="status" />
         {refreshFeedback}
       </div>
       {refresh}
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={duplicateOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={blockedOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>
