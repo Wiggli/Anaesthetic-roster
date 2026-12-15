@@ -111,7 +111,7 @@ g.refreshSharedPagerForSummary = async (date: string) => {
 };
 g.sharedPagerDraftDates = () => Array.from(drafts.keys());
 g.openSharedPagerEditor = openEditor;
-g.sharedPagerPersonal = (date: string) => { const state = sharedPagerState(date), row = validOrder(date), name = typeof g.myName === 'function' ? g.myName() : '', mine = row && segments(date, row.nurse_order).find(item => sameNurse(item.name, name)); return { eligible: state.eligible, title: mine ? `Your Pager · turn ${mine.index + 1}` : 'Shared Pager', label: mine ? mine.label : state.ready ? 'Agreed order not saved' : 'Theatre arrangement needed' }; };
+g.sharedPagerPersonal = (date: string) => { const state = sharedPagerState(date), row = validOrder(date), name = typeof g.myName === 'function' ? g.myName() : '', mine = row && segments(date, row.nurse_order).find(item => sameNurse(item.name, name)); return { eligible: state.eligible, title: mine ? `Your Pager · turn ${mine.index + 1}` : 'Shared Pager', label: mine ? mine.label : row ? 'Pager order saved' : state.ready ? 'Agreed order not saved' : 'Theatre arrangement needed' }; };
 g.sharedPagerSummary = (date: string) => { const row = validOrder(date); return row ? summaryText(date, row.nurse_order) : sharedPagerState(date).eligible ? 'Shared Pager 00:00–07:00 · agreed order not saved.' : ''; };
 function formatHours(hours: number) { if (Math.abs(hours - Math.round(hours)) < .001) return `${Math.round(hours)}h`; const minutes = Math.round(hours * 60); return `${Math.floor(minutes / 60)}h ${minutes % 60}m`; }
 function timingFor(date: string) { return typeof g.nightDutyTiming === 'function' ? g.nightDutyTiming(date) : null; }

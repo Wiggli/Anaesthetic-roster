@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.162","15 December 2026","Show the saved four-nurse Pager order accurately",["The personal shortcut no longer says the team’s order is unsaved just because you do not have a turn.","If you do have a turn, Night still shows your own turn and its saved time."],"normal"],
   ["88.161","15 December 2026","Distinguish a sent assignment from an unverified roster",["When an assignment was accepted but the latest roster could not load, Changes asks you to refresh and check instead of reporting that no allocation was saved.","Refreshing checks the same night without sending the assignment again."],"normal"],
   ["88.160","15 December 2026","Keep the four-nurse assignment shortcut on the right night",["The four-nurse Night card leads to the correct setup step in Assignments.","If the selected night changes while opening that shortcut, no assignment sheet opens for the newer night."],"normal"],
   ["88.159","15 December 2026","Keep Night’s current headcount in view",["See how many nurses are present alongside the readiness status, without reading the whole staffing calculation first.","Assignment and phase updates no longer replace the headcount or hide the reason it changed."],"normal"],
