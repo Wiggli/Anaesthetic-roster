@@ -1,10 +1,10 @@
 {
-  "version": "88.210",
+  "version": "88.211",
   "date": "15 December 2026",
-  "title": "Keep Assignments easy to reach",
-  "summary": "Returning to Changes keeps Assignments clear of the save receipt.",
+  "title": "Keep Pager keyboard focus",
+  "summary": "Pager focus follows manual entry, redraw and Done.",
   "changes": [
-    "Close Assignments without the staffing receipt covering the button. Undo stays available."
+    "Keep keyboard focus on the next Pager control."
   ],
   "update_policy": "normal"
 }

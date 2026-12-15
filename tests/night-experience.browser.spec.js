@@ -476,7 +476,7 @@ test('agreed Pager turns and confirmed redraw share the same saved roster', asyn
    render();
  });
  await expect(sheet.getByRole('status')).toContainText('Close and reopen');
- await expect(save).toBeDisabled();
+ await expect(save).toHaveCount(0);
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(3);
 });
 
@@ -7178,4 +7178,66 @@ for(const [width,height,theme,large] of [[320,620,'dark',true],[390,620,'dark',t
  await expect(page.locator('#overtimeList')).toContainText(fixture.names[0]);
  await expect(page.locator('#overtimeList')).toContainText(fixture.names[1]);
  expect(await page.evaluate(()=>longNameWrites)).toBe(0);
+});
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Seven-person Pager keyboard handoffs ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await openSevenNursePagerReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ const launcher=page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/});
+ await launcher.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const manual=sheet.getByRole('button',{name:'Assign manually'});
+ const choices=sheet.getByRole('combobox');
+ const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
+ const redraw=sheet.getByRole('button',{name:'Redraw',exact:true});
+ const confirm=sheet.getByRole('button',{name:'Confirm redraw',exact:true});
+ const done=sheet.getByRole('button',{name:'Done',exact:true});
+ async function visibleInSheet(el){
+  await expect.poll(()=>el.evaluate(node=>{
+   const item=node.getBoundingClientRect(),area=node.closest('.pagerDrawContent').getBoundingClientRect();
+   return item.top>=area.top-1&&item.bottom<=area.bottom+1;
+  })).toBe(true);
+ }
+ async function focusedAndVisible(el){
+  await expect(el).toBeFocused();
+  await visibleInSheet(el);
+ }
+ if(info.project.use.hasTouch)await manual.tap();else await manual.click();
+ await visibleInSheet(choices.first());
+ await expect(choices.first()).not.toBeFocused();
+ await cancel.press('Enter');
+ await focusedAndVisible(manual);
+ await manual.press('Enter');
+ await expect(choices.first()).toBeVisible();
+ await page.screenshot({path:info.outputPath('pager-manual-keyboard.png')});
+ await focusedAndVisible(choices.first());
+ await cancel.press('Enter');
+ await focusedAndVisible(manual);
+ const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
+ await manual.press('Enter');
+ for(const [index,name] of names.entries())await choices.nth(index).selectOption(name);
+ await sheet.getByRole('button',{name:'Save Pager times',exact:true}).press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ await focusedAndVisible(done);
+ await redraw.press('Enter');
+ await focusedAndVisible(confirm);
+ await cancel.press('Enter');
+ await focusedAndVisible(redraw);
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(1);
+ await redraw.press('Enter');
+ await confirm.press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ await focusedAndVisible(done);
+ const saved=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).map(professionalName));
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(saved);
+ await page.screenshot({path:info.outputPath('pager-after-redraw-keyboard.png')});
+ await page.keyboard.press('Enter');
+ await expect(sheet).toBeHidden();
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue('2026-11-21');
+ const pager=page.getByRole('region',{name:'Labour Ward / Pager',exact:true});
+ for(const name of saved)await expect(pager).toContainText(name);
+ expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(2);
 });
