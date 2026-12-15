@@ -1,10 +1,10 @@
 {
-  "version": "88.209",
+  "version": "88.210",
   "date": "15 December 2026",
-  "title": "Respond to the next dock tap",
-  "summary": "Tap or use the keyboard straight after swiping.",
+  "title": "Keep Assignments easy to reach",
+  "summary": "Returning to Changes keeps Assignments clear of the save receipt.",
   "changes": [
-    "New taps work right after a swipe. Accidental double activation stays blocked."
+    "Close Assignments without the staffing receipt covering the button. Undo stays available."
   ],
   "update_policy": "normal"
 }

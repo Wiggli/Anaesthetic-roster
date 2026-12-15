@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.210","15 December 2026","Keep Assignments easy to reach",["Close Assignments without the staffing receipt covering the button. Undo stays available."],"normal"],
   ["88.209","15 December 2026","Respond to the next dock tap",["New taps work right after a swipe. Accidental double activation stays blocked."],"normal"],
   ["88.208","15 December 2026","Leave the phone’s gesture area clear",["Swipes in the bottom and side safe areas no longer change roster screens. Tap or swipe across the dock controls as before."],"normal"],
   ["88.207","15 December 2026","Keep roster retry controls clear of the dock",["When you move focus to Refresh roster, keep the button and its feedback in view on Night, Changes and Breaks."],"normal"],
