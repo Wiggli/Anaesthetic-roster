@@ -542,6 +542,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const [saving, setSaving] = useState(false);
   const [recovery, setRecovery] = useState(staffingRecovery);
   const refreshButton = useRef<HTMLButtonElement>(null);
+  const recoveryField = useRef<HTMLElement | null>(null);
   const refreshRequest = useRef<string | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const refreshResult = useRef<HTMLDivElement>(null);
@@ -605,7 +606,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       const next = staffingRecovery();
       if (next === 'ready' || next === 'offline') setRefreshFailed(false);
       if ((next === 'ready' || next === 'offline') && document.activeElement === refreshButton.current) {
-        (sheet.current?.querySelector<HTMLElement>('#' + (mode === 'absence' ? (editing ? 'changeReason' : 'absentName') : 'overtimeName')) || titleRef.current)?.focus();
+        const field = sheet.current?.querySelector<HTMLElement>('#' + (mode === 'absence' ? (editing ? 'changeReason' : 'absentName') : 'overtimeName')) || titleRef.current;
+        if (next === 'ready' && mode === 'absence' && !editing) recoveryField.current = field;
+        field?.focus();
       }
       setRecovery(next);
       dispatchAction({ action: 'staffing-mounted' });
@@ -646,6 +649,25 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     const offset = bottom > bounds.bottom ? bottom - bounds.bottom + 4 : top < bounds.top ? top - bounds.top - 4 : 0;
     if (offset) form.scrollTop += offset;
   }, [refreshFailed]);
+
+  useLayoutEffect(() => {
+    if (!open || dateChanged || recovery !== 'ready' || !recoveryField.current) return;
+    const frame = requestAnimationFrame(() => {
+      const field = recoveryField.current;
+      recoveryField.current = null;
+      const dialog = sheet.current;
+      if (!field || document.activeElement !== field || !recordedAbsence || !dialog?.open ||
+          dialog.dataset.rosterNight !== currentChangesModel?.date) return;
+      const notice = dialog.querySelector<HTMLElement>('#absenceConflict');
+      const body = notice?.closest<HTMLElement>('.staffingSheetBody');
+      if (!notice || !body) return;
+      // This warning now precedes the picker, so Tab can go straight to another nurse.
+      notice.focus({preventScroll: true});
+      const bounds = body.getBoundingClientRect(), box = notice.getBoundingClientRect();
+      if (box.top < bounds.top + 6 || box.bottom > bounds.bottom - 6) body.scrollTop += box.top - bounds.top - 6;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, dateChanged, recovery, recordedAbsence]);
 
   const refresh = !saving && (recovery === 'saved' || recovery === 'checking') ? (
     <button className="quietAction wide tw:min-h-11" type="button" ref={refreshButton}
@@ -759,6 +781,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   };
 
   const form = mode === 'absence' ? <>
+    <div id="absenceConflict" className="staffingConflict" role="status" tabIndex={-1}>{unavailableName
+      ? recordedAbsence ? `${absenceLabel} is already marked absent for this night. Choose another nurse.`
+        : 'That nurse is no longer available to mark absent. Choose another nurse.'
+      : ''}</div>
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
       <FieldShell label="Nurse">
         <select id="absentName" aria-describedby="absenceFormMessage absenceConflict" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
@@ -773,10 +799,6 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         </select>
       </FieldShell>
     </div>
-    <div id="absenceConflict" className="staffingConflict" role="status">{unavailableName
-      ? recordedAbsence ? `${absenceLabel} is already marked absent for this night. Choose another nurse.`
-        : 'That nurse is no longer available to mark absent. Choose another nurse.'
-      : ''}</div>
     <div className="staffingRetryArea">
       <div>
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />

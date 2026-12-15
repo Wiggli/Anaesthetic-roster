@@ -1,10 +1,10 @@
 {
-  "version": "88.234",
+  "version": "88.235",
   "date": "15 December 2026",
-  "title": "Roster date",
-  "summary": "See the date.",
+  "title": "Absence",
+  "summary": "Clear retry.",
   "changes": [
-    "Reveal the selected night."
+    "Show duplicate absence early."
   ],
   "update_policy": "normal"
 }
