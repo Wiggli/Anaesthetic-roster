@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.193","15 December 2026","Keep focus when Night’s plan changes",["If another nurse changes staffing while you’re focused on Review and confirm, Night moves focus to the updated status without changing the selected night."],"normal"],
   ["88.192","15 December 2026","Keep keyboard focus when staffing Undo expires",["If Undo expires while you’re focused on it, focus returns to your current tab."],"normal"],
   ["88.191","15 December 2026","Label Activity when the roster is out of date",["Changes labels older Activity and won’t call it empty until the roster is current."],"normal"],
   ["88.190","15 December 2026","Keep earlier Activity readable without a connection",["Already loaded Activity stays open. Loading more waits for a live roster."],"normal"],

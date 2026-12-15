@@ -6929,3 +6929,42 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.next);
  expect(await page.evaluate(()=>fixtureExpiryCalls)).toEqual([['remove_night_overtime_v49',infoDate.id]]);
 });
+
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night keeps focus when plan confirmation becomes a Pager decision ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const date=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const [cover,extra]=nightOvertime[date];cover.allocation_key='reliever';nightOvertime[date]=[cover];window.nextFocusSeventh=extra;
+  labourOrders[date]={roster_date:date,first_part_name:base.pager,second_part_name:cover.nurse_name,updated_at:'2026-11-25T21:59:00Z'};
+  nightPlanStatuses={};nightRoleOverrides={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  setSharedSyncState('live','');render();return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=today]').press('Enter');
+ const panel=page.getByRole('region',{name:'Tonight at a glance'}),opener=panel.getByRole('button',{name:'Review and confirm',exact:true});
+ const status=panel.locator('.nightSignalState'),dateControl=page.locator('#nightSelectedDateControl');
+ await expect(status.locator('b')).toHaveText('Plan to confirm');
+ await opener.focus();await expect(opener).toBeFocused();
+ await page.screenshot({path:info.outputPath('six-before-pager-plan-updates.png')});
+ if(move)await dateControl.focus();
+ await page.evaluate(date=>{
+  nightOvertime[date].push({...nextFocusSeventh,allocation_key:'seventh',updated_at:'2026-11-25T22:05:00Z'});
+  render();
+ },date);
+ await expect(opener).toHaveCount(0);await expect(status.locator('b')).toHaveText('Set Pager times');
+ await expect(move?dateControl:status).toBeFocused({timeout:2200});
+ if(!move)await expect.poll(()=>status.evaluate(el=>{
+  const rect=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+  const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+  return {clear:rect.top>=(header?.bottom??0)-1&&rect.bottom<=Math.min(dock.top,innerHeight)+1,hit:el.contains(hit)};
+ })).toEqual({clear:true,hit:true});
+ await page.screenshot({path:info.outputPath('seven-after-pager-plan-updates.png')});
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDate')).toContainText('Pager times pending');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});

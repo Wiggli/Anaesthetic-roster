@@ -718,20 +718,28 @@ function NightStatus({ model, previousConfirm }: { model: NightSummary; previous
   const statusRef = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const target = statusRef.current;
-    if (!previousConfirm || previousConfirm.isConnected || provisional || !target ||
+    if (!previousConfirm || previousConfirm.isConnected || !target ||
         document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date || !target.getClientRects().length) return;
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
-    const bounds = target.getBoundingClientRect();
-    const header = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
-    const dock = document.querySelector('.bottom')?.getBoundingClientRect();
-    if (bounds.top < (header?.bottom ?? 0) + 8 || bounds.bottom > Math.min(dock?.top ?? innerHeight, innerHeight) - 8) {
-      target.scrollIntoView({ block: 'center', behavior: 'instant' });
-      window.dispatchEvent(new Event('roster:dock-route-settled'));
-    }
-  }, [model.date, previousConfirm, provisional]);
+    const reveal = () => {
+      if (document.activeElement !== target || !target.getClientRects().length ||
+          document.body.dataset.view !== 'today' ||
+          document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+      const bounds = target.getBoundingClientRect();
+      const header = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+      const dock = document.querySelector('.bottom')?.getBoundingClientRect();
+      if (bounds.top < (header?.bottom ?? 0) + 8 || bounds.bottom > Math.min(dock?.top ?? innerHeight, innerHeight) - 8) {
+        target.scrollIntoView({ block: 'center', behavior: 'instant' });
+        window.dispatchEvent(new Event('roster:dock-route-settled'));
+      }
+    };
+    reveal();
+    // The Pager action is rendered separately and can change the layout in the next frame.
+    requestAnimationFrame(() => requestAnimationFrame(reveal));
+  }, [model.date, previousConfirm]);
 
 
   return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
@@ -1257,7 +1265,7 @@ export function renderNightExperience(model: NightSummary) {
         </Pressable>
       : null} />);
   const confirm = document.querySelector<HTMLElement>('#nightStatusRow .nightSignalTask[data-night-confirm-date]:focus');
-  const previousConfirm = !model.confirmNeeded && confirm?.dataset.nightConfirmDate === model.date ? confirm ?? undefined : undefined;
+  const previousConfirm = confirm?.dataset.nightConfirmDate === model.date ? confirm ?? undefined : undefined;
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousConfirm={previousConfirm} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');

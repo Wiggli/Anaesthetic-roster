@@ -1705,3 +1705,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: if a keyboard user was focused on the staffing Undo button when it expired, focus fell back to the page. Return focus to the current tab as the app already does when Undo is pressed. Keep the existing timeout and respect focus if the user moved elsewhere.
 - Remove synthetic overtime, switch to another night, and let Undo expire at 320×490 dark with enlarged text. At 440×620 light, move to the date control before expiry. Verify focus goes back to the tab only in the first case, no Undo is sent, and neither case switches the selected night. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.193, 15 December 2026
+
+- Night: six nurses can have an agreed Pager order and still need final plan confirmation. If the team goes to seven while a nurse is focused on Review and confirm, that button disappears and the new next step is to set Pager times. Return keyboard focus to the updated Night status on the same date, whether it is ready or still needs a decision. Leave focus alone if the nurse has moved it.
+- Start from Night at 320×490 dark with enlarged text and 440×620 light. Apply the seventh nurse in a simulated colleague update. Verify the replacement status and focus, then open Breaks for the same date and confirm Pager times are pending, with no writes. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
