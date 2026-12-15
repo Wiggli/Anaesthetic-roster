@@ -659,7 +659,7 @@ function subscribeNightConnection(onChange: () => void) {
 
 function readNightConnection() { return document.getElementById('nightStatusRow')?.dataset.rosterWarning ?? ''; }
 
-function NightStatus({ model, previousConfirm }: { model: NightSummary; previousConfirm?: HTMLElement }) {
+function NightStatus({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const headcount = `${model.nurseCount} present`;
   const staffing = model.staffingCalculation || [
@@ -720,13 +720,14 @@ function NightStatus({ model, previousConfirm }: { model: NightSummary; previous
   const needsReview = provisional || Boolean(rosterWarning);
   const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
   const statusRef = useRef<HTMLSpanElement>(null);
+  const reviewRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    const target = statusRef.current;
-    if (!previousConfirm || previousConfirm.isConnected || !target ||
+    const target = reviewRef.current ?? statusRef.current;
+    if (!previousAction || previousAction.isConnected || !target ||
         document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date || !target.getClientRects().length) return;
-    target.tabIndex = -1;
+    if (target === statusRef.current) target.tabIndex = -1;
     target.focus({ preventScroll: true });
     const reveal = () => {
       if (document.activeElement !== target || !target.getClientRects().length ||
@@ -743,7 +744,7 @@ function NightStatus({ model, previousConfirm }: { model: NightSummary; previous
     reveal();
     // The Pager action is rendered separately and can change the layout in the next frame.
     requestAnimationFrame(() => requestAnimationFrame(reveal));
-  }, [model.date, previousConfirm]);
+  }, [model.date, previousAction]);
 
 
   return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Tonight at a glance">
@@ -760,7 +761,7 @@ function NightStatus({ model, previousConfirm }: { model: NightSummary; previous
     {hasBreakdown && <p className="nightTeamStaffingBreakdown" aria-hidden="true">{staffing}</p>}
     <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
-    {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
+    {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
     </Pressable>}
   </section>;
@@ -1281,9 +1282,11 @@ export function renderNightExperience(model: NightSummary) {
           <span aria-hidden="true">›</span>
         </Pressable>
       : null} />);
-  const confirm = document.querySelector<HTMLElement>('#nightStatusRow .nightSignalTask[data-night-confirm-date]:focus');
-  const previousConfirm = confirm?.dataset.nightConfirmDate === model.date ? confirm ?? undefined : undefined;
-  rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousConfirm={previousConfirm} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
+  const status = document.getElementById('nightStatusRow');
+  const previousAction = status && status.dataset.nightActionDate === model.date
+    ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .availablePartsAction):focus') ?? undefined : undefined;
+  if (status) status.dataset.nightActionDate = model.date;
+  rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');
   const activeDate = active?.dataset.nightPagerOrder ?? active?.dataset.pagerDrawDate ?? active?.dataset.nightCoverDate;
