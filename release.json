@@ -1,10 +1,10 @@
 {
-  "version": "88.229",
+  "version": "88.230",
   "date": "15 December 2026",
-  "title": "Keep Pager Save in reach",
-  "summary": "Changes brings Save above Undo.",
+  "title": "Manual copy",
+  "summary": "Review the plan.",
   "changes": [
-    "Reveal Save Pager order without dismissing staffing Undo."
+    "Select the plan if Copy fails."
   ],
   "update_policy": "normal"
 }

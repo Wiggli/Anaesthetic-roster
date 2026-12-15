@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.230","15 December 2026","Manual copy",["Select the plan if Copy fails."],"normal"],
   ["88.229","15 December 2026","Keep Pager Save in reach",["Reveal Save Pager order without dismissing staffing Undo."],"normal"],
   ["88.228","15 December 2026","Keep colleagues in view",["Keep the named colleague visible when staffing Undo is open."],"normal"],
   ["88.227","15 December 2026","Keep your break in view",["Reveal your break above the staffing notice."],"normal"],

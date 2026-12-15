@@ -388,13 +388,14 @@ function showNightPlanSummary(){
   refresh.onclick=reload;
   copy.onclick=async function(){
     if(copy.getAttribute('aria-disabled')==='true'||!canSend())return;
-    var revision=previewRevision,message;
+    var revision=previewRevision,failed;
     copy.setAttribute('aria-disabled','true');status.textContent='Copying the preview…';
-    try{await navigator.clipboard.writeText(preview);message='Copied. Open Messenger and paste into your conversation.'}
-    catch(error){message='Copy unavailable. Select and copy the message above.'}
+    try{await navigator.clipboard.writeText(preview)}
+    catch(error){failed=true}
     copy.removeAttribute('aria-disabled');
     if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
-    status.textContent=message;
+    status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
+    if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));
   };
   email.onclick=function(){if(!canSend())return;previewRevision++;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
   document.body.appendChild(dialog);dialog.showModal();reload();
