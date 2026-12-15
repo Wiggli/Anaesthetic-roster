@@ -1,10 +1,10 @@
 {
-  "version": "88.195",
+  "version": "88.196",
   "date": "15 December 2026",
-  "title": "Make the Chat dock count accessible",
-  "summary": "The Chat button includes the unread count in its accessible label.",
+  "title": "Keep the return shortcut current",
+  "summary": "A pinned night stays put while the return shortcut updates.",
   "changes": [
-    "The Chat button announces unread messages, including the actual count when the badge shows 99+. Reading messages or signing out clears the count from the button."
+    "After 07:00, the shortcut says it will open the next roster night."
   ],
   "update_policy": "normal"
 }
