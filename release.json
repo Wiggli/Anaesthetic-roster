@@ -1,10 +1,10 @@
 {
-  "version": "88.139",
+  "version": "88.140",
   "date": "15 December 2026",
-  "title": "Show an automatic roster refresh",
-  "summary": "See why Refresh roster is temporarily unavailable.",
+  "title": "Explain a failed automatic roster refresh",
+  "summary": "Know when a saved roster is still on screen.",
   "changes": [
-    "Night, Changes and Breaks show when the app is already refreshing a saved roster."
+    "If the automatic refresh fails, the app explains that the roster shown is still the saved copy."
   ],
   "update_policy": "normal"
 }

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.140","15 December 2026","Explain a failed automatic roster refresh",["If the automatic refresh fails, the app explains that the roster shown is still the saved copy."],"normal"],
   ["88.139","15 December 2026","Show an automatic roster refresh",["Night, Changes and Breaks show when the app is already refreshing a saved roster."],"normal"],
   ["88.138","15 December 2026","Keep focus visible after discarding a draft",["After rollover, dismissing a draft returns focus to a visible control on the current night."],"normal"],
   ["88.137","15 December 2026","Show which night is still saving",["Changes names the original night while a staffing save is still running."],"normal"],
