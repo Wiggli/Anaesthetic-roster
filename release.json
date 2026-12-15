@@ -1,11 +1,11 @@
 {
-  "version": "88.151",
+  "version": "88.152",
   "date": "15 December 2026",
-  "title": "Keep your place when retrying Activity",
-  "summary": "Retry activity stays in place while checking. The keyboard stays in Activity when the list refreshes.",
+  "title": "Show connection changes while Activity is open",
+  "summary": "If the connection drops while you are reading Activity, earlier entries stay visible and the app labels them immediately.",
   "changes": [
-    "You can see that a retry is already running without starting it again.",
-    "If you were still focused on Retry, successful refresh returns focus to the dated Activity heading."
+    "Changes labels the Activity list as earlier results when the connection drops or is still coming back.",
+    "If the app is using a saved roster, Activity points to Refresh roster instead of asking you to reconnect."
   ],
   "update_policy": "normal"
 }

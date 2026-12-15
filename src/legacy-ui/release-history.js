@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.152","15 December 2026","Show connection changes while Activity is open",["Changes labels the Activity list as earlier results when the connection drops or is still coming back.","If the app is using a saved roster, Activity points to Refresh roster instead of asking you to reconnect."],"normal"],
   ["88.151","15 December 2026","Keep your place when retrying Activity",["You can see that a retry is already running without starting it again.","If you were still focused on Retry, successful refresh returns focus to the dated Activity heading."],"normal"],
   ["88.150","15 December 2026","Tell when Activity is showing earlier results",["Activity labels earlier results if it is checking, offline, or could not load the latest entries.","Retry activity appears above those entries after a failed refresh."],"normal"],
   ["88.149","15 December 2026","Keep Save in reach after choosing a Pager nurse",["A tap moves the page only when Save Pager order would be hidden or too close to the dock.","The choice remains a draft until you press Save. Keyboard navigation is unchanged."],"normal"],

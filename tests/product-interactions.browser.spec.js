@@ -2261,6 +2261,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','failure'],[440,620,'lig
   nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   const record=(nurse,minute)=>({action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'});
   overtimeHistory[date]=[record('Previously loaded nurse','01')];historyLoadedDates[date]=true;
+  realtimeSubscribed=true;setSharedSyncState('live','');
   window.activityRefreshCalls=[];window.activityFixtureWrites=0;
   runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
   supa.rpc=async(name,args)=>{
@@ -2284,7 +2285,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','failure'],[440,620,'lig
  await expect(summary).toBeFocused();
  await expect(activity).toContainText('Previously loaded nurse');
  await page.screenshot({path:info.outputPath('activity-before-refresh.png')});
- await expect(status).toHaveText(mode==='offline'?'Showing earlier results. Reconnect for the latest activity.':'Could not load the latest activity. Showing earlier results.');
+ await expect(status).toHaveText(mode==='offline'?'Showing earlier results. Refresh the roster for the latest activity.':'Could not load the latest activity. Showing earlier results.');
  if(mode==='offline'){
   await expect(retry).toHaveCount(0);
   expect(await page.evaluate(()=>[activityRefreshCalls,activityFixtureWrites])).toEqual([[],0]);
@@ -2359,4 +2360,39 @@ for(const [width,height,theme,mode] of [[320,490,'dark','focus'],[440,620,'light
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
  await page.screenshot({path:info.outputPath('activity-after-retry.png')});
+});
+
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Open Activity labels earlier results through a connection loss ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  overtimeHistory[date]=[{action:'added',nurse_name:'Earlier fixture nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'}];historyLoadedDates[date]=true;
+  realtimeSubscribed=true;setSharedSyncState('live','');
+  syncServerClock=async()=>{};subscribeToChanges=()=>{realtimeSubscribed=true};
+  checkSharedRevision=()=>new Promise(resolve=>{window.finishActivityReconnect=()=>resolve({changed:false})});
+  window.activityFixtureWrites=0;runRosterMutation=async()=>{activityFixtureWrites++;return {error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return date;
+ },theme);
+ const nightEntry=page.locator('#today .recentActivityPanel > summary');
+ await nightEntry.press('Enter');
+ const activity=page.locator('#changesActivity'),status=activity.locator('[data-activity-refresh-status]');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(activity).toContainText('Earlier fixture nurse');
+ await expect(status).toHaveText('');
+ await page.context().setOffline(true);
+ await expect.poll(()=>page.evaluate(()=>navigator.onLine)).toBe(false);
+ await expect(status).toHaveText('Showing earlier results. Reconnect for the latest activity.');
+ await expect(activity).toContainText('Earlier fixture nurse');
+ await expect(activity.getByRole('button',{name:'Retry activity',exact:true})).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('already-open-activity-disconnected.png')});
+ await page.context().setOffline(false);
+ await expect(status).toHaveText('Reconnecting. Activity may not be up to date.');
+ await expect.poll(()=>page.evaluate(()=>typeof window.finishActivityReconnect)).toBe('function');
+ await page.evaluate(()=>finishActivityReconnect());
+ await expect(status).toHaveText('');
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ await expect(activity).toContainText('Earlier fixture nurse');
+ expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('already-open-activity-reconnected.png')});
 });
