@@ -1342,3 +1342,14 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   }
 }
 }
+
+/* On the narrowest phones the picker cue shares the weekday row, not the month. */
+@media (max-width: 369px) {
+  :is(#today,#changes,#breaks) .appDateRail[data-coherent-date] > .rosterDateText:has(.datePart-day) {
+    grid-template-columns: auto minmax(0,1fr) 12px;
+    column-gap: 6px;
+    padding-inline: 3px;
+  }
+  .appDateRail .datePart-month { grid-column: 2 / -1; }
+  .appDateRail .rosterDateText:has(.datePart-day)::after { grid-area: 1 / 3; }
+}
