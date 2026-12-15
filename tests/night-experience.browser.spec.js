@@ -3728,6 +3728,8 @@ for(const [width,theme,mode] of [[320,'dark','overtime'],[440,'light','absence']
  await expect.poll(()=>page.evaluate(()=>window.fixtureRemovalDone)).toBe(true);
  await expect(status).toContainText(source.formatted);
  await expect(status).toContainText(mode==='absence'?'Absence restored':'Overtime nurse restored');
+ const currentTab=page.locator('.bottom [data-v=changes]');
+ await expect(currentTab).toBeFocused({timeout:1500});await expect(currentTab).toBeInViewport();
  await expect(selected).toHaveValue(source.after);
  const calls=await page.evaluate(()=>window.fixtureRemovalCalls);
  expect(calls).toEqual(mode==='absence'?[['remove_night_absence_v49',source.id],['record_night_absence_v49',source.date]]:[['remove_night_overtime_v49',source.id],['add_night_overtime_v49',source.date]]);
@@ -3777,6 +3779,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Adding and undoing
  await page.screenshot({path:info.outputPath('seventh-pager-not-yet-set.png')});
  await undo.press('Enter');
  await expect(toast).toContainText('Overtime addition undone');
+ await expect(dock.locator('[data-v=today]')).toBeFocused({timeout:1500});
+ await expect(dock.locator('[data-v=today]')).toBeInViewport();
  await expect(toast).toContainText(originalLabel);
  await expect(page.locator('#modeStatus')).toContainText('6 nurses');
  await expect(page.locator('#datePick')).toHaveValue(infoDate);
@@ -4797,9 +4801,12 @@ for(const [width,height,theme,mode,during] of [[320,490,'dark','absence'],[440,6
  const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
  await expect(undo).toBeVisible();
  await expect(toast).toContainText(infoDate.label);
+ const selectedTab=page.locator('.bottom [data-v=changes]'),next=page.locator('#changesNextNightBtn');
  if(during){
   await undo.press('Enter');
   await expect.poll(()=>page.evaluate(()=>Boolean(window.finishFreshness))).toBe(true);
+  await expect(selectedTab).toBeFocused();
+  await next.focus();
  }
  await page.evaluate(({mode,date})=>{
   if(mode==='absence')nightChanges[date][0]={...nightChanges[date][0],id:'colleague',reason:'Sick leave',updated_at:'2026-11-25T18:01:00Z'};
@@ -4815,6 +4822,9 @@ for(const [width,height,theme,mode,during] of [[320,490,'dark','absence'],[440,6
  }),{mode,date:infoDate.date});
  expect(remaining).toEqual({writes:[[mode==='absence'?'record_night_absence_v49':'add_night_overtime_v49',infoDate.date]],row:mode==='absence'?'colleague':'reliever'});
  await expect(toast).toContainText('Undo not sent. The entry changed.');
+ await expect(during?next:selectedTab).toBeFocused({timeout:1500});
+ if(!during){await expect(selectedTab).toBeInViewport();expect(await selectedTab.evaluate(el=>parseFloat(getComputedStyle(el).outlineWidth))).toBeGreaterThanOrEqual(2)}
+
  await expect(toast).toContainText(infoDate.label);
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
 });
