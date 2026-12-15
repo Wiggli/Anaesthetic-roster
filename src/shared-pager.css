@@ -67,3 +67,9 @@
 
 #sharedPagerEditor [data-pager-retry][aria-disabled="true"] { opacity:.72; }
 #sharedPagerEditor .sharedPagerEditorStatus:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; }
+
+/* Write the theatre split as two labelled pairs, not one wrapping paragraph. */
+.sharedPagerTheatre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:7px 12px;margin:12px 0 0}
+.sharedPagerTheatre>div{min-width:0;border-top:1px solid var(--border-subtle);padding-top:7px}
+.sharedPagerTheatre dt{font-size:var(--unified-type-caption);font-weight:700;color:var(--muted)}
+.sharedPagerTheatre dd{margin:2px 0 0;color:var(--text);font-size:var(--unified-type-body);overflow-wrap:anywhere}
