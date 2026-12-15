@@ -1,10 +1,10 @@
 {
-  "version": "88.264",
+  "version": "88.265",
   "date": "15 December 2026",
-  "title": "Hear when breaks need review",
-  "summary": "Breaks announces a change that needs confirming.",
+  "title": "Keep Dark mode readable",
+  "summary": "Text and background change theme together.",
   "changes": [
-    "Breaks tells screen readers when a staffing change needs confirmation."
+    "With Reduce Motion, appearance changes no longer leave pale text on a light background."
   ],
   "update_policy": "normal"
 }

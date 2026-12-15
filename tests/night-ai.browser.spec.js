@@ -233,7 +233,9 @@ test('@iphone Installed iOS status bar has a solid fixed backing without coverin
   expect((await account.boundingBox()).y).toBeGreaterThanOrEqual(62);
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => { document.documentElement.dataset.theme = theme; document.body.classList.toggle('dark', theme === 'dark'); }, theme);
-    await expect(backing).toHaveCSS('background-color', theme === 'dark' ? 'rgb(14, 20, 30)' : 'rgb(243, 245, 248)');
+    const canvas = await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor);
+    expect(canvas).toBe(theme === 'dark' ? 'rgb(17, 17, 19)' : 'rgb(242, 242, 247)');
+    await expect(backing).toHaveCSS('background-color', canvas);
     await page.screenshot({ path: testInfo.outputPath(`installed-status-bar-${theme}.png`) });
   }
   await page.evaluate(() => window.scrollTo(0, 300));

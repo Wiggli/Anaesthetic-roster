@@ -2070,3 +2070,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - A same-night staffing replacement could cause Breaks to require renewed confirmation without telling someone using a screen reader. Announce that change once through the existing polite status region on the selected Breaks night, without moving focus or adding another visible banner. Existing Pager and understaffing announcements take priority, and date/tab changes do not announce the previous night.
 - Exercise the five-nurse confirmed-to-updated-to-confirmed journey in 320px dark and 440px light emulation, preserving the selected date, local focus, still-visible review and exact updated cover, with no writes. Adjacent Pager transitions stay intact. See [WCAG 4.1.3: Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.265, 15 December 2026
+
+- In mobile WebKit, changing appearance with Reduce Motion could briefly leave dark-mode text on the old light page background. The blanket tiny transition duration inadvertently created colour transitions on the page root. Use zero transition duration for the existing Reduce Motion rule, so the canvas and text change together. Keep the existing animation handling and leave normal-motion settings unchanged.
+- Verify actual Appearance buttons with reduced motion: dark, light and dark again, including the first style update. Check short Breaks and Changes, screenshots in Chromium and WebKit, and contrast between the text and its canvas. See [WCAG 1.4.3](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html).
