@@ -66,7 +66,10 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
   const notice = useSyncExternalStore(subscribeRosterWriteNotice, readRosterWriteNotice);
   const blocked = notice === null ? !model.canEdit : !!notice;
   const editReason = notice || model.editReason || 'Shared editing is temporarily unavailable.';
-  const contextAria = model.contextLabel + ', ' + model.dateLabel + ', ' + model.staffingLabel + ', ' + model.planLabel;
+  const repeatsAction = (model.reviewTitle === 'Agree Pager parts' && model.planLabel === 'Pager parts to agree') ||
+    (model.reviewTitle === 'Set Pager times' && model.planLabel === 'Pager times to assign') ||
+    (model.reviewTitle === 'Review and confirm plan' && model.planLabel === 'Plan to confirm');
+  const contextAria = [model.contextLabel, model.dateLabel, model.staffingLabel, repeatsAction ? '' : model.planLabel].filter(Boolean).join(', ');
 
   return <motion.div
     className="quickActionsExperience quickActionsFocused"
@@ -83,7 +86,7 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
       <span className="quickReviewIcon"><Icon kind="review" /></span>
       <span className="quickReviewCopy">
         <strong>{model.reviewTitle}</strong>
-        {model.attentionCount > 0 && <small>{model.planLabel}</small>}
+        {model.attentionCount > 0 && !repeatsAction && <small>{model.planLabel}</small>}
       </span>
       <span className="quickActionChevron" aria-hidden="true">›</span>
     </Pressable>

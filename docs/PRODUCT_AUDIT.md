@@ -2059,3 +2059,9 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - A five-nurse assignment draft closed without saving made Actions say “Standard plan ready” directly under “Review unsaved assignments”. Now the status explains “Draft on this device”; genuine staffing decisions and shortages retain priority. The return action restores the selected night's draft unchanged. No change to saved or shared allocations.
 - Reproduce by editing a role, adding a draft note, closing Assignments, and opening Actions from Night. Verify the note remains on the original night and that cancelling editing clears draft status without a write. Exercise both enhanced and fallback Actions at 320px dark and 440px light with larger text.
+
+## Release 88.263, 15 December 2026
+
+- In Actions, a pending Pager decision or final confirmation used two successive lines to say the same thing. Use “Agree Pager parts”, “Set Pager times” or “Review and confirm plan” once on the button. Keep distinct draft, shortage, reconnection and save notices, and preserve the action targets.
+- On a 320×420 dark emulated phone with enlarged text, check that losing connectivity still focuses the offline notice, its text is visible and not covered by the sticky header, and the Pager action stays reachable. Use the actual painted bounds/test point: this WebKit environment reported an empty IntersectionObserver result for the visible dialog notice. Check the light 440px fallback, view the new screenshots, and exercise seven-person Pager and five-person draft routes with fixtures. No real roster writes.
+- Design checks: [NN/g #8: Aesthetic and Minimalist Design](https://www.nngroup.com/articles/ten-usability-heuristics/) for removing information that competes with the current task; [WCAG 2.4.11](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) for the visible focused notice in the scrolling sheet.
