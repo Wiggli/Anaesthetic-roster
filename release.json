@@ -1,10 +1,10 @@
 {
-  "version": "88.200",
+  "version": "88.201",
   "date": "15 December 2026",
-  "title": "Keep focus after cover is filled",
-  "summary": "Night keeps the keyboard on the next step.",
+  "title": "Keep the edited absence visible",
+  "summary": "Changes brings the saved absence back into view.",
   "changes": [
-    "After cover is filled, Night can move focus to Review and confirm for the same night."
+    "After updating an absence, keyboard focus stays on its record above the save message."
   ],
   "update_policy": "normal"
 }

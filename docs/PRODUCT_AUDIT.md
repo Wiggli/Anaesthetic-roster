@@ -1745,3 +1745,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: after someone else fills the last open part, the focused Available parts button can disappear. Keep focus on the same night’s next review action, or the plan status if it is already confirmed. Do not steal focus after the nurse moved it or changed the date.
 - At 320×490 dark with enlarged text and at 390/440×620 light, apply a synthetic replacement to the sole outstanding theatre part. Confirm that the focus destination is visible, the review shows the correct date and replacement, and opening it does not save anything. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+## Release 88.201, 15 December 2026
+
+- Changes: saving a reason correction could return keyboard focus to the right row without moving it clear of the confirmation message or fixed controls. Use the same guarded focus return on save and dismissal, revealing the row when needed. Never move focus back to a different night or over another open sheet.
+- Edit a synthetic record through More at 320×490 dark with enlarged text and 440×620 light. Verify that only the original absence changes, the date stays fixed, and the focused row can be hit and seen above the receipt and dock. See [W3C Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
