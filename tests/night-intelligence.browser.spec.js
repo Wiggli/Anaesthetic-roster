@@ -607,15 +607,61 @@ for(const [width,height,theme,ok] of [[320,490,'dark',false],[440,620,'light',tr
  }
  await page.evaluate(ok=>finishAutomaticRoster(ok),ok);
  const feedback=page.locator('#breaksInlineRefreshFeedback'),refresh=page.locator('#breaksInlineRefreshButton');
- await expect(feedback).toHaveText('');
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  if(ok){
+  await expect(feedback).toHaveText('');
   await expect(refresh).toBeHidden();
   await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
   await expect(page.getByRole('region',{name:'Your break',exact:true})).toBeFocused();
  }else{
+  const failure='Could not refresh. Still showing the saved roster.';
   await expect(refresh).toBeEnabled();
   await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
+  await page.screenshot({path:info.outputPath('automatic-refresh-failure.png')});
+  await expect(feedback).toHaveText(failure,{timeout:1500});
+  await expect(refresh).toBeFocused();
+  await dock.locator('[data-v=today]').press('Enter');
+  const retry=page.locator('#nightInlineRefreshButton'),nightFeedback=page.locator('#nightInlineRefreshFeedback');
+  await expect(nightFeedback).toHaveText(failure);
+  await expect(page.locator('#datePick')).toHaveValue(date);
+  await retry.press('Enter');
+  await expect.poll(()=>page.evaluate(()=>automaticRosterReads)).toEqual([true,true]);
+  await expect(nightFeedback).toHaveText('Refreshing roster…');
+  await page.evaluate(()=>finishAutomaticRoster(true));
+  await expect(retry).toBeHidden();
+  await expect(nightFeedback).toHaveText('');
+  await expect(page.locator('#datePick')).toHaveValue(date);
  }
- expect(await page.evaluate(()=>[automaticRosterReads,automaticRosterWrites])).toEqual([[true],[]]);
+ expect(await page.evaluate(()=>[automaticRosterReads,automaticRosterWrites])).toEqual([ok?[true]:[true,true],[]]);
+});
+
+test('A previous account’s automatic roster failure is not shown to the next account @iphone',async({page})=>{
+ await page.setViewportSize({width:390,height:700});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  currentUser={id:'review-a',email:'review@example.test'};initialNightChosen=true;nightSelectionMode='manual';
+  window.fixtureOnline=false;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixtureOnline});
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  window.accountReads=0;forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+  loadSharedData=()=>{
+   accountReads++;setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{window.finishPreviousRead=()=>{sharedLoadPromise=null;resolve(false)}});
+   return sharedLoadPromise;
+  };
+ });
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ await page.evaluate(()=>{fixtureOnline=true;window.dispatchEvent(new Event('online'))});
+ const feedback=page.locator('#breaksInlineRefreshFeedback');
+ await expect(feedback).toHaveText('Refreshing roster…');
+ await page.evaluate(()=>{
+  currentUser={id:'review-b',email:'review-b@example.test'};startupAttempt++;
+  currentUserProfile={...currentUserProfile,email:'review-b@example.test'};
+  forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');
+ });
+ await expect(page.locator('#breakConnectionText')).toHaveText('Saved roster · read-only');
+ await page.evaluate(()=>finishPreviousRead());
+ await expect(page.locator('#breaksInlineRefreshButton')).toBeEnabled();
+ // Let the old request's complete/reject microtasks and subsequent render run.
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ await expect(feedback).toHaveText('');
+ expect(await page.evaluate(()=>accountReads)).toBe(1);
 });

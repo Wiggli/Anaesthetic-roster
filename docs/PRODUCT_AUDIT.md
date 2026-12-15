@@ -1439,3 +1439,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night, Changes and Breaks: after the phone came back online, an automatic refresh disabled Refresh roster but did not show that a request was already running. Use the existing progress message for both kinds of refresh. The saved plan stays labelled read-only until it is actually live. Failed and successful reads keep their existing behaviour and cannot trigger roster writes.
 - Restore connection with the background read held on 320px dark and 440px light, and switch between Night and Breaks. Check the visible feedback at larger text sizes, unchanged dates, no duplicate read on a repeated button press, and saved-versus-live states after failure or success in Chromium and WebKit. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.140, 15 December 2026
+
+- Night, Changes and Breaks: if the background refresh failed, its progress label vanished with no explanation. Observe the already-running read, use the same failure message as a manual refresh, and retain the saved/read-only status. Do not start a second read, duplicate an App health announcement, or transfer an earlier signed-in account's result.
+- Interrupt automatic recovery on a 320×490 dark phone, verify failure beside Refresh roster, then switch to Night and explicitly retry. Check the same selected night, exactly two mocked reads and no write. Adjacent successful recovery must clear feedback and retain visible focus in 440×620 light. Check both engines. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

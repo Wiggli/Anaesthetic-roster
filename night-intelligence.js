@@ -134,6 +134,7 @@ function niEnsureCentre(){
   niEl('nightCalmToggle').onclick=function(){niSetCalm(!state.calm)};
 }
 var inlineRecoverySurfaces=[['night','today','nightFreshnessSignal'],['changes','changes','syncStatus'],['breaks','breaks','breakPlanLive']];
+var observedInlineRosterReads=new WeakSet();
 function niInRecoveryView(){return inlineRecoverySurfaces.some(function(surface){return document.body.dataset.view===surface[1]})}
 function niCanRefreshInlineRoster(){
   return navigator.onLine&&!document.body.classList.contains('authPending')&&niSafe(function(){
@@ -156,7 +157,14 @@ function niRenderInlineRefresh(){
   if(request&&(request.user!==currentUser||request.attempt!==startupAttempt))state.inlineRosterRead=request=null;
   var available=niCanRefreshInlineRoster();
   if(!available&&request&&!request.pending)state.inlineRosterRead=request=null;
-  var pending=Boolean(request?.pending||niSafe(function(){return sharedLoadPromise},null));
+  var backgroundRead=niSafe(function(){return sharedLoadPromise},null);
+  if(available&&backgroundRead&&!request?.pending&&!observedInlineRosterReads.has(backgroundRead)){
+    observedInlineRosterReads.add(backgroundRead);
+    request={user:currentUser,attempt:startupAttempt,read:backgroundRead,pending:true,message:''};
+    state.inlineRosterRead=request;
+    niObserveInlineRosterRead(backgroundRead,request);
+  }
+  var pending=Boolean(request?.pending||(backgroundRead&&request?.read!==backgroundRead));
   var text=available?(pending?'Refreshing roster…':request?.message||''):'';
   inlineRecoverySurfaces.forEach(function(surface){
     var id=surface[0]+'InlineRefresh',row=niEl(id),button=niEl(id+'Button'),feedback=niEl(id+'Feedback');
@@ -186,11 +194,21 @@ async function niRefreshInlineRoster(event){
   state.inlineRosterRead=request;niRenderInlineRefresh();
   var loaded=false;
   try{loaded=await reconcileApplication('night-refresh')}catch(error){}
-  if(state.inlineRosterRead!==request||request.user!==currentUser||request.attempt!==startupAttempt)return;
+  niFinishInlineRoster(request,loaded);
+}
+function niObserveInlineRosterRead(read,request){
+  Promise.resolve(read).then(function(loaded){niFinishInlineRoster(request,loaded)},function(){niFinishInlineRoster(request,false)});
+}
+function niFinishInlineRoster(request,loaded){
+  if(state.inlineRosterRead!==request||request.user!==currentUser||request.attempt!==startupAttempt){
+    // A previous account may release the last pending read without sending a sync event for this account.
+    if(request.read)niRenderInlineRefresh();
+    return;
+  }
   request.pending=false;
   if(loaded&&!forcedOfflineSession&&sharedSyncState==='live'){
     state.inlineRosterRead=null;
-    if(niInRecoveryView())niAnnounce('Live roster refreshed.');
+    if(request.button&&niInRecoveryView())niAnnounce('Live roster refreshed.');
   }else if(niCanRefreshInlineRoster())request.message='Could not refresh. Still showing the saved roster.';
   else state.inlineRosterRead=null;
   niRenderCentre();
