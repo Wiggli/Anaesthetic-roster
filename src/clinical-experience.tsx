@@ -945,10 +945,30 @@ function clearNightTeamPeek() {
 }
 
 function returnToNightFocus() {
+  const date = document.querySelector<HTMLInputElement>('#datePick')?.value;
   clearNightTeamPeek();
   const opener = document.querySelector<HTMLElement>('#personalNightCard .personalColleagueJump');
-  opener?.focus({ preventScroll: true });
-  scrollToProductElement(opener, 'nearest');
+  if (!date || !opener) return;
+  opener.focus({ preventScroll: true });
+  const reveal = () => {
+    if (document.activeElement !== opener || document.body.dataset.view !== 'today' ||
+        document.querySelector<HTMLInputElement>('#datePick')?.value !== date || document.querySelector('dialog[open]')) return;
+    const viewport = window.visualViewport;
+    const viewportTop = viewport?.offsetTop ?? 0;
+    const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+    const dock = document.querySelector<HTMLElement>('.bottom');
+    const top = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0) + 8;
+    const bottom = Math.min(viewportTop + (viewport?.height ?? innerHeight), dock?.getBoundingClientRect().top ?? innerHeight) - 8;
+    const bounds = opener.getBoundingClientRect();
+    if (bottom > top && (bounds.top < top || bounds.bottom > bottom)) {
+      // The fixed header and dock are not part of the browser's "nearest" scroll area.
+      const offset = (bounds.top + bounds.bottom - top - bottom) / 2;
+      if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
+    }
+  };
+  reveal();
+  // Collapsing Team assignments can change the scroll and chrome geometry.
+  requestAnimationFrame(() => { reveal(); requestAnimationFrame(reveal); });
 }
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {
