@@ -1,10 +1,10 @@
 {
-  "version": "88.274",
+  "version": "88.275",
   "date": "16 December 2026",
-  "title": "Readable headers",
-  "summary": "Keep the tab name and date readable.",
+  "title": "Keep staffing Undo",
+  "summary": "Keep dated Undo at the morning rollover.",
   "changes": [
-    "Small screens show the full tab name."
+    "Undo stays available at 07:00."
   ],
   "update_policy": "normal"
 }

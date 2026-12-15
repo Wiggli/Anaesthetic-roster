@@ -417,7 +417,7 @@ function refreshAutomaticNightOnReturn(){
   if(document.visibilityState!=='visible'||!initialNightChosen||!currentUserProfile||!R.length)return;
   if(nightSelectionMode==='automatic'){
     var context=resolveNightContext(),nextDate=R[context.index].date;if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');
-    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Roster moved to the current night':lastPublishedNightOnly(context)?'Latest published night opened':'Roster moved to the next available night');return}
+    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Roster moved to the current night':lastPublishedNightOnly(context)?'Latest published night opened':'Roster moved to the next available night',{preserveUndo:true});return}
   }
   var base=cur(),host=byId('personalNightCard');
   if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label)renderPersonalNight(base,applyChanges(base));

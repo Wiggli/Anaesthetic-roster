@@ -8788,3 +8788,56 @@ for(const [width,height,theme,tab,method] of [[320,490,'dark','changes','keyboar
  await expect(date).toHaveValue(infoDate.next);
  expect(await page.evaluate(()=>smartReturnWrites)).toEqual([['remove','test-leave'],['restore',infoDate.date]]);
 });
+
+for(const [width,height,theme,tab,method] of [[320,490,'dark','changes','keyboard'],[440,800,'light','today','touch'],[390,560,'dark','breaks','keyboard']])test(`Resuming after 07:00 preserves the original staffing Undo ${tab} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{configurable:true,get:()=>true}));
+ await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  let clock=Date.parse('2026-10-09T04:59:58Z');appNowMs=()=>clock;appNow=()=>new Date(clock);
+  window.resumeAfterSeven=()=>{clock+=3000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  syncServerClock=async()=>true;checkSharedRevision=async()=>({changed:false});queueClockChangeAttention=()=>{};
+  initialNightChosen=true;goToAutomaticNight();
+  const base=cur(),date=base.date,next=R[idx+1].date,person=base.first1;
+  nightChanges={[date]:[{id:'before-rollover-leave',absent_name:person,reason:'Leave',updated_at:appNow().toISOString()}]};nightOvertime={};
+  window.rolloverUndoWrites=[];window.confirm=()=>true;
+  runRosterMutation=(_key,operation)=>operation('mock-command',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  notifyRosterUpdate=()=>{};
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){
+    rolloverUndoWrites.push(['remove',args.p_change_id]);nightChanges[date]=[];
+   }else if(name==='record_night_absence_v49'){
+    rolloverUndoWrites.push(['restore',args.p_roster_date]);
+    (nightChanges[args.p_roster_date]??=[]).push({id:'restored',absent_name:args.p_absent_name,reason:args.p_reason});
+   }
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');render();return {date,next,name:professionalName(person)};
+ },theme);
+ expect(dates.date).toBe('2026-10-08');
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.locator('#changeList').getByRole('button',{name:'More actions for '+dates.name}).press('Enter');
+ await page.getByRole('button',{name:'Remove absence',exact:true}).press('Enter');
+ const receipt=page.locator('#toast'),undo=receipt.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',dates.date);
+ await page.evaluate(()=>{window.originalResumeUndo=document.querySelector('#toast button');window.originalResumeTimer=toastTimer});
+ if(tab!=='changes')await dock.locator('[data-v='+tab+']').press('Enter');
+ const date=page.locator('#'+tab+' .selectedNightContext .rosterDateControl input');
+ await expect(date).toHaveValue(dates.date);
+ await page.evaluate(()=>resumeAfterSeven());
+ await expect(date).toHaveValue(dates.next);
+ await page.screenshot({path:info.outputPath('resumed-new-night.png')});
+ await expect(undo).toBeVisible({timeout:1500});
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',dates.date);
+ expect(await undo.evaluate(el=>el===originalResumeUndo&&toastTimer===originalResumeTimer)).toBe(true);
+ if(method==='touch')await undo.tap();else await undo.press('Enter');
+ await expect(receipt).toContainText('Absence restored');
+ await expect(date).toHaveValue(dates.next);
+ expect(await page.evaluate(()=>rolloverUndoWrites)).toEqual([['remove','before-rollover-leave'],['restore',dates.date]]);
+});
