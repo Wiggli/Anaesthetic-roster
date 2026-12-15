@@ -1155,9 +1155,10 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 /* On narrow phones the header already has an outer gutter. Give its dated
    text the remaining width without entering the device's safe area. */
 @media (max-width: 390px) {
-  .scrollGlassHeader[data-roster-date-visible] .scrollGlassContent {
-    padding-inline: var(--app-safe-left, 0px) var(--app-safe-right, 0px);
+  .scrollGlassHeader[data-roster-date-visible] {
+    padding-inline: max(10px, var(--app-safe-left, 0px)) max(10px, var(--app-safe-right, 0px));
   }
+  .scrollGlassHeader[data-roster-date-visible] .scrollGlassContent { padding-inline: 0; }
   .scrollGlassHeader[data-roster-date-visible] .scrollGlassCompactTitle { gap: 6px; }
   .scrollGlassHeader[data-roster-date-visible] .scrollGlassRosterDate { padding-inline-start: 6px; }
 }
