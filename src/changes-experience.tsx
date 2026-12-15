@@ -484,7 +484,7 @@ function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string
   const visibleTop = Math.max(bounds.top, viewportTop);
   const visibleBottom = Math.min(bounds.bottom, viewportTop + (window.visualViewport?.height ?? window.innerHeight));
   const below = notice.getBoundingClientRect().bottom - visibleBottom;
-  const above = field.getBoundingClientRect().top - visibleTop - 12;
+  const above = field.getBoundingClientRect().top - visibleTop - 4;
   // Reveal the notice as far as the sheet allows without hiding the field.
   if (below > 0 && above > 0) scroller.scrollTop += Math.min(below + 2, above);
 }
@@ -593,6 +593,22 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
     }
   }, [dateChanged, saving, mode, unavailableName, rosteredOvertime, duplicateOvertime, similarOvertime]);
+
+  // iOS may shrink the visual viewport after the name and warning are already rendered.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !open || dateChanged || saving || mode !== 'overtime' || (!blockedOvertime && !similarOvertime)) return;
+    let frame = 0;
+    const onResize = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => revealStaffingNotice(sheet.current, '#overtimeConflict'));
+    };
+    viewport.addEventListener('resize', onResize);
+    return () => {
+      viewport.removeEventListener('resize', onResize);
+      cancelAnimationFrame(frame);
+    };
+  }, [open, dateChanged, saving, mode, blockedOvertime, similarOvertime]);
 
   useLayoutEffect(() => {
     if (!open || dateChanged) return;

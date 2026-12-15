@@ -781,8 +781,8 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
   }
   body.keyboardVisible #changes .staffingSheet[open] {
     /* The visual viewport already begins below the system chrome. */
-    max-height: calc(var(--app-viewport-height,100dvh) - 8px);
-    padding-bottom: 12px;
+    max-height: calc(var(--app-viewport-height,100dvh) - 4px);
+    padding-block: 4px 8px;
   }
   body.keyboardVisible #changes .staffingSheetHandle { display: none; }
   body.keyboardVisible #changes .staffingSheetBody { gap: 8px; }
@@ -791,7 +791,7 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
     margin-top: 0;
     padding: 4px 8px;
   }
-  body.keyboardVisible #changes .staffingSheetHeader { margin-bottom: 8px; }
+  body.keyboardVisible #changes .staffingSheetHeader { margin-bottom: 4px; }
   body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified-type-section); line-height: 1.15; }
 }
 @media(max-width: 360px) {

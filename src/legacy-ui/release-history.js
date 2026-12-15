@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.266","15 December 2026","Keep overtime warnings in view",["Changes keeps the overtime name and its warning visible above the keyboard on small phones."],"normal"],
   ["88.265","15 December 2026","Keep Dark mode readable",["With Reduce Motion, appearance changes no longer leave pale text on a light background."],"normal"],
   ["88.264","15 December 2026","Hear when breaks need review",["Breaks tells screen readers when a staffing change needs confirmation."],"normal"],
   ["88.263","15 December 2026","Shorter Actions review",["Actions no longer repeats Pager and confirmation prompts."],"normal"],

@@ -1,10 +1,10 @@
 {
-  "version": "88.265",
+  "version": "88.266",
   "date": "15 December 2026",
-  "title": "Keep Dark mode readable",
-  "summary": "Text and background change theme together.",
+  "title": "Keep overtime warnings in view",
+  "summary": "Read the warning without closing the keyboard.",
   "changes": [
-    "With Reduce Motion, appearance changes no longer leave pale text on a light background."
+    "Changes keeps the overtime name and its warning visible above the keyboard on small phones."
   ],
   "update_policy": "normal"
 }
