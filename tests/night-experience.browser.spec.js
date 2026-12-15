@@ -7012,3 +7012,38 @@ for(const [width,height,theme,mode] of [[320,490,'dark','saved'],[440,620,'light
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,view] of [[390,620,'dark','today'],[440,620,'light','changes']])test(`A pinned date keeps the correct return shortcut at 07:00 on ${view} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  window.fixtureClock=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  initialNightChosen=true;currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});
+  window.pinnedNightWrites=0;runRosterMutation=()=>{pinnedNightWrites++;throw new Error('Unexpected mocked write')};
+  setThemePreference(theme);goToAutomaticNight();
+  const prior=R[idx-1].date,next=R.find(row=>row.date>='2026-10-09').date;
+  return {prior,next};
+ },theme);
+ const dock=page.locator('.bottom');
+ if(view==='changes')await dock.locator('[data-v=changes]').press('Enter');
+ const input=page.locator(view==='changes'?'#changesDatePick':'#datePick');
+ await input.fill(dates.prior);
+ const returnNight=page.locator(view==='changes'?'#changesSmartNightBtn':'#smartNightBtn');
+ await expect(returnNight).toHaveAccessibleName('Return to current night');
+ await returnNight.focus();await expect(returnNight).toBeFocused();
+ await page.screenshot({path:info.outputPath('pinned-before-morning.png')});
+ await page.evaluate(()=>{
+  fixtureClock=Date.parse('2026-10-09T05:00:10Z');
+  window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+ });
+ await expect(input).toHaveValue(dates.prior);
+ await expect(returnNight).toHaveAccessibleName('Return to next roster night',{timeout:2400});
+ await expect(returnNight).toBeFocused();
+ await page.screenshot({path:info.outputPath('pinned-after-morning.png')});
+ await returnNight.press('Enter');
+ await expect(input).toHaveValue(dates.next);
+ await expect(page.locator(view==='changes'?'#changesSelectedDateControl':'#nightSelectedDateControl')).toBeFocused();
+ expect(await page.evaluate(()=>pinnedNightWrites)).toBe(0);
+});

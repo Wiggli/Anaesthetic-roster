@@ -111,7 +111,8 @@ function startingIndex(value){return R.length?resolveNightContext(value).index:0
 
 function automaticNightState(value){
   var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic',past=lastPublishedNightOnly(context);
-  return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:past?(selected?'Latest published night selected':'Return to latest published night'):selected?(context.isCurrent?'Current night selected':'Next night selected'):(context.isCurrent?'Return to current night':'Return to next roster night')};
+  var target=past?'latest published night':context.isCurrent?'current night':selected?'next night':'next roster night';
+  return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:selected?target[0].toUpperCase()+target.slice(1)+' selected':'Return to '+target};
 }
 
 function savedNightReviewLabel(base,plan,r){
@@ -401,8 +402,8 @@ function showNightPlanSummary(){
   document.body.appendChild(dialog);dialog.showModal();reload();
 }
 
-function updateSmartNightButtons(){
-  var state=automaticNightState();
+function updateSmartNightButtons(state){
+  state=state||automaticNightState();
   ['smartNightBtn','changesSmartNightBtn','breaksSmartNightBtn'].forEach(function(id){
     var button=byId(id);if(!button)return;var label=button.querySelector('span');if(label)label.textContent=state.label;else button.textContent=state.label;
     button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
@@ -421,7 +422,8 @@ function refreshAutomaticNightOnReturn(){
     if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Roster moved to the current night':lastPublishedNightOnly(context)?'Latest published night opened':'Roster moved to the next available night');return}
   }
   var base=cur(),host=byId('personalNightCard');
-  if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label){renderPersonalNight(base,applyChanges(base));updateSmartNightButtons()}
+  if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label)renderPersonalNight(base,applyChanges(base));
+  var state=automaticNightState();if(byId('smartNightBtn')?.getAttribute('aria-label')!==state.label)updateSmartNightButtons(state);
 }
 
 var shadowPlanSignatures={};

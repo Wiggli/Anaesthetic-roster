@@ -1720,3 +1720,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Dock: Chat visually showed an unread count, but its fixed accessible label hid the count from assistive technology. Add the count to the button’s existing label and preserve it when enhanced navigation takes over. The visible badge remains capped at 99+. No changes to read state, message contents, or notifications.
 - At 320×490 dark with enlarged text and 440×620 light, hold keyboard focus on Chat and feed synthetic counts of one, several, and over 99. Verify the count in the accessible name, reset on zero or sign-out, no restoration from a late read, stable focus and unchanged selected night. See [W3C Accessible Name and Description Computation](https://www.w3.org/TR/accname/).
+
+## Release 88.196, 15 December 2026
+
+- Night and Changes: a manually selected earlier date stayed pinned on reopening, but the return shortcut could still offer the current working night after 07:00. Refresh its label independently from the selected-night card. The date only changes when the nurse uses the shortcut.
+- At 390×620 dark and 440×620 light, choose an earlier date and simulate the installed app reopening at 07:00. Verify the label changes without moving focus or date, then press it to open the next night. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
