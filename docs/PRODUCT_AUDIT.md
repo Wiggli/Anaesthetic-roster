@@ -1820,3 +1820,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes → Confirm night plan: at 320px with enlarged text an interval such as 23:30–02:00 could break after the dash. Keep the two clock times together and allow the whole interval to move onto the next line, without clipping long names or changing any stored times. Applies to the changed-assignments comparison, full plan and simple fallback if the React chunk is unavailable.
 - Measure each interval’s text range at 320px dark and 440px light, and verify exact saved nurse/time pairings, no horizontal overflow and the normal confirmation flow in Chromium and WebKit. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html).
+
+## Release 88.216, 15 December 2026
+
+- Changes → Assignments: on a 320×720 phone with enlarged text, the reconnect warning sat beside Close and used three lines, making the sticky header about 183 CSS px high. Let the warning span the whole header on narrow phones, below the date and Close, even if the screen is tall. Shorten it without losing that live updates are reconnecting and the plan may change. The offline, saved-roster, and refresh states retain their existing copy and controls.
+- Measure at 320×420 and 320×720 dark and 440×620 light. Verify at most two lines, a 44px Close, more visible form space, the same date and retained draft, and no new writes. Recheck offline-to-live transitions and five-person cover. See [W3C Reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
