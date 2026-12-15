@@ -157,9 +157,24 @@ function keepInlinePagerFocus() {
   revealCoverReview(sheet);
 };
 
+const draftReview = document.querySelector<HTMLButtonElement>('#reviewLatestCoverBtn');
+const draftReviewMessage = document.getElementById('allocationDraftReviewText');
+const readyDraftReviewCopy = draftReviewMessage?.textContent;
+function syncDraftReviewCopy() {
+  if (!draftReview || !draftReviewMessage || !readyDraftReviewCopy) return;
+  const message = draftReview.disabled
+    ? 'Staffing changed during the save. Waiting for the result.'
+    : readyDraftReviewCopy;
+  if (draftReviewMessage.textContent !== message) draftReviewMessage.textContent = message;
+}
+if (draftReview) new MutationObserver(syncDraftReviewCopy).observe(draftReview, {
+  attributes: true, attributeFilter: ['disabled'],
+});
+
 function revealCoverReview(sheet: HTMLDialogElement) {
   const review = sheet.querySelector<HTMLButtonElement>('#reviewLatestCoverBtn');
   if (review && !review.disabled && review.getClientRects().length) {
+    syncDraftReviewCopy();
     review.focus({ preventScroll: true });
     scrollToProductElement(review.closest<HTMLElement>('#allocationDraftReview') || review, 'start');
   }
