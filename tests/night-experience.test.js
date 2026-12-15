@@ -11,6 +11,18 @@ const base=c.rawBaseForDate(date);
 for(const model of [base,c.baseForDate(date),c.applyChanges(base)])assert.equal(c.staffingPlan(model).count,4,'headcount must not change after applying theatre roles');
 assert.equal(c.applyChanges(base).first1,'Shaun');assert.equal(c.planIsProvisional(base),true);assert.equal(c.workflowNeedsConfirmation(base,0),false,'four nurses cannot enter standard finalisation');
 assert.doesNotMatch(JSON.stringify(c.confirmationChangedRows(base,c.applyChanges(base),null)),/\+ null/);
+const fullPagerLabel='Full-night Labour Ward / Pager';
+const fivePreview={...base,mode:'5',first1:'Fixture Cover',fullLW:base.pager};
+assert.equal(c.confirmationChangedRows(base,fivePreview,null).some(row=>row.label===fullPagerLabel),false,'unchanged full-night Pager cover is not a change');
+assert.equal(c.confirmationPlanRows(fivePreview,null).some(row=>row.label===fullPagerLabel),true,'full review still includes the Pager role');
+assert.equal(c.confirmationChangedRows(base,{...fivePreview,fullLW:base.first2},null).some(row=>row.label===fullPagerLabel),true,'a genuinely different Pager nurse stays in the changes');
+const readBase=c.rawBaseForDate;
+try{
+ c.rawBaseForDate=()=>({...base,mode:'6',reliever:'Fixture Pager Reliever'});
+ const consolidated=c.confirmationChangedRows(base,fivePreview,null).find(row=>row.label===fullPagerLabel);
+ assert.match(consolidated.before,/Fixture Pager Reliever/,'a two-nurse rostered Pager arrangement is a substantive change even when one nurse remains');
+}finally{c.rawBaseForDate=readBase}
+
 c.addEventListener=()=>{};c.dispatchEvent=()=>{};c.window=c;c.exports={};c.require=()=>({});c.MutationObserver=class{observe(){}};c.document.addEventListener=()=>{};c.document.body.classList.contains=()=>false;
 const source=fs.readFileSync(require.resolve('../src/shared-pager.ts'),'utf8');
 const nameFit=fs.readFileSync(require.resolve('../src/select-name-fit.ts'),'utf8').replace('export function ', 'function ');

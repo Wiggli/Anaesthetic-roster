@@ -8507,3 +8507,45 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
  expect(await page.evaluate(()=>shareWrites)).toBe(0);
  await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','unchanged Pager'],[440,620,'light','changed Pager']])test(`Night confirmation only compares an actual five-nurse Pager change ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({theme,mode,periods})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  const base=cur(),date=base.date;nightPlanStatuses={};nightRoleOverrides={};
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture First Cover',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  if(mode==='changed Pager')nightRoleOverrides[date]={assignments:{
+   mode:'5',first1:'Fixture First Cover',first2:base.pager,second1:base.second1,second2:base.second2,fullLW:base.first2
+  },reason:'Mock agreed role swap',updated_at:'2026-11-25T22:00:00Z'};
+  window.comparisonWrites=0;runRosterMutation=()=>{comparisonWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');
+  return {date,previous:professionalName(base.pager),next:professionalName(mode==='changed Pager'?base.first2:base.pager)};
+ },{theme,mode,periods});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Review and confirm plan');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});await expect(sheet).toHaveAttribute('data-roster-night',infoDate.date);
+ const preview=sheet.getByRole('region',{name:'Selected-night confirmation preview',exact:true});
+ const changes=preview.locator('.confirmationChangeRow'),pager=changes.filter({hasText:'Full-night Labour Ward / Pager'});
+ await expect(changes.first()).toContainText('Fixture First Cover');
+ await changes.first().scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('five-nurse-change-comparison.png')});
+ if(mode==='changed Pager'){
+  await expect(pager).toHaveCount(1);await expect(pager.locator('del')).toHaveText(infoDate.previous);await expect(pager.locator('ins')).toHaveText(infoDate.next);
+ }else{
+  await expect(pager).toHaveCount(0);await expect(changes).toHaveCount(1);
+ }
+ const full=preview.locator('.confirmationFullPlan');
+ await full.locator('summary').press('Enter');await expect(full).toHaveAttribute('open','');
+ await expect(full.locator('.confirmationRow').filter({hasText:'Full-night Labour Ward / Pager'})).toContainText(infoDate.next);
+ await expect(sheet.getByRole('button',{name:'Confirm plan',exact:true})).toBeEnabled();
+ expect(await page.evaluate(()=>comparisonWrites)).toBe(0);
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').tap();await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+});
