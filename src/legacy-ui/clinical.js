@@ -145,7 +145,7 @@ function renderQuickActionsFallback(model){
 var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(){
   var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
-  var notice=byId('quickNightNotice');if(notice){notice.hidden=true;notice.textContent=''}
+  noteQuickActionNight('');
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
   if(dialog.showModal&&!dialog.open)dialog.showModal();
 }
@@ -165,11 +165,7 @@ function openQuickStaffing(action,date){
 }
 function askToCheckQuickActionDate(){
   showQuickActions();
-  var notice=byId('quickNightNotice');
-  if(notice&&byId('quickActionsSheet').open){
-    notice.textContent='Night changed to '+fmt(cur().date)+'. Check the date, then choose the action again.';
-    notice.hidden=false;notice.focus();notice.scrollIntoView({block:'nearest'});
-  }
+  noteQuickActionNight(cur().date,true);
 }
 function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur(),owner=currentUser,session=startupAttempt;
@@ -1167,7 +1163,7 @@ function render(){
   }
   if(rosterReturnDate!==base.date)rosterReturnDate='';
   var returnButton=byId('returnToRosterBtn');if(returnButton)returnButton.classList.toggle('hidden',!rosterReturnDate);
-  syncDateInputs(base.date);renderNightTeamIdentityContext(base.date);renderMyName();var personal=renderPersonalNight(base,r);renderRecentActivity(base.date);updateSmartNightButtons();
+  syncDateInputs(base.date);noteQuickActionNight(base.date);renderNightTeamIdentityContext(base.date);renderMyName();var personal=renderPersonalNight(base,r);renderRecentActivity(base.date);updateSmartNightButtons();
   byId('modeStatus').textContent=count+' nurse'+(count===1?'':'s');
   if(byId('changesModeStatus'))byId('changesModeStatus').textContent=count+' nurse'+(count===1?'':'s');
   byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
