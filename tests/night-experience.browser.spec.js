@@ -8141,3 +8141,52 @@ for(const [width,height,theme,connection] of [[320,420,'dark','offline'],[390,51
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>readOnlyPlanWrites)).toBe(0);
 });
+
+for(const [width,height,theme,large] of [[320,490,'dark',true],[440,620,'light',false]])test(`Changes confirmation keeps compared names readable ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ if(large)await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const incoming='Morgan Wellington-Montgomery';
+ const date=await page.evaluate(({periods,theme,large,incoming})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale=large?'xlarge':'normal';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:incoming,allocation_key:'first1'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.compareWrites=0;runRosterMutation=async()=>{compareWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme,large,incoming});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const row=sheet.locator('.confirmationChangeRow').filter({hasText:incoming});
+ await expect(row).toHaveCount(1);
+ const compare=row.locator('.confirmationChangeValues'),caption=compare.getByText('This night',{exact:true});
+ const rostered=compare.getByText('Rostered',{exact:true}),name=compare.locator('ins');
+ await expect(name).toHaveText(incoming);
+ await compare.scrollIntoViewIfNeeded();
+ const metrics=()=>compare.evaluate(el=>{
+  const [rostered,current]=el.querySelectorAll('.confirmationCompareValue');
+  const metrics={};
+  for(const [key,field] of [['oldLabel',rostered.querySelector('small')],['newLabel',current.querySelector('small')],['newName',current.querySelector('ins')]]){
+   const bounds=field.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(field);
+   metrics[key]={size:parseFloat(getComputedStyle(field).fontSize),fits:[...range.getClientRects()].every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1)};
+  }
+  metrics.stacked=current.offsetTop>rostered.offsetTop+2;
+  return metrics;
+ });
+ await page.screenshot({path:info.outputPath('compare-name.png')});
+ const m=await metrics();
+ console.log('compare sizes',JSON.stringify(m));
+ expect.soft(m.oldLabel.size).toBeGreaterThanOrEqual(large?16:13);
+ expect.soft(m.newLabel.size).toBeGreaterThanOrEqual(large?16:13);
+ expect.soft(m.newName.size).toBeGreaterThanOrEqual(large?16:13);
+ expect.soft(m.newName.fits).toBe(true);
+ expect.soft(m.stacked).toBe(large);
+ await expect(caption).toBeVisible();await expect(rostered).toBeVisible();
+ await expect(sheet.locator('#saveAllocationsBtn')).toBeEnabled();
+ expect(await page.evaluate(()=>compareWrites)).toBe(0);
+});
