@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.145","15 December 2026","Spot similar overtime names early",["Add overtime shows the existing similar name while you type or when a colleague records it.","Exact duplicates still cannot be added, and similar names still require the same confirmation."],"normal"],
   ["88.144","15 December 2026","Make keyboard focus easier to see",["A stronger outline shows where keyboard navigation lands in Night, Changes and Breaks.","Pager and Assignments scroll clear of the dock if it would otherwise cover a focused shortcut."],"normal"],
   ["88.143","15 December 2026","Keep your place when Breaks updates",["When Set Pager times disappears on refresh, focus follows the new Breaks action or returns to the break plan."],"normal"],
   ["88.142","15 December 2026","Keep focus when Pager cover changes",["Changes keeps keyboard focus on the next step if a seventh nurse is added while the two-person Pager choice is open."],"normal"],

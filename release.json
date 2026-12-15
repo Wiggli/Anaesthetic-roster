@@ -1,11 +1,11 @@
 {
-  "version": "88.144",
+  "version": "88.145",
   "date": "15 December 2026",
-  "title": "Make keyboard focus easier to see",
-  "summary": "Keep Pager and Assignments shortcuts easy to see above the dock.",
+  "title": "Spot similar overtime names early",
+  "summary": "Changes flags a possible match before you add an overtime nurse.",
   "changes": [
-    "A stronger outline shows where keyboard navigation lands in Night, Changes and Breaks.",
-    "Pager and Assignments scroll clear of the dock if it would otherwise cover a focused shortcut."
+    "Add overtime shows the existing similar name while you type or when a colleague records it.",
+    "Exact duplicates still cannot be added, and similar names still require the same confirmation."
   ],
   "update_policy": "normal"
 }

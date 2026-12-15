@@ -5234,3 +5234,49 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light'],[812,375,'
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','incoming'],[440,620,'light','typing'],[390,560,'dark','exact']])test(`Add overtime shows similar names before Save without treating them as duplicates ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(({theme,mode})=>{
+  const date=cur().date,display=mode==='typing'?'Fixture Cover':'Fixture Cover Nurse';
+  const draft=mode==='typing'?'FIXTURE  COVER NURSE':mode==='incoming'?'  fixture  cover  ':'fixture cover nurse';
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const row={id:'colleague-overtime',nurse_name:display,allocation_key:'reliever'};
+  nightOvertime[date]=mode==='typing'?[row]:[];
+  currentUser={id:'fixture-overtime-clash',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  window.fixtureOvertimeWrites=0;runRosterMutation=async()=>{fixtureOvertimeWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return {date,display,draft,row};
+ },{theme,mode});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true}),name=sheet.getByLabel('Overtime nurse');
+ const save=sheet.getByRole('button',{name:'Add overtime',exact:true}),conflict=sheet.locator('#overtimeConflict');
+ await name.fill(infoDate.draft);await name.focus();
+ await expect(save).toBeEnabled();
+ if(mode!=='typing'){
+  await expect(conflict).toHaveText('');
+  await page.evaluate(({date,row})=>{nightOvertime[date]=[row];render()},infoDate);
+ }
+ await page.screenshot({path:info.outputPath('overtime-feedback.png')});
+ if(mode==='exact'){
+  await expect(conflict).toContainText(infoDate.display+' is already on the overtime list');
+  await expect(name).toHaveAttribute('aria-invalid','true');
+  await expect(save).toBeDisabled();
+ }else{
+  await expect(conflict).toContainText('Possible match: '+infoDate.display);
+  await expect(name).toHaveAccessibleDescription(/Possible match/);
+  await expect(name).not.toHaveAttribute('aria-invalid','true');
+  await expect(save).toBeEnabled();
+  await expect(name).toBeFocused();
+  let prompted;
+  page.once('dialog',async dialog=>{prompted=dialog.message();await dialog.dismiss()});
+  await name.press('Enter');
+  await expect.poll(()=>prompted).toContain('may be the same person as '+infoDate.display);
+  await expect(sheet.locator('#overtimeFormMessage')).toContainText('Check the existing entry for '+infoDate.display);
+ }
+ await expect(name).toHaveValue(infoDate.draft);
+ await expect(sheet).toHaveAttribute('data-roster-night',infoDate.date);
+ expect(await page.evaluate(()=>fixtureOvertimeWrites)).toBe(0);
+ await name.fill('Fixture Independent Nurse');
+ await expect(conflict).toHaveText('');await expect(save).toBeEnabled();
+});
