@@ -1565,3 +1565,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Night: if another nurse confirms an ordinary five-nurse plan, the focused Review and confirm shortcut disappears and focus drops to the page. For that same night, focus the changed readiness status only if the user was still on that shortcut. Keep it visible and do not steal focus or change the night.
 - Compare a mocked confirmation at 320×490 dark with enlarged text and repeat at 440×620 light with focus already moved to the date. Check the dock and both viewport boundaries, the selected night, and no writes in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.165, 15 December 2026
+
+- Night’s four-nurse personal shortcut called Pager unsaved while its first read was pending or failed. Inside the same team view, a failed read could already be reported as unavailable. Distinguish checking, unavailable and a successful read showing no saved order. A successful Assignments retry updates the same Night shortcut.
+- Exercise a held first read followed by failure. Open the real Assignments shortcut and use Retry refresh at 320×490 dark with an incoming saved first turn and at 440×620 light with a successful empty result. Check the original date, disabled Save on failure and no mutations. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
