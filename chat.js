@@ -19,6 +19,7 @@ var chatState={
   unreadByConversation:{},
   readStateByConversation:{},
   readRevision:0,
+  unreadRefreshSequence:0,
   overviewLoadedAt:0,
   overviewOwner:null,
   overviewRequest:null,
@@ -461,8 +462,10 @@ async function chatFetchOverview(force){
   try{return await request.promise}finally{if(chatState.overviewRequest===request)chatState.overviewRequest=null}
 }
 async function chatRefreshUnreadCounts(){
-  var client=chatClient();if(!client||!chatProfile()||!chatOnline())return;
-  var revision=chatState.readRevision,result=await client.rpc('chat_unread_counts');if(result.error)return;if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return}
+  var client=chatClient(),user=chatUser();if(!client||!user||!chatProfile()||!chatOnline())return;
+  var sequence=++chatState.unreadRefreshSequence,revision=chatState.readRevision,result=await client.rpc('chat_unread_counts');
+  if(result.error||sequence!==chatState.unreadRefreshSequence||user!==chatUser()||client!==chatClient())return;
+  if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return}
   var next={};(result.data||[]).forEach(function(row){next[row.conversation_id]=Number(row.unread_count||0)});chatState.unreadByConversation=next;chatUpdateNavBadge();if(chatVisible())chatRenderHome();
 }
 function chatScheduleOverviewRefresh(){
@@ -808,7 +811,7 @@ function chatSubscribeRealtime(){
   });
 }
 function chatTeardownSession(){
-  chatState.threadToken++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
+  chatState.threadToken++;chatState.unreadRefreshSequence++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
   ['chatMessageInput','chatTeamInput'].forEach(function(id){var input=chatEl(id);if(input){input.disabled=false;chatClearComposerValue(input)}});
   var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
   chatState.overviewOwner=null;chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;

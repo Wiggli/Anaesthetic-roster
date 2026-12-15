@@ -2425,3 +2425,49 @@ for(const [width,height,theme] of [[320,490,'dark'],[812,375,'dark'],[440,620,'l
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
 });
+
+for(const [width,height,theme,signOut] of [[320,490,'dark',false],[440,620,'light',true]])test(`A late chat count does not bring back a cleared dock badge ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'review-session',email:'review@example.test'};show('today');
+  window.unreadFixture={requests:{},promises:{},unexpected:[]};
+  const knownReads=['night_history_page_v50','app_server_clock_v47','app_sync_state_v49'];
+  supa.rpc=name=>{
+   if(name==='chat_unread_counts'){
+    const label=unreadFixture.label;
+    if(!label)return Promise.resolve({data:[],error:null});
+    return new Promise(resolve=>{unreadFixture.requests[label]=resolve});
+   }
+   if(!knownReads.includes(name))unreadFixture.unexpected.push(name);
+   return Promise.resolve({data:[],error:null});
+  };
+  window.startDockUnread=label=>{
+   unreadFixture.label=label;
+   unreadFixture.promises[label]=refreshChatUnreadFromPush();
+   unreadFixture.label='';
+  };
+  window.finishDockUnread=async(label,count)=>{
+   unreadFixture.requests[label]({data:count?[{conversation_id:'fixture-team-chat',unread_count:count}]:[],error:null});
+   await unreadFixture.promises[label];
+  };
+ },theme);
+ const badge=page.locator('#chatUnreadBadge'),chat=page.locator('.bottom [data-v=chat]');
+ const date=await page.locator('#datePick').inputValue();
+ await expect(chat).toBeVisible();
+ await page.evaluate(async()=>{startDockUnread('initial');await finishDockUnread('initial',3);startDockUnread('late')});
+ await expect(badge).toHaveAttribute('aria-label','3 unread chat messages');
+ await page.screenshot({path:info.outputPath('dock-unread-initial.png')});
+ if(signOut) await page.evaluate(()=>chatTeardownSession());
+ else await page.evaluate(async()=>{startDockUnread('current');await finishDockUnread('current',0)});
+ await expect(badge).toBeHidden();
+ await page.evaluate(async()=>{await finishDockUnread('late',2)});
+ await page.screenshot({path:info.outputPath('dock-after-late-chat-read.png')});
+ await expect(badge).toBeHidden();
+ await expect(chat).toBeVisible();
+ if(signOut)await page.evaluate(()=>{currentUser={id:'second-review-session',email:'other@example.test'}});
+ await page.evaluate(async()=>{startDockUnread('fresh');await finishDockUnread('fresh',1)});
+ await expect(badge).toHaveAttribute('aria-label','1 unread chat message');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>unreadFixture.unexpected)).toEqual([]);
+});
