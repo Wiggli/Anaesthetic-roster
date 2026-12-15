@@ -1,10 +1,10 @@
 {
-  "version": "88.259",
+  "version": "88.260",
   "date": "15 December 2026",
-  "title": "Separate app link copies",
-  "summary": "Separate copies.",
+  "title": "Review real changes",
+  "summary": "Skip unchanged Pager cover.",
   "changes": [
-    "Keep copies separate and remove the duplicate link button."
+    "Compare only actual changes to full-night Pager cover."
   ],
   "update_policy": "normal"
 }
