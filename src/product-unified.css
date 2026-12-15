@@ -1074,3 +1074,9 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
   outline: 3px solid var(--accent-primary);
   outline-offset: 2px;
 }
+
+/* Keep the keyboard's place visible after a colleague removes the Pager action. */
+#today #roles .rosterRow[data-pager-return-focus]:focus {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: -2px;
+}

@@ -5311,3 +5311,44 @@ for(const [width,height,theme,mode] of [[320,490,'dark','rostered'],[440,620,'li
  await expect(conflict).toHaveText('');await expect(save).toBeEnabled();
  await expect(name).not.toHaveAttribute('aria-invalid','true');
 });
+
+for(const [width,height,theme,away] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night keeps focus near the Pager order when a colleague saves it ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const infoDate=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightOvertime[date].pop();nightOvertime[date][0].allocation_key='reliever';
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-night-pager-order-focus',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  const r=applyChanges(base);
+  render();show('changes');return {date,pager:r.pager,reliever:r.reliever,firstLabel:professionalName(r.reliever),secondLabel:professionalName(r.pager)};
+ },theme);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ const pager=page.locator('#roles [data-part=pager] .rosterRow');
+ const shortcut=pager.getByRole('button',{name:'Set Pager order',exact:true});
+ const elsewhere=page.locator('#nightSelectedDateControl');
+ await shortcut.scrollIntoViewIfNeeded();await shortcut.focus();await expect(shortcut).toBeFocused();
+ if(away){await elsewhere.focus();await expect(elsewhere).toBeFocused()}
+ await page.screenshot({path:info.outputPath('night-pager-order-before.png')});
+ await page.evaluate(({date,pager,reliever})=>{
+  labourOrders[date]={roster_date:date,first_part_name:reliever,second_part_name:pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};
+  render();
+ },infoDate);
+ await expect(shortcut).toHaveCount(0);
+ await expect(pager.locator('.nightNurseLine').first()).toContainText(infoDate.firstLabel);
+ await expect(pager.locator('.nightNurseLine').last()).toContainText(infoDate.secondLabel);
+ await expect(pager.locator('.nightNurseLine small')).toHaveText(['00:00–03:30','03:30–07:00']);
+ await page.screenshot({path:info.outputPath('night-saved-pager-order.png')});
+ await expect(away?elsewhere:pager).toBeFocused({timeout:1800});
+ if(!away){
+  await expect(pager).toHaveCSS('outline-style','solid');
+  expect(await pager.evaluate(node=>{
+   const rect=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   const hit=document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2);
+   return rect.bottom<=dock.top+1&&node.contains(hit);
+  })).toBe(true);
+ }
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});

@@ -1,11 +1,10 @@
 {
-  "version": "88.146",
+  "version": "88.147",
   "date": "15 December 2026",
-  "title": "Explain why a rostered nurse cannot be added twice",
-  "summary": "Add overtime shows when the typed nurse is already on that night’s roster.",
+  "title": "Keep your place when Pager order is saved",
+  "summary": "Night keeps the updated Pager row in view when the old shortcut disappears.",
   "changes": [
-    "Changes now explains the existing rostered-name restriction as you type, before you try to save.",
-    "You can correct the name in place. The selected night and staffing rules stay the same."
+    "When someone else saves the two-person Pager order, keyboard focus stays with the updated Pager row on the same night."
   ],
   "update_policy": "normal"
 }

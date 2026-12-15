@@ -1056,7 +1056,21 @@ function RoleDetail({ role }: { role: NightRole }) {
   </span>;
 }
 
-function NightRoles({ model }: { model: NightSummary }) {
+function NightRoles({ model, previousPagerAction }: { model: NightSummary; previousPagerAction?: HTMLElement }) {
+  const pagerRow = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const row = pagerRow.current;
+    if (!previousPagerAction || previousPagerAction.isConnected || !row ||
+        document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
+        document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+    row.dataset.pagerReturnFocus = 'true';
+    row.focus({ preventScroll: true });
+    const bounds = row.getBoundingClientRect();
+    const top = document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect().bottom ?? 0;
+    const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
+    if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(row);
+  }, [model.date, previousPagerAction]);
   return <>
     <div className="liquidRosterList nightSituationTimeline">
       {model.roles.map(role => {
@@ -1067,6 +1081,8 @@ function NightRoles({ model }: { model: NightSummary }) {
           ? people.filter(person => person.name.toLocaleLowerCase() === model.highlightedName?.toLocaleLowerCase()) : [];
         const mine = matches.length === 1 ? matches[0] : undefined;
         return <div className="rosterRoleLine" data-part={role.tone} key={role.key}><div
+          ref={role.key === 'bPager' ? pagerRow : undefined}
+          onBlur={role.key === 'bPager' ? event => { delete event.currentTarget.dataset.pagerReturnFocus; } : undefined}
           data-colleague-names={['Unassigned','Awaiting choice'].includes(role.names) ? '' : role.names}
           tabIndex={-1}
           role="group"
@@ -1084,7 +1100,7 @@ function NightRoles({ model }: { model: NightSummary }) {
                 : role.names}</span>
             </span>
             {role.pagerOrder && pendingPagerRole(model)
-              ? <Pressable type="button" className="pagerBriefLink" onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
+              ? <Pressable type="button" className="pagerBriefLink" data-night-pager-order={model.date} onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
               : pagerPending ? <span className="rosterRowMeta">Pager times not set</span>
               : !people.some(person => person.period) && <RoleDetail role={role} />}
           </span>
@@ -1127,6 +1143,8 @@ export function renderNightExperience(model: NightSummary) {
       : null} />);
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
-  rootFor('roles')?.render(<NightRoles model={model} />);
+  const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus');
+  const previousPagerAction = active?.dataset.nightPagerOrder === model.date ? active ?? undefined : undefined;
+  rootFor('roles')?.render(<NightRoles model={model} previousPagerAction={previousPagerAction} />);
   rootFor('fiveArrangement')?.render(<FivePersonArrangement model={model} />);
 }

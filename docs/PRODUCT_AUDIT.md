@@ -1475,3 +1475,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Changes: the existing guard rejected a rostered name only on submission. Show the same exact-name restriction at entry with the roster display name, keep the input editable and mark the action unavailable until corrected. Derive the cue from the same base roster as that guard, including a nurse already recorded absent; do not broaden the match rule or alter any write.
 - Exercise the actual Add overtime sheet for ordinary and absent rostered names in 320px dark and 440px light, then correct the entry and check keyboard position and original date. Test adjacent similar names and already-recorded overtime with synthetic fixtures and no writes. See [W3C Error Suggestion](https://www.w3.org/WAI/WCAG22/Understanding/error-suggestion.html).
+
+## Release 88.147, 15 December 2026
+
+- Night: focus dropped back to the page when a live two-person Pager order removed the focused Set Pager order shortcut. Only if the user was still there, keep focus on the updated Pager row for the same night, with a clear outline. Do not steal focus from another control, a different night or a dialog.
+- Compare the actual Night shortcut before and after a colleague saves a synthetic order with six nurses. Check saved names, visible focus clear of the dock, unchanged date, no writes, and the light-phone case where focus was already moved to the date. Validate in Chromium and WebKit. See [W3C Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Not Obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
