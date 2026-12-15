@@ -2426,8 +2426,10 @@ for(const [width,height,theme] of [[320,490,'dark'],[812,375,'dark'],[440,620,'l
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
 });
 
-for(const [width,height,theme,signOut] of [[320,490,'dark',false],[440,620,'light',true]])test(`A late chat count does not bring back a cleared dock badge ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false],[440,620,'light',true,false],[320,490,'light',true,true]])test(`A late chat count does not bring back a cleared dock badge ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
+ if(fallback)await page.route('**/navigation-*.js',route=>route.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ if(!fallback)await expect(page.locator('[data-react-navigation="ready"]')).toHaveCount(1);
  await page.evaluate(theme=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   currentUser={id:'review-session',email:'review@example.test'};show('today');
@@ -2454,9 +2456,14 @@ for(const [width,height,theme,signOut] of [[320,490,'dark',false],[440,620,'ligh
  },theme);
  const badge=page.locator('#chatUnreadBadge'),chat=page.locator('.bottom [data-v=chat]');
  const date=await page.locator('#datePick').inputValue();
- await expect(chat).toBeVisible();
- await page.evaluate(async()=>{startDockUnread('initial');await finishDockUnread('initial',3);startDockUnread('late')});
- await expect(badge).toHaveAttribute('aria-label','3 unread chat messages');
+ await expect(chat).toHaveAccessibleName('Team chat');
+ await chat.focus();
+ const count=signOut?154:3;
+ await page.evaluate(async count=>{startDockUnread('initial');await finishDockUnread('initial',count);startDockUnread('late')},count);
+ await expect(badge).toHaveText(signOut?'99+':'3');
+ await expect(badge).toHaveAttribute('aria-label',count+' unread chat messages');
+ await expect(chat).toHaveAccessibleName('Team chat, '+count+' unread chat messages');
+ await expect(chat).toBeFocused();
  await page.screenshot({path:info.outputPath('dock-unread-initial.png')});
  if(signOut) await page.evaluate(()=>chatTeardownSession());
  else await page.evaluate(async()=>{startDockUnread('current');await finishDockUnread('current',0)});
@@ -2465,9 +2472,12 @@ for(const [width,height,theme,signOut] of [[320,490,'dark',false],[440,620,'ligh
  await page.screenshot({path:info.outputPath('dock-after-late-chat-read.png')});
  await expect(badge).toBeHidden();
  await expect(chat).toBeVisible();
+ await expect(chat).toHaveAccessibleName('Team chat');
+ await expect(chat).toBeFocused();
  if(signOut)await page.evaluate(()=>{currentUser={id:'second-review-session',email:'other@example.test'}});
  await page.evaluate(async()=>{startDockUnread('fresh');await finishDockUnread('fresh',1)});
  await expect(badge).toHaveAttribute('aria-label','1 unread chat message');
+ await expect(chat).toHaveAccessibleName('Team chat, 1 unread chat message');
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>unreadFixture.unexpected)).toEqual([]);
 });

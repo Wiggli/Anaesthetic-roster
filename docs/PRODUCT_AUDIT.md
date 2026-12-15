@@ -1715,3 +1715,8 @@ Continue with start-of-shift and midnight recovery, both clock changes, and seve
 
 - Breaks: the persistent status region previously announced a change to pending Pager times but not when the same night’s pending decision was resolved. Announce a saved seven-person order, or the agreed parts now in use after returning to six, using that same region. Keep visible badges plain so the same update is not announced twice, and do not announce changes on another screen or over an open dialog.
 - Start from the Night dock at 320×490 dark with enlarged text and 440×620 light and go to Breaks. Replay a synthetic colleague’s save and a return to the agreed six-person plan, and repeat after going back to Night. Verify the status text and stable date/focus, no replay on re-entry and no writes. Browser semantics checked, not native VoiceOver. See [W3C Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+## Release 88.195, 15 December 2026
+
+- Dock: Chat visually showed an unread count, but its fixed accessible label hid the count from assistive technology. Add the count to the button’s existing label and preserve it when enhanced navigation takes over. The visible badge remains capped at 99+. No changes to read state, message contents, or notifications.
+- At 320×490 dark with enlarged text and 440×620 light, hold keyboard focus on Chat and feed synthetic counts of one, several, and over 99. Verify the count in the accessible name, reset on zero or sign-out, no restoration from a late read, stable focus and unchanged selected night. See [W3C Accessible Name and Description Computation](https://www.w3.org/TR/accname/).

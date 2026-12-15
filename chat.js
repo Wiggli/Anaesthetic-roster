@@ -194,7 +194,11 @@ function chatConversationSort(a,b){
 }
 function chatUpdateNavBadge(){
   var total=Object.keys(chatState.unreadByConversation).reduce(function(sum,key){return sum+Number(chatState.unreadByConversation[key]||0)},0),badge=chatEl('chatUnreadBadge');
-  if(!badge)return;badge.textContent=chatCap(total,99);badge.classList.toggle('hidden',!total);badge.setAttribute('aria-label',total?total+' unread chat message'+(total===1?'':'s'):'No unread chat messages');
+  if(!badge)return;
+  var countLabel=total?total+' unread chat message'+(total===1?'':'s'):'';
+  badge.textContent=chatCap(total,99);badge.classList.toggle('hidden',!total);badge.setAttribute('aria-label',countLabel||'No unread chat messages');
+  var button=badge.closest?.('button[data-v="chat"]');
+  if(button)button.setAttribute('aria-label',countLabel?'Team chat, '+countLabel:'Team chat');
   if(window.syncAppBadge)window.syncAppBadge();
 }
 function chatUnreadDivider(){
