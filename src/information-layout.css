@@ -735,6 +735,22 @@
 .overtimeRecordStatus { display: grid; justify-items: start; gap: 4px; }
 #changes .changesStepPane:focus { outline: none; }
 
+/* Let enlarged role details use the full sheet before they get cramped. */
+@media (max-width: 410px) {
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #currentNightAssignments .sevenAssignmentGroups > div {
+    grid-template-columns: minmax(0,1fr);
+    gap: 6px;
+  }
+}
+
+/* The collapsed control already has its own surface. Keep the editor's open layout. */
+#changes .assignmentSheet #nightRoleOverrideStep:has(> .nightRoleEditor:not([open])) {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
 /* One assignment destination, with the same hierarchy as an iOS grouped form. */
 #changes .assignmentEntry { margin: 0; }
 #changes .assignmentEntryButton { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 72px; padding: 14px 16px; text-align: left; border: 0; border-radius: 16px 16px 0 0; background: var(--unified-surface); color: var(--text-primary); box-shadow: none; }

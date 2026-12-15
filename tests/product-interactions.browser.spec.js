@@ -3447,3 +3447,48 @@ for(const [width,height,theme,source] of [[320,420,'dark','keyboard'],[440,620,'
  await changes.tap();await expect(page.locator('#changes')).toBeVisible();await expect(page.locator('#changesDatePick')).toHaveValue(selected);
  expect(await page.evaluate(()=>window.teamJumpFixtureWrites)).toBe(0);
 });
+
+for(const [width,height,theme,large] of [[320,490,'dark',true],[390,500,'dark',true],[440,620,'light',false]])test(`Current assignments scan clearly beside the edit action ${width}px @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ if(large)await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme,large})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);if(large)document.body.dataset.textScale='xlarge';
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={[date]:{published_at:'2026-11-25T22:10:00Z',revision:1}};
+  window.assignmentScanWrites=0;runRosterMutation=async()=>{assignmentScanWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods:require('./fixtures/establishment-periods.json'),theme,large});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const team=sheet.getByRole('region',{name:'Current assignments'}),pager=team.locator('.sevenAssignmentGroups > div').filter({hasText:'Full-night Labour Ward / Pager'});
+ const edit=sheet.locator('.nightRoleEditor > summary');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(pager).toContainText('00:00–07:00');
+ await expect(pager).toContainText('Break coordinated when clinical cover allows');
+ await expect(pager.locator('dd')).not.toBeEmpty();
+ await expect(team).toContainText('Fixture Relief Nurse');
+ await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toBeVisible();
+ await edit.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('current-assignments-'+width+'.png')});
+ const lines=await pager.locator('small').evaluate(el=>{
+  const range=document.createRange();range.selectNodeContents(el);
+  return new Set([...range.getClientRects()].filter(r=>r.width).map(r=>Math.round(r.top))).size;
+ });
+ if(large)expect.soft(lines).toBeLessThanOrEqual(3);
+ const inset=await edit.evaluate(el=>Math.abs(el.getBoundingClientRect().left-el.closest('#nightRoleOverrideStep').getBoundingClientRect().left));
+ expect.soft(inset).toBeLessThanOrEqual(3);
+ expect((await edit.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await edit.press('Enter');await expect(sheet.locator('.nightRoleEditor')).toHaveAttribute('open','');
+ await expect(sheet.locator('[data-night-role]')).toHaveCount(5);
+ await expect(team).toBeHidden();
+ await sheet.getByRole('button',{name:'Cancel editing',exact:true}).press('Enter');
+ await expect(team).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>assignmentScanWrites)).toBe(0);
+});

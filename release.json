@@ -1,11 +1,10 @@
 {
-  "version": "88.269",
+  "version": "88.270",
   "date": "15 December 2026",
-  "title": "Keep your place",
-  "summary": "Stay oriented as the night plan updates.",
+  "title": "Clearer assignments",
+  "summary": "More room for break notes.",
   "changes": [
-    "Changes keeps the confirmed plan in focus.",
-    "Night keeps the Pager action readable after closing."
+    "Assignments is easier to scan at larger text sizes."
   ],
   "update_policy": "normal"
 }
