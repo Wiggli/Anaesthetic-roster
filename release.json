@@ -1,10 +1,10 @@
 {
-  "version": "88.194",
+  "version": "88.195",
   "date": "15 December 2026",
-  "title": "Announce updated Pager status in Breaks",
-  "summary": "Breaks announces when pending Pager times or agreed parts become available on the night you’re viewing.",
+  "title": "Make the Chat dock count accessible",
+  "summary": "The Chat button includes the unread count in its accessible label.",
   "changes": [
-    "Screen readers can receive the change from pending Pager times to the saved order without moving away from the focused control."
+    "The Chat button announces unread messages, including the actual count when the badge shows 99+. Reading messages or signing out clears the count from the button."
   ],
   "update_policy": "normal"
 }

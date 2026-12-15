@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.195","15 December 2026","Make the Chat dock count accessible",["The Chat button announces unread messages, including the actual count when the badge shows 99+. Reading messages or signing out clears the count from the button."],"normal"],
   ["88.194","15 December 2026","Announce updated Pager status in Breaks",["Screen readers can receive the change from pending Pager times to the saved order without moving away from the focused control."],"normal"],
   ["88.193","15 December 2026","Keep focus when Night’s plan changes",["If another nurse changes staffing while you’re focused on Review and confirm, Night moves focus to the updated status without changing the selected night."],"normal"],
   ["88.192","15 December 2026","Keep keyboard focus when staffing Undo expires",["If Undo expires while you’re focused on it, focus returns to your current tab."],"normal"],

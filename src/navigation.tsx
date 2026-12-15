@@ -235,7 +235,7 @@ function Navigation({ badges }: { badges: Badges }) {
       <span className="navLabel">Breaks</span>
     </button>
     <button type="button" data-v="chat" className={document.body.getAttribute('data-view') === 'chat' ? 'active' : ''}
-      aria-label="Team chat" aria-current={document.body.getAttribute('data-view') === 'chat' ? 'page' : undefined}
+      aria-label={badges.chat.buttonLabel || 'Team chat'} aria-current={document.body.getAttribute('data-view') === 'chat' ? 'page' : undefined}
       onClick={() => navigate('chat')}>
       <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z" /><path d="M8 10h8M8 13h5" /></svg>{badge('chatUnreadBadge', badges.chat)}</span>
       <span className="navLabel">Chat</span>
