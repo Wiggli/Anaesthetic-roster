@@ -464,6 +464,12 @@
 .pagerCoverNote { margin: 3px 0 10px; color: var(--text-secondary); line-height: 1.4; }
 
 .pagerTheatreTimeline summary { padding-block: 9px; color: var(--text-secondary); cursor: pointer; }
+#today .personalTeamTimeline summary {
+  min-block-size: 44px;
+  padding-block: 10px;
+  color: var(--accent-primary);
+}
+#today .personalTeamTimeline summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
 
 /* Operational screen hierarchy. Live hero and timeline geometry are owned by their existing styles. */
 .appInstitutionRow {
