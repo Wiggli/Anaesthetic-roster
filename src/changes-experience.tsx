@@ -438,15 +438,15 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
         </span>)}{review.pager.length < 3 && <span>Remaining places depend on theatre cover above</span>}</dd>
       </div>
     </dl>
-    {!review.saved && <p className="sevenAssignmentHint">Save the team first, then review the Pager times. Use Edit assignments after saving to move someone between theatre and Pager.</p>}
-    <div className="sevenAssignmentDraw">
+    {!review.saved && <p className="sevenAssignmentHint">Save assignments first. You can set Pager times next.</p>}
+    {review.saved && <div className="sevenAssignmentDraw">
       {!review.drawSaved && <>
         <h4>Next: set the Pager times</h4>
         <p>Draw the order at random or choose a nurse for each turn.</p>
         <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
       </>}
-      {review.saved && <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>}
-    </div>
+      <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>
+    </div>}
   </section>;
 }
 let currentChangesModel: ChangesExperience | undefined;
