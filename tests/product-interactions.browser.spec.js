@@ -1519,8 +1519,9 @@ for(const [width,theme,source] of [[320,'dark','today'],[440,'light','breaks']])
  await button.press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(night);
  await expect(page.locator('#assignmentSheet')).toBeHidden();
- await expect(page.locator('#changesStaffingPane')).toBeFocused();
- await expect(page.getByRole('button',{name:'Add overtime',exact:true})).toBeVisible();
+ const addOvertime=page.getByRole('button',{name:'Add overtime',exact:true});
+ await expect(addOvertime).toBeFocused();
+ await expect(addOvertime).toBeVisible();
  expect(await page.evaluate(()=>window.shortageWrites)).toBe(0);
 });
 
@@ -1766,7 +1767,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light']]) {
    show('changes');
    setSharedSyncState('starting','Refreshing roster');
   }, theme);
-  await expect(page.locator('#changesHeaderLive')).toHaveText('Refreshing roster');
+  await expect(page.locator('#syncText')).toHaveText('Refreshing roster');
   const pane = page.locator('#changesStaffingPane');
   const trigger = pane.getByRole('button', {name:'Add absence', exact:true});
   await trigger.focus();
@@ -1851,6 +1852,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('reconnecting','Reconnecting live updates…')});
  await expect(page.locator('#syncText')).toHaveText('Saved roster · read-only');
  await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','warning');
+ expect((await page.locator('#changes').ariaSnapshot()).split('Saved roster · read-only')).toHaveLength(2);
  await page.evaluate(()=>{
   Object.defineProperty(navigator,'onLine',{value:false,configurable:true});
   setSharedSyncState('reconnecting','Reconnecting live updates…');
@@ -1864,6 +1866,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  });
  await expect(page.locator('#syncText')).toHaveText('Reconnecting live updates…');
  await expect(page.locator('#syncStatus')).toHaveAttribute('data-status-tone','info');
+ const spokenStatus=await page.locator('#changes').ariaSnapshot();
+ expect(spokenStatus.split('Reconnecting live updates…')).toHaveLength(2);
  await page.evaluate(()=>setSharedSyncState('live','Plan up to date'));
  await page.locator('.bottom [data-v=today]').press('Enter');
  await expect(team.locator('b')).toHaveText('Plan ready');

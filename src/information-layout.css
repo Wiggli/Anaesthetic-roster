@@ -1468,7 +1468,7 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 }
 
 /* Keep the same dated history, including retries, when switching tabs. */
-body[data-view="updates"] #changes :is(#changesInfoBtn, #changesHeaderLive, #changesActivityDate),
+body[data-view="updates"] #changes :is(#changesInfoBtn, #changesActivityDate),
 body[data-view="updates"] #changes .changePanel > :not(#changesActivity),
 #updatesChat[hidden] { display: none !important; }
 body[data-view="updates"] #changes #changesActivity { margin-block-start: 0; }

@@ -2234,3 +2234,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Updates → Chat → team or private thread: at 320px with larger text the empty composer hints needed 230px and 216px respectively, but the field allowed 211px. The team hint was clipped as it wrapped. Use the same short one-line hint in the enhanced and fallback UI, leaving the full contextual field names, safety notice, drafts and button semantics intact.
 - Follow actual inbox and team/private routes in enlarged synthetic dark and light phone layouts. Check the measured available hint width, contextual accessible names, 2,000-character limit, drafts, counter and send target without sending. Use the [Apple text fields guidance](https://developer.apple.com/design/human-interface-guidelines/text-fields) and [W3C resize text guidance](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) as criteria, not device/compliance claims.
+
+## Release 88.296, 16 December 2026
+
+- Changes exposed a screen-reader-only connection label in the header as well as the visible live Staffing status. The accessibility tree showed the same warning twice. Remove the obsolete header copy and retain the visible [status region](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22.html) for the detailed message and live feedback.
+- Exercise stale, refreshing, saved read-only, offline, reconnected and live states in phone engines, checking that the warning is still visible and appears once in the accessibility tree. Align the adjacent three-nurse review test to the shipped shortcut: focus goes directly to Add overtime on the same night, not the Staffing container. No production data or staffing logic involved.
