@@ -1,10 +1,10 @@
 {
-  "version": "88.283",
+  "version": "88.284",
   "date": "16 December 2026",
-  "title": "Less noise in staffing forms",
-  "summary": "Give the save message room.",
+  "title": "Announce updated Pager parts",
+  "summary": "Make revised six-nurse Pager parts clear in Breaks.",
   "changes": [
-    "Keep one draft reassurance and remove the decorative handle."
+    "Breaks announces a saved Pager reversal without moving focus."
   ],
   "update_policy": "normal"
 }
