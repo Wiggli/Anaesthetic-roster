@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.300","16 December 2026","Keep drafts open when a roster alert arrives",["If a form is open, the linked night waits until you close it."],"normal"],
   ["88.299","16 December 2026","Keep notifications in Night Roster",["Notification taps use a Night Roster window or open one, leaving other apps alone."],"normal"],
   ["88.298","16 December 2026","Keep your place when a roster alert opens Night",["If focus is still visible, or a dialog is open, it stays where it is."],"normal"],
   ["88.297","16 December 2026","Keep Save absence in view",["The form keeps the same labels, feedback and touch targets."],"normal"],

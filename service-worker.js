@@ -1,28 +1,28 @@
-const CACHE_NAME = 'anaesthetic-night-roster-v88-299';
+const CACHE_NAME = 'anaesthetic-night-roster-v88-300';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=88.299',
-  './pwa-safe-area.css?v=88.299',
-  './night-intelligence.css?v=88.299',
-  './night-ai.css?v=88.299',
-  './night-welcome.css?v=88.299',
-  './theme-bootstrap.js?v=88.299',
-  './domain-logic.js?v=88.299',
-  './runtime-foundation.js?v=88.299',
-  './app-core.js?v=88.299',
-  './app-ui.js?v=88.299',
-  './night-intelligence.js?v=88.299',
-  './night-ai.js?v=88.299',
-  './night-welcome.js?v=88.299',
-  './manifest.webmanifest?v=88.299',
+  './styles.css?v=88.300',
+  './pwa-safe-area.css?v=88.300',
+  './night-intelligence.css?v=88.300',
+  './night-ai.css?v=88.300',
+  './night-welcome.css?v=88.300',
+  './theme-bootstrap.js?v=88.300',
+  './domain-logic.js?v=88.300',
+  './runtime-foundation.js?v=88.300',
+  './app-core.js?v=88.300',
+  './app-ui.js?v=88.300',
+  './night-intelligence.js?v=88.300',
+  './night-ai.js?v=88.300',
+  './night-welcome.js?v=88.300',
+  './manifest.webmanifest?v=88.300',
   './release.json',
-  './release-history.json?v=88.299',
-  './icon-192.png?v=88.299',
-  './icon-512.png?v=88.299',
-  './apple-touch-icon.png?v=88.299',
-  './anaesthesia-header.jpg?v=88.299',
-  './mater-dei-logo.png?v=88.299'
+  './release-history.json?v=88.300',
+  './icon-192.png?v=88.300',
+  './icon-512.png?v=88.300',
+  './apple-touch-icon.png?v=88.300',
+  './anaesthesia-header.jpg?v=88.300',
+  './mater-dei-logo.png?v=88.300'
 ];
 
 // Vite injects the fingerprinted React/CSS assets here at build time.
@@ -212,8 +212,8 @@ self.addEventListener('push', event => {
     const title = payload.title || 'Night Roster';
     const options = {
       body: payload.body || (type === 'chat' ? 'New chat message' : 'Night Roster has an update'),
-      icon: new URL('./icon-192.png?v=88.299', self.registration.scope).href,
-      badge: new URL('./icon-192.png?v=88.299', self.registration.scope).href,
+      icon: new URL('./icon-192.png?v=88.300', self.registration.scope).href,
+      badge: new URL('./icon-192.png?v=88.300', self.registration.scope).href,
       tag: payload.tag || 'night-roster',
       renotify: true,
       data: {
@@ -228,6 +228,27 @@ self.addEventListener('push', event => {
   })());
 });
 
+function offerRosterAlertInPlace(client, rosterDate) {
+  if (!rosterDate || typeof MessageChannel !== 'function') return Promise.resolve(false);
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    const budget = 650;
+    const finish = accepted => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(accepted);
+    };
+    const timer = setTimeout(() => finish(false), budget);
+    channel.port1.onmessage = event => finish(event.data === 'roster-alert-accepted');
+    try {
+      client.postMessage({ type: 'OPEN_ROSTER_ALERT_IN_PLACE', rosterDate, expiresAt: Date.now() + budget }, [channel.port2]);
+    } catch (error) {
+      channel.port2.close();
+      finish(false);
+    }
+  });
+}
+
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
@@ -237,6 +258,10 @@ self.addEventListener('notificationclick', event => {
 
     for (const client of windows) {
       if ('focus' in client) {
+        if (data.type === 'roster' && await offerRosterAlertInPlace(client, data.rosterDate)) {
+          await client.focus();
+          return;
+        }
         try {
           if ('navigate' in client) await client.navigate(targetUrl);
         } catch (error) {}

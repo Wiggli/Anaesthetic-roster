@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { MessageChannel } = require('node:worker_threads');
 
 const root = path.join(__dirname, '..');
 const push = fs.readFileSync(path.join(root, 'push.js'), 'utf8');
@@ -99,9 +100,9 @@ assert.match(push, /dispatchRosterPush/, 'roster mutations must dispatch through
 assert.match(push, /queue_roster_push_event/, 'roster push dispatch must first claim the current server revision');
 assert.match(push, /dispatchAccessRequestPush/, 'new access requests must have a privacy-safe administrator push helper');
 assert.match(push, /view==='night'\)\{\s*pushOpenRosterNight\(date\)/, 'cold roster alerts must open the linked night');
-assert.match(push, /if\(notificationType==='roster'\)\{\s*if\(!pushRosterReady\(\)\)return;\s*pushOpenRosterNight\(data\.rosterDate,true\)/, 'warm roster alerts must use the same exact-night route');
+assert.match(push, /if\(notificationType==='roster'\)\{\s*if\(!pushRosterReady\(\)\)return;\s*pushState\.pendingRosterAlert=\{date:data\.rosterDate,userId:pushUser\(\)\.id,dialog:null\};\s*pushDrainRosterAlert\(\)/, 'warm roster alerts must use the same exact-night route');
 assert.match(push, /!R\.some\(function\(night\)\{return night\.date===date\}\)[\s\S]*input\.value=date;chooseDate\('datePick'\)/, 'an unavailable alert must not move to a different roster night');
-assert.match(push, /pushOpenFromUrl\(\);\s*await pushRefreshState\(\);/, 'a launch link must not wait for notification device settings');
+assert.match(push, /pushOpenFromUrl\(\);\s*pushDrainRosterAlert\(\);\s*await pushRefreshState\(\);/, 'a launch link must not wait for notification device settings');
 assert.match(push, /view==='admin'[\s\S]*switchAdminTab\(tab,false\)/, 'administrator notification taps must open the requested admin tab');
 assert.match(operationalMigration, /add column if not exists roster_enabled boolean not null default true/, 'roster notifications must be optional per user');
 assert.match(operationalMigration, /add column if not exists mentions_enabled boolean not null default true/, 'mention notifications must be optional per user');
@@ -124,19 +125,25 @@ assert.match(release.version, /^\d+(?:\.\d+)+$/, 'release metadata must contain 
 assert.ok(String(release.title || '').trim(), 'release metadata must contain a title');
 assert.ok(Array.isArray(release.changes) && release.changes.length >= 1, 'release metadata must describe the incoming update');
 
-async function exerciseNotificationWindows(kind, type, specs) {
+async function exerciseNotificationWindows(kind, type, specs, handoff = false) {
   const handlers = {}, calls = [];
   const origin = 'https://roster-fixture.invalid';
   const scope = origin + '/Anaesthetic-roster/';
   const url = scope + (type === 'roster' ? '?view=night&date=2026-10-12' : '?view=chat&conversation=fixture');
-  const windows = specs.map(([name, pathname, visibilityState]) => ({
+  const windows = specs.map(([name, pathname, visibilityState, reply]) => ({
     url: origin + pathname,
     visibilityState,
     async navigate(target) { calls.push([name, 'navigate', target]); return this; },
     async focus() { calls.push([name, 'focus']); return this; },
-    postMessage(data) { calls.push([name, 'message', data.type, data.rosterDate]); }
+    postMessage(data, ports) {
+      calls.push([name, 'message', data.type, data.rosterDate]);
+      if (ports && ports[0]) {
+        if (reply !== undefined) ports[0].postMessage(reply);
+        ports[0].close();
+      }
+    }
   }));
-  vm.runInNewContext(sw, { URL, URLSearchParams, self: {
+  vm.runInNewContext(sw, { URL, URLSearchParams, setTimeout, clearTimeout, MessageChannel: handoff ? MessageChannel : undefined, self: {
     location: { origin },
     registration: { scope, showNotification: async () => calls.push(['system', 'show']) },
     clients: { matchAll: async () => windows, openWindow: async target => calls.push(['system', 'open', target]) },
@@ -172,6 +179,20 @@ async function exerciseNotificationWindows(kind, type, specs) {
   assert.deepEqual(cold.calls, [['system', 'open', cold.url]], 'with no roster window, a tap opens a new one instead of repurposing another app');
   assert.deepEqual((await exerciseNotificationWindows('push', 'chat', [shiftly, openRoster])).calls, [['roster', 'message', 'CHAT_PUSH_RECEIVED', date]],
     'the same scope rule preserves in-app chat notifications');
+  const inPlace = await exerciseNotificationWindows('click', 'roster', [[...hiddenRoster, 'roster-alert-accepted']], true);
+  assert.deepEqual(inPlace.calls, [['roster', 'message', 'OPEN_ROSTER_ALERT_IN_PLACE', date], ['roster', 'focus']],
+    'a ready roster window gets the exact alert without being reloaded');
+  const notReady = await exerciseNotificationWindows('click', 'roster', [[...hiddenRoster, 'roster-alert-declined']], true);
+  assert.deepEqual(notReady.calls, [['roster', 'message', 'OPEN_ROSTER_ALERT_IN_PLACE', date], ['roster', 'navigate', notReady.url], ['roster', 'focus'], ['roster', 'message', 'OPEN_APP_NOTIFICATION', date]],
+    'an unready roster window uses the existing deep-link fallback');
+  const noAnswer = await exerciseNotificationWindows('click', 'roster', [hiddenRoster], true);
+  assert.deepEqual(noAnswer.calls, [['roster', 'message', 'OPEN_ROSTER_ALERT_IN_PLACE', date], ['roster', 'navigate', noAnswer.url], ['roster', 'focus'], ['roster', 'message', 'OPEN_APP_NOTIFICATION', date]],
+    'the service worker does not wait indefinitely for an older or suspended roster window');
+  const stillCold = await exerciseNotificationWindows('click', 'roster', [shiftly], true);
+  assert.deepEqual(stillCold.calls, [['system', 'open', stillCold.url]], 'no window handshake is needed on cold launch');
+  const chatStillWorks = await exerciseNotificationWindows('click', 'chat', [hiddenRoster], true);
+  assert.deepEqual(chatStillWorks.calls, [['roster', 'navigate', chatStillWorks.url], ['roster', 'focus'], ['roster', 'message', 'OPEN_APP_NOTIFICATION', date]],
+    'chat notification clicks keep the existing route');
   console.log('Push notification privacy, security, routing and deployment checks passed.');
 })().catch(error => {
   console.error(error);

@@ -12,6 +12,7 @@ var pushState={
   preferenceSaves:{},
   devices:[],
   startTimer:null,
+  pendingRosterAlert:null,
   promptTimer:null,
   promptAttempts:0,
   busy:false
@@ -366,6 +367,7 @@ async function pushStartSession(){
     pushState.startedFor=user.id;pushState.subscription=null;pushState.devices=[];pushResetPreferenceUi();
   }
   pushOpenFromUrl();
+  pushDrainRosterAlert();
   await pushRefreshState();
 }
 function pushOpenRosterNight(date,restoreFocus){
@@ -385,13 +387,33 @@ function pushOpenRosterNight(date,restoreFocus){
     }
   }
 }
+function pushDrainRosterAlert(){
+  var alert=pushState.pendingRosterAlert,user=pushUser(),profile=pushProfile();
+  if(!alert)return;
+  if(!user||user.id!==alert.userId||(profile&&profile.active===false)){pushState.pendingRosterAlert=null;return}
+  if(!pushRosterReady()){pushScheduleStart();return}
+  var dialog=document.querySelector('dialog[open]');
+  if(dialog){
+    if(alert.dialog===dialog)return;
+    alert.dialog=dialog;
+    dialog.addEventListener('close',function(){
+      if(pushState.pendingRosterAlert!==alert)return;
+      alert.dialog=null;
+      requestAnimationFrame(pushDrainRosterAlert);
+    },{once:true});
+    return;
+  }
+  pushState.pendingRosterAlert=null;
+  pushOpenRosterNight(alert.date,true);
+  if(typeof loadSharedData==='function')loadSharedData({background:true}).catch(function(){});
+}
 function pushOpenNotification(data){
   data=data||{};var notificationType=data.notificationType||data.type;
   if(notificationType==='chat'&&data.conversationId&&window.openChatFromPush){window.openChatFromPush(data.conversationId);return}
   if(notificationType==='roster'){
     if(!pushRosterReady())return;
-    pushOpenRosterNight(data.rosterDate,true);
-    if(typeof loadSharedData==='function')loadSharedData({background:true}).catch(function(){});
+    pushState.pendingRosterAlert={date:data.rosterDate,userId:pushUser().id,dialog:null};
+    pushDrainRosterAlert();
     return;
   }
   if(notificationType==='access_request'&&pushProfile()&&pushProfile().user_role==='admin'){
@@ -451,6 +473,15 @@ function pushBind(){
   Array.prototype.forEach.call((pushEl('pushNotificationCard')||document).querySelectorAll('[data-push-mute]'),function(button){button.onclick=function(){pushMuteTeam(button.getAttribute('data-push-mute'))}});
   if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(event){
     if(!event.data)return;
+    if(event.data.type==='OPEN_ROSTER_ALERT_IN_PLACE'){
+      var reply=event.ports&&event.ports[0];
+      if(!reply)return;
+      var accepted=Date.now()<event.data.expiresAt&&pushRosterReady();
+      reply.postMessage(accepted?'roster-alert-accepted':'roster-alert-declined');
+      reply.close();
+      if(accepted)pushOpenNotification({notificationType:'roster',rosterDate:event.data.rosterDate});
+      return;
+    }
     if(event.data.type==='OPEN_APP_NOTIFICATION')pushOpenNotification(event.data);
     if(event.data.type==='OPEN_CHAT_NOTIFICATION'&&window.openChatFromPush)window.openChatFromPush(event.data.conversationId||'');
     if(event.data.type==='CHAT_PUSH_RECEIVED'&&window.refreshChatUnreadFromPush){window.refreshChatUnreadFromPush();setTimeout(function(){if(window.syncAppBadge)window.syncAppBadge()},350)}
@@ -463,7 +494,7 @@ function pushInit(){
   var client=pushClient();
   if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function')client.auth.onAuthStateChange(function(event){
     if(event==='SIGNED_OUT'){
-      clearTimeout(pushState.promptTimer);pushState.startedFor=null;pushState.subscription=null;pushResetPreferenceUi();pushState.devices=[];pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
+      clearTimeout(pushState.promptTimer);pushState.pendingRosterAlert=null;pushState.startedFor=null;pushState.subscription=null;pushResetPreferenceUi();pushState.devices=[];pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
     }
     if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')pushScheduleStart();
   });
