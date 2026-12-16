@@ -1,10 +1,10 @@
 {
-  "version": "88.305",
+  "version": "88.306",
   "date": "16 December 2026",
-  "title": "Keep clock-change tips on the right night",
-  "summary": "Do not open an old timing guide after you switch nights.",
+  "title": "Keep Undo available during clock-change help",
+  "summary": "Do not replace an active staffing Undo when clock-change help is shown or closed.",
   "changes": [
-    "You can still open the guide for the selected or upcoming night."
+    "The original staffing change stays linked to its own date."
   ],
   "update_policy": "normal"
 }

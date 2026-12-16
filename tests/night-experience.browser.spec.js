@@ -9082,3 +9082,53 @@ for(const [width,height,theme,prior,target,direction,handover] of [[320,490,'dar
  await expect(page.locator('#breakDatePick')).toHaveValue(target);
  expect(await page.evaluate(()=>clockGuideWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode,date] of [[320,490,'dark','guide','2027-03-27'],[440,620,'light','notice','2027-10-30']])test(`Clock-change help does not replace a dated staffing Undo ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const infoDate=await page.evaluate(({date,theme,periods})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;
+  R=[addDays(date,-4),date,addDays(date,4)].map(day=>calculateNight(day));idx=1;
+  initialNightChosen=true;nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const base=cur(),person=base.first1;
+  nightChanges={[date]:[{id:'clock-fixture-away',absent_name:person,reason:'Leave',updated_at:date+'T20:00:00Z'}]};
+  currentUser={id:'fixture-clock-undo',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.confirm=()=>true;window.clockUndoWrites=[];maybeLiveClockChangeNotification=()=>{};notifyRosterUpdate=()=>{};
+  markClockChangeEducationSeen(date);syncServerClock=async()=>{};checkSharedRevision=async()=>({changed:false});
+  runRosterMutation=(_key,operation)=>operation('mock-command',0);
+  loadSharedData=async()=>{setSharedSyncState('live','');render();return true};
+  supa.rpc=async(name,args)=>{
+   if(name==='remove_night_absence_v49'){
+    clockUndoWrites.push(['remove',args.p_change_id]);nightChanges[date]=[];
+   }else if(name==='record_night_absence_v49'){
+    clockUndoWrites.push(['restore',args.p_roster_date]);
+    (nightChanges[date]??=[]).push({id:'fixture-restored',absent_name:args.p_absent_name,reason:args.p_reason});
+   }
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');render();show('today');return {date,name:professionalName(person)};
+ },{date,theme,periods});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+ await page.locator('#changeList').getByRole('button',{name:'More actions for '+infoDate.name}).press('Enter');
+ await page.getByRole('button',{name:'Remove absence',exact:true}).press('Enter');
+ const receipt=page.locator('#toast'),undo=receipt.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',infoDate.date);
+ await page.evaluate(()=>{window.originalClockUndo=document.querySelector('#toast button');window.originalClockTimer=toastTimer;clearTimeout(toastTimer)});
+ if(mode==='guide'){
+  await dock.locator('[data-v=breaks]').press('Enter');
+  await page.locator('#breakClockChange').getByRole('button',{name:'Why?'}).press('Enter');
+  const dialog=page.locator('#onboardingDialog');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button',{name:'Got it',exact:true}).press('Enter');
+  await expect(dialog).toBeHidden();
+ }else await page.evaluate(date=>{delete clockChangeSessionNotices[date];queueClockChangeAttention(date)},infoDate.date);
+ await page.screenshot({path:info.outputPath('clock-guide-and-original-undo.png')});
+ await expect(undo).toBeVisible({timeout:1800});
+ await expect(receipt.locator('time')).toHaveAttribute('datetime',infoDate.date);
+ expect(await undo.evaluate(node=>node===window.originalClockUndo&&toastTimer===window.originalClockTimer)).toBe(true);
+ await undo.press('Enter');
+ await expect(receipt).toContainText('Absence restored');
+ expect(await page.evaluate(()=>window.clockUndoWrites)).toEqual([['remove','clock-fixture-away'],['restore',infoDate.date]]);
+});
