@@ -1,6 +1,6 @@
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { highlightProductFocus, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Badge, EmptyState, FieldShell, GroupedList, ListRow, Pressable, SelectedAssignmentName, Surface } from './ui-system';
@@ -105,6 +105,7 @@ function dispatchAction(detail: Record<string, unknown>) {
 
 function RecordList({ date, records, empty: _empty, review }: { date: string; records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
   const focusedRow = useRef<{ date: string; index: number; kind: StaffingRecord['kind']; trigger: HTMLButtonElement } | null>(null);
+  const descriptionId = useId();
   useEffect(() => {
     const handleFocus = ({ target }: FocusEvent) => {
       if (focusedRow.current && target instanceof Element && target !== focusedRow.current.trigger &&
@@ -138,39 +139,36 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
   if (!records.length) return null;
 
   return <GroupedList className="changesRecordGroup tw:shadow-none">
-    {records.map((record, index) => record.kind === 'absence'
-      ? <ListRow
-          key={`absence-${record.id}`}
-          className="changeItem"
-          title={record.name}
-          subtitle={<><span>{record.meta.split(' · Updated by ')[0]}</span></>}
-          trailing={<Pressable
-            type="button"
-            className="recordMoreButton tw:grid tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
-            onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
-            onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
-            data-absence-record={record.id}
-            aria-label={`More actions for ${record.name}`}
-          ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>}
-        />
-      : <ListRow
-          key={`overtime-${record.id}`}
-          className="overtimeItem"
-          title={record.name}
-          subtitle={<><span className="overtimeRecordStatus">
-            {record.needsAllocation ? <span>{review?.pager.includes(record.name) ? 'Proposed Pager team · not saved' : review?.theatre.some(row => row.name === record.name) ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</span>
-              : <Badge tone="success">{review?.theatre.find(row => row.name === record.name)?.label || (review?.pager.includes(record.name) ? review.drawSaved ? `Pager · ${review.periods[review.pager.indexOf(record.name)]}` : 'Pager team · times to set' : record.status)}</Badge>}
-          </span></>}
-          trailing={<span>
-            <Pressable
-              type="button"
-              className="recordMoreButton tw:grid tw:place-items-center tw:rounded-full tw:bg-black/5 tw:px-2 tw:text-[var(--muted)] tw:dark:bg-white/8"
-              onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
-              onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
-              aria-label={`More actions for ${record.name}`}
-            ><span aria-hidden="true">•••</span><small className="tw:sr-only">More</small></Pressable>
-          </span>}
-        />)}
+    {records.map((record, index) => {
+      const absence = record.kind === 'absence';
+      const detailId = `${descriptionId}-${index}`;
+      const pagerIndex = review?.pager.indexOf(record.name) ?? -1;
+      const theatre = review?.theatre.find(row => row.name === record.name);
+      return <Pressable
+        key={`${record.kind}-${record.id}`}
+        type="button"
+        className={`${absence ? 'changeItem' : 'overtimeItem'} recordMoreButton tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-3.5 tw:text-left`}
+        aria-label={`More actions for ${record.name}`}
+        aria-describedby={detailId}
+        aria-haspopup="dialog"
+        data-absence-record={absence ? record.id : undefined}
+        onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
+        onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
+      >
+        <span className="tw:min-w-0 tw:flex-1">
+          <strong className="tw:block tw:break-words tw:text-[0.96rem] tw:font-semibold tw:tracking-[-0.012em]">{record.name}</strong>
+          <small id={detailId} className="tw:mt-0.5 tw:block tw:text-[0.8rem] tw:leading-relaxed tw:text-[var(--muted)]">
+            {absence ? record.meta.split(' · Updated by ')[0] :
+            <span className="overtimeRecordStatus">
+              {record.needsAllocation
+                ? <span>{pagerIndex >= 0 ? 'Proposed Pager team · not saved' : theatre ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</span>
+                : <Badge tone="success">{theatre?.label || (review && pagerIndex >= 0 ? review.drawSaved ? `Pager · ${review.periods[pagerIndex]}` : 'Pager team · times to set' : record.status)}</Badge>}
+            </span>}
+          </small>
+        </span>
+        <span aria-hidden="true" className="staffingRecordCue">•••</span>
+      </Pressable>;
+    })}
   </GroupedList>;
 }
 

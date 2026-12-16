@@ -2902,15 +2902,16 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Cha
  },{theme,names});
  await page.locator('.bottom [data-v=changes]').press('Enter');
  for(const [index,list] of ['#changeList','#overtimeList'].entries()){
-  const row=page.locator(list).locator(index===0?'.changeItem':'.overtimeItem'),label=row.locator('strong').first(),more=row.getByRole('button',{name:'More actions for '+names[index]});
+  const row=page.locator(list).locator(index===0?'.changeItem':'.overtimeItem'),label=row.locator('strong').first(),more=page.locator(list).getByRole('button',{name:'More actions for '+names[index]});
   await expect(label).toHaveText(names[index]);await row.scrollIntoViewIfNeeded();
   await page.screenshot({path:info.outputPath('changes-record-long-name-'+index+'.png')});
   const metrics=await label.evaluate(el=>{
    const range=document.createRange();range.selectNodeContents(el);
-   const more=el.closest('.changeItem,.overtimeItem').querySelector('.recordMoreButton').getBoundingClientRect();
+   const action=el.closest('.recordMoreButton');
+   const more=action.querySelector('.staffingRecordCue').getBoundingClientRect();
    const label=el.getBoundingClientRect();
    const fragments=[...range.getClientRects()];
-   return {right:Math.max(...fragments.map(r=>r.right)),limit:Math.min(label.right,more.left),button:[more.width,more.height]};
+   return {right:Math.max(...fragments.map(r=>r.right)),limit:Math.min(label.right,more.left),button:[action.offsetWidth,action.offsetHeight]};
   });
   expect(metrics.right,JSON.stringify(metrics)).toBeLessThanOrEqual(metrics.limit+1);
   expect(Math.min(...metrics.button)).toBeGreaterThanOrEqual(44);

@@ -1,10 +1,10 @@
 {
-  "version": "88.315",
+  "version": "88.316",
   "date": "16 December 2026",
-  "title": "Clearer staffing",
-  "summary": "Night shows the headcount once and lists absences and cover separately. Changes keeps the full calculation.",
+  "title": "Bigger staffing targets",
+  "summary": "Tap anywhere on an absence or overtime row in Changes to open its existing options, rather than aiming for the dots.",
   "changes": [
-    "One headcount."
+    "Tap the full row."
   ],
   "update_policy": "normal"
 }
