@@ -183,7 +183,7 @@ function performQuickAction(action){
   var dialog=byId('quickActionsSheet'),base=cur(),owner=currentUser,session=startupAttempt;
   if(cancelQuickStaffing)cancelQuickStaffing();
   if(dialog&&dialog.open){
-    if(quickActionDate!==base.date&&action!=='private-chat'&&action!=='share'&&action!=='full-roster'){
+    if(quickActionDate!==base.date&&!['chat','private-chat','share','full-roster'].includes(action)){
       askToCheckQuickActionDate();return;
     }
     dialog.close();
@@ -203,6 +203,7 @@ function performQuickAction(action){
     if(!requireOnline())return;
     show('changes');openQuickStaffing(action,base.date);return;
   }
+  if(action==='chat'){show('chat');byId('chatTitle')?.focus();window.openChatView?.();return}
   if(action==='private-chat'){show('chat');window.openChatFromActions?.();return}
   if(action==='night-plan'){showNightPlanSummary();return}
   if(action==='share'){showShareApp();return}

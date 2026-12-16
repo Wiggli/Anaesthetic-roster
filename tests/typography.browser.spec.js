@@ -59,9 +59,9 @@ for(const width of [320,440])for(const large of [false,true])test(`bottom naviga
    await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
    const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),baseHeight:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-dock-height'))}});
    expect(geometry.dock.height).toBe(geometry.baseHeight+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
-   expect(geometry.buttons).toHaveLength(5);expect(Math.max(...geometry.buttons.map(b=>b.width))-Math.min(...geometry.buttons.map(b=>b.width))).toBeLessThan(1);
+   expect(geometry.buttons).toHaveLength(4);expect(Math.max(...geometry.buttons.map(b=>b.width))-Math.min(...geometry.buttons.map(b=>b.width))).toBeLessThan(1);
    for(const b of geometry.buttons){expect(b.height).toBeGreaterThanOrEqual(44);expect(b.y).toBeGreaterThanOrEqual(geometry.dock.y);expect(b.bottom).toBeLessThanOrEqual(geometry.dock.bottom)}
-   expect(geometry.labels).toHaveLength(5);for(const [i,label] of geometry.labels.entries()){expect(label.bottom).toBeLessThanOrEqual(geometry.dock.bottom);expect(label.x).toBeGreaterThanOrEqual(geometry.buttons[i].x-1);expect(label.right).toBeLessThanOrEqual(geometry.buttons[i].right+1)}
+   expect(geometry.labels).toHaveLength(4);for(const [i,label] of geometry.labels.entries()){expect(label.bottom).toBeLessThanOrEqual(geometry.dock.bottom);expect(label.x).toBeGreaterThanOrEqual(geometry.buttons[i].x-1);expect(label.right).toBeLessThanOrEqual(geometry.buttons[i].right+1)}
    expect(geometry.padding).toBeGreaterThanOrEqual(geometry.dock.height+16);
   }
   await page.locator('.bottom [data-v="today"]').click();await page.screenshot({path:testInfo.outputPath(`compact-dock-safe-${safe}.png`)});
@@ -119,7 +119,7 @@ test('navigation fallback keeps all labels clear while its module is unavailable
  for(const view of ['changes','breaks','chat','today']){
   await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
   const labels=await page.locator('.bottom button').evaluateAll(ns=>ns.map(n=>{const label=n.querySelector('.navLabel'),a=label.getBoundingClientRect(),b=n.getBoundingClientRect();return{font:parseFloat(getComputedStyle(label).fontSize),left:a.left,right:a.right,slotLeft:b.left,slotRight:b.right}}));
-  expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBeGreaterThanOrEqual(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
+  expect(labels).toHaveLength(4);for(const label of labels){expect(label.font).toBeGreaterThanOrEqual(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
  }
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-fallback.png')});
 });
@@ -234,8 +234,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Saved text size ch
   await dock.locator('[data-v=breaks]').tap();
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
   await fits(page,'#breaks');
-  await dock.locator('[data-v=updates]').tap();
-  await page.locator('#updatesChat').tap();
+  await dock.locator('[data-quick-rudder]').tap();
+  await page.locator('#actionsChat').tap();
   await expect(page.locator('#chat')).toBeVisible();
   await fits(page,'#chat');
   await dock.locator('[data-v=today]').tap();

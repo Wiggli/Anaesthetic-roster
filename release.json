@@ -1,10 +1,10 @@
 {
-  "version": "88.316",
+  "version": "88.317",
   "date": "16 December 2026",
-  "title": "Bigger staffing targets",
-  "summary": "Tap anywhere on an absence or overtime row in Changes to open its existing options, rather than aiming for the dots.",
+  "title": "Shorter dock",
+  "summary": "Four wider dock controls: Night, Changes, Actions and Breaks. Night links to Activity in Changes; Chat is in Actions.",
   "changes": [
-    "Tap the full row."
+    "Chat in Actions."
   ],
   "update_policy": "normal"
 }

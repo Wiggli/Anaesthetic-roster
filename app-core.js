@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.316';
+var APP_VERSION = '88.317';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -656,7 +656,7 @@ function show(v){
   target.classList.remove('hidden');
   if(switching&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))target.classList.add('viewEntering');
   document.body.setAttribute('data-view',v);
-  Array.prototype.forEach.call(document.querySelectorAll('.bottom button'),function(b){var active=b.dataset.v===(v==='chat'?'updates':v);b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  Array.prototype.forEach.call(document.querySelectorAll('.bottom button'),function(b){var active=b.dataset.v===(v==='updates'?'changes':v);b.classList.toggle('active',active);if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   render();
   if(typeof window.CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:viewchange',{detail:{view:v}}));
   if(switching){

@@ -526,7 +526,7 @@ test('signed-in React tabs retain badges and keyboard navigation', async ({ page
   await expect(page.locator('#changesTaskBadge')).toHaveText('3');
 });
 
-test('central Quick Actions rudder opens actions without becoming a fifth destination', async ({ page }) => {
+test('Quick Actions opens without becoming a dock destination', async ({ page }) => {
   await require('./helpers/product-review').openReview(page);
   await expect(page.locator('[data-react-navigation="ready"]')).toHaveCount(1);
   const rudder = page.locator('.bottom [data-quick-rudder]');
@@ -655,20 +655,20 @@ test('dragging across the dock chooses a destination only when the gesture ends'
   await page.evaluate(() => window.show('today'));
   const bar = await page.locator('.bottom').boundingBox();
   const nightTab = await page.locator('.bottom button[data-v="today"]').boundingBox();
-  const updatesTab = await page.locator('.bottom button[data-v="updates"]').boundingBox();
+  const breaksTab = await page.locator('.bottom button[data-v="breaks"]').boundingBox();
   const dockBefore = await page.locator('.bottom').boundingBox();
 
   await realTouchSwipe(page,
     { x: nightTab.x + nightTab.width / 2, y: bar.y + bar.height / 2 },
-    { x: updatesTab.x + updatesTab.width / 2, y: bar.y + bar.height / 2 },
+    { x: breaksTab.x + breaksTab.width / 2, y: bar.y + bar.height / 2 },
     async () => {
       expect(await page.locator('.bottom').boundingBox()).toEqual(dockBefore);
       await expect(page.locator('.bottom button[data-v="today"]')).toHaveClass(/active/);
       await expect(page.locator('#today')).toBeVisible();
     });
 
-  await expect(page.locator('#updatesChat')).toBeVisible();
-  await expect(page.locator('.bottom button[data-v="updates"]')).toHaveClass(/active/);
+  await expect(page.locator('#breaks')).toBeVisible();
+  await expect(page.locator('.bottom button[data-v="breaks"]')).toHaveClass(/active/);
   await expect(page.locator('.bottom')).not.toHaveAttribute('data-glass-touching');
 });
 

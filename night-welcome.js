@@ -121,18 +121,17 @@ var updatesOpen=false,activityWasOpen=false;
 window.addEventListener('roster:viewchange',function(){
   var viewing=document.body.dataset.view==='updates';
   if(viewing===updatesOpen)return;
-  var activity=el('changesActivity'),chat=el('updatesChat'),title=el('staffingTitle');
-  if(!activity||!chat||!title)return;
+  var activity=el('changesActivity'),title=el('staffingTitle');
+  if(!activity||!title)return;
   if(viewing)activityWasOpen=activity.open;
   activity.open=viewing||activityWasOpen;
   updatesOpen=viewing;
   title.textContent=viewing?'Updates':'Changes';
-  chat.hidden=!viewing;
   var date=el('changesDatePick'),calendar=date&&date.parentElement.querySelector('.prettyDateButton');
   if(date)date.setAttribute('aria-label',viewing?'Choose a date to view activity':'Choose a date to manage staffing changes');
   if(calendar)calendar.setAttribute('aria-label',viewing?'Open activity calendar':'Open calendar');
 });
-function openUpdatesFromNight(event){
+function openActivityFromNight(event){
   if(event&&event.preventDefault)event.preventDefault();
   if(event&&event.stopPropagation)event.stopPropagation();
   if(typeof productHaptic==='function')safe(function(){productHaptic()},null);
@@ -141,7 +140,7 @@ function openUpdatesFromNight(event){
   if(!date||typeof window.show!=='function')return;
   function arrivedDate(){
     var destination=el('changesDatePick');
-    return document.body.dataset.view==='updates'&&!document.body.classList.contains('authPending')&&
+    return document.body.dataset.view==='changes'&&!document.body.classList.contains('authPending')&&
       !document.querySelector('dialog[open]')&&destination&&(typeof currentUser==='undefined'||currentUser===owner)&&
       (typeof startupAttempt==='undefined'||startupAttempt===attempt)?destination.value:'';
   }
@@ -151,18 +150,18 @@ function openUpdatesFromNight(event){
     return document.activeElement===target;
   }
   function reveal(target,night){
-    if(typeof window.revealUpdatesDestination==='function'){window.revealUpdatesDestination(target,night);return}
+    if(typeof window.revealNightActivityDestination==='function'){window.revealNightActivityDestination(target,night);return}
     target.scrollIntoView({block:'center',behavior:'instant'});
     window.dispatchEvent(new Event('roster:dock-route-settled'));
   }
-  window.show('updates');
+  window.show('changes');
   var arrived=arrivedDate(),active=document.activeElement,activity=el('changesActivity');
   if(!arrived||!activity||(active!==document.body&&active!==opener))return;
   var selected=el('changesSelectedDateControl');
   var target=arrived===date?activity.querySelector('summary'):selected;
-  activity.open=true;
+  if(arrived===date)activity.open=true;
   if(!focusDestination(target))return;
-  // Updates resets scroll on entry; wait for its history rows and new layout.
+  // Changes resets scroll on entry; wait for its history rows and new layout.
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
       var current=arrivedDate();
@@ -216,7 +215,7 @@ function polishNightPlan(){
     var summary=panel.querySelector('summary');
     if(summary&&!summary.dataset.nightChangesRoute){
       summary.dataset.nightChangesRoute='1';
-      summary.addEventListener('click',openUpdatesFromNight)
+      summary.addEventListener('click',openActivityFromNight)
     }
   }
 }

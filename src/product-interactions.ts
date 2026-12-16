@@ -551,10 +551,10 @@ document.addEventListener('plan-copy-fail', event => {
 
 
 // The lightweight Night opener keeps its existing fallback without the React bundle.
-(window as Window & { revealUpdatesDestination?: (target: HTMLElement, date: string) => void }).revealUpdatesDestination = (target, date) => {
-  if (document.body.dataset.view !== 'updates' || document.activeElement !== target) return;
+(window as Window & { revealNightActivityDestination?: (target: HTMLElement, date: string) => void }).revealNightActivityDestination = (target, date) => {
+  if (document.body.dataset.view !== 'changes' || document.activeElement !== target) return;
   highlightProductFocus(target);
-  revealDatedRosterTarget(target, 'updates', date, target.querySelector<HTMLElement>('.historySummaryCopy') ?? undefined);
+  revealDatedRosterTarget(target, 'changes', date, target.querySelector<HTMLElement>('.historySummaryCopy') ?? undefined);
   window.dispatchEvent(new Event('roster:dock-route-settled'));
 };
 

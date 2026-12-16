@@ -29,7 +29,7 @@ const personalisationMigration = fs.readFileSync(path.join(root, 'supabase', 'mi
 new vm.Script(chat, { filename: 'chat.js' });
 
 assert.match(html, /id="chat" class="view hidden"/, 'chat must remain an isolated app view');
-assert.match(html, /id="updatesChat" data-v="chat"[^>]*>\s*Chat\s*<em id="chatUnreadBadge"/, 'Chat on Updates exposes its own unread count');
+assert.match(html, /id="actionsChat"[^>]*data-quick-action="chat"[^>]*>[^\n]*id="chatUnreadBadge"/, 'Chat in Actions exposes its unread count');
 assert.match(html, /id="chatTeamEntry"[\s\S]*id="chatTeamName">Anaesthetic Team/, 'Anaesthetic Team must be pinned as the first inbox conversation');
 assert.match(html, /id="chatInboxHeading" class="srOnly">Team and direct messages</, 'the messaging home must expose one accessible Team and direct-message hierarchy');
 assert.match(html, /id="chatRosterContextDate"[\s\S]*id="chatShiftNameBtn"/, 'Chat must expose selected-night context and a shared shift-naming action');

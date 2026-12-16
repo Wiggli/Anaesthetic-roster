@@ -18,7 +18,7 @@ export type QuickActionsModel = {
 
 let root: Root | undefined;
 
-function act(action: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'private-chat' | 'share' | 'night-plan' | 'full-roster') {
+function act(action: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'chat' | 'private-chat' | 'share' | 'night-plan' | 'full-roster') {
   window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action } }));
 }
 
@@ -61,7 +61,7 @@ function CompactAction({ action, icon, title }: {
   </Pressable>;
 }
 
-function QuickActions({ model }: { model: QuickActionsModel }) {
+function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { text: string; label: string; hidden: boolean } }) {
   const reduced = useProductReducedMotion();
   const notice = useSyncExternalStore(subscribeRosterWriteNotice, readRosterWriteNotice);
   const blocked = notice === null ? !model.canEdit : !!notice;
@@ -101,6 +101,10 @@ function QuickActions({ model }: { model: QuickActionsModel }) {
 
     <div className="quickCommunicationGrid" role="group" aria-label="Roster and communication">
       <CompactAction action="full-roster" icon="calendar" title="Full roster" />
+      <Pressable type="button" id="actionsChat" className="quickCompactAction" onClick={() => act('chat')} aria-label={badge.label}>
+        <span className="quickCompactIcon"><Icon kind="chat" /></span>
+        <span className="quickChatCopy"><strong>Chat</strong><em id="chatUnreadBadge" className={`navTaskBadge${badge.hidden ? ' hidden' : ''}`} aria-hidden="true">{badge.text}</em></span>
+      </Pressable>
       <CompactAction action="private-chat" icon="chat" title="New private message" />
       <CompactAction action="share" icon="share" title="Share the app" />
     </div>
@@ -113,5 +117,7 @@ export function renderQuickActions(model: QuickActionsModel) {
   if (!host) return;
   host.dataset.reactReady = 'true';
   if (!root) root = createRoot(host);
-  root.render(<QuickActions model={model} />);
+  const unread = document.getElementById('chatUnreadBadge');
+  const badge = { text: unread?.textContent || '0', label: unread?.closest('button')?.getAttribute('aria-label') || 'Chat', hidden: !unread || unread.classList.contains('hidden') };
+  root.render(<QuickActions model={model} badge={badge} />);
 }
