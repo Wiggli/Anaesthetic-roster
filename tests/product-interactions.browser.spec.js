@@ -3683,6 +3683,15 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','updates','stays'],
  if(mode==='scrolled'){
   await page.evaluate(()=>{window.dispatchEvent(new WheelEvent('wheel',{deltaY:-500}));window.scrollTo({top:0,behavior:'instant'})});
   await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+  // A browser can re-anchor a focused button when rows are inserted. Check
+  // that the app itself does not request another scroll after the wheel.
+  await page.evaluate(()=>{
+   window.earlierPageScrollCalls=[];
+   for(const name of ['scrollBy','scrollTo']){
+    const original=window[name];
+    window[name]=function(...args){earlierPageScrollCalls.push(name);return original.apply(window,args)};
+   }
+  });
  }
  await page.evaluate(()=>window.finishOlderActivity());
  await expect(history.locator('.historyItem')).toHaveCount(3);
@@ -3690,7 +3699,7 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','updates','stays'],
  await expect(mode==='moved'?dateControl:recent).toBeFocused();
  await expect(history).toContainText('Fixture Oldest');
  if(mode==='stays')await expect.poll(()=>clear(recent),{timeout:2000}).toBe('visible');
- if(mode==='scrolled')await expect.poll(()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(scrollY)))))).toBe(0);
+ if(mode==='scrolled')expect(await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(earlierPageScrollCalls)))))).toEqual([]);
  const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
  await expect(undo).toBeVisible();
  expect(await undo.evaluate(el=>el===earlierUndoNode&&toastTimer===earlierUndoTimer)).toBe(true);
