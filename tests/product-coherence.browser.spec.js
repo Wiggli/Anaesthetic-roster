@@ -545,7 +545,7 @@ for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'li
  }
 });
 
-for(const [width,height,theme,mode] of [[320,400,'dark','undo'],[956,375,'dark','undo'],[440,620,'light','undo'],[375,430,'light','plain']])test(`First Activity retry stays reachable with keyboard focus ${width} ${mode} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode,view='changes'] of [[320,400,'dark','undo'],[956,375,'dark','undo'],[440,620,'light','undo'],[375,430,'light','plain'],[320,400,'dark','undo','updates'],[956,375,'dark','undo','updates'],[440,620,'light','undo','updates'],[375,430,'light','plain','updates']])test(`First Activity retry stays reachable with keyboard focus ${width} ${mode} ${view} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.evaluate(async({theme,width,mode})=>{
   const date=cur().date;
@@ -564,7 +564,8 @@ for(const [width,height,theme,mode] of [[320,400,'dark','undo'],[956,375,'dark',
   };
   setSharedSyncState('live','');invalidateNightHistory(date);await loadNightHistory(date);render();return date;
  },{theme,width,mode});
- await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator(`.bottom [data-v=${view}]`).press('Enter');
+ await expect(page.locator('body')).toHaveAttribute('data-view',view);
  const activity=page.locator('#changesActivity'),summary=activity.locator('summary');
  if(await activity.getAttribute('open')===null)await summary.press('Enter');
  await summary.focus();await expect(summary).toBeFocused();
@@ -588,6 +589,7 @@ for(const [width,height,theme,mode] of [[320,400,'dark','undo'],[956,375,'dark',
  if(mode==='plain')await retry.tap();else await page.keyboard.press('Enter');
  await expect(activity).toContainText('No staffing change history for this night');
  await expect(summary).toBeFocused();
+ await expect(page.locator('body')).toHaveAttribute('data-view',view);
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  if(mode==='undo'){
   const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});

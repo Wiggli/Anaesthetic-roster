@@ -1,10 +1,10 @@
 {
-  "version": "88.290",
+  "version": "88.291",
   "date": "16 December 2026",
-  "title": "Keep Pager Save clear of Undo",
-  "summary": "Keep staffing Undo readable and Pager Save tappable on short phones.",
+  "title": "Keep Activity retry in view",
+  "summary": "Show Retry activity above Undo in Updates.",
   "changes": [
-    "Undo no longer shows the controls underneath."
+    "Retry stays on the selected night."
   ],
   "update_policy": "normal"
 }

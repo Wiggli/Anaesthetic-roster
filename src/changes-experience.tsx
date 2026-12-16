@@ -249,11 +249,11 @@ function History({ model }: { model: ChangesExperience }) {
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
       onFocus={event => {
-        const target = event.currentTarget;
-        if (!target.matches(':focus-visible')) return;
+        const target = event.currentTarget, view = document.body.dataset.view;
+        if (!target.matches(':focus-visible') || (view !== 'changes' && view !== 'updates')) return;
         highlightProductFocus(target);
         window.dispatchEvent(new Event('roster:dock-route-settled'));
-        revealDatedRosterTarget(target, 'changes', model.date);
+        revealDatedRosterTarget(target, view, model.date);
       }}
       onClick={() => {
         if (!refreshFailed || retrying) return;
