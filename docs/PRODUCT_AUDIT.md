@@ -2224,3 +2224,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Night → Night activity now hands keyboard focus to the selected date if the automatic night changes during the shortcut, instead of leaving focus at the browser body. It does not mark the previous night's update as read or move focus away from a control the nurse already selected. The normal same-night shortcut still opens and acknowledges that night's activity.
 - Exercise the actual shortcut in dark/light phone emulation through a simulated Malta 07:00 rollover, the same date, and deliberate focus movement, checking [focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html), [visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html), and the unchanged dated staffing Undo. No live writes.
+
+## Release 88.294, 16 December 2026
+
+- Updates uses the same native date input as Changes. It was still announced as managing staffing changes, although that tab only shows activity. Name the control for viewing activity in Updates and restore the usual wording in Changes. Preserve one date control, the selected night, previous/next actions, and Chat access.
+- Verify [descriptive labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) on the real Updates dock path with synthetic enlarged dark/light phone layouts, use previous night, compare the dated history, visit Chat and Changes, and return to Updates. No staffing policy, layout or database changes.

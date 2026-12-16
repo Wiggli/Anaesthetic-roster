@@ -1,10 +1,10 @@
 {
-  "version": "88.293",
+  "version": "88.294",
   "date": "16 December 2026",
-  "title": "Keep Night to Updates on the right date",
-  "summary": "Keep focus on the new night when the shift changes.",
+  "title": "Make the Updates date picker clear",
+  "summary": "Updates describes the calendar as viewing activity, not editing staffing.",
   "changes": [
-    "A night change no longer marks the old activity as read."
+    "Changes keeps its existing calendar label and selected night."
   ],
   "update_policy": "normal"
 }
