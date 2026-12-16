@@ -117,7 +117,7 @@ for(const [width,height,bottom,left,right,theme] of [
  });
  expect(rectangles.width).toBeCloseTo(width);
  expect(rectangles.bottom).toBeCloseTo(height);
- expect(rectangles.buttons).toHaveLength(4);
+ expect(rectangles.buttons).toHaveLength(5);
  for(const box of rectangles.buttons){
   expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
   expect(box.left).toBeGreaterThanOrEqual(left);expect(box.right).toBeLessThanOrEqual(width-right);

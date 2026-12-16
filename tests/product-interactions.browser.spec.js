@@ -3853,7 +3853,7 @@ for(const [width,height,theme,focus] of [[320,660,'dark',true],[440,850,'light',
  expect(await page.evaluate(()=>partnerCoverWrites)).toBe(0);
 });
 
-for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'light','touch'],[440,860,'dark','touch'],[440,860,'light','keyboard'],[956,410,'dark','fallback']])test(`Four-control dock keeps Activity and Chat reachable ${width} ${theme} ${mode} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'light','touch'],[440,860,'dark','touch'],[440,860,'light','keyboard'],[956,410,'dark','fallback']])test(`Single-row dock keeps Activity, Chat and Roster reachable ${width} ${theme} ${mode} @iphone`,async({page},info)=>{
  if(mode==='fallback'){
   await page.route('**/assets/navigation-*.js',route=>route.abort());
   await page.route('**/assets/quick-actions-*.js',route=>route.abort());
@@ -3875,29 +3875,28 @@ for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'li
   return date;
  },{theme,mode});
  const dock=page.locator('.bottom');
- await expect(dock.locator('.navLabel')).toHaveText(['Night','Changes','Actions','Breaks']);
- await expect(dock.locator('button')).toHaveCount(4);
+ await expect(dock.locator('.navLabel')).toHaveText(['Night','Changes','Actions','Breaks','Roster']);
+ await expect(dock.locator('button')).toHaveCount(5);
  const centre=await dock.evaluate(el=>{
   const plus=el.querySelector('.quickRudderDisc').getBoundingClientRect(),dock=el.getBoundingClientRect();
   return Math.abs((plus.left+plus.right)/2-(dock.left+dock.right)/2);
  });
  expect(centre).toBeLessThan(1);
  const geometry=await dock.evaluate(el=>{
-  const [night,changes,breaks]=[...el.querySelectorAll('button[data-v]')].map(button=>button.getBoundingClientRect());
-  const action=el.querySelector('[data-quick-rudder]').getBoundingClientRect();
-  const centre=r=>(r.left+r.right)/2;
-  const targets=[...el.querySelectorAll('button')].map(button=>{
-   const box=button.getBoundingClientRect(),label=button.querySelector('.navLabel').getBoundingClientRect();
-   return box.width>=44&&box.height>=44&&label.left>=box.left&&label.right<=box.right&&el.getBoundingClientRect().bottom-box.bottom>=27;
-  });
-  const point=el.getBoundingClientRect();
-  const gapIsTransparent=!el.contains(document.elementFromPoint(night.left+night.width/2,point.top+8));
-  return {even:Math.abs(centre(changes)-centre(night)-(centre(breaks)-centre(changes)))<1,
-   onOneLine:night.top===changes.top&&changes.top===breaks.top,
-   separate:action.bottom<=changes.top,gapIsTransparent,targets:targets.every(Boolean)};
+  const dock=el.getBoundingClientRect();
+  const buttons=[...el.querySelectorAll('button')];
+  const positions=buttons.map(button=>button.getBoundingClientRect());
+  const centres=positions.map(box=>(box.left+box.right)/2);
+  const spacing=centres.slice(1).map((current,i)=>current-centres[i]);
+  return {even:Math.max(...spacing)-Math.min(...spacing)<1,
+   onOneLine:positions.every(box=>Math.abs(box.top-positions[0].top)<1),
+   targets:buttons.every((button,index)=>{
+    const box=positions[index],label=button.querySelector('.navLabel').getBoundingClientRect();
+    return box.width>=44&&box.height>=44&&label.left>=box.left&&label.right<=box.right&&dock.bottom-box.bottom>=27;
+   })};
  });
- expect(geometry).toEqual({even:true,onOneLine:true,separate:true,gapIsTransparent:true,targets:true});
- await dock.screenshot({path:info.outputPath('four-controls.png')});
+ expect(geometry).toEqual({even:true,onOneLine:true,targets:true});
+ await dock.screenshot({path:info.outputPath('single-row-dock.png')});
  const choose=el=>mode==='touch'?el.tap():el.press('Enter');
  await choose(page.locator('#today .recentActivityPanel > summary'));
  await expect(page.locator('#staffingTitle')).toHaveText('Changes');
@@ -3921,4 +3920,11 @@ for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'li
  await choose(dock.locator('[data-v=breaks]'));
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
  await expect(dock.locator('[aria-current=page] .navLabel')).toHaveText('Breaks');
+ await choose(dock.locator('[data-v=roster]'));
+ await expect(page.locator('#roster')).toBeVisible();
+ await expect(page.locator('#fullRosterTitle')).toBeFocused();
+ await expect(dock.locator('[aria-current=page] .navLabel')).toHaveText('Roster');
+ await choose(dock.locator('[data-v=today]'));
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>dockUnexpectedWrites)).toBe(0);
 });

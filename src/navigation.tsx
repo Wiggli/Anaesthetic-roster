@@ -3,21 +3,26 @@ import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setupDockFeedback } from './dock-feedback';
 
-type Destination = 'today' | 'changes' | 'breaks';
+type Destination = 'today' | 'changes' | 'breaks' | 'roster';
 type Badge = { text: string; hidden: boolean; buttonLabel?: string };
 type Badges = { changes: Badge };
 
-const destinations: Destination[] = ['today', 'changes', 'breaks'];
+const destinations: Destination[] = ['today', 'changes', 'breaks', 'roster'];
 
 declare global {
   interface Window {
     show?: (view: string) => void;
+    openDockView?: (view: Destination) => void;
     openChatView?: () => void;
     showQuickActions?: () => void;
   }
 }
 
 const navigationHaptic = productHaptic;
+
+function openDestination(view: Destination) {
+  (window.openDockView ?? window.show)?.(view);
+}
 
 function badgeFrom(id: string): Badge {
   const element = document.getElementById(id);
@@ -40,7 +45,7 @@ function Navigation({ badges }: { badges: Badges }) {
     const navigate = (view: Destination) => {
       if (view === document.body.dataset.view) return;
       navigationHaptic();
-      window.show?.(view);
+      openDestination(view);
     };
 
     const quickDialog = document.getElementById('quickActionsSheet');
@@ -92,7 +97,7 @@ function Navigation({ badges }: { badges: Badges }) {
       const inBar = Boolean(target.closest('.bottom'));
       if (inBar) {
         const first = bar.querySelector('button[data-v="today"]')?.getBoundingClientRect();
-        const last = bar.querySelector('button[data-v="breaks"]')?.getBoundingClientRect();
+        const last = bar.querySelector('button[data-v="roster"]')?.getBoundingClientRect();
         // Keep dock swipes in the control strip, not the home or side safe areas.
         if (first && last && (touch.clientY < first.top || touch.clientY >= first.bottom ||
             touch.clientX < first.left || touch.clientX >= last.right)) return;
@@ -205,7 +210,7 @@ function Navigation({ badges }: { badges: Badges }) {
 
   const navigate = (view: Destination) => {
     if (document.body.getAttribute('data-view') !== view) navigationHaptic();
-    window.show?.(view);
+    openDestination(view);
   };
 
   function badge(id: string, initial: Badge) {
@@ -240,6 +245,12 @@ function Navigation({ badges }: { badges: Badges }) {
       onClick={() => navigate('breaks')}>
       <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z" /><path d="M17 11h2a2 2 0 0 1 0 4h-2" /><path d="M8 6c0-1 1-1 1-2M12 6c0-1 1-1 1-2" /></svg></span>
       <span className="navLabel">Breaks</span>
+    </button>
+    <button type="button" data-v="roster" className={document.body.getAttribute('data-view') === 'roster' ? 'active' : ''}
+      aria-current={document.body.getAttribute('data-view') === 'roster' ? 'page' : undefined}
+      onClick={() => navigate('roster')}>
+      <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2" /><path d="M8 3v6m8-6v6M4 11h16m-12 4h3m2 0h3" /></svg></span>
+      <span className="navLabel">Roster</span>
     </button>
   </div>;
 }

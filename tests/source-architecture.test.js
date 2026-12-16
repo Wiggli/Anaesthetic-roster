@@ -73,8 +73,8 @@ const navigation = read('src/navigation.tsx');
 const chatCss = read('chat.css');
 assert.equal(exists('src/ui-foundation.css'), false,
   'shared presentation must stay consolidated in presentation.css rather than reintroducing a second ui-foundation layer');
-assert.equal((navigation.match(/className="navIconWrap"/g) || []).length, 3,
-  'Night, Changes and Breaks share one icon stage; Actions is a launcher');
+assert.equal((navigation.match(/className="navIconWrap"/g) || []).length, 4,
+  'Night, Changes, Breaks and Roster share one icon stage; Actions is a launcher');
 assert.doesNotMatch(navigation, /viewSwipeStage|swipePreview|swipeCurrent|setPageTrackOffset|pinPageTrack/,
   'primary navigation must not physically stage full screens');
 assert.match(read('src/tailwind.css'), /\.hidden, \[hidden\] \{ display: none !important; \}/,

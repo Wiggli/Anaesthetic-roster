@@ -2360,3 +2360,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Andre reported an awkward gap after centring + in an even-numbered row. Keep the requested four controls, and don’t add a filler tab: Night, Changes and Breaks sit on an even line, with Actions centred in its own short tier. That tier is transparent and non-interactive outside the launcher, and the same dock safe-area budget keeps lower content and receipts clear of both levels.
 - Check actual centres at narrow and typical widths in dark/light and in landscape with uneven side insets, minimum 44px targets, fallback without enhancement, swipe between actual pages and not across the extra tier, and same-date Night Activity and Chat under Actions. No staffing policy, backend, notifications or data changes.
+
+### 88.320 · Restore a single-line dock
+
+- Andre explicitly rejected the raised launcher and asked that it stay in the same row. The existing read-only Roster overview supplies the second right-hand destination, so all five controls fit one evenly spaced line and the + is precisely centred. No Updates tab or duplicate history is restored; Chat is still under Actions.
+- Roster reuses the existing overview opener and retains the selected date and Focus preference. Test restored row height, equal centre gaps, native labels, at least 44px targets, landscape/asymmetrical safe padding, static fallback, direct Roster entry and same-date Night Activity and Chat. No roster or backend mutations.

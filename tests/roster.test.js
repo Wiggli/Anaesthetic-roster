@@ -403,7 +403,8 @@ assert.ok(navigation.includes("if (axis === 'horizontal' && event.cancelable) ev
 assert.ok(navigation.includes("document.addEventListener('touchmove', onMove, { passive: false });"), 'the authoritative touchmove listener must be able to claim horizontal navigation');
 assert.ok(navigation.includes("const velocity = distance / elapsed;"), 'swipe completion must account for gesture velocity as well as distance');
 assert.ok(navigation.includes("const next = destinations[index - Math.sign(dx)];"), 'content swipes must resolve to the adjacent destination only after the gesture is committed');
-assert.ok(navigation.includes("window.show?.(view);"), 'destination changes must use the existing view switcher and preserve its saved scroll positions');
+assert.ok(navigation.includes("(window.openDockView ?? window.show)?.(view);"), 'destination changes must use the shared view switcher');
+assert.match(fs.readFileSync(path.join(__dirname, '..', 'app-core.js'), 'utf8'), /function openDockView\(view\)[^}]*openFullRosterOverview\(\);else show\(view\)/, 'the dock reuses the established roster and page openers');
 assert.ok(navigation.includes("const target = candidates.reduce"), 'a long bottom-bar gesture must resolve to the nearest destination when the gesture ends');
 assert.doesNotMatch(navigation, /viewSwipeStage|viewSwipeSettling|swipePreview|swipeCurrent|pinPageTrack|setPageTrackOffset|pageAnimation|settleTarget/, 'primary navigation must not stage or physically drag two full application pages');
 assert.doesNotMatch(navigation, /indicatorX\.set\(clamp\(|data-glass-touching|--glass-touch-x|--glass-touch-y/, 'the dock indicator must not chase every touchmove or animate a costly glass pointer effect');
@@ -539,7 +540,7 @@ assert.match(css, /\.updateSheetActions button\{[^}]*min-height:50px/, 'update-s
 assert.match(css, /@media\(prefers-reduced-motion:reduce\)[^{]*\{[^}]*\.updateBanner:not\(\.hidden\),\.updateSheet\[open\]\{animation:none\}/, 'the update experience must respect reduced-motion preferences');
 assert.match(rudderCss, /backdrop-filter: blur\(24px\) saturate\(145%\)/, 'canonical navigation retains bounded glass material');
 assert.match(css, /#changes \.staffingSection[^{]*\{[^}]*background:var\(--ios-surface\)/, 'clinical staffing surfaces must remain solid');
-assert.match(rudderCss, /\.bottom::before\s*\{[^}]*background: var\(--unified-surface\)/, 'dock tab plate is solid without optional blur');
+assert.match(rudderCss, /@supports not \(backdrop-filter:[\s\S]*\.bottom \{ background: var\(--unified-surface\)/, 'canonical chrome retains an opaque fallback');
 assert.match(rudderCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.bottom::before[\s\S]*transition: none/, 'dock selection respects reduced motion');
 assert.match(ui, /function undoAddedAbsence[\s\S]*remove_night_absence_v49/, 'absence Undo must use the versioned database function');
 assert.match(ui, /function undoAddedOvertime[\s\S]*remove_night_overtime_v49/, 'overtime Undo must use the versioned database function');
@@ -642,7 +643,7 @@ assert.match(fs.readFileSync(path.join(__dirname, '..', 'app-core.js'), 'utf8'),
 assert.match(fs.readFileSync(path.join(__dirname, '..', 'app-core.js'), 'utf8'), /adminLegacyTabs/, 'the superseded five-tab administrator rail must be retired from the active interface');
 assert.match(html, /id="accountHomeHub"[\s\S]*Edit profile[\s\S]*Appearance[\s\S]*Sign-in &amp; security[\s\S]*Our shift[\s\S]*Help &amp; app information/, 'Account must use progressive disclosure instead of one long settings sheet');
 assert.match(html, /id="quickActionsSheet"[\s\S]*data-quick-action="review"[\s\S]*data-quick-action="absence"[\s\S]*data-quick-action="overtime"[\s\S]*data-quick-action="night-plan"/, 'Quick Actions must retain a usable HTML fallback for the core night actions');
-assert.match(navigation, /data-quick-rudder[\s\S]*Quick actions[\s\S]*window\.showQuickActions/, 'the React navigation must expose one central Quick Actions rudder rather than a fifth destination');
+assert.match(navigation, /data-quick-rudder[\s\S]*Quick actions[\s\S]*window\.showQuickActions/, 'the React navigation must expose one central Quick Actions launcher, not a destination');
 assert.match(navigation, /target\.closest\('\[data-quick-rudder\]'\)\) return/, 'the rudder must not accidentally start a destination drag gesture');
 assert.match(ui, /function showQuickActions\(\)[\s\S]*roster:quick-actions/, 'Quick Actions must build its context from the live selected night before opening');
 assert.match(ui, /function performQuickAction\(action\)[\s\S]*show\('changes'\)[\s\S]*setChangesStep/, 'staffing Quick Actions must route into the existing Changes workflow instead of creating a mutation shortcut');
