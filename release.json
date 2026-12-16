@@ -1,10 +1,10 @@
 {
-  "version": "88.322",
+  "version": "88.323",
   "date": "16 December 2026",
-  "title": "Keep your place in the seventh-nurse decision",
-  "summary": "Choosing the seventh-nurse option keeps keyboard focus on that choice and no longer scrolls the sheet by itself. The choice still needs Save assignments.",
+  "title": "Keep Cancel visible on Pager redraw",
+  "summary": "The warning, Cancel and Confirm redraw stay together. Cancel gets the first keyboard focus. Pager times only change after confirmation.",
   "changes": [
-    "No focus jump."
+    "Cancel first."
   ],
   "update_policy": "quiet"
 }
