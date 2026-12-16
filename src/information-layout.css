@@ -324,6 +324,9 @@
   #changes .staffingSheetBody, #changes .staffingSheetBody .changeGrid { gap: 4px; }
   #changes .staffingSheetBody label { gap: 2px; }
   #changes .staffingRetryArea { gap: 3px; }
+  /* The compact grid already separates the fields and action. Keep the whole Save button above the safe area. */
+  #changes #absenceStaffingDialog .changeGrid label,
+  #changes #absenceStaffingDialog .staffingPrimaryAction { margin-block: 0; }
 }
 
 #changes .staffingSheetClose { min-width: 44px; min-height: 44px; }

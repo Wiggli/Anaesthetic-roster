@@ -691,7 +691,7 @@ for(const [width,height,theme,mode] of [[320,400,'dark','same'],[320,400,'dark',
  expect(await page.evaluate(()=>[overtimeCalls,savedCoverReads,coverUndos])).toEqual([[['add_night_overtime_v49',dates.date,name]],1,0]);
 });
 
-for(const [width,height,theme,mode] of [[320,420,'dark','overtime'],[440,575,'light','absence'],[956,375,'dark','overtime']])test(`Staffing form gives one draft reassurance after a failed save ${mode} ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,420,'dark','absence'],[320,420,'dark','overtime'],[440,575,'light','absence'],[956,375,'dark','overtime']])test(`Staffing form gives one draft reassurance after a failed save ${mode} ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.evaluate(({theme,width})=>{
   const date=cur().date;
