@@ -1,10 +1,10 @@
 {
-  "version": "88.318",
+  "version": "88.319",
   "date": "16 December 2026",
-  "title": "Centred Actions",
-  "summary": "The + button sits at the centre of the four-control dock. Activity remains in Changes and Chat remains in Actions.",
+  "title": "Balanced dock",
+  "summary": "Night, Changes and Breaks are evenly spaced. The + for Actions remains centred above them without adding another tab.",
   "changes": [
-    "Centre the +."
+    "Even tab spacing."
   ],
   "update_policy": "normal"
 }

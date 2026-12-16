@@ -1,20 +1,30 @@
-:root { --app-dock-height:56px; --app-dock-control-height:50px; }
-/* Four controls, with Actions on the dock centreline. */
+:root { --app-dock-height:102px; --app-dock-control-height:50px; --dock-action-row:46px; }
+/* Three equal destinations below the centred, independent Actions launcher. */
 .bottom {
   position: fixed; left: 50%; right: auto; bottom: 0;
   --dock-inset:max(8px,var(--app-safe-left),var(--app-safe-right));
   z-index: 60; width: 100%;
-  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
-  gap: 4px; align-items: stretch; margin: 0; padding: 3px var(--dock-inset) calc(2px + var(--app-safe-bottom)); overflow: visible;
-  transform: translateX(-50%); border: 0; border-top: 1px solid var(--unified-border); border-radius: 0;
-  background: var(--unified-glass); box-shadow: var(--unified-shadow);
-  -webkit-backdrop-filter: blur(24px) saturate(145%); backdrop-filter: blur(24px) saturate(145%);
+  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); grid-template-rows: var(--dock-action-row) var(--app-dock-control-height);
+  gap: 0 4px; align-items: stretch; margin: 0; padding: 3px var(--dock-inset) calc(2px + var(--app-safe-bottom)); overflow: visible;
+  transform: translateX(-50%); border: 0; border-radius: 0;
+  background: transparent; box-shadow: none; pointer-events: none;
   isolation: isolate; touch-action: manipulation;
   transition: transform 200ms var(--unified-ease),opacity 160ms var(--unified-ease);
 }
-/* Leave the other half to Breaks rather than adding a filler destination. */
-.bottom button[data-v="breaks"] { grid-column: span 2; }
-.bottom::before, .bottom::after { content: none; }
+.bottom::before {
+  content: ""; position: absolute; inset: var(--dock-action-row) 0 0; z-index: -1;
+  background: var(--unified-surface); border-top: 1px solid var(--unified-border); box-shadow: var(--unified-shadow);
+}
+.bottom button[data-v] { grid-row: 2; }
+.bottom button[data-v="today"] { grid-column: 1; }
+.bottom button[data-v="changes"] { grid-column: 2; }
+.bottom button[data-v="breaks"] { grid-column: 3; }
+.bottom button.quickRudder {
+  grid-area: 1 / 2; justify-self: center; width: min(76px,100%); height: 44px; min-height: 44px;
+  background: var(--unified-surface); border: 1px solid var(--unified-border);
+}
+body:not(.keyboardVisible) .bottom:not(.dockScrollHidden) :is(button[data-v],button.quickRudder),
+body:not(.keyboardVisible) .bottom:not(.dockScrollHidden)::before { pointer-events: auto; }
 #reactNavigation, [data-react-navigation], .reactNavigationInner { position: relative; display: contents; }
 .bottom button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; height: var(--app-dock-control-height); min-height: var(--app-dock-control-height); margin: 0; padding: 2px 0; border: 0; border-radius: var(--unified-radius-control); background: transparent; color: var(--liquid-secondary); box-shadow: none; }
 .bottom button.active { color: var(--liquid-accent-strong); background: transparent; }
@@ -30,8 +40,9 @@
 .bottom button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; box-shadow: none; }
 .navIconWrap, .quickRudderDisc { position: relative; display: grid; place-items: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; }
 .bottom svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* Actions control is recognisable in both themes, without changing its column. */
-.bottom .quickRudderDisc { width: 28px; height: 28px; border-radius: 50%; background: var(--unified-accent-soft); color: var(--liquid-accent-strong); transition: transform 260ms var(--unified-ease); }
+/* The launcher is recognisable in both themes, separate from tab selection. */
+.bottom .quickRudderDisc { width: 24px; height: 24px; min-width: 24px; min-height: 24px; border-radius: 50%; background: var(--unified-accent-soft); color: var(--liquid-accent-strong); transition: transform 260ms var(--unified-ease); }
+.bottom .quickRudderDisc svg { width: 20px; height: 20px; }
 .quickRudder.open .quickRudderDisc { transform: rotate(45deg) scale(.96); }
 .bottom button.active .navIconWrap { transform: translateY(-1px); }
 .navIconWrap { transition: transform var(--unified-fast) var(--unified-ease); }
@@ -39,7 +50,6 @@
 .bottom .navTaskBadge, .bottom .navBadge, .bottom .tabBadge, .bottom .quickRudderAttention { position: absolute; top: -4px; right: -7px; left: auto; display: grid; place-items: center; min-width: 16px; height: 16px; margin: 0; padding: 0 4px; border: 2px solid var(--unified-surface); border-radius: 9px; background: var(--status-danger-fill); color: var(--on-accent); font-size: 9px; font-weight: 700; font-style: normal; line-height: 1; transform: none; }
 .bottom .featureNewDot { position: absolute; right: 9px; top: 8px; width: 5px; height: 5px; padding: 0; border-radius: 50%; background: var(--liquid-accent); }
 .bottom button { transition: background var(--unified-fast) var(--unified-ease),color var(--unified-fast) var(--unified-ease); }
-@supports not (backdrop-filter: blur(1px)) { .bottom { background: var(--unified-surface); } }
 
 .keyboardVisible .bottom { opacity: 0; pointer-events: none; transform: translate(-50%,calc(100% + 28px)); }
 /* Keep the centring transform throughout the signed-in launch reveal. */
@@ -50,7 +60,6 @@ body.appRevealing .bottom { animation: operationalDockReveal 760ms 120ms var(--c
 @media (prefers-reduced-motion: reduce) { .bottom::before, .bottom .quickRudderDisc, .navIconWrap { transition: none; } }
 
 @media (max-width:1023px) {
-  .bottom { background:var(--unified-surface); -webkit-backdrop-filter:none; backdrop-filter:none; }
   html[data-ios-standalone] .bottom { left:0; transform:none; transition:opacity 160ms var(--unified-ease); }
   html[data-ios-standalone] body.appRevealing .bottom { animation:none; }
   html[data-ios-standalone] .bottom.dockScrollHidden { opacity:0; pointer-events:none; transform:none; }
@@ -59,7 +68,11 @@ body.appRevealing .bottom { animation: operationalDockReveal 760ms 120ms var(--c
 /* The bar returns on upward scroll, page end, navigation or focus. */
 .bottom.dockScrollHidden { opacity:0; pointer-events:none; transform:translate(-50%,calc(100% + 2px)); animation:none; }
 @media (min-width:1024px) {
-  .bottom { --dock-inset:8px; bottom:8px; width:520px; height:var(--app-dock-height); padding-bottom:2px; border-radius:20px; border:1px solid var(--unified-border); }
+  .bottom { --dock-inset:8px; bottom:8px; width:520px; height:var(--app-dock-height); padding-bottom:2px; }
+  .bottom::before { border-radius:20px; border:1px solid var(--unified-border); }
+  @supports (backdrop-filter: blur(1px)) {
+    .bottom::before { background:var(--unified-glass); -webkit-backdrop-filter: blur(24px) saturate(145%); backdrop-filter: blur(24px) saturate(145%); }
+  }
 }
 @media (prefers-reduced-motion:reduce) { .bottom { transition:none; } }
 

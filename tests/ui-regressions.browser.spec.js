@@ -94,7 +94,7 @@ for(const width of [320,360,390,412,430])for(const dark of [false,true]){
  await page.evaluate(d=>{document.body.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light'},dark);
  const boxes=await page.locator('.bottom button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}}));
  expect(boxes).toHaveLength(4);expect(Math.abs(boxes[2].x+boxes[2].w/2-width/2)).toBeLessThan(1);
- expect(boxes[3].right).toBeLessThanOrEqual(width);expect(boxes.every(b=>b.y===boxes[0].y)).toBe(true);
+ expect(boxes[3].right).toBeLessThanOrEqual(width);expect([boxes[1],boxes[3]].every(b=>b.y===boxes[0].y)).toBe(true);expect(boxes[2].y).toBeLessThan(boxes[0].y);
  await page.locator('.bottom [data-quick-rudder]').click();
  await page.locator('#actionsChat').click();await expect(page.locator('#chat')).toBeVisible();
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());show('today')});
@@ -117,7 +117,7 @@ test('fallback dock keeps every destination visible @iphone',async({page})=>{
  await page.setViewportSize({width:320,height:844});await ready(page,true);
  await expect(page.locator('[data-react-navigation]')).toHaveCount(0);
  const rects=await page.locator('.bottom button').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect();return{y:r.y,right:r.right,w:r.width}}));
- expect(rects).toHaveLength(4);expect(rects[3].right).toBeLessThanOrEqual(320);expect(rects.every(r=>r.y===rects[0].y&&r.w>44)).toBe(true);
+ expect(rects).toHaveLength(4);expect(rects[3].right).toBeLessThanOrEqual(320);expect([rects[1],rects[3]].every(r=>r.y===rects[0].y&&r.w>44)).toBe(true);expect(rects[2].y).toBeLessThan(rects[0].y);
  await page.locator('.bottom [data-quick-rudder]').click();
  await page.locator('#actionsChat').click();await expect(page.locator('#chat')).toBeVisible();
 });
@@ -132,7 +132,7 @@ test('administrator sign-in keeps the four-control dock available on every scree
   }else await page.locator('.bottom [data-v="'+view+'"]').click();
   await expect(page.locator('#'+view)).toBeVisible();
   const boxes=await page.locator('.bottom button').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return{y:r.y,right:r.right,width:r.width}}));
-  expect(boxes).toHaveLength(4);expect(boxes.every(r=>r.y===boxes[0].y&&r.width>44&&r.right<=width)).toBe(true);
+  expect(boxes).toHaveLength(4);expect(boxes.every(r=>r.width>44&&r.right<=width)).toBe(true);expect([boxes[1],boxes[3]].every(r=>r.y===boxes[0].y)).toBe(true);expect(boxes[2].y).toBeLessThan(boxes[0].y);
   if(view==='breaks')await page.screenshot({path:testInfo.outputPath('breaks-chat-visible.png')});
  }
 });
