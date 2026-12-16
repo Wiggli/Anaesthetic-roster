@@ -546,7 +546,6 @@ function selectedCoverAssignments(base,plan){
   return{assignments:assignments,missing:missing};
 }
 
-/* Presentation of the exact selections used by the guarded allocation save. */
 function sevenNurseAssignmentReview(base,plan){
   if(!plan.sharedPagerThree||plan.count!==7)return null;
   var selection=selectedCoverAssignments(base,plan),preview=applyChanges(base),timing=nightDutyTiming(base.date),working=nightWorkingNames(base);
@@ -1336,10 +1335,11 @@ function chooseSeventhDecision(base,decision){
   if(!canEditCoverDraft(base))return;
   if(decision!=='rotation'&&decision!=='overtime')return;
   var plan=staffingPlan(base),choice=plan.seventhChoice;if(!choice||choice.source!=='permanent')return;
+  var restore=document.activeElement?.dataset.seventhDecision===decision;
   seventhDecisionDrafts[base.date]=decision;
   if(allocationDrafts[base.date]){delete allocationDrafts[base.date].seventh;delete allocationDrafts[base.date][choice.vacatedKey]}
   render();
-  setTimeout(function(){var card=document.querySelector('.seventhDecisionCard');if(card)card.scrollIntoView({behavior:'smooth',block:'center'})},120);
+  if(restore)byId('allocationSummary').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
 }
 
 function renderChanges(base,nightPlan){
