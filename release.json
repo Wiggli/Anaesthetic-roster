@@ -1,10 +1,10 @@
 {
-  "version": "88.282",
+  "version": "88.283",
   "date": "16 December 2026",
-  "title": "Keep staffing in view after saving",
-  "summary": "Keep the focused staffing row above the receipt.",
+  "title": "Less noise in staffing forms",
+  "summary": "Give the save message room.",
   "changes": [
-    "A saved entry no longer leaves keyboard focus out of view."
+    "Keep one draft reassurance and remove the decorative handle."
   ],
   "update_policy": "normal"
 }

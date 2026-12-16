@@ -670,3 +670,50 @@ for(const [width,height,theme,mode] of [[320,400,'dark','same'],[320,400,'dark',
  if(mode!=='moves')await expect(page.locator('#breakModeStatus')).toHaveText('6 nurses');
  expect(await page.evaluate(()=>[overtimeCalls,savedCoverReads,coverUndos])).toEqual([[['add_night_overtime_v49',dates.date,name]],1,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','overtime'],[440,575,'light','absence'],[956,375,'dark','overtime']])test(`Staffing form gives one draft reassurance after a failed save ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({theme,width})=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';currentUser={id:'fixture-staffing-copy',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  if(width>900)for(const edge of ['left','right'])document.documentElement.style.setProperty('--app-safe-'+edge,'59px');
+  window.staffingCopyAttempts=0;
+  runRosterMutation=async()=>{staffingCopyAttempts++;return{error:{code:'NETWORK_ERROR',message:'Fixture connection unavailable'}}};
+  setSharedSyncState('live','');render();return date;
+ },{theme,width});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const title=mode==='overtime'?'Add overtime':'Add absence';
+ await page.getByRole('button',{name:title,exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:title,exact:true}),name=sheet.locator(mode==='absence'?'#absentName':'#overtimeName');
+ const edited=sheet.locator(mode==='absence'?'#changeReason':'#overtimeName');
+ const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
+ const connection=sheet.locator('#'+mode+'Connection'),message=sheet.locator('#'+mode+'FormMessage');
+ if(mode==='absence')await name.selectOption({index:1});else await name.fill('Fixture Relief Nurse');
+ const draft=await name.inputValue();
+ await expect(save).toBeEnabled();
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(connection).toHaveText('Reconnecting live updates. Your draft is still here.');
+ await save.press('Enter');
+ await expect(message).toHaveText('We couldn’t confirm the save. Your entry is still here. Try again.');
+ await expect(name).toHaveValue(draft);
+ await expect(save).toBeFocused();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.screenshot({path:info.outputPath('staffing-failed-while-reconnecting.png')});
+ await expect(connection).toHaveText('Reconnecting live updates.',{timeout:1500});
+ await expect(sheet.locator('.staffingSheetHandle')).toHaveCount(0);
+ if(mode==='absence')await edited.selectOption({label:'Sick leave'});else await edited.fill('Fixture Relief Nurse Corrected');
+ await expect(message).toBeEmpty();
+ await expect(connection).toHaveText('Reconnecting live updates. Your draft is still here.');
+ await expect(save).toBeEnabled();
+ const close=sheet.getByRole('button',{name:'Close '+title});
+ await expect(close).toBeEnabled();
+ await expect.poll(()=>close.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return r.width>=44&&r.height>=44&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ })).toBe(true);
+ await expect(sheet.locator('.staffingSheetDate')).toBeVisible();
+ expect(await page.evaluate(()=>staffingCopyAttempts)).toBe(1);
+});

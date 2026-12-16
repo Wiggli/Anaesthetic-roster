@@ -990,7 +990,6 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 40, mass: 0.7 }}
       >
-        <div className="staffingSheetHandle" aria-hidden="true" />
         <div className="staffingSheetHeader">
           <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p id={mode + 'StaffingDate'} className="staffingSheetDate">{openFor?.label}</p></div>
           <button
