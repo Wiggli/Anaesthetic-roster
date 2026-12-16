@@ -1067,13 +1067,19 @@ test('Assignments keeps Close and Save reachable at doubled text size @iphone',a
  await close.click();await expect(page.locator('#assignmentSheet')).toBeHidden();
 });
 
-test('offline assignments explain why saving is disabled and retain selections @iphone',async({page})=>{
- await sevenAssignmentFixture(page,{absence:true});await page.locator('#continueToAllocationBtn').click();
- await page.locator('[data-final-allocation="first1"]').selectOption('one');
- await page.context().setOffline(true);await expect(page.locator('#assignmentConnection')).toContainText('Offline');
- await expect(page.locator('#saveCoverAllocationsBtn')).toBeDisabled();await expect(page.locator('[data-final-allocation="first1"]')).toHaveValue('one');
- await page.context().setOffline(false);await expect(page.locator('#assignmentConnection')).toBeHidden();
- await expect(page.locator('#saveCoverAllocationsBtn')).toBeEnabled();expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
+test('offline assignments retain selections while the live connection recovers @iphone',async({page})=>{
+ await sevenAssignmentFixture(page,{absence:true});
+ await page.evaluate(()=>{realtimeSubscribed=true;setSharedSyncState('live','')});
+ await page.locator('#continueToAllocationBtn').click();
+ const connection=page.locator('#assignmentConnection'),choice=page.locator('[data-final-allocation="first1"]'),save=page.locator('#saveCoverAllocationsBtn');
+ await choice.selectOption('one');
+ await page.context().setOffline(true);await expect(connection).toContainText('Offline');
+ await expect(save).toBeDisabled();await expect(choice).toHaveValue('one');
+ await page.context().setOffline(false);await expect(connection).toHaveText('Reconnecting live updates. Plan may change.');
+ await expect(choice).toHaveValue('one');
+ await page.evaluate(()=>{realtimeSubscribed=true;setSharedSyncState('live','')});
+ await expect(connection).toBeHidden();await expect(save).toBeEnabled();await expect(choice).toHaveValue('one');
+ expect(await page.evaluate(()=>window.assignmentWrites)).toBe(0);
 });
 
 test('a retained role draft cannot hide newly required cover @iphone',async({page})=>{
