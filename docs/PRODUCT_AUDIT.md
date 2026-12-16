@@ -2396,3 +2396,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - At 320 × 740 with enlarged text in both mobile engines, Full Roster opened on filters with the first night fully below the fold. Put the publication range after the date list, shorten secondary labels without changing their meaning, and tighten narrow-screen gaps without reducing text or the 44px controls. Keep the date, month arrows, search, staffing and workload tools in the existing flow.
 - Follow [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html): keep all content available and check the first night and its disclosure, filter and Clear filters, all months, workload and return navigation at narrow and typical widths in emulated Chromium and WebKit. Staffing logic and live data are unchanged.
+
+### 88.327 · Recover after a staffing form fails to load
+
+- When the first Changes module download failed, the staffing controls stayed empty. Actions suggested trying again, but Chromium and WebKit kept the failed import cached for that page. Changes offers an explicit retry via a separate lazy module when that download genuinely fails; an ordinary slow download still shows progress and still respects cancellation or a newer dialog.
+- Follow [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Check direct Changes and Actions entry, the alert and keyboard-reachable 44px retry action, and recovery without leaving the selected night. Isolate the simulated network delay from worker precaching so both engines exercise the intended delay. No automatic reload, staffing writes, permissions, or rule changes.

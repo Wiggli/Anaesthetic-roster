@@ -6918,6 +6918,10 @@ for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'li
  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
 });
 
+// Playwright routes must own the delayed asset; the precache can beat the route in WebKit.
+test.describe('Staffing form downloads',()=>{
+ test.use({serviceWorkers:'block'});
+
 for(const [width,height,theme,mode] of [[320,490,'dark','overtime'],[440,620,'light','absence']])test(`A slow staffing shortcut never covers an opened account sheet ${width} @iphone`,async({page},info)=>{
  let release;
  const delay=new Promise(resolve=>{release=resolve});
@@ -7034,6 +7038,52 @@ for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'ligh
   await expect(sheet).toHaveAttribute('data-roster-night',date);
   expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
  }finally{release()}
+});
+
+
+ for(const [width,height,theme,entry] of [[320,490,'dark','shortcut'],[440,620,'light','direct']])test(`A failed staffing download recovers without leaving the selected night ${width} @iphone`,async({page},info)=>{
+  await page.setViewportSize({width,height});
+  let downloads=0;
+  await page.route('**/changes-experience-*.js',async route=>{if(downloads++===0)await route.abort('failed');else await route.continue()});
+  await openReview(page);
+  await page.evaluate(theme=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');render();show('today');
+   window.unexpectedStaffWrites=0;runRosterMutation=async()=>{unexpectedStaffWrites++;throw new Error('Unexpected fixture write')};
+  },theme);
+  const changes=page.locator('.bottom [data-v=changes]');
+  if(entry==='shortcut'){
+   await page.getByRole('button',{name:'Quick actions'}).click();
+   await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:'Add overtime',exact:true}).click();
+  }else await changes.tap();
+  const alert=page.locator('#staffingLoadRecovery').getByRole('alert'),reload=page.getByRole('button',{name:'Retry staffing forms',exact:true});
+  await expect(page.locator('#changes')).toBeVisible();
+  await expect(alert).toContainText('The staffing forms could not load');
+  await expect(page.locator('#staffingShortcutProgress')).toBeEmpty();
+  await expect(reload).toBeVisible();
+  await expect(reload).toHaveAccessibleDescription(/then try again/);
+  expect(await reload.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+   return r.height>=44&&r.top>=0&&r.bottom<=dock.top&&el.contains(document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2));
+  })).toBe(true);
+  await page.screenshot({path:info.outputPath('staffing-module-recovery.png')});
+  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+  const date=await page.locator('#changesDatePick').inputValue();
+  const url=page.url();
+  await reload.press('Enter');
+  const entryButton=page.locator('[data-staffing-open="overtime"]');
+  await expect(entryButton).toBeVisible();
+  await expect(entryButton).toHaveAttribute('data-staffing-night',date);
+  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+  expect(page.url()).toBe(url);
+  expect(downloads).toBeGreaterThan(1);
+  await expect(reload).toBeHidden();
+  await expect(page.locator('#changesStaffingPane')).toBeFocused();
+  await expect(page.getByRole('dialog',{name:'Add overtime',exact:true})).toBeHidden();
+  await entryButton.click();
+  await expect(page.getByRole('dialog',{name:'Add overtime',exact:true})).toHaveAttribute('data-roster-night',date);
+  expect(await page.evaluate(()=>unexpectedStaffWrites)).toBe(0);
+ });
 });
 
 for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light',false]])test(`Staffing Undo remains dated and can be retried after reconnect ${width} @iphone`,async({page},info)=>{

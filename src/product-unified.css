@@ -1106,3 +1106,6 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
   #roster .rosterOverviewSummary button { padding: 4px; }
   #roster .rosterWorkload > summary { padding-block: 4px; }
 }
+
+#staffingLoadRecovery > p { margin: 0 0 6px; }
+#retryStaffingLoad { min-height: 44px; }
