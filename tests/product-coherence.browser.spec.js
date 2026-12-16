@@ -483,3 +483,64 @@ test('Understaffed night shortcut stops if the selected date changes on entry @i
  await expect(page.locator('#overtimeStaffingDialog')).toHaveCount(0);
  await expect(page.locator('#toast')).toContainText('Check the date before reviewing');
 });
+
+for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'light','touch']])test(`Empty Changes Activity gives one status while checking and recovering ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';currentUser={id:'fixture-empty-activity',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  window.activityStatusReads=[];window.activityStatusWrites=0;
+  runRosterMutation=async()=>{activityStatusWrites++;throw new Error('Unexpected mocked write')};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   activityStatusReads.push(args.p_roster_date);
+   return new Promise(resolve=>{window.finishActivityStatus=success=>resolve(success?{data:{items:[],has_more:false},error:null}:{data:null,error:{message:'Fixture history unavailable'}})});
+  };
+  setSharedSyncState('live','');invalidateNightHistory(date);render();return date;
+ },theme);
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const activity=page.locator('#changesActivity'),summary=activity.locator('summary');
+ const messages=[];
+ const record=async(text,image)=>{
+  await expect(activity.getByText(text,{exact:true})).toBeVisible();
+  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+  messages.push(await activity.getByText(text,{exact:true}).evaluate((el,first)=>{
+   const live=el.closest('[role=status], [aria-live=polite]');
+   if(first)window.activityStatusRegion=live;
+   const icon=el.closest('.productEmptyState')?.querySelector('.productEmptyMark svg');
+   return {text:el.textContent,live:live?.getAttribute('aria-live')??'',atomic:live?.getAttribute('aria-atomic')??'',mark:icon?.querySelector('path')?.getAttribute('d')??'',sameRegion:live!==null&&live===activityStatusRegion,hasDuplicate:[...el.closest('#changeHistory').querySelectorAll('[role=status], [aria-live=polite]')].filter(s=>s!==live&&s.textContent.includes(el.textContent)).length};
+  },messages.length===0));
+  if(image)await page.screenshot({path:info.outputPath(image)});
+ };
+ await summary.focus();await expect(summary).toBeFocused();
+ await record('Loading activity…','activity-initial-loading.png');
+ await page.evaluate(()=>finishActivityStatus(false));
+ await record('Activity could not be loaded','activity-first-error.png');
+ await expect(summary).toBeFocused();
+ const retry=activity.getByRole('button',{name:'Retry activity',exact:true});
+ if(mode==='touch')await retry.tap();else await retry.press('Enter');
+ await record('Loading activity…');
+ const checking=activity.getByRole('button',{name:'Checking activity…',exact:true});
+ await expect(checking).toHaveAttribute('aria-disabled','true');
+ if(mode==='keyboard'){
+  await expect(checking).toBeFocused();await checking.press('Enter');
+ }
+ expect(await page.evaluate(()=>activityStatusReads)).toEqual([date,date]);
+ await page.evaluate(()=>finishActivityStatus(true));
+ await record('No staffing change history for this night','activity-confirmed-empty.png');
+ if(mode==='keyboard')await expect(summary).toBeFocused();
+ await expect(retry).toHaveCount(0);
+ expect(await page.evaluate(()=>activityStatusWrites)).toBe(0);
+ expect(messages.map(m=>[m.text,m.live,m.atomic,m.sameRegion,m.hasDuplicate])).toEqual([
+  ['Loading activity…','polite','true',true,0],['Activity could not be loaded','polite','true',true,0],
+  ['Loading activity…','polite','true',true,0],['No staffing change history for this night','polite','true',true,0]
+ ]);
+ expect(messages[0].mark).not.toBe(messages[1].mark);
+ expect(messages[2].mark).toBe(messages[0].mark);
+ for(const m of messages.slice(0,3)){
+  expect(m.mark).not.toBe('');
+  expect(m.mark).not.toBe('M8 12l3 3 5-6');
+ }
+});
