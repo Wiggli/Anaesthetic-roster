@@ -1069,7 +1069,8 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         if (heading) focusRosterTarget(heading, () => revealDatedRosterTarget(heading, 'breaks', date));
       }
     };
-    window.requestAnimationFrame(focusBreak);
+    if (dateControl?.value && dateControl.value !== date) focusBreak();
+    else window.requestAnimationFrame(focusBreak);
   };
   const openColleague = () => {
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');

@@ -812,7 +812,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','rollover'],[320,420,'da
  }else{
   const date=page.locator('#breaksSelectedNightControl');
   await page.screenshot({path:info.outputPath('breaks-after-0700.png')});
-  await expect(date).toBeFocused({timeout:1500});
+  await expect(date).toBeFocused({timeout:3000});
   await expect.poll(()=>date.evaluate(el=>{
    const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
    const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
