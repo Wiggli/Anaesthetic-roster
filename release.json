@@ -1,10 +1,10 @@
 {
-  "version": "88.281",
+  "version": "88.282",
   "date": "16 December 2026",
-  "title": "Keep Activity retry in view",
-  "summary": "Show the focused Retry button above the dock.",
+  "title": "Keep staffing in view after saving",
+  "summary": "Keep the focused staffing row above the receipt.",
   "changes": [
-    "You can retry Activity without dismissing a staffing Undo."
+    "A saved entry no longer leaves keyboard focus out of view."
   ],
   "update_policy": "normal"
 }

@@ -596,3 +596,77 @@ for(const [width,height,theme,mode] of [[320,400,'dark','undo'],[956,375,'dark',
  }
  expect(await page.evaluate(()=>[activityRetryReads,activityRetryWrites,activityRetryUndos])).toEqual([[date,date],0,0]);
 });
+
+for(const [width,height,theme,mode] of [[320,400,'dark','same'],[320,400,'dark','long'],[375,430,'light','same'],[956,375,'dark','same'],[440,620,'light','moves'],[390,460,'dark','scrolls']])test(`Verified overtime receipt keeps the selected night's controls reachable ${width} ${mode} @iphone`,async({page},info)=>{
+ const name=mode==='long'?'Alexandra Maria Wellington Fixture Nurse':'Fixture Relief Nurse';
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date('2026-11-17T18:05:00Z'));await openReview(page);
+ const dates=await page.evaluate(({periods,theme,width,name})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  idx=R.findIndex(r=>r.date==='2026-11-21');nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const date=cur().date,next=R[idx+1].date;
+  currentUser={id:'fixture-cover',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  if(width>900)for(const edge of ['left','right'])document.documentElement.style.setProperty('--app-safe-'+edge,'59px');
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  window.overtimeCalls=[];window.savedCoverReads=0;window.coverUndos=0;
+  runRosterMutation=(_key,operation)=>operation('fixture-operation',0);
+  supa.rpc=async(name,args)=>{
+   if(name==='add_night_overtime_v49')overtimeCalls.push([name,args.p_roster_date,args.p_nurse_name]);
+   if(name==='remove_night_overtime_v49')coverUndos++;
+   return{data:[],error:null};
+  };
+  loadSharedData=()=>{savedCoverReads++;return new Promise(resolve=>{window.finishCoverRead=()=>{
+   nightOvertime[date]=[{id:'overtime-cover',nurse_name:name,allocation_key:'reliever'}];setSharedSyncState('live','');render();resolve(true);
+  }})};
+  notifyRosterUpdate=()=>{};setSharedSyncState('live','');render();show('today');return {date,next};
+ },{periods:require('./fixtures/establishment-periods.json'),theme,width,name});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await page.locator('#nextNightBtn').press('Enter');
+ await page.locator('#prevNightBtn').press('Enter');
+ await dock.locator('[data-v=changes]').press('Enter');
+ const add=page.locator('[data-staffing-open=overtime]'),entry=page.getByRole('dialog',{name:'Add overtime',exact:true});
+ await expect(page.locator('#changesDatePick')).toHaveValue(dates.date);
+ await add.press('Enter');
+ await entry.getByLabel('Overtime nurse',{exact:true}).fill(name);
+ await entry.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ await expect(entry).toBeHidden();
+ await expect.poll(()=>page.evaluate(()=>Boolean(window.finishCoverRead))).toBe(true);
+ const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toHaveCount(0);
+ if(mode==='moves')await page.locator('#changesNextNightBtn').press('Enter');
+ if(mode==='scrolls'){
+  await expect(add).toBeFocused();
+  await page.keyboard.press('PageUp');
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeLessThan(2);
+ }
+ await page.evaluate(()=>finishCoverRead());
+ await expect(undo).toBeVisible();
+ await expect(toast.locator('time')).toHaveAttribute('datetime',dates.date);
+ if(mode==='moves'){
+  await expect(page.locator('#changesDatePick')).toHaveValue(dates.next);
+  await expect(page.locator('#changesNextNightBtn')).toBeFocused();
+  await expect(page.locator('#overtimeList')).not.toContainText(name);
+ }else if(mode==='scrolls'){
+  await expect(add).toBeFocused();
+  await expect.poll(()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(scrollY)))))).toBeLessThan(2);
+ }else{
+  await expect(page.locator('#overtimeList')).toContainText(name);
+  await expect(add).toBeFocused();
+  await page.screenshot({path:info.outputPath('overtime-saved-focus.png')});
+  const geometry=()=>add.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
+   const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+   const bottom=Math.min(d.top,innerHeight,document.querySelector('#toast.presenting').getBoundingClientRect().top);
+   const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+   return {top,bottom,first:r.top,last:r.bottom,hit,hidden:dock.classList.contains('dockScrollHidden')};
+  });
+  await expect.poll(async()=>{const r=await geometry();return r.hit&&r.first>=r.top&&r.last<=r.bottom&&!r.hidden},{timeout:2000}).toBe(true);
+ }
+ await page.evaluate(()=>clearTimeout(toastTimer));
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(mode==='moves'?dates.next:dates.date);
+ if(mode!=='moves')await expect(page.locator('#breakModeStatus')).toHaveText('6 nurses');
+ expect(await page.evaluate(()=>[overtimeCalls,savedCoverReads,coverUndos])).toEqual([[['add_night_overtime_v49',dates.date,name]],1,0]);
+});

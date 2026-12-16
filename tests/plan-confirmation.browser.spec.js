@@ -273,11 +273,11 @@ for(const [width,height,theme,mode] of [[320,420,'dark','blocked'],[440,620,'lig
   const notice=el.querySelector('#overtimeConflict');
   const range=new Range();range.selectNodeContents(notice);
   const lines=[...range.getClientRects()];
-  return {top:Math.min(...lines.map(r=>r.top))-bounds.top,bottom:bounds.bottom-Math.max(...lines.map(r=>r.bottom)),inputTop:input.top-bounds.top,inputBottom:bounds.bottom-input.bottom,area:bounds.height};
+  return {top:Math.min(...lines.map(r=>r.top))-bounds.top,bottom:bounds.bottom-Math.max(...lines.map(r=>r.bottom)),inputTop:input.top-bounds.top,inputBottom:bounds.bottom-input.bottom,bodyBottom:bounds.bottom,viewportBottom:visualViewport.offsetTop+visualViewport.height};
  });
  console.log('overtime match visibility',JSON.stringify(await geometry()));
  await page.screenshot({path:info.outputPath('overtime-match-keyboard.png')});
- await expect.poll(async()=>{const p=await geometry();return p.area<235&&p.top>=-1&&p.bottom>=-1&&p.inputTop>=-1&&p.inputBottom>=-1},{timeout:2000}).toBe(true);
+ await expect.poll(async()=>{const p=await geometry();return p.bodyBottom<=p.viewportBottom+1&&p.top>=-1&&p.bottom>=-1&&p.inputTop>=-1&&p.inputBottom>=-1},{timeout:2000}).toBe(true);
  if(mode==='blocked')await expect(save).toBeDisabled();else await expect(save).toBeEnabled();
  await input.fill('Independent Fixture Relief Nurse');
  await expect(conflict).toBeEmpty();await expect(input).toBeFocused();await expect(save).toBeEnabled();
