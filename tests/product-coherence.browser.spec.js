@@ -40,10 +40,9 @@ for (const width of [320, 360, 390, 412, 430]) {
       const rect = await page.locator('.bottom').boundingBox();
       if (dock) expect(rect).toEqual(dock); else dock = rect;
       const buttons = await page.locator('.bottom button').evaluateAll(nodes => nodes.map(n => ({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
-      expect(buttons).toHaveLength(4);
+      expect(buttons).toHaveLength(5);
       expect(buttons.every(b=>b.w>=44)).toBe(true);
-      expect(Math.abs(buttons[0].w-buttons[1].w)).toBeLessThan(1);
-      expect(Math.abs(buttons[0].w-buttons[3].w)).toBeLessThan(1);
+      expect(Math.max(...buttons.map(b=>b.w))-Math.min(...buttons.map(b=>b.w))).toBeLessThan(1);
       expect(buttons.every(b=>b.h>=44)).toBeTruthy();
       if (width === 390) {
         fs.mkdirSync(path.join(__dirname, '../visual-review'), { recursive: true });

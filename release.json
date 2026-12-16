@@ -1,10 +1,10 @@
 {
-  "version": "88.319",
+  "version": "88.320",
   "date": "16 December 2026",
-  "title": "Balanced dock",
-  "summary": "Night, Changes and Breaks are evenly spaced. The + for Actions remains centred above them without adding another tab.",
+  "title": "Single-row dock",
+  "summary": "All controls are back on one row. The + is centred, with Night and Changes on the left and Breaks and Roster on the right.",
   "changes": [
-    "Even tab spacing."
+    "Roster shortcut."
   ],
   "update_policy": "normal"
 }
