@@ -1,10 +1,10 @@
 {
-  "version": "88.328",
+  "version": "88.329",
   "date": "16 December 2026",
-  "title": "Dated break summary",
-  "summary": "Personal break includes the night for screen readers.",
+  "title": "Cover picker first",
+  "summary": "Theatre cover fits on short phones.",
   "changes": [
-    "Break date."
+    "Less scrolling."
   ],
   "update_policy": "quiet"
 }

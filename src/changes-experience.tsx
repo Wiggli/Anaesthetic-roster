@@ -398,7 +398,7 @@ function AllocationList({ model, replacedFocus }: { model: ChangesExperience; re
   </Surface>;
 
   return <>
-   {model.groupPager && model.allocations.length > 0 && <p className="pagerCoverNote">Choose who covers each open theatre position. The other three nurses will share Labour Ward / Pager.</p>}
+   {model.groupPager && model.allocations.length > 0 && <p className="pagerCoverNote">The other three nurses share Labour Ward / Pager.</p>}
    {model.allocations.length > 0 && <GroupedList className="changesAllocationGroup tw:shadow-none">
     {model.allocations.map(row => <div
       key={model.date+':'+row.key}
