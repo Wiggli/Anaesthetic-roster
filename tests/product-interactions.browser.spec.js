@@ -3623,3 +3623,77 @@ for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'li
  await expect(page.locator('#datePick')).toHaveValue(earlier);
  expect(await page.evaluate(()=>audienceWrites)).toEqual([]);
 });
+
+for(const [width,height,theme,view,mode] of [[320,420,'dark','updates','stays'],[440,620,'light','changes','stays'],[956,375,'dark','updates','stays'],[440,620,'light','updates','scrolled'],[390,620,'dark','changes','moved']])test(`Earlier activity control stays useful while paging with Undo ${width} ${view} ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(async(theme)=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  const date=cur().date;
+  let olderAttempts=0;
+  window.activityRetryCalls=[];window.earlierPageWrites=0;
+  runRosterMutation=async()=>{earlierPageWrites++;throw new Error('Unexpected mocked write')};
+  const row=(nurse,minute)=>({source:'overtime',payload:{action:'added',nurse_name:nurse,changed_by:'Fixture',changed_at:'2026-10-08T20:'+minute+':00Z'}});
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   const cursor=args.p_before_id;
+   window.activityRetryCalls.push({date:args.p_roster_date,cursor});
+   if(!cursor)return{data:{items:[row('Fixture Newest','33')],has_more:true,next_before_at:'2026-10-08T20:33:00Z',next_before_id:'page-2'},error:null};
+   if(cursor==='page-2')return{data:{items:[row('Fixture Earlier','22')],has_more:true,next_before_at:'2026-10-08T20:22:00Z',next_before_id:'page-3'},error:null};
+   if(++olderAttempts===1)return{data:null,error:{message:'Fixture connection interrupted'}};
+   return new Promise(resolve=>{window.finishOlderActivity=()=>resolve({data:{items:[row('Fixture Oldest','11')],has_more:false},error:null});});
+  };
+  invalidateNightHistory(date);await loadNightHistory(date);render();show('today');
+ },theme);
+ await page.locator(`.bottom [data-v=${view}]`).press('Enter');
+ const summary=page.locator('#changesActivity > summary');if(await page.locator('#changesActivity').getAttribute('open')===null)await summary.click();
+ const history=page.locator('#changesActivity'),date=await page.locator('#changesDatePick').inputValue();
+ await expect(history.locator('time')).toHaveAttribute('datetime',date);
+ await history.getByRole('button',{name:'Show history',exact:true}).click();
+ await history.getByRole('button',{name:'Load earlier changes',exact:true}).click();
+ await expect(history).toContainText('Fixture Earlier');
+ await history.getByRole('button',{name:'Load earlier changes',exact:true}).click();
+ const retry=history.getByRole('button',{name:'Retry earlier changes',exact:true});
+ await expect(retry).toBeVisible();
+ await expect(history.getByRole('status')).toHaveText('Earlier changes could not be loaded.');
+ await expect(history).toContainText('Fixture Newest');
+ await expect(history).toContainText('Fixture Earlier');
+ await page.evaluate(date=>{
+  window.earlierProbeUndos=0;toast('Overtime added',{detail:'Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{earlierProbeUndos++}});
+  clearTimeout(toastTimer);window.earlierUndoNode=document.querySelector('#toast button');window.earlierUndoTimer=toastTimer;
+ },date);
+ await summary.focus();await page.keyboard.press('Tab');await expect(retry).toBeFocused();
+ const geometry=control=>control.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+  const bottom=Math.min(innerHeight,dock.top,document.querySelector('#toast.presenting').getBoundingClientRect().top);
+  return {top,bottom,first:r.top,last:r.bottom,hit:el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))};
+ });
+ const clear=async target=>{const r=await geometry(target);return r.hit&&r.first>=r.top&&r.last<=r.bottom?'visible':JSON.stringify(r)};
+ await expect.poll(()=>clear(retry),{timeout:2000}).toBe('visible');
+ await page.screenshot({path:info.outputPath('activity-retry-earlier.png')});
+ await retry.press('Enter');
+ const loading=history.getByRole('button',{name:'Loading earlier changes…',exact:true});
+ await expect(loading).toHaveAttribute('aria-disabled','true');
+ await expect(loading).toBeFocused();
+ await expect(history).toContainText('Fixture Earlier');
+ await page.keyboard.press('Enter');
+ expect(await page.evaluate(()=>window.activityRetryCalls)).toEqual([null,'page-2','page-3','page-3'].map(cursor=>({date,cursor})));
+ const dateControl=page.locator('#changesSelectedDateControl');
+ if(mode==='moved')await dateControl.focus();
+ if(mode==='scrolled'){
+  await page.evaluate(()=>{window.dispatchEvent(new WheelEvent('wheel',{deltaY:-500}));window.scrollTo({top:0,behavior:'instant'})});
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ }
+ await page.evaluate(()=>window.finishOlderActivity());
+ await expect(history.locator('.historyItem')).toHaveCount(3);
+ const recent=history.getByRole('button',{name:'Show recent changes',exact:true});
+ await expect(mode==='moved'?dateControl:recent).toBeFocused();
+ await expect(history).toContainText('Fixture Oldest');
+ if(mode==='stays')await expect.poll(()=>clear(recent),{timeout:2000}).toBe('visible');
+ if(mode==='scrolled')await expect.poll(()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(scrollY)))))).toBe(0);
+ const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+ await expect(undo).toBeVisible();
+ expect(await undo.evaluate(el=>el===earlierUndoNode&&toastTimer===earlierUndoTimer)).toBe(true);
+ expect(await page.evaluate(()=>[earlierProbeUndos,earlierPageWrites])).toEqual([0,0]);
+ await page.screenshot({path:info.outputPath('activity-retry-complete.png')});
+});
