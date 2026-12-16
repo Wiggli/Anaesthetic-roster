@@ -774,7 +774,7 @@ test('cold launch and onboarding keep the cinematic hierarchy without hiding Cha
 
   await expect(page.locator('#onboardingDialog')).toBeVisible();
   await expect(page.locator('#onboardingTitle')).toContainText('Team chat, when you need it');
-  await expect(page.locator('#onboardingContent')).toContainText('tonight’s roster');
+  await expect(page.locator('#onboardingContent')).toContainText('All approved members, across shifts');
   await expect(page.locator('#onboardingContent')).toContainText('never patient-identifiable');
   await expect(page.locator('#onboardingStepLabel')).toContainText('Chat');
   if (process.env.CI) await page.waitForTimeout(900);
@@ -789,7 +789,7 @@ test('cold launch and onboarding keep the cinematic hierarchy without hiding Cha
   });
   await expect(page.locator('#onboardingProgress')).toHaveAttribute('aria-valuemax', String(await page.evaluate(() => onboardingPages().length)));
   await expect(page.locator('#onboardingProgress')).toHaveAttribute('aria-valuenow', '2');
-  await expect(page.locator('#onboardingTitle')).toContainText('Your night stays first');
+  await expect(page.locator('#onboardingTitle')).toContainText('Find your part and the team.');
   await expect(page.locator('#onboardingTitle')).toBeFocused();
 });
 
