@@ -934,3 +934,37 @@ for(const [width,height,theme,mode] of [[320,410,'dark','undo'],[440,620,'light'
  }
  expect(await page.evaluate(()=>pagerArrivalWrites)).toBe(0);
 });
+
+for(const [width,height,theme,method] of [[320,660,'dark','keyboard'],[440,860,'light','touch']])test(`Night Focus keeps the staffing shortage action visible ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({width,theme})=>{
+  setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  nightSelectionMode='manual';const base=cur(),names=activeNames(base);
+  nightChanges[base.date]=names.slice(0,names.length-3).map((absent_name,i)=>({id:'focus-short-'+i,absent_name,reason:'Leave'}));
+  window.focusShortageWrites=0;runRosterMutation=()=>{focusShortageWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return base.date;
+ },{width,theme});
+ const night=page.locator('#today');
+ const normal=night.getByRole('button',{name:'Review staffing',exact:true});
+ await expect(normal).toHaveCount(1);await expect(normal).toBeVisible();
+ await page.evaluate(()=>NightIntelligence.setCalmMode(true));
+ await expect(page.locator('html')).toHaveClass(/nightCalmMode/);
+ const action=night.getByRole('button',{name:'Review staffing',exact:true});
+ await expect(action).toHaveCount(1);await expect(action).toBeVisible({timeout:1800});
+ await expect(action).toHaveAccessibleDescription('Extra cover needed Plan is provisional.');
+ await expect(night.locator('#nightRecommendedAction')).toHaveAttribute('data-recommendation','cover-critical');
+ await expect(night.locator('#nightRecommendedAction')).toBeHidden();
+ expect(await action.evaluate(el=>Boolean(el.compareDocumentPosition(document.getElementById('personalNightCard'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+ expect(await action.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+ await page.screenshot({path:info.outputPath('focus-shortage.png')});
+ if(method==='touch')await action.tap();else await action.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('[data-staffing-open=overtime]')).toBeFocused();
+ await expect(page.locator('.staffingSheet[open]')).toHaveCount(0);
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await action.focus();
+ await page.evaluate(date=>{nightChanges[date]=[];render()},date);
+ await expect(night.getByRole('button',{name:'Review staffing',exact:true})).toHaveCount(0);
+ await expect(night.locator('#nightCalmToggle')).toBeFocused();
+ expect(await page.evaluate(()=>focusShortageWrites)).toBe(0);
+});
