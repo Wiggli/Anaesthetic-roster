@@ -2631,7 +2631,7 @@ for(const [width,height,theme,hasRows] of [[320,490,'dark',true],[440,620,'light
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  if(hasRows)await expect(activity).toContainText('Earlier fixture nurse');
  else await expect(activity).toContainText('No staffing change history for this night');
- await expect(status).toBeEmpty();
+ await expect(status).toHaveText(hasRows?'':'No staffing change history for this night');
  await summary.focus();
  await page.evaluate(()=>{
   lastSuccessfulSyncAt=new Date(appNowMs()-7200000).toISOString();
@@ -2639,12 +2639,12 @@ for(const [width,height,theme,hasRows] of [[320,490,'dark',true],[440,620,'light
  });
  await expect(page.locator('#syncText')).toContainText('Roster may be out of date');
  await page.screenshot({path:info.outputPath('dated-activity-stale-roster.png')});
- await expect(activity).toContainText(hasRows?'Showing earlier results. Activity may not be up to date.':'Activity may not be up to date.',{timeout:1700});
+ await expect(status).toHaveText(hasRows?'Showing earlier results. Activity may not be up to date.':'Activity may not be up to date.',{timeout:1700});
  await expect(summary).toBeFocused();
  await expect(activity).not.toContainText('No staffing change history for this night');
  if(hasRows)await expect(activity).toContainText('Earlier fixture nurse');
  await page.evaluate(()=>{lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();setSync('','')});
- await expect(status).toBeEmpty();
+ await expect(status).toHaveText(hasRows?'':'No staffing change history for this night');
  if(!hasRows)await expect(activity).toContainText('No staffing change history for this night');
  await expect(activity.locator('time')).toHaveAttribute('datetime',date);
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);

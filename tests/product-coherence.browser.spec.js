@@ -510,7 +510,7 @@ for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'li
    const live=el.closest('[role=status], [aria-live=polite]');
    if(first)window.activityStatusRegion=live;
    const icon=el.closest('.productEmptyState')?.querySelector('.productEmptyMark svg');
-   return {text:el.textContent,status:live?.getAttribute('role')??'',atomic:live?.getAttribute('aria-atomic')??'',mark:icon?.querySelector('path')?.getAttribute('d')??'',sameRegion:live!==null&&live===activityStatusRegion,hasDuplicate:[...el.closest('#changeHistory').querySelectorAll('[role=status], [aria-live=polite]')].filter(s=>s!==live&&s.textContent.includes(el.textContent)).length};
+   return {text:el.textContent,live:live?.getAttribute('aria-live')??'',atomic:live?.getAttribute('aria-atomic')??'',mark:icon?.querySelector('path')?.getAttribute('d')??'',sameRegion:live!==null&&live===activityStatusRegion,hasDuplicate:[...el.closest('#changeHistory').querySelectorAll('[role=status], [aria-live=polite]')].filter(s=>s!==live&&s.textContent.includes(el.textContent)).length};
   },messages.length===0));
   if(image)await page.screenshot({path:info.outputPath(image)});
  };
@@ -533,9 +533,9 @@ for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'li
  if(mode==='keyboard')await expect(summary).toBeFocused();
  await expect(retry).toHaveCount(0);
  expect(await page.evaluate(()=>activityStatusWrites)).toBe(0);
- expect(messages.map(m=>[m.text,m.status,m.atomic,m.sameRegion,m.hasDuplicate])).toEqual([
-  ['Loading activity…','status','true',true,0],['Activity could not be loaded','status','true',true,0],
-  ['Loading activity…','status','true',true,0],['No staffing change history for this night','status','true',true,0]
+ expect(messages.map(m=>[m.text,m.live,m.atomic,m.sameRegion,m.hasDuplicate])).toEqual([
+  ['Loading activity…','polite','true',true,0],['Activity could not be loaded','polite','true',true,0],
+  ['Loading activity…','polite','true',true,0],['No staffing change history for this night','polite','true',true,0]
  ]);
  expect(messages[0].mark).not.toBe(messages[1].mark);
  expect(messages[2].mark).toBe(messages[0].mark);

@@ -238,7 +238,7 @@ function History({ model }: { model: ChangesExperience }) {
     connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…';
   const checking = !networkUnavailable && !refreshFailed && connection !== 'stale';
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
-    <div data-activity-refresh-status="" role="status" aria-live="polite" aria-atomic="true" className={showingEarlier && !refreshStatus ? 'tw:sr-only' : undefined}>
+    <div data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={showingEarlier && !refreshStatus ? 'tw:sr-only' : undefined}>
       {showingEarlier ? (refreshStatus && <p className="time tw:m-0 tw:p-2.5">{refreshStatus}</p>) :
         confirmedEmpty ? <p className="emptyActivity">{noActivity}</p> :
           <EmptyState title={emptyStatus} icon={<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" />
