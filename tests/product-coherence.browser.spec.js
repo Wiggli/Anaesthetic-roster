@@ -768,3 +768,64 @@ for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'ligh
  }else await expect(live).toHaveText('');
  expect(await page.evaluate(()=>breakPagerWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','rollover'],[320,420,'dark','undo'],[440,620,'light','touch'],[440,620,'light','moves-focus'],[320,490,'dark','same']])test(`Night Break shortcut lands on the correct focus at 07:00 ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({theme,mode})=>{
+  let time=Date.parse('2026-10-09T04:59:58Z');appNowMs=()=>time;appNow=()=>new Date(time);
+  const eventTime=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  queueClockChangeAttention=()=>{};syncServerClock=async()=>true;checkSharedRevision=async()=>({changed:false});
+  currentUser={id:'fixture-break-arrival',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=eventTime;
+  nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  appStorage.setItem('anaes_my_name','Andre');
+  window.breakArrivalWrites=0;runRosterMutation=async()=>{breakArrivalWrites++;throw new Error('Unexpected mocked write')};
+  initialNightChosen=true;setSharedSyncState('live','');goToAutomaticNight();show('today');
+  const date=cur().date,next=R[idx+1].date;
+  if(mode==='undo'){
+   toast('Absence removed',{detail:'Fixture nurse · '+fmt(date),rosterDate:date,run:()=>{breakArrivalWrites++}});
+   clearTimeout(toastTimer);
+   window.breakArrivalUndo=document.querySelector('#toast button');
+   window.breakArrivalTimer=toastTimer;
+  }
+  const onBreaks=event=>{
+   if(event.detail.view!=='breaks')return;
+   window.removeEventListener('roster:viewchange',onBreaks);
+   if(mode==='same')return;
+   time+=4000;refreshAutomaticNightOnReturn();
+   if(mode==='moves-focus')byId('breakPrevNightBtn').focus({preventScroll:true});
+  };
+  window.addEventListener('roster:viewchange',onBreaks);
+  return {date,next};
+ },{theme,mode});
+ const shortcut=page.locator('#personalNightCard .personalFactButton').first();
+ await expect(shortcut).toContainText('Break');
+ await expect(page.locator('#datePick')).toHaveValue(dates.date);
+ if(mode==='touch')await shortcut.tap();else await shortcut.press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(mode==='same'?dates.date:dates.next);
+ const personal=page.locator('#breakPersonalSummary [data-break-night]');
+ if(mode==='same'){
+  await expect(personal).toBeFocused();
+ }else if(mode==='moves-focus'){
+  await expect(page.locator('#breakPrevNightBtn')).toBeFocused();
+ }else{
+  const date=page.locator('#breaksSelectedNightControl');
+  await page.screenshot({path:info.outputPath('breaks-after-0700.png')});
+  await expect(date).toBeFocused({timeout:1500});
+  await expect.poll(()=>date.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
+   const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+   const upper=Math.min(innerHeight,d.top,document.querySelector('#toast.presenting')?.getBoundingClientRect().top??innerHeight);
+   return r.top>=top&&r.bottom<=upper&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))&&!dock.classList.contains('dockScrollHidden');
+  })).toBe(true);
+ }
+ if(mode==='undo'){
+  const toast=page.locator('#toast');
+  const undo=toast.getByRole('button',{name:'Undo',exact:true});
+  await expect(undo).toBeVisible();
+  await expect(toast.locator('time')).toHaveAttribute('datetime',dates.date);
+  expect(await undo.evaluate(el=>el===breakArrivalUndo&&toastTimer===breakArrivalTimer)).toBe(true);
+ }else if(mode!=='same')await expect(page.locator('#toast')).toContainText('Roster moved to the next available night');
+ expect(await page.evaluate(()=>breakArrivalWrites)).toBe(0);
+});

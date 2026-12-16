@@ -2172,3 +2172,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - Breaks: on a six-nurse night, a verified reversal of the two Pager parts updated the visible plan without an announcement. Use the same polite status as a revised seven-nurse order and name the first updated part from the saved plan. Don't announce it on an inactive tab or a different night.
 - Verify [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html) through the real Breaks tab with a synthetic saved order, then a later same-night confirmed reversal. Check the revised coverage text, active-only announcement and no repeated announcement for identical data. Keep selected date, focus and write rules unchanged. Browser emulation is not a native VoiceOver test.
+
+## Release 88.285, 16 December 2026
+
+- Night → personal Breaks: if the automatic date advances at 07:00 during the shortcut, the old target is correctly rejected but keyboard focus was left at the browser body. Focus and reveal the new selected date instead of the wrong personal break. Keep the rollover notice, any dated staffing Undo, and the same-night shortcut; don't override a nurse who focuses another control.
+- Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) through the actual shortcut at the simulated Malta rollover. Check the focused date and hit area, dock, unchanged old-night Undo, normal personal-break entry, touch and user-moved focus in Chromium/WebKit. No writes or physical-device assumptions.

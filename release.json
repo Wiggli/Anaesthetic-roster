@@ -1,10 +1,10 @@
 {
-  "version": "88.284",
+  "version": "88.285",
   "date": "16 December 2026",
-  "title": "Announce updated Pager parts",
-  "summary": "Make revised six-nurse Pager parts clear in Breaks.",
+  "title": "Keep the new night clear in Breaks",
+  "summary": "Show the selected date if the night changes.",
   "changes": [
-    "Breaks announces a saved Pager reversal without moving focus."
+    "The Night shortcut focuses the new date after a rollover."
   ],
   "update_policy": "normal"
 }
