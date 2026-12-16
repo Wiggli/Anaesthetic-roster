@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.298","16 December 2026","Keep your place when a roster alert opens Night",["If focus is still visible, or a dialog is open, it stays where it is."],"normal"],
   ["88.297","16 December 2026","Keep Save absence in view",["The form keeps the same labels, feedback and touch targets."],"normal"],
   ["88.296","16 December 2026","One connection status in Changes",["The visible Staffing status still reports reconnecting, stale and read-only rosters."],"normal"],
   ["88.295","16 December 2026","Keep the Chat typing hint readable",["Team and private composers keep their distinct labels."],"normal"],
