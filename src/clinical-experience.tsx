@@ -710,6 +710,13 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     model.overtimeCount ? `${model.overtimeCount} overtime` : ''
   ].filter(Boolean).join(' · ');
   const hasBreakdown = staffing !== headcount;
+  // The prominent count already shows the result. Keep the roster inputs, including
+  // replacement cover, without repeating that result in the visual summary.
+  const repeatedTotal = ` = ${model.nurseCount} working`;
+  const movement = staffing.endsWith(repeatedTotal) ? staffing.slice(0, -repeatedTotal.length) : staffing;
+  const repeatedLead = `${headcount} · `;
+  const breakdown = (movement.startsWith(repeatedLead) ? movement.slice(repeatedLead.length) : movement)
+    .replace(/ (?:−|\+) /g, ' · ').replace(/(^| · )(-?\d+) /g, '$1$2\u00a0');
   const [feedback,setFeedback] = useState<{ date?: string; staffing: string; message: string }>();
   const previous = useRef(model);
   const feedbackTimer = useRef<number | undefined>(undefined);
@@ -801,7 +808,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
         <b>{visibleStatus}</b>
       </span>
     </div>
-    {hasBreakdown && <p className="nightTeamStaffingBreakdown" aria-hidden="true">{staffing}</p>}
+    {hasBreakdown && <p className="nightTeamStaffingBreakdown" aria-hidden="true">{breakdown}</p>}
     <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>

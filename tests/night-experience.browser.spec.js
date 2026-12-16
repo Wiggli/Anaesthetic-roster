@@ -3655,8 +3655,8 @@ for(const [width,height,theme,tab,moves] of [[320,460,'dark','changes',false],[4
  expect(await page.evaluate(()=>shareCopies)).toEqual([]);
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the staffing breakdown when cover replaces an absence ${width} @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height:750});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+for(const [width,theme] of [[320,'dark'],[320,'light'],[440,'dark'],[440,'light'],[956,'dark']])test(`Night keeps the staffing breakdown without repeating the headcount ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:width===956?420:750});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.evaluate(({periods,theme})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
   nightSelectionMode='manual';nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
@@ -3675,10 +3675,10 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
   render();
  });
  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- await page.screenshot({path:info.outputPath('same-count-staffing.png')});
+ await status.screenshot({path:info.outputPath('same-count-staffing.png')});
  const count=status.locator('.nightTeamCount'),breakdown=status.locator('.nightTeamStaffingBreakdown');
  await expect(count).toHaveText('5 present');
- await expect(breakdown).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working',{timeout:1500});
+ await expect(breakdown).toHaveText('5 rostered · 1 absent · 1 overtime',{timeout:1500});
  await expect(status.locator('.nightTeamStaffing[role=status] .srOnly')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working');
  expect((await count.boundingBox()).y).toBeLessThan((await breakdown.boundingBox()).y);
  await page.evaluate(date=>window.dispatchEvent(new CustomEvent('roster:phase-transition',{detail:{date}})),date);
@@ -3689,6 +3689,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
  await expect(page.locator('#datePick')).toHaveValue(date);
  await page.locator('.bottom [data-v=changes]').press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changesStaffingCalculation')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working');
  await expect(page.locator('#changeList')).toContainText('Leave');
  await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
  expect(await page.evaluate(()=>staffingChangeWrites)).toBe(0);

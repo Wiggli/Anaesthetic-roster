@@ -1,10 +1,10 @@
 {
-  "version": "88.314",
+  "version": "88.315",
   "date": "16 December 2026",
-  "title": "Activity date focus",
-  "summary": "When the roster rolls over, Activity moves focus from a prior night’s retry to the newly selected date.",
+  "title": "Clearer staffing",
+  "summary": "Night shows the headcount once and lists absences and cover separately. Changes keeps the full calculation.",
   "changes": [
-    "Date stays clear."
+    "One headcount."
   ],
   "update_policy": "normal"
 }
