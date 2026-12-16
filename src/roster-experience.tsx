@@ -114,7 +114,7 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
       <input type="month" aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
       <button type="button" aria-label="Next roster month" onClick={() => moveMonth(1)}><span className="rosterStepLabel">Next </span>›</button>
       <div className="rosterPeriodScope">
-        <label className="rosterAllMonths"><input type="checkbox" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All published months</label>
+        <label className="rosterAllMonths"><input type="checkbox" aria-label="All published months" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All months</label>
         <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
       </div>
     </div>
@@ -146,7 +146,7 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
       </>}
     </div>
     {!!shown.length && <details className="rosterWorkload" ref={workload} open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}>
-      <summary>Staff workload on shown nights</summary>
+      <summary>Staff workload</summary>
       {workloadOpen && <>
         <label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label>
         <table className="rosterWorkloadTable" aria-label="Night counts by nurse">

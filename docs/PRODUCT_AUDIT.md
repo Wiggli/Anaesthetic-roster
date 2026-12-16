@@ -2391,3 +2391,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - At 320 × 550 CSS px in dark mode with enlarged text, the expired-session warning and tabs left the email input below the first screen. Replaced the slogan, repeated product label and descriptive paragraph with the app name as the existing accessible heading. Preserved Mater Dei identification, account instructions, form actions, authentication paths and errors.
 - The email field now fits in the initial viewport with the expired-session warning at 320 × 550 dark and 440 × 720 light. The focused browser test retains the expired-session and invalid-password checks and explicitly checks the heading and initial email visibility. Checked compact layout against Apple's accessibility guidance and WCAG 2.2 reflow. Browser emulation and synthetic sessions only, not a physical iPhone or live accounts.
+
+### 88.326 · Bring roster dates above the dock
+
+- At 320 × 740 with enlarged text in both mobile engines, Full Roster opened on filters with the first night fully below the fold. Put the publication range after the date list, shorten secondary labels without changing their meaning, and tighten narrow-screen gaps without reducing text or the 44px controls. Keep the date, month arrows, search, staffing and workload tools in the existing flow.
+- Follow [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html): keep all content available and check the first night and its disclosure, filter and Clear filters, all months, workload and return navigation at narrow and typical widths in emulated Chromium and WebKit. Staffing logic and live data are unchanged.

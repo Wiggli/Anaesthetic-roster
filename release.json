@@ -1,10 +1,10 @@
 {
-  "version": "88.325",
+  "version": "88.326",
   "date": "16 December 2026",
-  "title": "Easier sign-in",
-  "summary": "On phones, the sign-in form starts sooner so the email field is easier to reach after a session expires.",
+  "title": "Roster dates",
+  "summary": "See the first date sooner on small phones.",
   "changes": [
-    "Less introductory text."
+    "Same filters."
   ],
   "update_policy": "quiet"
 }
