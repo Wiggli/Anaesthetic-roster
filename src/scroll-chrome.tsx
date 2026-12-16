@@ -42,7 +42,7 @@ function readAdminRail(): ChromeRail | undefined {
   return { ariaLabel: 'Roster management sections', items };
 }
 
-const rosterDateControls: Record<string, string> = { today: 'datePick', changes: 'changesDatePick', breaks: 'breakDatePick' };
+const rosterDateControls: Record<string, string> = { today: 'datePick', changes: 'changesDatePick', updates: 'changesDatePick', breaks: 'breakDatePick' };
 const compactDateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function rosterDateControl(view: string) {
@@ -59,6 +59,7 @@ function readModel(): ChromeModel {
   };
   const rosterDate = rosterDateControl(view)?.value;
   if (view === 'today') return { view, title: 'Night', rosterDate, mode: 'compact' };
+  if (view === 'updates') return { view, title: 'Updates', rosterDate, mode: 'compact' };
   if (view === 'changes') {
     const tasks = count('changesTaskBadge');
     return { view, title: 'Changes', rosterDate, subtitle: tasks ? `${tasks} ${tasks === 1 ? 'item' : 'items'} need attention` : 'Staffing and allocation', mode: 'compact' };
@@ -86,7 +87,7 @@ function smoothstep(value: number) {
 function sourceElement(view: string) {
   if (view === 'today') return document.querySelector<HTMLElement>('#today > #appHeader, #today .nightSectionIdentity');
   if (view === 'admin') return document.querySelector<HTMLElement>('#admin .adminHeader');
-  if (view === 'changes') return document.querySelector<HTMLElement>('#changes .changesScreenHeader, #changes .primaryScreenHeader');
+  if (view === 'changes' || view === 'updates') return document.querySelector<HTMLElement>('#changes .changesScreenHeader, #changes .primaryScreenHeader');
   if (view === 'breaks') return document.querySelector<HTMLElement>('#breaks .breaksScreenHeader, #breaks .primaryScreenHeader');
   if (view === 'chat') return document.querySelector<HTMLElement>('#chat .chatScreenHeader, #chat .primaryScreenHeader');
   if (view === 'roster') return document.querySelector<HTMLElement>('#roster .rosterHeader, #roster > .panel');

@@ -116,7 +116,20 @@ function simplifyRoleMeta(text){
   var part=value.match(/^(?:First Part|Second Part)\s*·\s*Works\s+(.+)$/i);
   return part?part[1]:value
 }
-function openChangesFromNight(event){
+// Updates shares the selected date and one history list with Changes.
+var updatesOpen=false,activityWasOpen=false;
+window.addEventListener('roster:viewchange',function(){
+  var viewing=document.body.dataset.view==='updates';
+  if(viewing===updatesOpen)return;
+  var activity=el('changesActivity'),chat=el('updatesChat'),title=el('staffingTitle');
+  if(!activity||!chat||!title)return;
+  if(viewing)activityWasOpen=activity.open;
+  activity.open=viewing||activityWasOpen;
+  updatesOpen=viewing;
+  title.textContent=viewing?'Updates':'Changes';
+  chat.hidden=!viewing;
+});
+function openUpdatesFromNight(event){
   if(event&&event.preventDefault)event.preventDefault();
   if(event&&event.stopPropagation)event.stopPropagation();
   if(typeof productHaptic==='function')safe(function(){productHaptic()},null);
@@ -124,11 +137,11 @@ function openChangesFromNight(event){
   if(!date||typeof window.show!=='function')return;
   function sameRoute(){
     var destination=el('changesDatePick');
-    return document.body.dataset.view==='changes'&&!document.body.classList.contains('authPending')&&
+    return document.body.dataset.view==='updates'&&!document.body.classList.contains('authPending')&&
       destination&&destination.value===date&&(typeof currentUser==='undefined'||currentUser===owner)&&
       (typeof startupAttempt==='undefined'||startupAttempt===attempt);
   }
-  window.show('changes');
+  window.show('updates');
   var activity=el('changesActivity'),heading=activity&&activity.querySelector('summary');
   if(!activity||!heading||!sameRoute())return;
   activity.open=true;
@@ -138,7 +151,7 @@ function openChangesFromNight(event){
     acknowledgeNightActivity(date);
     if(typeof renderRecentActivity==='function')renderRecentActivity(date);
   }
-  // Changes resets scroll on entry; wait for its history rows and new layout.
+  // Updates resets scroll on entry; wait for its history rows and new layout.
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
       if(sameRoute()&&activity.open&&document.activeElement===heading){
@@ -184,7 +197,7 @@ function polishNightPlan(){
     var summary=panel.querySelector('summary');
     if(summary&&!summary.dataset.nightChangesRoute){
       summary.dataset.nightChangesRoute='1';
-      summary.addEventListener('click',openChangesFromNight)
+      summary.addEventListener('click',openUpdatesFromNight)
     }
   }
 }

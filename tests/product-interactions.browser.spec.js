@@ -693,7 +693,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Private recipient 
    ]}:[]};
   };
  },theme);
- await page.locator('.bottom [data-v=chat]').click();
+ await page.locator('.bottom [data-v=updates]').click();
+ await page.locator('#updatesChat').click();
  const compose=page.getByRole('button',{name:'Start a new private chat'});await compose.click();
  const sheet=page.getByRole('dialog',{name:'New message',exact:true});
  const search=sheet.getByRole('searchbox',{name:'Search roster members'});
@@ -735,7 +736,8 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,92
   window.keyboardDirectoryReads=[];
   supa.rpc=async name=>{window.keyboardDirectoryReads.push(name);return {error:null,data:name==='chat_overview_v2'?{directory:[{person_key:'James',preferred_user_id:'staff-1',registered:true}]}:[]}};
  },theme);
- await page.locator('.bottom [data-v=chat]').click();await page.getByRole('button',{name:'Start a new private chat'}).click();
+ await page.locator('.bottom [data-v=updates]').click();
+ await page.locator('#updatesChat').click();await page.getByRole('button',{name:'Start a new private chat'}).click();
  const sheet=page.getByRole('dialog',{name:'New message',exact:true}),search=sheet.getByRole('searchbox',{name:'Search roster members'});
  const match=sheet.getByRole('button',{name:'Start a private chat with James Galea'});
  await search.fill('James');await expect(search).toBeFocused();
@@ -879,7 +881,8 @@ test('A changed absence reason survives tapping outside the editor @iphone',asyn
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Chat connection indicator shows the actual state ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>setThemePreference(theme),theme);
- await page.locator('.bottom [data-v=chat]').click();
+ await page.locator('.bottom [data-v=updates]').click();
+ await page.locator('#updatesChat').click();
  const signal=page.locator('#chat [data-chat-connection]'),status=signal.locator('#chatLiveStatus');
  const tone=(token)=>signal.evaluate((el,token)=>{
   const probe=document.createElement('span');probe.style.color='var('+token+')';el.append(probe);
@@ -995,7 +998,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night greeting sta
  await page.screenshot({path:info.outputPath('night-greeting-readable.png')});
 });
 
-for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`Night opens the matching Changes activity log in one action ${width} @iphone`,async({page},info)=>{
+for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`Night opens the matching Updates activity log in one action ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date='2026-10-04';
  await page.locator('#today').getByRole('button',{name:'Previous roster night'}).press('Enter');
@@ -1016,7 +1019,7 @@ for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`
  await expect(panel).toBeVisible();
  await expect(panel.locator('#nightActivityCount')).toHaveText(' · 6');
  if(review)await expect(panel.locator('#changedSinceChip')).toHaveText('6 new');
- await expect(next).toHaveAccessibleName(review?'Night activity, 6 changes, 6 new. Opens in Changes.':'Night activity, 6 changes. Opens in Changes.');
+ await expect(next).toHaveAccessibleName(review?'Night activity, 6 changes, 6 new. Opens in Updates.':'Night activity, 6 changes. Opens in Updates.');
  await next.scrollIntoViewIfNeeded();
  expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await page.screenshot({path:info.outputPath('night-activity-link.png')});
@@ -1117,7 +1120,7 @@ test('Night activity leaves the original update unread if the selected date move
   overtimeHistory[date]=[{action:'added',nurse_name:'Fixture evening update',changed_by:'Fixture',changed_at:new Date().toISOString()}];
   renderRecentActivity(date);
   const onView=event=>{
-   if(event.detail.view!=='changes')return;
+   if(event.detail.view!=='updates')return;
    window.removeEventListener('roster:viewchange',onView);
    idx++;render();
   };
@@ -1154,6 +1157,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity retries t
   };
   invalidateNightHistory(date);await loadNightHistory(date);show('changes');
  },theme);
+ await page.locator('#changesActivity:not([open]) > summary').click();
  const history=page.locator('#changesActivity'),date=await page.locator('#changesDatePick').inputValue();
  await expect(history.locator('time')).toHaveAttribute('datetime',date);
  await history.getByRole('button',{name:'Show history',exact:true}).click();
@@ -2017,7 +2021,8 @@ for(const [width,theme,safeBottom] of [[320,'dark',34],[440,'light',0]])for(cons
  await expect(changes).toHaveAttribute('aria-current','page');
  await bar.locator('[data-v="breaks"]').tap();
  await expect(page.locator('#breaks')).toBeVisible();
- await bar.locator('[data-v="chat"]').tap();
+ await bar.locator('[data-v="updates"]').tap();
+ await page.locator('#updatesChat').tap();
  await expect(page.locator('#chat')).toBeVisible();
  await bar.locator('[data-v="today"]').tap();
  await expect(page.locator('#today')).toBeVisible();
@@ -2541,7 +2546,8 @@ for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false]
    await unreadFixture.promises[label];
   };
  },theme);
- const badge=page.locator('#chatUnreadBadge'),chat=page.locator('.bottom [data-v=chat]');
+ await page.locator('.bottom [data-v=updates]').click();
+ const badge=page.locator('#chatUnreadBadge'),chat=page.locator('#updatesChat');
  const date=await page.locator('#datePick').inputValue();
  await expect(chat).toHaveAccessibleName('Team chat');
  await chat.focus();
@@ -2667,14 +2673,14 @@ for(const [width,height,theme,mode] of [[390,620,'dark','leave'],[440,620,'light
  const originalDate=await page.locator('#datePick').inputValue();
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:/^New private message/}).press('Enter');
- await expect(dock.locator('[data-v=chat]')).toHaveAttribute('aria-current','page');
+ await expect(dock.locator('[data-v=updates]')).toHaveAttribute('aria-current','page');
  await expect.poll(()=>page.evaluate(()=>shortcutDeferred.length)).toBeGreaterThan(0);
  if(mode==='leave')await dock.locator('[data-v=changes]').press('Enter');
  if(mode==='switch user')await page.evaluate(()=>{
   chatTeardownSession();
   currentUser={id:'another-review-session',email:'another@example.test'};
  });
- const target=dock.locator(mode==='leave'?'[data-v=changes]':'[data-v=chat]');
+ const target=dock.locator(mode==='leave'?'[data-v=changes]':'[data-v=updates]');
  await target.focus();
  await page.evaluate(()=>shortcutDeferred.splice(0).forEach(f=>f()));
  const compose=page.getByRole('dialog',{name:'New message',exact:true});
@@ -3204,7 +3210,8 @@ for(const [width,height,theme,kind] of [[320,420,'dark','team'],[375,510,'light'
   setSharedSyncState('live','');
  },theme);
  await page.addStyleTag({content:'html {font-size:20px!important}'});
- await page.locator('.bottom [data-v=chat]').press('Enter');
+ await page.locator('.bottom [data-v=updates]').press('Enter');
+ await page.locator('#updatesChat').press('Enter');
  await expect(page.locator('#chat')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>typeof window.openChatView==='function')).toBe(true);
  await page.evaluate(()=>window.openChatView({force:true}));
@@ -3525,4 +3532,40 @@ for(const [width,height,theme,large] of [[320,490,'dark',true],[390,500,'dark',t
  await expect(team).toBeVisible();
  await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>assignmentScanWrites)).toBe(0);
+});
+
+test('Updates follows the selected night without opening Chat @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:680});
+ await openReview(page);
+ const date=await page.evaluate(async()=>{
+  setThemePreference('dark');
+  const date=cur().date;
+  window.chatOpens=0;
+  window.openChatView=()=>window.chatOpens++;
+  const items=[
+   {source:'overtime',payload:{action:'added',nurse_name:'Fixture Relief',changed_at:'2026-10-08T20:06:00Z'}},
+   {source:'absence',payload:{action:'added',absent_name:'Fixture Nurse',reason:'Leave',changed_at:'2026-10-08T20:05:00Z'}}
+  ];
+  supa.rpc=async(name,args)=>({data:name==='night_history_page_v50'?{items:args.p_roster_date===date?items:[]}:[],error:null});
+  invalidateNightHistory(date);await loadNightHistory(date);render();
+  return date;
+ });
+ await page.locator('.bottom [data-v=updates]').tap();
+ await expect(page.locator('#staffingTitle')).toHaveText('Updates');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#continueToAllocationBtn')).toBeHidden();
+ await expect(page.locator('#changesActivity')).toHaveAttribute('open','');
+ const rows=page.locator('#changeHistory .historyItem');
+ await expect(rows.first()).toContainText('Fixture Relief');
+ await expect(rows.last()).toContainText('Fixture Nurse');
+ await page.locator('#changesPrevNightBtn').press('Enter');
+ await expect(page.locator('#changesDatePick')).not.toHaveValue(date);
+ await expect(rows).toHaveCount(0);
+ expect(await page.evaluate(()=>window.chatOpens)).toBe(0);
+ await page.locator('#updatesChat').press('Enter');
+ expect(await page.evaluate(()=>window.chatOpens)).toBe(1);
+ await page.locator('.bottom [data-v=changes]').tap();
+ await expect(page.locator('#changesActivity')).not.toHaveAttribute('open','');
+ await expect(page.locator('#updatesChat')).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue(await page.locator('#datePick').inputValue());
 });

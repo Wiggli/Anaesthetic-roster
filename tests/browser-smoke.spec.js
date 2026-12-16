@@ -655,20 +655,20 @@ test('dragging across the dock chooses a destination only when the gesture ends'
   await page.evaluate(() => window.show('today'));
   const bar = await page.locator('.bottom').boundingBox();
   const nightTab = await page.locator('.bottom button[data-v="today"]').boundingBox();
-  const chatTab = await page.locator('.bottom button[data-v="chat"]').boundingBox();
+  const updatesTab = await page.locator('.bottom button[data-v="updates"]').boundingBox();
   const dockBefore = await page.locator('.bottom').boundingBox();
 
   await realTouchSwipe(page,
     { x: nightTab.x + nightTab.width / 2, y: bar.y + bar.height / 2 },
-    { x: chatTab.x + chatTab.width / 2, y: bar.y + bar.height / 2 },
+    { x: updatesTab.x + updatesTab.width / 2, y: bar.y + bar.height / 2 },
     async () => {
       expect(await page.locator('.bottom').boundingBox()).toEqual(dockBefore);
       await expect(page.locator('.bottom button[data-v="today"]')).toHaveClass(/active/);
       await expect(page.locator('#today')).toBeVisible();
     });
 
-  await expect(page.locator('#chat')).toBeVisible();
-  await expect(page.locator('.bottom button[data-v="chat"]')).toHaveClass(/active/);
+  await expect(page.locator('#updatesChat')).toBeVisible();
+  await expect(page.locator('.bottom button[data-v="updates"]')).toHaveClass(/active/);
   await expect(page.locator('.bottom')).not.toHaveAttribute('data-glass-touching');
 });
 

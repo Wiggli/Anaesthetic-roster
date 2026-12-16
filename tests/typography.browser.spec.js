@@ -234,7 +234,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Saved text size ch
   await dock.locator('[data-v=breaks]').tap();
   await expect(page.locator('#breakDatePick')).toHaveValue(date);
   await fits(page,'#breaks');
-  await dock.locator('[data-v=chat]').tap();
+  await dock.locator('[data-v=updates]').tap();
+  await page.locator('#updatesChat').tap();
   await expect(page.locator('#chat')).toBeVisible();
   await fits(page,'#chat');
   await dock.locator('[data-v=today]').tap();

@@ -95,7 +95,8 @@ for(const width of [320,360,390,412,430])for(const dark of [false,true]){
  const boxes=await page.locator('.bottom button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}}));
  expect(boxes).toHaveLength(5);expect(Math.max(...boxes.map(b=>b.w))-Math.min(...boxes.map(b=>b.w))).toBeLessThan(1);
  expect(boxes[4].right).toBeLessThanOrEqual(width);expect(boxes.every(b=>b.y===boxes[0].y)).toBe(true);
- await page.locator('.bottom [data-v="chat"]').click();await expect(page.locator('#chat')).toBeVisible();
+ await page.locator('.bottom [data-v="updates"]').click();
+ await page.locator('#updatesChat').click();await expect(page.locator('#chat')).toBeVisible();
  await page.evaluate(()=>{document.querySelectorAll('dialog[open]').forEach(d=>d.close());show('today')});
  await page.locator('[data-quick-rudder]').click();await expect(page.locator('#quickActionsSheet')).toBeVisible();
  await expect(page.locator('.quickActionsFocused')).toBeVisible();
@@ -117,7 +118,8 @@ test('fallback dock keeps every destination visible @iphone',async({page})=>{
  await expect(page.locator('[data-react-navigation]')).toHaveCount(0);
  const rects=await page.locator('.bottom button').evaluateAll(ns=>ns.map(n=>{const r=n.getBoundingClientRect();return{y:r.y,right:r.right,w:r.width}}));
  expect(rects).toHaveLength(5);expect(rects[4].right).toBeLessThanOrEqual(320);expect(rects.every(r=>r.y===rects[0].y&&r.w>44)).toBe(true);
- await page.locator('.bottom [data-v="chat"]').click();await expect(page.locator('#chat')).toBeVisible();
+ await page.locator('.bottom [data-v="updates"]').click();
+ await page.locator('#updatesChat').click();await expect(page.locator('#chat')).toBeVisible();
 });
 test('administrator sign-in keeps Chat visible from every screen @iphone',async({page},testInfo)=>{
  const width=testInfo.project.name==='desktop-chromium'?1280:390;

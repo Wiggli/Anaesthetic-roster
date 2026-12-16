@@ -2188,3 +2188,11 @@ Removed the round trip from an assignment back to itself, its highlight observer
 - In the two-nurse Pager choice, Tab and arrow keys could focus a radio button while all or part of the nurse’s name was obscured behind a staffing Undo or the compact header. Reveal the entire focused option for keyboard navigation; keep the native radio interaction, dated Undo, and touch-to-Save behaviour.
 - Check the label’s bounds and unobstructed hit area during Tab, arrow navigation and Shift+Tab on short dark and larger light synthetic phone views. Verify the selected nurse, Save and original dated Undo stay available without sending a record. No change to Pager decisions or staffing rules.
 - Fix the existing keyboard-outline test’s dependence on the real time of day: pin its synthetic clock after Malta handover so the expected next-night shortcut is consistent.
+
+## Updates prototype on 88.287 (2da9864)
+
+The fifth destination now opens the selected night's existing activity. Changes retains a disclosure backed by the same dated list. Updates restores its prior disclosure state on exit. Chat and its unread count remain in the Updates header. The feed only covers events the history already records. No new read receipts, notifications, break events, database operations or staffing rules were added.
+
+Local validation used synthetic staff and an isolated Chromium harness loading the HTML, CSS, navigation, history renderer and extracted routing and date functions. At 320 and 390 CSS pixels in dark mode and 375 in light mode, checked newest-first rows, previous and next dates, empty history, dated retry dispatch, keyboard Chat entry, explicit Chat opening only and disclosure restoration. The narrow run used enlarged root text. The harness supplied synthetic state, simulated safe areas, a reduced-motion substitute and partial utility styles. It did not load a signed-in session. Release verification, syntax checks and 13 targeted local suites passed.
+
+Before release reconcile with latest main, run the full build and browser suite including the new integration test, and verify on an installed iPhone with VoiceOver, swipes, safe areas, larger text, offline recovery and unread messages. Dependency installation was unavailable for this local run. No production or backend access.

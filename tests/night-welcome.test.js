@@ -43,7 +43,7 @@ const classes=()=>({contains:()=>false,add(){},remove(){}});
 const nodes={nightWelcomeHero:{classList:classes(),getClientRects:()=>[{}]},nightSectionTitle:{setAttribute(){}},nightWelcomeText:{textContent:''},nightWelcomeCursor:{hidden:true},today:{classList:classes()},launchScreen:{classList:{contains:()=>!covered}}};
 const context={currentUserProfile:{display_name:'Test Nurse'},currentPrivateProfile:{profile_name:'Test Nurse'},Date,
  document:{readyState:'loading',visibilityState:'visible',body:{classList:classes(),getAttribute:()=> 'today'},getElementById:id=>nodes[id],querySelector:()=>dialogOpen?{}:null,addEventListener(){}},
- window:{matchMedia:()=>({matches:false}),getComputedStyle:()=>({display:covered?'block':'none'})},
+ window:{addEventListener(){},matchMedia:()=>({matches:false}),getComputedStyle:()=>({display:covered?'block':'none'})},
  sessionStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
  setTimeout:fn=>{timers.set(++nextTimer,fn);return nextTimer},clearTimeout:id=>timers.delete(id)};
 vm.createContext(context);vm.runInContext(client,context);

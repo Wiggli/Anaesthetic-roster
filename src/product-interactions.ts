@@ -557,8 +557,8 @@ document.addEventListener('click', event => {
     ? event.target.closest('#smartNightBtn, #changesSmartNightBtn, #breaksSmartNightBtn') : null;
   if (!button?.classList.contains('hidden')) return;
   const section = button.closest('#today, #changes, #breaks');
-  const view = section?.id;
-  if (view !== 'today' && view !== 'changes' && view !== 'breaks') return;
+  const view = section?.id === 'changes' && document.body.dataset.view === 'updates' ? 'updates' : section?.id;
+  if (view !== 'today' && view !== 'changes' && view !== 'updates' && view !== 'breaks') return;
   const control = section?.querySelector<HTMLElement>('.selectedNightContext .rosterDateControl');
   const date = control?.querySelector<HTMLInputElement>('input[type=date]')?.value;
   if (control !== document.activeElement || !date) return;
@@ -573,8 +573,8 @@ const revealFocusedRosterButton = (event: Event) => {
   const button = event.target instanceof Element
     ? event.target.closest<HTMLElement>('#nightCalmToggle:focus-visible, .dateResetBtn:focus-visible') : null;
   const section = button?.closest('#today, #changes, #breaks');
-  const view = section?.id;
-  if (view !== 'today' && view !== 'changes' && view !== 'breaks') return;
+  const view = section?.id === 'changes' && document.body.dataset.view === 'updates' ? 'updates' : section?.id;
+  if (view !== 'today' && view !== 'changes' && view !== 'updates' && view !== 'breaks') return;
   const date = section?.querySelector<HTMLInputElement>('.rosterDateControl input[type=date]')?.value;
   if (button && date) revealDatedRosterTarget(button, view, date);
 };

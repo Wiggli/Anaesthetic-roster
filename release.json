@@ -1,10 +1,11 @@
 {
-  "version": "88.287",
+  "version": "88.288",
   "date": "16 December 2026",
-  "title": "Keep Pager choices readable",
-  "summary": "Keep the focused nurse’s name clear of the dock and Undo.",
+  "title": "Shift updates",
+  "summary": "See staffing activity for the selected night in Updates.",
   "changes": [
-    "Pager choice names stay visible during keyboard navigation."
+    "Updates replaces Chat in the dock. Tap Chat in Updates to read messages.",
+    "Night opens same-date Updates. Activity in Changes starts collapsed."
   ],
   "update_policy": "normal"
 }
