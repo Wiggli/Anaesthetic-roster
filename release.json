@@ -1,10 +1,10 @@
 {
-  "version": "88.294",
+  "version": "88.295",
   "date": "16 December 2026",
-  "title": "Make the Updates date picker clear",
-  "summary": "Updates describes the calendar as viewing activity, not editing staffing.",
+  "title": "Keep the Chat typing hint readable",
+  "summary": "Shorten the empty message hint so it fits with larger text.",
   "changes": [
-    "Changes keeps its existing calendar label and selected night."
+    "Team and private composers keep their distinct labels."
   ],
   "update_policy": "normal"
 }

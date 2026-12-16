@@ -2229,3 +2229,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Updates uses the same native date input as Changes. It was still announced as managing staffing changes, although that tab only shows activity. Name the control for viewing activity in Updates and restore the usual wording in Changes. Preserve one date control, the selected night, previous/next actions, and Chat access.
 - Verify [descriptive labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html) on the real Updates dock path with synthetic enlarged dark/light phone layouts, use previous night, compare the dated history, visit Chat and Changes, and return to Updates. No staffing policy, layout or database changes.
+
+## Release 88.295, 16 December 2026
+
+- Updates → Chat → team or private thread: at 320px with larger text the empty composer hints needed 230px and 216px respectively, but the field allowed 211px. The team hint was clipped as it wrapped. Use the same short one-line hint in the enhanced and fallback UI, leaving the full contextual field names, safety notice, drafts and button semantics intact.
+- Follow actual inbox and team/private routes in enlarged synthetic dark and light phone layouts. Check the measured available hint width, contextual accessible names, 2,000-character limit, drafts, counter and send target without sending. Use the [Apple text fields guidance](https://developer.apple.com/design/human-interface-guidelines/text-fields) and [W3C resize text guidance](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) as criteria, not device/compliance claims.

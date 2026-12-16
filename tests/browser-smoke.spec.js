@@ -396,7 +396,7 @@ test('Chat opens as an inbox and promotes conversations into a dedicated thread 
   await expect(page.locator('#chatTeamThread')).toBeVisible();
   await expect(page.locator('#chatTeamThread .chatThreadHeading')).toContainText('Anaesthetic Team');
   await expect(page.locator('#chatTeamComposer')).toBeVisible();
-  await expect(page.locator('#chatTeamInput')).toHaveAttribute('placeholder', 'Message the team…');
+  await expect(page.locator('#chatTeamInput')).toHaveAttribute('placeholder', 'Message…');
   if (isMobile) {
     await expect(page.locator('#chatHome')).not.toBeVisible();
     const pane = await page.locator('#chat .chatConversationPane').boundingBox();
@@ -1789,7 +1789,7 @@ test('typed Chat overview renders private conversations and registered members',
   expect(composerMaterial.radius).toBe(16);
   await expect(page.locator('#chatTeamComposer .liquidControlOverlay')).toHaveCount(0);
   await expect(page.locator('#chatTeamInput')).toHaveCSS('border-top-width', '0px');
-  await expect(page.locator('#chatTeamInput')).toHaveAttribute('placeholder', 'Message the team…');
+  await expect(page.locator('#chatTeamInput')).toHaveAttribute('placeholder', 'Message…');
   await expect(page.locator('#chatSafetyInfo .chatRetentionNote')).toHaveCount(0);
   await expect(page.locator('#chatTeamSendBtn')).toBeDisabled();
   await page.locator('#chatTeamInput').fill('x'.repeat(1600));
