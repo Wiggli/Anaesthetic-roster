@@ -2223,6 +2223,12 @@ async function openRosterNotificationFixture(page,{width,theme,scenario,dateKind
   })};
   if(scenario!=='warm')history.replaceState(null,'','?view=night&date='+target+'&fixture=kept');
   window.simulateRosterTap=()=>worker.dispatchEvent(new MessageEvent('message',{data:{type:'OPEN_APP_NOTIFICATION',notificationType:'roster',rosterDate:target}}));
+  window.offerInPlaceRosterTap=({expiresAt=Date.now()+650,rosterDate=target}={})=>new Promise(resolve=>{
+   const channel=new MessageChannel();
+   const timeout=setTimeout(()=>{channel.port1.close();resolve('no-answer')},850);
+   channel.port1.onmessage=event=>{clearTimeout(timeout);channel.port1.close();resolve(event.data)};
+   worker.dispatchEvent(new MessageEvent('message',{data:{type:'OPEN_ROSTER_ALERT_IN_PLACE',expiresAt,rosterDate},ports:[channel.port2]}));
+  });
   return {current,target};
  },{theme,scenario,dateKind});
  await page.addScriptTag({url:'/push.js'});
@@ -2299,6 +2305,67 @@ test('A warm roster alert leaves existing visible Night focus alone @iphone',asy
  await expect(page.locator('#datePick')).toHaveValue(target);
  await expect(next).toBeFocused();
  expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});
+
+for(const [width,height,theme,mode] of [[320,490,'dark','latest'],[440,620,'light','finish'],[390,560,'dark','signout'],[320,490,'dark','failed-save']])test(`A ready roster alert waits for an open overtime draft ${mode} @iphone`,async({page},info)=>{
+ const {target,current}=await openRosterNotificationFixture(page,{width,theme,scenario:'warm'});
+ await page.setViewportSize({width,height});
+ const requested=await page.evaluate(()=>{
+  document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=R[idx+3].date;
+  realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  return date;
+ });
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.locator('#overtimeStaffingDialog'),input=sheet.locator('#overtimeName');
+ await expect(sheet).toBeVisible();
+ await input.fill('Synthetic overtime draft');
+ if(mode==='failed-save'){
+  await page.evaluate(()=>{runRosterMutation=()=>new Promise(resolve=>{window.finishMockAlertSave=()=>resolve({error:{code:'NETWORK_ERROR',message:'Fixture connection unavailable'}})})});
+  await sheet.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+  await expect(sheet.locator('#overtimeFormMessage')).toHaveText('Saving…');
+ }
+ const startedAt=await page.evaluate(()=>location.href);
+ expect(await page.evaluate(()=>window.offerInPlaceRosterTap())).toBe('roster-alert-accepted');
+ if(mode==='latest')expect(await page.evaluate(rosterDate=>window.offerInPlaceRosterTap({rosterDate}),requested)).toBe('roster-alert-accepted');
+ await expect(sheet).toBeVisible();
+ await expect(input).toHaveValue('Synthetic overtime draft');
+ if(mode==='failed-save'){
+  await page.evaluate(()=>window.finishMockAlertSave());
+  await expect(sheet.locator('#overtimeFormMessage')).toContainText('Your entry is still here');
+  await expect(input).toHaveValue('Synthetic overtime draft');
+ }else await expect(input).toBeFocused();
+ await expect(sheet).toHaveAttribute('data-roster-night',current);
+ await expect(page.locator('#changesDatePick')).toHaveValue(current);
+ expect(await page.evaluate(()=>window.rosterReads)).toBe(0);
+ await page.screenshot({path:info.outputPath('draft-before-roster-alert-opens.png')});
+ if(mode==='signout')await page.evaluate(()=>{currentUser=null});
+ await page.keyboard.press('Escape');
+ await expect(sheet).toHaveCount(0);
+ if(mode==='signout'){
+  await expect(page.locator('#changes')).toBeVisible();
+  expect(await page.evaluate(()=>window.rosterReads)).toBe(0);
+ }else{
+  await expect(page.locator('#today')).toBeVisible();
+  await expect(page.locator('#datePick')).toHaveValue(mode==='latest'?requested:target);
+  await expect(page.locator('#nightSelectedDateControl')).toBeFocused();
+  expect(await page.evaluate(()=>window.rosterReads)).toBe(1);
+  await page.screenshot({path:info.outputPath('linked-night-after-draft-close.png')});
+ }
+ expect(await page.evaluate(()=>location.href)).toBe(startedAt);
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});
+
+test('A roster alert handoff declines expired or unready messages without leaving the tab @iphone',async({page})=>{
+ const {current}=await openRosterNotificationFixture(page,{width:440,theme:'light',scenario:'warm'});
+ expect(await page.evaluate(()=>window.offerInPlaceRosterTap({expiresAt:Date.now()-1}))).toBe('roster-alert-declined');
+ await page.evaluate(()=>document.body.classList.add('dataRefreshing'));
+ expect(await page.evaluate(()=>window.offerInPlaceRosterTap())).toBe('roster-alert-declined');
+ await page.evaluate(()=>document.body.classList.remove('dataRefreshing'));
+ await expect(page.locator('#breaks')).toBeVisible();
+ await expect(page.locator('#breakDatePick')).toHaveValue(current);
+ expect(await page.evaluate(()=>[window.rosterReads,window.pushWrites])).toEqual([0,[]]);
 });
 
 test('an installed roster alert opens the exact published night from another tab @iphone',async({page})=>{
