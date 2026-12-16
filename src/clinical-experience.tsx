@@ -100,6 +100,7 @@ type PersonalNight = {
   allocationExplained?: boolean;
   pagerTimeline?: { periods: string[]; mine: number; bounds?: number[] };
   pagerTimesPending?: boolean;
+  cover?: boolean;
   date: string;
   displayName: string;
   jobTitle: string;
@@ -1064,6 +1065,8 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
   const tone = personalTone(model);
   const scanContextLabel = model.contextLabel === 'Working with' ? 'Colleague' : model.contextLabel;
   const scanContext = model.context.replace(/^With\s+/i, '');
+  const reviewColleagueCover = model.cover && (model.dutyPart === 'first' || model.dutyPart === 'second');
+
 
 
   const openNameSetup = () => {
@@ -1103,6 +1106,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     else window.requestAnimationFrame(focusBreak);
   };
   const openColleague = () => {
+    if (reviewColleagueCover) { goToChanges('allocation', model.date); return; }
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');
     if (details && document.documentElement.classList.contains('nightCalmMode')) {
       const night = document.getElementById('today');
@@ -1160,9 +1164,10 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
           <small>Break</small>
           <b>{model.breakLabel || 'Pending'}</b>
         </Pressable>
-        <Pressable type="button" className="personalHeroFact personalFactButton personalColleagueJump" onClick={openColleague}>
-          <small>{scanContextLabel || 'Colleague'}</small>
-          <b>{scanContext || 'Team'}</b>
+        <Pressable type="button" className={'personalHeroFact personalFactButton ' + (reviewColleagueCover ? 'personalCoverReview' : 'personalColleagueJump')}
+          onClick={openColleague}>
+          <small>{reviewColleagueCover ? 'Review cover' : scanContextLabel || 'Colleague'}</small>
+          <b>{(reviewColleagueCover ? scanContext.replace(/^Allocation to decide • /i, '') : scanContext) || 'Team'}</b>
         </Pressable>
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}

@@ -2306,3 +2306,9 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Focus hid the regular staffing panel and with it the existing Review staffing action on the tested three-person night. Show one explicit provisional staffing notice and that same dated route in Focus rather than repeating the generic Cover required recommendation. The existing threshold, normal Night layout, draft protections, clinical logic and writes are unchanged.
 - Verify on narrow dark and larger light phones with single visible action, both touch and keyboard, exact-night focus, recovery back to normal staffing (including returning keyboard focus only if the shortcut had focus), and zero writes.
+
+### Night: open the pending cover decision (88.310)
+
+- On a six-person night with two vacancies and unassigned overtime, a placeholder in the personal Colleague button led to the team list rather than the open role. The personal card uses its existing pending role state to offer Review cover, opening the same night's guarded Assignments. A named colleague still opens the matching role; an uncovered shortage is not rerouted into Assignments.
+- Baseline: both mobile engines on 320px dark Focus and 440px light full view stayed on Night after activating the placeholder. The new flow goes to Assignments in one tap, including keyboard use, selected-night preservation and no roster writes.
+- References: [Apple HIG: Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) and [WCAG 2.2: Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html). Button copy names the actual action; the existing notes and rights are unchanged.

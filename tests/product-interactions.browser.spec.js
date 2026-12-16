@@ -3819,3 +3819,28 @@ for(const [width,height,theme,large] of [[440,956,'dark',false],[320,620,'dark',
  }
  expect(await page.evaluate(()=>staffingActionWrites)).toBe(0);
 });
+
+for(const [width,height,theme,focus] of [[320,660,'dark',true],[440,850,'light',false]])test(`Night opens assignments instead of looking for an unassigned colleague ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({theme,focus})=>{
+  setThemePreference(theme);if(focus){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  nightSelectionMode='manual';setSharedSyncState('live','');
+  const base=cur(),date=base.date;
+  appStorage.setItem('anaes_my_name',base.second2);
+  nightChanges={[date]:[base.second1,base.first1].map((person,i)=>({id:'partner-away-'+i,absent_name:person,reason:'Leave'}))};
+  nightOvertime={[date]:['Fixture Cover Alice','Fixture Cover Ben'].map((name,i)=>({id:'partner-cover-'+i,nurse_name:name}))};
+  window.partnerCoverWrites=0;runRosterMutation=()=>{partnerCoverWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');NightIntelligence.setCalmMode(focus);return date;
+ },{theme,focus});
+ const hero=page.locator('#personalNightCard');
+ await expect(hero).toContainText('Second Part theatre');
+ await expect(hero).toContainText('2 overtime nurses available');
+ const placeholder=hero.getByRole('button',{name:/Review cover/}).or(hero.locator('.personalColleagueJump'));
+ await expect(placeholder).toHaveCount(1);await placeholder.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('night-personal-pending-colleague.png')});
+ if(focus)await placeholder.press('Enter');else await placeholder.tap();
+ await expect(page.locator('#changes')).toBeVisible({timeout:2000});
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#assignmentSheet[open]')).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>partnerCoverWrites)).toBe(0);
+});
