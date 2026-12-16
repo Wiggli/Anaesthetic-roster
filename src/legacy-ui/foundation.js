@@ -1,4 +1,4 @@
-/* Anaesthetic Night Roster V88.276 interface, staffing, allocation and PWA features. */
+/* Anaesthetic Night Roster V88.277 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -368,9 +368,8 @@ function normaliseAppCompatibility(value){
 function compatibilityNeedsUpdate(){return appCompatibility&&(appCompatibility.write_status==='update_required'||appCompatibility.write_status==='version_blocked')}
 function sharedWritesBlocked(){return !appCompatibility||appCompatibility.write_allowed!==true}
 function sharedWriteNotice(){
-  if(!appCompatibility)return'An important Night Roster update is required before shared changes can be made. You can still view the roster.';
-  if(appCompatibility.write_status==='maintenance')return appCompatibility.maintenance_message||'Shared roster editing has been temporarily paused. You can still view the roster.';
-  if(appCompatibility.write_status==='permission_denied')return'Your signed-in account does not currently have permission to save shared roster changes.';
+  if(appCompatibility?.write_status==='maintenance')return appCompatibility.maintenance_message||'Shared roster editing has been temporarily paused. You can still view the roster.';
+  if(appCompatibility?.write_status==='permission_denied')return'Your account does not have permission to save roster changes.';
   return'An important Night Roster update is required before shared changes can be made. You can still view the roster.'
 }
 function renderWriteGuardState(){
@@ -378,8 +377,8 @@ function renderWriteGuardState(){
   document.body.classList.toggle('sharedWriteBlocked',blocked);
   if(banner)banner.classList.toggle('hidden',!blocked||updateTakingOver);
   if(!blocked)return;
-  var maintenance=appCompatibility&&appCompatibility.write_status==='maintenance';
-  if(title)title.textContent=maintenance?'Shared editing paused':'Important update required';
+  var status=appCompatibility?.write_status;
+  if(title)title.textContent=status==='maintenance'?'Shared editing paused':status==='permission_denied'?'Account can’t edit the roster':'Important update required';
   if(detail)detail.textContent=sharedWriteNotice();
   if(compatibilityNeedsUpdate()&&updateRegistration&&navigator.onLine&&!updateRegistration.waiting)updateRegistration.update().catch(function(){})
 }
@@ -496,7 +495,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.276" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.277" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}

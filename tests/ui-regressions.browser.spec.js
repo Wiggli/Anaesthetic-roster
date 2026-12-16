@@ -2530,3 +2530,59 @@ for(const [width,height,theme,required,standalone] of [[320,405,'dark',false,tru
   expect(await page.evaluate(()=>[updateWithUndoWrites,updateWithUndoWorker])).toEqual([[['remove','before-update'],['restore',fixture.date]],[]]);
  }
 });
+
+for(const [width,height,theme] of [[320,420,'dark'],[440,690,'light']])test(`Night and Changes distinguish an account restriction from an app update ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'fixture-account-access',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  window.fixtureWriteStatus='allowed';window.fixtureBlockedWrites=0;window.fixtureCompatibilityReads=0;
+  const rpc=supa.rpc;
+  supa.rpc=async(name,args)=>{
+   if(name!=='get_app_compatibility_v49')return rpc(name,args);
+   fixtureCompatibilityReads++;
+   return {data:{write_allowed:fixtureWriteStatus==='allowed',write_status:fixtureWriteStatus,maintenance_message:'Shared editing is paused for this fixture.'},error:null};
+  };
+  window.fixtureCompatibility=async (status)=>{fixtureWriteStatus=status;await refreshCompatibilityState()};
+  runRosterMutation=async()=>{fixtureBlockedWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();return cur().date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true});
+ const field=sheet.locator('#overtimeName'),save=sheet.getByRole('button',{name:'Add overtime',exact:true});
+ await field.fill('Fixture Relief Nurse');await expect(field).toBeFocused();
+ await expect(save).toBeEnabled();
+ // The next compatibility read changes, not the version or the connection.
+ await page.evaluate(()=>fixtureCompatibility('permission_denied'));
+ await expect(save).toBeDisabled();
+ await expect(save).toHaveAccessibleDescription(/permission to save (shared )?roster changes/);
+ await expect(field).toBeFocused();await expect(field).toHaveValue('Fixture Relief Nurse');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await field.press('Enter');expect(await page.evaluate(()=>fixtureBlockedWrites)).toBe(0);
+ await page.evaluate(()=>fixtureCompatibility('allowed'));
+ await expect(save).toBeEnabled();
+ await expect(field).toBeFocused();await expect(field).toHaveValue('Fixture Relief Nurse');
+ await sheet.getByRole('button',{name:'Close Add overtime',exact:true}).press('Enter');
+ await page.evaluate(()=>fixtureCompatibility('permission_denied'));
+ const banner=page.locator('#writeGuardBanner'),title=banner.locator('#writeGuardTitle');
+ await expect(banner).toBeVisible();
+ await expect(banner).toContainText(/permission to save (shared )?roster changes/);
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('account-cannot-edit-night.png')});
+ await expect(title).toHaveText('Account can’t edit the roster');
+ await expect(banner).not.toContainText('update required');
+ await dock.locator('[data-v=breaks]').tap();
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(title).toHaveText('Account can’t edit the roster');
+ await page.evaluate(()=>fixtureCompatibility('maintenance'));
+ await expect(title).toHaveText('Shared editing paused');
+ await page.evaluate(()=>fixtureCompatibility('update_required'));
+ await expect(title).toHaveText('Important update required');
+ await page.evaluate(()=>fixtureCompatibility('allowed'));
+ await expect(banner).toBeHidden();
+ expect(await page.evaluate(()=>[fixtureCompatibilityReads,fixtureBlockedWrites])).toEqual([6,0]);
+});
