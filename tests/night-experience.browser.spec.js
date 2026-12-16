@@ -9265,3 +9265,48 @@ for(const [width,height,theme,date,method] of [[320,610,'dark','2026-11-25','key
  await expect(timeline).toBeVisible();
  expect(await page.evaluate(()=>absentTimelineWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,650,'dark','auto focus'],[440,860,'light','auto moved'],[440,860,'dark','manual focus'],[440,860,'light','auto second notice']])test(`Night Focus keeps keyboard context at the morning rollover ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.install({time:new Date('2026-11-26T05:57:30Z')});await openReview(page);
+ const infoDate=await page.evaluate(({periods,theme,width,mode})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  appNow=()=>new Date();appNowMs=()=>Date.now();queueClockChangeAttention=()=>{};
+  setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  const date='2026-11-25',base=R.find(night=>night.date===date);
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:date+'T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'after',nurse_name:'Fixture Replacement Cover',allocation_key:'first1',updated_at:date+'T22:02:00Z'}]};
+  nightPlanStatuses={[date]:{published_at:date+'T22:00:00Z',revision:1}};
+  const next=R.find(night=>night.date>date);
+  if(mode==='auto second notice'){
+   const n=next.date;
+   nightChanges[n]=[{id:'leave-next',absent_name:next.first1,reason:'Leave',updated_at:n+'T21:40:00Z'}];
+   nightOvertime[n]=[{id:'after-next',nurse_name:'Fixture Second Night Cover',allocation_key:'first1',updated_at:n+'T22:02:00Z'}];
+   nightPlanStatuses[n]={published_at:n+'T22:00:00Z',revision:2};
+  }
+  currentUser={id:'fixture-focus-clock',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.focusClockWrites=0;runRosterMutation=()=>{focusClockWrites++;throw new Error('Unexpected mocked write')};
+  initialNightChosen=true;setSharedSyncState('live','');goToAutomaticNight();
+  if(mode==='manual focus'){const input=document.getElementById('datePick');input.value=date;input.dispatchEvent(new Event('change',{bubbles:true}))}
+  show('today');NightIntelligence.setCalmMode(true);
+  return {date,next:R.find(night=>night.date>date).date};
+ },{periods,theme,width,mode});
+ const night=page.locator('#today');
+ const action=night.getByRole('button',{name:'Review and confirm',exact:true});
+ const focusMode=night.locator('#nightCalmToggle');
+ await expect(page.locator('#datePick')).toHaveValue(infoDate.date);
+ await expect(action).toBeVisible();
+ await (mode==='auto moved'?focusMode:action).focus();
+ await page.clock.fastForward(240000);
+ await expect(page.locator('#datePick')).toHaveValue(mode==='manual focus'?infoDate.date:infoDate.next);
+ await expect(page.locator('#changesDatePick')).toHaveValue(mode==='manual focus'?infoDate.date:infoDate.next);
+ await expect(night).toBeVisible();
+ await expect(page.locator('#assignmentSheet[open]')).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('focus-morning-date.png')});
+ if(mode==='manual focus')await expect(action).toBeFocused();
+ else{
+  if(mode==='auto second notice')await expect(action).toBeVisible();else await expect(action).toHaveCount(0);
+  await expect(mode==='auto moved'?focusMode:night.locator('#nightSelectedDateControl')).toBeFocused({timeout:1700});
+ }
+ expect(await page.evaluate(()=>focusClockWrites)).toBe(0);
+});
