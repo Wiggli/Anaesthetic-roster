@@ -2320,7 +2320,9 @@ for(const [width,height,theme,mode] of [[320,490,'dark','latest'],[440,620,'ligh
  await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
  const sheet=page.locator('#overtimeStaffingDialog'),input=sheet.locator('#overtimeName');
  await expect(sheet).toBeVisible();
- await input.fill('Synthetic overtime draft');
+ await input.pressSequentially('Synthetic overtime draft');
+ await expect(sheet).toHaveAttribute('data-staffing-draft','');
+ await expect(input).toHaveValue('Synthetic overtime draft');
  if(mode==='failed-save'){
   await page.evaluate(()=>{runRosterMutation=()=>new Promise(resolve=>{window.finishMockAlertSave=()=>resolve({error:{code:'NETWORK_ERROR',message:'Fixture connection unavailable'}})})});
   await sheet.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
