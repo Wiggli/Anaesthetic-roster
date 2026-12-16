@@ -968,3 +968,47 @@ for(const [width,height,theme,method] of [[320,660,'dark','keyboard'],[440,860,'
  await expect(night.locator('#nightCalmToggle')).toBeFocused();
  expect(await page.evaluate(()=>focusShortageWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode,view='changes'] of [[320,650,'dark','retry focus'],[440,860,'light','focus moved'],[440,860,'dark','retry in flight'],[375,740,'dark','retry in flight','updates']])test(`Changes moves Activity keyboard context to the new date at rollover ${mode} ${view} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.clock.install({time:new Date('2026-10-09T04:57:30Z')});await openReview(page);
+ const infoDate=await page.evaluate(async({theme,width,mode,view})=>{
+  appNow=()=>new Date();appNowMs=()=>Date.now();queueClockChangeAttention=()=>{};
+  setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  nightChanges={};nightOvertime={};nightRoleOverrides={};
+  currentUser={id:'fixture-activity-clock',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.activityClockWrites=0;runRosterMutation=()=>{activityClockWrites++;throw new Error('Unexpected mocked write')};
+  initialNightChosen=true;setSharedSyncState('live','');goToAutomaticNight();
+  const date=cur().date,next=R.find(night=>night.date>date).date;
+  let previousCalls=0;
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   if(args.p_roster_date===date){
+    if(previousCalls++===0)return{data:null,error:{message:'Fixture history unavailable'}};
+    if(mode==='retry in flight')return new Promise(resolve=>{window.finishActivityClockRetry=()=>resolve({data:{items:[{source:'overtime',payload:{action:'added',nurse_name:'Fixture Earlier Night Only',changed_by:'Fixture',changed_at:date+'T20:10:00Z'}}],has_more:false},error:null})});
+    return{data:null,error:{message:'Fixture history unavailable'}};
+   }
+   return{data:{items:[],has_more:false},error:null};
+  };
+  invalidateNightHistory(date);await loadNightHistory(date);show(view);return {date,next};
+ },{theme,width,mode,view});
+ const changes=page.locator('#changes'),history=changes.locator('#changesActivity');
+ await expect(changes.locator('#changesDatePick')).toHaveValue(infoDate.date);
+ if(!await history.evaluate(el=>el.open))await history.locator('summary').press('Enter');
+ const retry=history.getByRole('button',{name:'Retry activity',exact:true});
+ const moved=changes.locator('#changesInfoBtn');
+ await expect(retry).toBeVisible();
+ await (mode==='focus moved'?moved:retry).focus();
+ if(mode==='retry in flight'){
+  await retry.press('Enter');
+  await expect(history.getByRole('button',{name:'Checking activity…'})).toBeFocused();
+ }
+ await page.clock.fastForward(240000);
+ await expect(changes.locator('#changesDatePick')).toHaveValue(infoDate.next);
+ await expect(history.locator('time')).toHaveAttribute('datetime',infoDate.next);
+ await page.screenshot({path:info.outputPath('activity-morning-date.png')});
+ await expect(mode==='focus moved'?moved:changes.locator('#changesSelectedDateControl')).toBeFocused({timeout:1800});
+ if(mode==='retry in flight')await page.evaluate(async()=>{window.finishActivityClockRetry();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));});
+ await expect(history).not.toContainText('Fixture Earlier Night Only');
+ expect(await page.evaluate(()=>activityClockWrites)).toBe(0);
+});

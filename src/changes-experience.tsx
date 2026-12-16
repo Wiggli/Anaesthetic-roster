@@ -209,7 +209,21 @@ function revealActivityPaging(target: HTMLButtonElement, view: 'changes' | 'upda
   window.setTimeout(cancel, 350);
 }
 
-function History({ model }: { model: ChangesExperience }) {
+type PreviousActivityAction = { target: HTMLElement; view: 'changes' | 'updates' };
+
+function History({ model, previousActivityAction }: { model: ChangesExperience; previousActivityAction?: PreviousActivityAction }) {
+  useLayoutEffect(() => {
+    if (!previousActivityAction || previousActivityAction.target.isConnected ||
+        document.activeElement !== document.body || document.body.dataset.view !== previousActivityAction.view ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
+        document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== model.date) return;
+    const dateControl = document.getElementById('changesSelectedDateControl');
+    if (!dateControl?.getClientRects().length) return;
+    dateControl.focus({ preventScroll: true });
+    highlightProductFocus(dateControl);
+    window.dispatchEvent(new Event('roster:dock-route-settled'));
+    revealDatedRosterTarget(dateControl, previousActivityAction.view, model.date);
+  }, [model.date, previousActivityAction]);
   const earlierLoading = model.historyStatus === 'earlier-loading';
   const earlierFailed = model.historyStatus === 'earlier-error';
   const pagingFocus = useRef<{ target: HTMLButtonElement; date: string; view: 'changes' | 'updates'; input: AbortController } | undefined>(undefined);
@@ -274,7 +288,7 @@ function History({ model }: { model: ChangesExperience }) {
           </svg>} />}
     </div>
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
-      ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
+      ref={retryButton} type="button" data-activity-night={model.date} className="soft wide" aria-disabled={retrying}
       onFocus={event => {
         const target = event.currentTarget, view = document.body.dataset.view;
         if (!target.matches(':focus-visible') || (view !== 'changes' && view !== 'updates')) return;
@@ -315,6 +329,7 @@ function History({ model }: { model: ChangesExperience }) {
       <p id="activityPagingStatus" className={earlierFailed || pagingMessage ? 'time' : 'tw:sr-only'} role="status">{pagingMessage || (earlierFailed ? 'Earlier changes could not be loaded.' : earlierLoading ? 'Loading earlier changes…' : '')}</p>
       <Pressable
         type="button"
+        data-activity-night={model.date}
         className="historyMore tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-black/5 tw:px-3 tw:text-xs tw:font-bold tw:text-[var(--accent-strong)] tw:dark:bg-white/8"
         aria-disabled={earlierLoading || pagingBlocked}
         aria-describedby={pagingBlocked ? 'activityPagingStatus' : undefined}
@@ -1197,7 +1212,11 @@ export function renderChangesExperience(model: ChangesExperience) {
     activityDate.dateTime = model.date;
     activityDate.textContent = model.dateLabel;
   }
-  rootFor('changeHistory')?.render(<History model={model} />);
+  const activityView = document.body.dataset.view;
+  const activityTarget = document.querySelector<HTMLElement>('#changeHistory button[data-activity-night]:focus');
+  const previousActivityAction: PreviousActivityAction | undefined = activityTarget && activityTarget.dataset.activityNight !== model.date &&
+    (activityView === 'changes' || activityView === 'updates') ? { target: activityTarget, view: activityView } : undefined;
+  rootFor('changeHistory')?.render(<History key={model.date} model={model} previousActivityAction={previousActivityAction} />);
   const active = document.activeElement;
   const replacedFocus = active instanceof HTMLSelectElement &&
     active.matches('#assignmentSheet[open] [data-final-allocation]') &&
