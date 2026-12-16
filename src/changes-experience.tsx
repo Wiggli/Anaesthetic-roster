@@ -582,7 +582,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     if (sheet.current && !sheet.current.open) sheet.current.showModal();
     if (blockedOvertime) sheet.current?.querySelector('#overtimeName')?.setAttribute('aria-invalid', 'true');
     dispatchAction({ action: 'staffing-mounted' });
-  }, [model, mode, open, name, blockedOvertime]);
+  }, [model, mode, open, name, reason, blockedOvertime]);
 
   useLayoutEffect(() => {
     if (dateChanged) {
@@ -980,6 +980,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         }}
         className="staffingSheet"
         data-roster-night={openFor?.date}
+        data-staffing-draft={draftEdited ? '' : undefined}
         data-absence-edit-id={editing?.id}
         data-absence-edit-updated={editing?.updated_at ?? ''}
         data-absence-edit-reason={editing?.reason ?? ''}

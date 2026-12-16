@@ -230,9 +230,10 @@ var staffingSaveOrigin='';
 function updateStaffingStatusCopy(){
   ['absence','overtime'].forEach(function(mode){
     var status=byId(mode+'Connection');if(!status)return;
+    var keepDraft=status.closest?.('[data-staffing-draft]')&&byId(mode+'FormMessage')?.textContent!==staffingRetryCopy;
     var message=staffingSaveInFlight&&staffingSaveOrigin===mode?'':writeHelp()||(
       staffingSaveInFlight?'Finishing the previous staffing change.':
-      sharedSyncState==='reconnecting'?'Reconnecting live updates.'+(byId(mode+'FormMessage')?.textContent===staffingRetryCopy?'':' Your draft is still here.'):'');
+      sharedSyncState==='reconnecting'?'Reconnecting live updates.'+(keepDraft?' Your draft is still here.':''):'');
     if(status.textContent!==message)status.textContent=message;
   });
 }

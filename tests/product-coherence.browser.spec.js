@@ -691,10 +691,11 @@ for(const [width,height,theme,mode] of [[320,420,'dark','overtime'],[440,575,'li
  const edited=sheet.locator(mode==='absence'?'#changeReason':'#overtimeName');
  const save=sheet.getByRole('button',{name:mode==='absence'?'Save absence':'Add overtime',exact:true});
  const connection=sheet.locator('#'+mode+'Connection'),message=sheet.locator('#'+mode+'FormMessage');
+ await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
+ await expect(connection).toHaveText('Reconnecting live updates.');
  if(mode==='absence')await name.selectOption({index:1});else await name.fill('Fixture Relief Nurse');
  const draft=await name.inputValue();
  await expect(save).toBeEnabled();
- await page.evaluate(()=>{realtimeSubscribed=false;setSharedSyncState('reconnecting','Reconnecting live updates…')});
  await expect(connection).toHaveText('Reconnecting live updates. Your draft is still here.');
  await save.press('Enter');
  await expect(message).toHaveText('We couldn’t confirm the save. Your entry is still here. Try again.');
