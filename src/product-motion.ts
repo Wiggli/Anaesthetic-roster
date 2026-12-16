@@ -38,10 +38,10 @@ export function highlightProductFocus(target: HTMLElement) {
   window.setTimeout(() => target.classList.remove('focusPulse'), 900);
 }
 
-export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes' | 'updates', date: string, priority?: HTMLElement, focusBox = target) {
+export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes' | 'updates', date: string, priority?: HTMLElement, focusBox = target, signal?: AbortSignal) {
   const selector = { today: '#datePick', breaks: '#breakDatePick', changes: '#changesDatePick', updates: '#changesDatePick' }[view];
   const reveal = () => {
-    if (document.activeElement !== target || document.body.dataset.view !== view ||
+    if (signal?.aborted || document.activeElement !== target || document.body.dataset.view !== view ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>(selector)?.value !== date) return;
     const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;

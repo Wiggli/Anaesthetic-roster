@@ -197,9 +197,36 @@ function subscribeActivityConnection(notify: () => void) {
   };
 }
 
+function revealActivityPaging(target: HTMLButtonElement, view: 'changes' | 'updates', date: string) {
+  const input = new AbortController();
+  const cancel = () => input.abort();
+  const options = { capture: true, passive: true, signal: input.signal };
+  // A deferred recheck must not undo a wheel, touch or new key action.
+  for (const name of ['pointerdown', 'touchmove', 'wheel', 'keydown'])
+    window.addEventListener(name, cancel, options);
+  target.addEventListener('blur', cancel, { once: true, signal: input.signal });
+  revealDatedRosterTarget(target, view, date, undefined, target, input.signal);
+  window.setTimeout(cancel, 350);
+}
+
 function History({ model }: { model: ChangesExperience }) {
   const earlierLoading = model.historyStatus === 'earlier-loading';
   const earlierFailed = model.historyStatus === 'earlier-error';
+  const pagingFocus = useRef<{ target: HTMLButtonElement; date: string; view: 'changes' | 'updates'; input: AbortController } | undefined>(undefined);
+  useEffect(() => () => pagingFocus.current?.input.abort(), []);
+  useLayoutEffect(() => {
+    const attempt = pagingFocus.current;
+    if (!attempt) return;
+    if (model.date !== attempt.date || document.body.dataset.view !== attempt.view ||
+        document.activeElement !== attempt.target || document.querySelector('dialog[open]')) {
+      attempt.input.abort();
+      return;
+    }
+    if (earlierLoading) return;
+    attempt.input.abort();
+    // Appending older rows can push the still-focused control behind the dock.
+    revealActivityPaging(attempt.target, attempt.view, attempt.date);
+  }, [model.date, model.historyStatus, model.history.length, model.historyExpanded, model.historyHasMore]);
   const connection = useSyncExternalStore(subscribeActivityConnection, activityConnection);
   const networkUnavailable = connection === 'offline' || connection === 'saved';
   const pagingBlocked = networkUnavailable && model.historyExpanded && model.historyHasMore;
@@ -291,7 +318,31 @@ function History({ model }: { model: ChangesExperience }) {
         className="historyMore tw:min-h-11 tw:w-full tw:rounded-xl tw:bg-black/5 tw:px-3 tw:text-xs tw:font-bold tw:text-[var(--accent-strong)] tw:dark:bg-white/8"
         aria-disabled={earlierLoading || pagingBlocked}
         aria-describedby={pagingBlocked ? 'activityPagingStatus' : undefined}
-        onClick={() => { if (!earlierLoading && !pagingBlocked) dispatchAction({ action: 'history', date: model.date }); }}
+        onFocus={event => {
+          const target = event.currentTarget, view = document.body.dataset.view;
+          if (!target.matches(':focus-visible') || (view !== 'changes' && view !== 'updates')) return;
+          highlightProductFocus(target);
+          window.dispatchEvent(new Event('roster:dock-route-settled'));
+          revealActivityPaging(target, view, model.date);
+        }}
+        onClick={event => {
+          if (earlierLoading || pagingBlocked) return;
+          const target = event.currentTarget, view = document.body.dataset.view;
+          if (target === document.activeElement && target.matches(':focus-visible') && (view === 'changes' || view === 'updates')) {
+            pagingFocus.current?.input.abort();
+            const input = new AbortController();
+            const attempt = pagingFocus.current = { target, view, date: model.date, input };
+            const cancel = () => input.abort();
+            input.signal.addEventListener('abort', () => { if (pagingFocus.current === attempt) pagingFocus.current = undefined; }, { once: true });
+            const options = { capture: true, passive: true, signal: input.signal };
+            for (const name of ['pointerdown', 'touchmove', 'wheel']) window.addEventListener(name, cancel, options);
+            window.addEventListener('keydown', key => {
+              if (key.key !== 'Enter' && key.key !== ' ') cancel();
+            }, options);
+            target.addEventListener('blur', cancel, { once: true, signal: input.signal });
+          }
+          dispatchAction({ action: 'history', date: model.date });
+        }}
       >
         {earlierFailed ? 'Retry earlier changes' : earlierLoading ? 'Loading earlier changes…' : model.historyExpanded
           ? (model.historyHasMore ? 'Load earlier changes' : 'Show recent changes')

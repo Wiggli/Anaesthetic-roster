@@ -2213,3 +2213,9 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Updates shares Activity with Changes, but the keyboard Retry activity reveal assumed it was always opened in Changes. In Updates, the focused Retry button could therefore be covered by a staffing Undo. Reveal the button for the active view and selected night, without replacing Undo or moving the user elsewhere.
 - Follow actual dock → Updates → failed Activity read → Tab → Retry using synthetic data on narrow dark and larger light phones and landscape. Verify the full focused control is above Undo and the dock, retry requests that night once, focus returns to its summary, the same dated Undo and timer stay in place, and no records are written. Retain the adjacent Changes checks and a no-Undo case. See [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html).
+
+## Release 88.292, 16 December 2026
+
+- Updates and Changes → earlier Activity: keyboard focus could land on Retry earlier changes behind a staffing Undo, and a successful page append could move the same focused control out of view. Reveal that control when focused and after a page settles only if the nurse is still there; a deliberate scroll, input or focus move takes precedence. Preserve the same cursor, dated Undo, previously loaded rows and selection.
+- Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) through failed earlier-page reads, real Retry and successful append in synthetic phone dark/light and landscape. Check hit areas, loading duplicate guard, unchanged original Undo, no mutation and intentional scroll/focus. Browser emulation only.
+- The delayed focus recheck also stops on new input; a dedicated test distinguishes app scroll calls from browser-native re-anchoring.
