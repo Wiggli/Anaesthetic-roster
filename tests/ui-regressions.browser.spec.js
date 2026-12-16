@@ -2300,6 +2300,8 @@ for(const [width,height,theme] of [[320,550,'dark'],[440,720,'light']])test(`sig
  await expect.poll(inView,{timeout:1100}).toBe(true);
  await expect(status).toHaveAttribute('role','status');
  const email=card.getByLabel('Email address'),password=card.getByLabel('Password',{exact:true});
+ await expect(page.getByRole('heading',{name:'Anaesthetic Night Roster',level:1})).toBeVisible();
+ await expect(email).toBeInViewport({ratio:0.98});
  await expect(email).not.toBeFocused();
  await expect(password).not.toBeFocused();
  await email.fill('review@example.test');
