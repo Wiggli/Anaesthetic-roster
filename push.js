@@ -368,7 +368,7 @@ async function pushStartSession(){
   pushOpenFromUrl();
   await pushRefreshState();
 }
-function pushOpenRosterNight(date){
+function pushOpenRosterNight(date,restoreFocus){
   if(typeof show==='function')show('today');
   if(!date)return;
   var input=pushEl('datePick');
@@ -377,13 +377,20 @@ function pushOpenRosterNight(date){
     return;
   }
   input.value=date;chooseDate('datePick');
+  if(restoreFocus&&!document.querySelector('dialog[open]')){
+    var focused=document.activeElement,control=pushEl('nightSelectedDateControl');
+    if(control&&control.getClientRects().length&&(!focused||focused===document.body||!focused.getClientRects().length)){
+      control.focus({preventScroll:true});
+      control.scrollIntoView({block:'nearest'});
+    }
+  }
 }
 function pushOpenNotification(data){
   data=data||{};var notificationType=data.notificationType||data.type;
   if(notificationType==='chat'&&data.conversationId&&window.openChatFromPush){window.openChatFromPush(data.conversationId);return}
   if(notificationType==='roster'){
     if(!pushRosterReady())return;
-    pushOpenRosterNight(data.rosterDate);
+    pushOpenRosterNight(data.rosterDate,true);
     if(typeof loadSharedData==='function')loadSharedData({background:true}).catch(function(){});
     return;
   }

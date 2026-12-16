@@ -2271,6 +2271,36 @@ test('a cold roster alert is retained until the authorised roster is ready @ipho
  await expect(page).toHaveURL(/\?fixture=kept$/);
 });
 
+for(const [width,height,theme,source] of [[320,490,'dark','breaks'],[440,620,'light','changes']])test(`A warm roster alert brings lost keyboard focus to the selected night ${width} @iphone`,async({page},info)=>{
+ const {target}=await openRosterNotificationFixture(page,{width,theme,scenario:'warm'});
+ await page.setViewportSize({width,height});
+ await page.evaluate(()=>{document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ if(source==='changes')await page.locator('.bottom [data-v=changes]').press('Enter');
+ const sourceDate=page.locator(source==='changes'?'#changesSelectedDateControl':'#breaksSelectedNightControl');
+ await sourceDate.focus();await expect(sourceDate).toBeFocused();
+ await page.evaluate(()=>window.simulateRosterTap());
+ await expect(page.locator('#datePick')).toHaveValue(target);
+ await expect(page.locator('#today')).toBeVisible();
+ const destination=page.locator('#nightSelectedDateControl');
+ await expect(destination).toBeFocused({timeout:1800});
+ await expect(destination).toBeInViewport({ratio:1});
+ await expect(page.locator('.bottom [data-v=today]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#changesDatePick')).toHaveValue(target);
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+ await page.screenshot({path:info.outputPath('alert-night-focus.png')});
+});
+
+test('A warm roster alert leaves existing visible Night focus alone @iphone',async({page})=>{
+ const {target}=await openRosterNotificationFixture(page,{width:440,theme:'light',scenario:'warm'});
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ const next=page.locator('#nextNightBtn');
+ await next.focus();await expect(next).toBeFocused();
+ await page.evaluate(()=>window.simulateRosterTap());
+ await expect(page.locator('#datePick')).toHaveValue(target);
+ await expect(next).toBeFocused();
+ expect(await page.evaluate(()=>window.pushWrites)).toEqual([]);
+});
+
 test('an installed roster alert opens the exact published night from another tab @iphone',async({page})=>{
  const {target}=await openRosterNotificationFixture(page,{width:440,theme:'light',scenario:'warm'});
  await expect(page.locator('#breaks')).toBeVisible();

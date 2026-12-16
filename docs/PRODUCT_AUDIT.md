@@ -2244,3 +2244,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - At 320×420px with enlarged text, the reconnecting absence sheet extended its Save button below the form's visible edge. The compact grid already has its own gaps, so remove inherited vertical margins from its labels and Save action only in the short, narrow absence sheet. Keep normal input and button heights, date, feedback, and scrolling.
 - Verify Save visibility and hit testing, native controls, and return focus. Exercise mocked save failure and retry at the same size, compare overtime and larger sizes, and keep production writes blocked.
+
+## Release 88.298, 16 December 2026
+
+- An installed roster notification correctly opened the linked night from Breaks or Changes, but focus in the hidden tab fell back to the page body. Map that lost focus to the selected date, keeping an existing visible focus or open dialog where it is. Use the same exact-date check; don't refocus cold launch links or unavailable nights. This follows [logical focus order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) after a user-initiated route.
+- Mock the installed service worker message, push settings and shared read in resized dark/large-text and light phone layouts. Verify that focus and selected night match, visible focus stays in place, cold/unavailable routes are unchanged, and no notification or staffing write is sent.
