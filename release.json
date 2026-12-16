@@ -1,10 +1,10 @@
 {
-  "version": "88.277",
+  "version": "88.278",
   "date": "16 December 2026",
-  "title": "Clearer editing access",
-  "summary": "Show why saving is blocked.",
+  "title": "Read-only roster viewing",
+  "summary": "Keep the roster controls clear.",
   "changes": [
-    "Distinguish account access from updates."
+    "The warning no longer floats over buttons."
   ],
   "update_policy": "normal"
 }
