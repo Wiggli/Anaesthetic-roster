@@ -2630,3 +2630,33 @@ for(const [width,height,theme,status] of [[320,420,'dark','permission_denied'],[
  await expect(banner).toBeVisible();
  expect(await page.evaluate(()=>[readOnlyViewWrites,sharedWritesBlocked()])).toEqual([0,true]);
 });
+
+test.describe('Installed cache ownership',()=>{
+ test.use({serviceWorkers:'allow'});
+ test('Activating Night Roster leaves sibling app offline caches intact @iphone',async({page,context})=>{
+  await context.route('**/__roster-cache-check.html',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated roster cache test</title>'}));
+  await page.goto('/__roster-cache-check.html');
+  const scope=await page.evaluate(async()=>{
+   const entries=[
+    ['anaesthetic-night-roster-v32-10','/Anaesthetic-roster/old-shell','outdated roster'],
+    ['shiftly-fixture-v1','/Shiftly/offline-shell','shift calendar'],
+    ['anaesthetic-night-roster-vendor','/unrelated-assets/sibling','other assets']
+   ];
+   for(const [name,path,text] of entries)await (await caches.open(name)).put(path,new Response(text));
+   const registration=await navigator.serviceWorker.register('./service-worker.js');
+   return registration.scope;
+  });
+  await expect.poll(()=>page.evaluate(expected=>navigator.serviceWorker.controller?.scriptURL===new URL('service-worker.js',expected).href,scope),{timeout:10000}).toBe(true);
+  await context.setOffline(true);
+  try{
+   const stored=await page.evaluate(async()=>{
+    const shiftly=await caches.match('/Shiftly/offline-shell',{cacheName:'shiftly-fixture-v1'});
+    const other=await caches.match('/unrelated-assets/sibling',{cacheName:'anaesthetic-night-roster-vendor'});
+    const names=await caches.keys();
+    return {shiftly:await shiftly?.text(),other:await other?.text(),old:names.includes('anaesthetic-night-roster-v32-10'),
+     current:names.some(name=>/^anaesthetic-night-roster-v\d+-\d+$/.test(name))};
+   });
+   expect(stored).toEqual({shiftly:'shift calendar',other:'other assets',old:false,current:true});
+  }finally{await context.setOffline(false);}
+ });
+});

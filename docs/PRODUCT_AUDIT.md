@@ -2289,3 +2289,10 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - A clock-change notice or the redundant confirmation after dismissing its guide replaced the active dated staffing Undo. Use the existing preserve-Undo behavior for the passive notice and remove the extra dismissal toast. Preserve the existing Undo action, scope, timer, replay guide and clinical timing.
 - In synthetic spring and autumn fixtures, remove an absence, open and close the dated Breaks guide or raise the passive notice, then verify the exact same receipt and Undo timer are still present. Undo restores only the originally selected date. Mock writes, notifications and clock behavior; no production data is touched.
+
+## Release 88.307, 16 December 2026
+
+- Leaving the App Guide or completing a feature tip produced a generic toast that displaced a dated staffing Undo. Remove the redundant main guide-dismissal message, and preserve the original Undo if a feature-completion message would cover it. The original timer, selected night, access checks and guide preferences are unchanged.
+- Replay the guide and the Account & Personalise tip via Settings after a synthetic absence removal. Check that the exact original receipt and timer survive, and restore only the original date. Test phone Chromium/WebKit, retaining the clock-change and app guide routes. Production writes and notifications are mocked.
+
+- Fixed an offline reliability issue in the same release: [CacheStorage is shared per origin](https://www.w3.org/TR/2026/CRD-service-workers-20261211/#caches), so activating the roster worker previously deleted sibling caches such as Shiftly's. Remove only stale versioned Night Roster cache names, leaving every other named cache alone. Test real worker activation in isolated Chromium/WebKit contexts with older roster, sibling and lookalike names; confirm the latest roster cache replaces only its own old entry and sibling cache contents are still readable with the context offline. Existing offline release-history behavior remains covered. No other app or production settings changed.
