@@ -230,11 +230,21 @@ function History({ model }: { model: ChangesExperience }) {
     model.historyStatus === 'loading' ? 'Checking for newer activity. Showing earlier results.' :
     connection === 'stale' ? 'Showing earlier results. Activity may not be up to date.' :
     connection === 'reconnecting' || model.historyStatus === 'offline' ? 'Reconnecting. Activity may not be up to date.' : '';
+  const confirmedEmpty = connection === 'online' && model.historyStatus === 'loaded';
+  const emptyStatus = connection === 'offline' ? 'Reconnect to view activity' :
+    connection === 'saved' ? 'Refresh the roster to view activity' :
+    refreshFailed ? 'Activity could not be loaded' :
+    connection === 'reconnecting' ? 'Reconnecting to check activity' :
+    connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…';
+  const checking = !networkUnavailable && !refreshFailed && connection !== 'stale';
   return <Surface className="tw:divide-y tw:divide-black/7 tw:shadow-none tw:dark:divide-white/8">
-    <p data-activity-refresh-status="" aria-live="polite" aria-atomic="true" className={refreshStatus ? 'time tw:m-0 tw:p-2.5' : 'tw:sr-only'}>{refreshStatus}</p>
-    {!showingEarlier && (!networkUnavailable && connection === 'online' && model.historyStatus === 'loaded'
-      ? <p className="emptyActivity">{noActivity}</p>
-      : <EmptyState title={connection === 'offline' ? 'Reconnect to view activity' : connection === 'saved' ? 'Refresh the roster to view activity' : refreshFailed ? 'Activity could not be loaded' : connection === 'reconnecting' ? 'Reconnecting to check activity' : connection === 'stale' ? 'Activity may not be up to date.' : 'Loading activity…'} />)}
+    <div data-activity-refresh-status="" role="status" aria-live="polite" aria-atomic="true" className={showingEarlier && !refreshStatus ? 'tw:sr-only' : undefined}>
+      {showingEarlier ? (refreshStatus && <p className="time tw:m-0 tw:p-2.5">{refreshStatus}</p>) :
+        confirmedEmpty ? <p className="emptyActivity">{noActivity}</p> :
+          <EmptyState title={emptyStatus} icon={<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" />
+            <path d={checking ? 'M12 7v5l3 2' : 'M12 11v5m0-8v.1'} />
+          </svg>} />}
+    </div>
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
       onClick={() => {

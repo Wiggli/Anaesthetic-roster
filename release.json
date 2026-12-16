@@ -1,10 +1,10 @@
 {
-  "version": "88.279",
+  "version": "88.280",
   "date": "16 December 2026",
-  "title": "Find overtime cover faster",
-  "summary": "Go straight to the overtime row.",
+  "title": "Clearer Activity feedback",
+  "summary": "Tell waiting and failed checks apart.",
   "changes": [
-    "Review staffing brings Add overtime into view."
+    "Activity announces its status without a misleading tick."
   ],
   "update_policy": "normal"
 }
