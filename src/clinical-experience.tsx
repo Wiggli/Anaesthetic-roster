@@ -1048,9 +1048,15 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
     const deadline = performance.now() + 700;
     const focusBreak = () => {
       const active = document.activeElement;
-      if (!date || dateControl?.value !== date || document.body.dataset.view !== 'breaks'
+      const arrivedDate = dateControl?.value;
+      if (!date || !arrivedDate || document.body.dataset.view !== 'breaks'
         || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')
         || (active !== document.body && active !== opener)) return;
+      if (arrivedDate !== date) {
+        const selected = document.getElementById('breaksSelectedNightControl');
+        if (selected) focusRosterTarget(selected, () => revealDatedRosterTarget(selected, 'breaks', arrivedDate));
+        return;
+      }
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
         const assignment = summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
@@ -1063,7 +1069,8 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         if (heading) focusRosterTarget(heading, () => revealDatedRosterTarget(heading, 'breaks', date));
       }
     };
-    window.requestAnimationFrame(focusBreak);
+    if (dateControl?.value && dateControl.value !== date) focusBreak();
+    else window.requestAnimationFrame(focusBreak);
   };
   const openColleague = () => {
     const details = document.querySelector<HTMLDetailsElement>('#today .nightTeamDetails');

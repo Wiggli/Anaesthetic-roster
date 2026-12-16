@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.285","16 December 2026","Keep the new night clear in Breaks",["The Night shortcut focuses the new date after a rollover."],"normal"],
   ["88.284","16 December 2026","Announce updated Pager parts",["Breaks announces a saved Pager reversal without moving focus."],"normal"],
   ["88.283","16 December 2026","Less noise in staffing forms",["Keep one draft reassurance and remove the decorative handle."],"normal"],
   ["88.282","16 December 2026","Keep staffing in view after saving",["A saved entry no longer leaves keyboard focus out of view."],"normal"],
