@@ -544,3 +544,55 @@ for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'li
   expect(m.mark).not.toBe('M8 12l3 3 5-6');
  }
 });
+
+for(const [width,height,theme,mode] of [[320,400,'dark','undo'],[956,375,'dark','undo'],[440,620,'light','undo'],[375,430,'light','plain']])test(`First Activity retry stays reachable with keyboard focus ${width} ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(async({theme,width,mode})=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  nightSelectionMode='manual';currentUser={id:'fixture-activity-retry',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  if(width>900)for(const edge of ['left','right'])document.documentElement.style.setProperty('--app-safe-'+edge,'59px');
+  window.activityRetryReads=[];window.activityRetryWrites=0;window.activityRetryUndos=0;
+  runRosterMutation=async()=>{activityRetryWrites++;throw new Error('Unexpected mocked write')};
+  supa.rpc=async(name,args)=>{
+   if(name!=='night_history_page_v50')return{data:[],error:null};
+   activityRetryReads.push(args.p_roster_date);
+   if(activityRetryReads.length===1)return{data:null,error:{message:'Fixture history unavailable'}};
+   return Promise.resolve({data:{items:[],has_more:false},error:null});
+  };
+  setSharedSyncState('live','');invalidateNightHistory(date);await loadNightHistory(date);render();return date;
+ },{theme,width,mode});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ const activity=page.locator('#changesActivity'),summary=activity.locator('summary');
+ if(await activity.getAttribute('open')===null)await summary.press('Enter');
+ await summary.focus();await expect(summary).toBeFocused();
+ const retry=activity.getByRole('button',{name:'Retry activity',exact:true});
+ await expect(retry).toBeVisible();
+ if(mode==='undo')await page.evaluate(date=>{
+  toast('Absence removed',{detail:'Fixture nurse · '+fmt(date),rosterDate:date,run:()=>{activityRetryUndos++}});
+  clearTimeout(toastTimer);
+  window.activityRetryReceipt=document.querySelector('#toast button');window.activityRetryTimer=toastTimer;
+ },date);
+ await page.keyboard.press('Tab');await expect(retry).toBeFocused();
+ await page.screenshot({path:info.outputPath('focused-retry.png')});
+ const measure=()=>retry.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect(),receipt=document.querySelector('#toast.presenting');
+  const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+  const bottom=Math.min(d.top,innerHeight,receipt?.getBoundingClientRect().top??innerHeight);
+  const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  return {top,bottom,first:r.top,last:r.bottom,hit,hidden:dock.classList.contains('dockScrollHidden')};
+ });
+ await expect.poll(async()=>{const r=await measure();return r.hit&&r.first>=r.top&&r.last<=r.bottom&&!r.hidden},{timeout:2000}).toBe(true);
+ if(mode==='plain')await retry.tap();else await page.keyboard.press('Enter');
+ await expect(activity).toContainText('No staffing change history for this night');
+ await expect(summary).toBeFocused();
+ await expect(activity.locator('time')).toHaveAttribute('datetime',date);
+ if(mode==='undo'){
+  const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+  await expect(undo).toBeVisible();
+  expect(await undo.evaluate(el=>el===activityRetryReceipt&&toastTimer===activityRetryTimer)).toBe(true);
+ }
+ expect(await page.evaluate(()=>[activityRetryReads,activityRetryWrites,activityRetryUndos])).toEqual([[date,date],0,0]);
+});
