@@ -2239,3 +2239,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Changes exposed a screen-reader-only connection label in the header as well as the visible live Staffing status. The accessibility tree showed the same warning twice. Remove the obsolete header copy and retain the visible [status region](https://www.w3.org/WAI/WCAG22/Techniques/aria/ARIA22.html) for the detailed message and live feedback.
 - Exercise stale, refreshing, saved read-only, offline, reconnected and live states in phone engines, checking that the warning is still visible and appears once in the accessibility tree. Align the adjacent three-nurse review test to the shipped shortcut: focus goes directly to Add overtime on the same night, not the Staffing container. No production data or staffing logic involved.
+
+## Release 88.297, 16 December 2026
+
+- At 320×420px with enlarged text, the reconnecting absence sheet extended its Save button below the form's visible edge. The compact grid already has its own gaps, so remove inherited vertical margins from its labels and Save action only in the short, narrow absence sheet. Keep normal input and button heights, date, feedback, and scrolling.
+- Verify Save visibility and hit testing, native controls, and return focus. Exercise mocked save failure and retry at the same size, compare overtime and larger sizes, and keep production writes blocked.

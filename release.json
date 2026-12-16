@@ -1,10 +1,10 @@
 {
-  "version": "88.296",
+  "version": "88.297",
   "date": "16 December 2026",
-  "title": "One connection status in Changes",
-  "summary": "Remove the duplicate Changes header text for people using assistive technology.",
+  "title": "Keep Save absence in view",
+  "summary": "Remove extra vertical margins in the absence form on very short screens.",
   "changes": [
-    "The visible Staffing status still reports reconnecting, stale and read-only rosters."
+    "The form keeps the same labels, feedback and touch targets."
   ],
   "update_policy": "normal"
 }
