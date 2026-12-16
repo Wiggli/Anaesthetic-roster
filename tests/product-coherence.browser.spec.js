@@ -525,7 +525,11 @@ for(const [width,height,theme,mode] of [[320,480,'dark','keyboard'],[440,650,'li
   },messages.length===0));
   if(image)await page.screenshot({path:info.outputPath(image)});
  };
- await summary.focus();await expect(summary).toBeFocused();
+ await expect(activity).not.toHaveAttribute('open','');
+ if(mode==='touch')await summary.tap();else await summary.press('Enter');
+ await expect(activity).toHaveAttribute('open','');
+ if(mode==='touch')await summary.focus();
+ await expect(summary).toBeFocused();
  await record('Loading activity…','activity-initial-loading.png');
  await page.evaluate(()=>finishActivityStatus(false));
  await record('Activity could not be loaded','activity-first-error.png');
