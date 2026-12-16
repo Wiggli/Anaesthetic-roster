@@ -1,10 +1,10 @@
 {
-  "version": "88.298",
+  "version": "88.299",
   "date": "16 December 2026",
-  "title": "Keep your place when a roster alert opens Night",
-  "summary": "Restore lost keyboard focus to the selected night after following a roster notification.",
+  "title": "Keep notifications in Night Roster",
+  "summary": "An open tab for another app no longer intercepts or suppresses roster notifications.",
   "changes": [
-    "If focus is still visible, or a dialog is open, it stays where it is."
+    "Notification taps use a Night Roster window or open one, leaving other apps alone."
   ],
   "update_policy": "normal"
 }

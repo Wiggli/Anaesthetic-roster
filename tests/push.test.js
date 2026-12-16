@@ -124,4 +124,56 @@ assert.match(release.version, /^\d+(?:\.\d+)+$/, 'release metadata must contain 
 assert.ok(String(release.title || '').trim(), 'release metadata must contain a title');
 assert.ok(Array.isArray(release.changes) && release.changes.length >= 1, 'release metadata must describe the incoming update');
 
-console.log('Push notification privacy, security, routing and deployment checks passed.');
+async function exerciseNotificationWindows(kind, type, specs) {
+  const handlers = {}, calls = [];
+  const origin = 'https://roster-fixture.invalid';
+  const scope = origin + '/Anaesthetic-roster/';
+  const url = scope + (type === 'roster' ? '?view=night&date=2026-10-12' : '?view=chat&conversation=fixture');
+  const windows = specs.map(([name, pathname, visibilityState]) => ({
+    url: origin + pathname,
+    visibilityState,
+    async navigate(target) { calls.push([name, 'navigate', target]); return this; },
+    async focus() { calls.push([name, 'focus']); return this; },
+    postMessage(data) { calls.push([name, 'message', data.type, data.rosterDate]); }
+  }));
+  vm.runInNewContext(sw, { URL, URLSearchParams, self: {
+    location: { origin },
+    registration: { scope, showNotification: async () => calls.push(['system', 'show']) },
+    clients: { matchAll: async () => windows, openWindow: async target => calls.push(['system', 'open', target]) },
+    addEventListener(name, fn) { handlers[name] = fn; }
+  }});
+  let lifetime;
+  const waitUntil = result => { lifetime = result; };
+  if (kind === 'push') handlers.push({ waitUntil, data: { json: () => ({ type, url, roster_date: '2026-10-12' }) } });
+  else handlers.notificationclick({ waitUntil, notification: {
+    close() {},
+    data: { type, url, rosterDate: '2026-10-12' }
+  }});
+  await lifetime;
+  return { calls, url };
+}
+
+(async () => {
+  const shiftly = ['Shiftly', '/Shiftly/', 'visible'];
+  const lookalike = ['preview', '/Anaesthetic-roster-preview/', 'visible'];
+  const hiddenRoster = ['roster', '/Anaesthetic-roster/?existing=1', 'hidden'];
+  const openRoster = ['roster', '/Anaesthetic-roster/?existing=1', 'visible'];
+  const date = '2026-10-12';
+  assert.deepEqual((await exerciseNotificationWindows('push', 'roster', [shiftly, lookalike])).calls, [['system', 'show']],
+    'a visible sibling application cannot suppress a roster notification');
+  assert.deepEqual((await exerciseNotificationWindows('push', 'roster', [shiftly, hiddenRoster])).calls, [['system', 'show']],
+    'visibility is evaluated only for the roster app');
+  assert.deepEqual((await exerciseNotificationWindows('push', 'roster', [shiftly, openRoster])).calls, [['roster', 'message', 'ROSTER_PUSH_RECEIVED', date]],
+    'a visible roster window still receives an in-app update without a second alert');
+  const warm = await exerciseNotificationWindows('click', 'roster', [shiftly, lookalike, hiddenRoster]);
+  assert.deepEqual(warm.calls, [['roster', 'navigate', warm.url], ['roster', 'focus'], ['roster', 'message', 'OPEN_APP_NOTIFICATION', date]],
+    'a tap opens the linked night in the roster app, not another application');
+  const cold = await exerciseNotificationWindows('click', 'roster', [shiftly, lookalike]);
+  assert.deepEqual(cold.calls, [['system', 'open', cold.url]], 'with no roster window, a tap opens a new one instead of repurposing another app');
+  assert.deepEqual((await exerciseNotificationWindows('push', 'chat', [shiftly, openRoster])).calls, [['roster', 'message', 'CHAT_PUSH_RECEIVED', date]],
+    'the same scope rule preserves in-app chat notifications');
+  console.log('Push notification privacy, security, routing and deployment checks passed.');
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

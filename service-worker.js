@@ -1,28 +1,28 @@
-const CACHE_NAME = 'anaesthetic-night-roster-v88-298';
+const CACHE_NAME = 'anaesthetic-night-roster-v88-299';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=88.298',
-  './pwa-safe-area.css?v=88.298',
-  './night-intelligence.css?v=88.298',
-  './night-ai.css?v=88.298',
-  './night-welcome.css?v=88.298',
-  './theme-bootstrap.js?v=88.298',
-  './domain-logic.js?v=88.298',
-  './runtime-foundation.js?v=88.298',
-  './app-core.js?v=88.298',
-  './app-ui.js?v=88.298',
-  './night-intelligence.js?v=88.298',
-  './night-ai.js?v=88.298',
-  './night-welcome.js?v=88.298',
-  './manifest.webmanifest?v=88.298',
+  './styles.css?v=88.299',
+  './pwa-safe-area.css?v=88.299',
+  './night-intelligence.css?v=88.299',
+  './night-ai.css?v=88.299',
+  './night-welcome.css?v=88.299',
+  './theme-bootstrap.js?v=88.299',
+  './domain-logic.js?v=88.299',
+  './runtime-foundation.js?v=88.299',
+  './app-core.js?v=88.299',
+  './app-ui.js?v=88.299',
+  './night-intelligence.js?v=88.299',
+  './night-ai.js?v=88.299',
+  './night-welcome.js?v=88.299',
+  './manifest.webmanifest?v=88.299',
   './release.json',
-  './release-history.json?v=88.298',
-  './icon-192.png?v=88.298',
-  './icon-512.png?v=88.298',
-  './apple-touch-icon.png?v=88.298',
-  './anaesthesia-header.jpg?v=88.298',
-  './mater-dei-logo.png?v=88.298'
+  './release-history.json?v=88.299',
+  './icon-192.png?v=88.299',
+  './icon-512.png?v=88.299',
+  './apple-touch-icon.png?v=88.299',
+  './anaesthesia-header.jpg?v=88.299',
+  './mater-dei-logo.png?v=88.299'
 ];
 
 // Vite injects the fingerprinted React/CSS assets here at build time.
@@ -164,6 +164,20 @@ self.addEventListener('fetch', event => {
   );
 });
 
+async function notificationAppWindows() {
+  const scope = new URL(self.registration.scope);
+  // An uncontrolled window on the same origin might belong to another app.
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  return windows.filter(client => {
+    try {
+      const url = new URL(client.url);
+      return url.origin === scope.origin && url.pathname.startsWith(scope.pathname);
+    } catch (error) {
+      return false;
+    }
+  });
+}
+
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let payload = {};
@@ -173,7 +187,7 @@ self.addEventListener('push', event => {
       payload = {};
     }
 
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const windows = await notificationAppWindows();
     const visibleClient = windows.find(client => client.visibilityState === 'visible');
     const type = payload.type || 'chat';
     const messageType = type === 'roster'
@@ -198,8 +212,8 @@ self.addEventListener('push', event => {
     const title = payload.title || 'Night Roster';
     const options = {
       body: payload.body || (type === 'chat' ? 'New chat message' : 'Night Roster has an update'),
-      icon: new URL('./icon-192.png?v=88.298', self.registration.scope).href,
-      badge: new URL('./icon-192.png?v=88.298', self.registration.scope).href,
+      icon: new URL('./icon-192.png?v=88.299', self.registration.scope).href,
+      badge: new URL('./icon-192.png?v=88.299', self.registration.scope).href,
       tag: payload.tag || 'night-roster',
       renotify: true,
       data: {
@@ -219,7 +233,7 @@ self.addEventListener('notificationclick', event => {
   event.waitUntil((async () => {
     const data = event.notification.data || {};
     const targetUrl = data.url || new URL('./', self.registration.scope).href;
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const windows = await notificationAppWindows();
 
     for (const client of windows) {
       if ('focus' in client) {
