@@ -1,10 +1,10 @@
 {
-  "version": "88.321",
+  "version": "88.322",
   "date": "16 December 2026",
-  "title": "Shorter team review",
-  "summary": "When seven nurses are working, the unsaved review shows the proposed team and Save assignments first. Pager setup appears once the team has been saved.",
+  "title": "Keep your place in the seventh-nurse decision",
+  "summary": "Choosing the seventh-nurse option keeps keyboard focus on that choice and no longer scrolls the sheet by itself. The choice still needs Save assignments.",
   "changes": [
-    "Save team first."
+    "No focus jump."
   ],
-  "update_policy": "normal"
+  "update_policy": "quiet"
 }

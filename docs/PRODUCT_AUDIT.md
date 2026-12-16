@@ -2370,3 +2370,9 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - In Changes, the proposed team review showed a second block with three Pager times and a setup heading before it was possible to use them. The 320px dark review required more scrolling before reaching Save assignments. Keep the proposed names and a short note explaining what happens next. Show Pager scheduling and its action after an acknowledged team save; retain all saved-time displays, labels, effective periods and staffing rules.
 - Follow [NN/g minimalist design](https://www.nngroup.com/articles/ten-usability-heuristics/) and [WCAG reflow](https://www.w3.org/TR/WCAG22/#reflow); exercise 320px dark and 440px light, touch and keyboard, the same-night team save and Pager handoff, random and manual setup, no premature publication or mutation, and the same dated Night and Breaks views after saving. Fixtures use at most seven people and mocked writes.
+
+### 88.322 · Keep focus on the seventh-nurse choice
+
+- In a seven-nurse fixture in Changes → Assignments, using Enter on Keep original role kept the draft but replaced the focused button. The delayed smooth scroll also moved the sheet after the choice. This reproduced in Chromium and WebKit at both 320px dark and 440px light.
+- Restore focus to the selected button without forcing a scroll; Tab advances to the next cover selector. No action is saved by selecting the draft and the same night stays open. No staffing policy, mutation, permissions or backend changes.
+- [WCAG focus order and visibility](https://www.w3.org/TR/WCAG22/#focus-order): repeat keyboard selection and Tab, verify the original date and zero mocked allocation mutations, and retest touch allocation and adjacent cover recovery.

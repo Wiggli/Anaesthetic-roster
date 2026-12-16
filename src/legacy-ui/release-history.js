@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.322","16 December 2026","Keep your place in the seventh-nurse decision",["No focus jump."],"quiet"],
   ["88.321","16 December 2026","Shorter team review",["Save team first."],"normal"],
   ["88.320","16 December 2026","Single-row dock",["Roster shortcut."],"normal"],
   ["88.319","16 December 2026","Balanced dock",["Even tab spacing."],"normal"],

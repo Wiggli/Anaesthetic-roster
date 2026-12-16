@@ -2663,3 +2663,24 @@ test.describe('Installed cache ownership',()=>{
   }finally{await context.setOffline(false);}
  });
 });
+
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Seventh-nurse choice keeps keyboard focus and the selected night ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:700});await ready(page);
+ await page.evaluate(periods=>{rotationVersions=periods;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-01');schemaVersion=57;nightOvertime[cur().date]=[{id:'a',nurse_name:'Andre Seychell',updated_by:'Andre',updated_at:'2026-11-01T11:00:00Z'},{id:'b',nurse_name:'Daniel Santucci',updated_by:'Andre',updated_at:'2026-11-01T11:00:00Z'}];render();show('today')},require('./fixtures/establishment-periods.json'));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.evaluate(theme=>{setThemePreference(theme);window.choiceScrolls=[];const original=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(args){if(this.classList.contains('seventhDecisionCard'))window.choiceScrolls.push(args);return original.apply(this,arguments)};window.choiceWrites=[];supa.rpc=async(name)=>{choiceWrites.push(name);return{data:[],error:null}}},theme);
+ await page.locator('#today .availablePartsAction').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ const choice=sheet.locator('[data-seventh-decision="overtime"]');
+ const date=await page.locator('#changesDatePick').inputValue();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await choice.press('Enter');
+ await expect(choice).toHaveAttribute('aria-pressed','true');
+ await page.screenshot({path:info.outputPath('seventh-choice-after-enter.png')});
+ await expect(choice).toBeFocused();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ expect(await page.evaluate(()=>choiceScrolls)).toEqual([]);
+ expect(await page.evaluate(()=>choiceWrites.filter(x=>/^apply_|^finalise_/.test(x)))).toEqual([]);
+ await choice.press('Tab');
+ await expect(sheet.locator('[data-final-allocation]').first()).toBeFocused();
+});
