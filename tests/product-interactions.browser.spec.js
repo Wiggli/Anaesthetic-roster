@@ -3882,11 +3882,21 @@ for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'li
   return Math.abs((plus.left+plus.right)/2-(dock.left+dock.right)/2);
  });
  expect(centre).toBeLessThan(1);
- expect(await dock.locator('button').evaluateAll(buttons=>buttons.every((el,i)=>{
-  const box=el.getBoundingClientRect(),label=el.querySelector('.navLabel').getBoundingClientRect(),dock=el.closest('.bottom').getBoundingClientRect();
-  return box.height>=44&&label.left>=box.left&&label.right<=box.right&&box.width>=44&&dock.bottom-box.bottom>=27&&
-   (i===0||buttons[i-1].getBoundingClientRect().right<=box.left);
- }))).toBe(true);
+ const geometry=await dock.evaluate(el=>{
+  const [night,changes,breaks]=[...el.querySelectorAll('button[data-v]')].map(button=>button.getBoundingClientRect());
+  const action=el.querySelector('[data-quick-rudder]').getBoundingClientRect();
+  const centre=r=>(r.left+r.right)/2;
+  const targets=[...el.querySelectorAll('button')].map(button=>{
+   const box=button.getBoundingClientRect(),label=button.querySelector('.navLabel').getBoundingClientRect();
+   return box.width>=44&&box.height>=44&&label.left>=box.left&&label.right<=box.right&&el.getBoundingClientRect().bottom-box.bottom>=27;
+  });
+  const point=el.getBoundingClientRect();
+  const gapIsTransparent=!el.contains(document.elementFromPoint(night.left+night.width/2,point.top+8));
+  return {even:Math.abs(centre(changes)-centre(night)-(centre(breaks)-centre(changes)))<1,
+   onOneLine:night.top===changes.top&&changes.top===breaks.top,
+   separate:action.bottom<=changes.top,gapIsTransparent,targets:targets.every(Boolean)};
+ });
+ expect(geometry).toEqual({even:true,onOneLine:true,separate:true,gapIsTransparent:true,targets:true});
  await dock.screenshot({path:info.outputPath('four-controls.png')});
  const choose=el=>mode==='touch'?el.tap():el.press('Enter');
  await choose(page.locator('#today .recentActivityPanel > summary'));

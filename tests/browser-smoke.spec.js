@@ -653,14 +653,13 @@ test('dragging across the dock chooses a destination only when the gesture ends'
   test.skip(!isMobile, 'real phone gesture regression');
   await openShell(page);
   await page.evaluate(() => window.show('today'));
-  const bar = await page.locator('.bottom').boundingBox();
   const nightTab = await page.locator('.bottom button[data-v="today"]').boundingBox();
   const breaksTab = await page.locator('.bottom button[data-v="breaks"]').boundingBox();
   const dockBefore = await page.locator('.bottom').boundingBox();
 
   await realTouchSwipe(page,
-    { x: nightTab.x + nightTab.width / 2, y: bar.y + bar.height / 2 },
-    { x: breaksTab.x + breaksTab.width / 2, y: bar.y + bar.height / 2 },
+    { x: nightTab.x + nightTab.width / 2, y: nightTab.y + nightTab.height / 2 },
+    { x: breaksTab.x + breaksTab.width / 2, y: nightTab.y + nightTab.height / 2 },
     async () => {
       expect(await page.locator('.bottom').boundingBox()).toEqual(dockBefore);
       await expect(page.locator('.bottom button[data-v="today"]')).toHaveClass(/active/);

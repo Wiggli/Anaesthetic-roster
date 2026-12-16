@@ -539,7 +539,7 @@ assert.match(css, /\.updateSheetActions button\{[^}]*min-height:50px/, 'update-s
 assert.match(css, /@media\(prefers-reduced-motion:reduce\)[^{]*\{[^}]*\.updateBanner:not\(\.hidden\),\.updateSheet\[open\]\{animation:none\}/, 'the update experience must respect reduced-motion preferences');
 assert.match(rudderCss, /backdrop-filter: blur\(24px\) saturate\(145%\)/, 'canonical navigation retains bounded glass material');
 assert.match(css, /#changes \.staffingSection[^{]*\{[^}]*background:var\(--ios-surface\)/, 'clinical staffing surfaces must remain solid');
-assert.match(rudderCss, /@supports not \(backdrop-filter:[\s\S]*\.bottom \{ background: var\(--unified-surface\)/, 'canonical chrome retains an opaque fallback');
+assert.match(rudderCss, /\.bottom::before\s*\{[^}]*background: var\(--unified-surface\)/, 'dock tab plate is solid without optional blur');
 assert.match(rudderCss, /@media \(prefers-reduced-motion: reduce\)[\s\S]*\.bottom::before[\s\S]*transition: none/, 'dock selection respects reduced motion');
 assert.match(ui, /function undoAddedAbsence[\s\S]*remove_night_absence_v49/, 'absence Undo must use the versioned database function');
 assert.match(ui, /function undoAddedOvertime[\s\S]*remove_night_overtime_v49/, 'overtime Undo must use the versioned database function');

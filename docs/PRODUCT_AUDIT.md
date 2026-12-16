@@ -2355,3 +2355,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Andre requested the + at the centre after Updates was removed. Four equal columns put it 1/8 of the width to the right of centre. Keep the two left-hand destinations, centre Actions and give the right-hand space to Breaks. Use symmetrical safe padding, including when landscape has different side insets.
 - Check the centre of the actual + against the dock centre (within one CSS pixel), labels inside their hit areas and at least 44 CSS pixel dimensions. Night/Changes/Breaks navigation, selected highlights, Actions, Chat, same-night Activity and touch gestures remain; no new tab or clinical/backend changes.
+
+### 88.319 · Separate the centred action from the tabs
+
+- Andre reported an awkward gap after centring + in an even-numbered row. Keep the requested four controls, and don’t add a filler tab: Night, Changes and Breaks sit on an even line, with Actions centred in its own short tier. That tier is transparent and non-interactive outside the launcher, and the same dock safe-area budget keeps lower content and receipts clear of both levels.
+- Check actual centres at narrow and typical widths in dark/light and in landscape with uneven side insets, minimum 44px targets, fallback without enhancement, swipe between actual pages and not across the extra tier, and same-date Night Activity and Chat under Actions. No staffing policy, backend, notifications or data changes.
