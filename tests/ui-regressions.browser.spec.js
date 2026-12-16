@@ -2601,7 +2601,7 @@ for(const [width,height,theme,status] of [[320,420,'dark','permission_denied'],[
   return {old:cur().date,current:resolveNightContext().automaticDate};
  },{theme,status});
  expect(infoDate.old).not.toBe(infoDate.current);
- const banner=page.locator('#writeGuardBanner'),date=page.locator('#datePick');
+ const banner=page.locator('#writeGuardBanner'),date=page.locator('#datePick'),dock=page.locator('.bottom');
  const reset=page.getByRole('button',{name:'Return to current night',exact:true});
  await expect(banner).toBeVisible();await expect(date).toHaveValue(infoDate.old);
  await expect(reset).toBeVisible();await reset.focus();
@@ -2611,9 +2611,9 @@ for(const [width,height,theme,status] of [[320,420,'dark','permission_denied'],[
   const r=el.getBoundingClientRect();
   return [.25,.5,.75].every(f=>el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*f)));
  })).toBe(true);
+ await expect(dock).not.toHaveClass(/dockScrollHidden/,{timeout:1500});
  await reset.tap();
  await expect(date).toHaveValue(infoDate.current);
- const dock=page.locator('.bottom');
  await dock.locator('[data-v=changes]').tap();
  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.current);
  await expect(banner).toBeVisible();
