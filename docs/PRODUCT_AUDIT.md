@@ -2365,3 +2365,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Andre explicitly rejected the raised launcher and asked that it stay in the same row. The existing read-only Roster overview supplies the second right-hand destination, so all five controls fit one evenly spaced line and the + is precisely centred. No Updates tab or duplicate history is restored; Chat is still under Actions.
 - Roster reuses the existing overview opener and retains the selected date and Focus preference. Test restored row height, equal centre gaps, native labels, at least 44px targets, landscape/asymmetrical safe padding, static fallback, direct Roster entry and same-date Night Activity and Chat. No roster or backend mutations.
+
+### 88.321 · Make the unsaved seven-nurse review shorter
+
+- In Changes, the proposed team review showed a second block with three Pager times and a setup heading before it was possible to use them. The 320px dark review required more scrolling before reaching Save assignments. Keep the proposed names and a short note explaining what happens next. Show Pager scheduling and its action after an acknowledged team save; retain all saved-time displays, labels, effective periods and staffing rules.
+- Follow [NN/g minimalist design](https://www.nngroup.com/articles/ten-usability-heuristics/) and [WCAG reflow](https://www.w3.org/TR/WCAG22/#reflow); exercise 320px dark and 440px light, touch and keyboard, the same-night team save and Pager handoff, random and manual setup, no premature publication or mutation, and the same dated Night and Breaks views after saving. Fixtures use at most seven people and mocked writes.

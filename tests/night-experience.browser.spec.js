@@ -940,6 +940,9 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  await expect(review).toContainText('Daniel Santucci');await expect(review).toContainText('Andre Seychell');
  expect(await page.locator('#changesAllocationPane').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await review.screenshot({path:info.outputPath('seven-assignment-review.png')});
+ await expect(review.locator('.sevenAssignmentDraw')).toHaveCount(0, {timeout:1400});
+ await expect(page.getByRole('button',{name:'Save assignments',exact:true})).toBeEnabled();
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
  await page.getByRole('button',{name:'Save assignments'}).click();
  const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);

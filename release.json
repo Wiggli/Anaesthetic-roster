@@ -1,10 +1,10 @@
 {
-  "version": "88.320",
+  "version": "88.321",
   "date": "16 December 2026",
-  "title": "Single-row dock",
-  "summary": "All controls are back on one row. The + is centred, with Night and Changes on the left and Breaks and Roster on the right.",
+  "title": "Shorter team review",
+  "summary": "When seven nurses are working, the unsaved review shows the proposed team and Save assignments first. Pager setup appears once the team has been saved.",
   "changes": [
-    "Roster shortcut."
+    "Save team first."
   ],
   "update_policy": "normal"
 }

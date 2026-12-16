@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.321","16 December 2026","Shorter team review",["Save team first."],"normal"],
   ["88.320","16 December 2026","Single-row dock",["Roster shortcut."],"normal"],
   ["88.319","16 December 2026","Balanced dock",["Even tab spacing."],"normal"],
   ["88.318","16 December 2026","Centred Actions",["Centre the +."],"normal"],
