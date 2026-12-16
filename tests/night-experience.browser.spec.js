@@ -1083,10 +1083,36 @@ test('offline assignments retain selections while the live connection recovers @
 });
 
 test('a retained role draft cannot hide newly required cover @iphone',async({page})=>{
- await sevenAssignmentFixture(page);
- await page.evaluate(()=>{const r=cur();nightRoleOverrideDrafts[r.date]={assignments:{mode:'7',first1:r.first1,first2:r.first2,second1:r.second1,second2:r.second2,pager:r.pager,reliever:'Daniel Santucci',seventh:'Andre Seychell'},reason:'Earlier draft'};render()});
- await page.locator('#continueToAllocationBtn').click();await expect(page.locator('#nightRoleOverrideStep')).toBeHidden();
- await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toBeVisible();await expect(page.locator('#saveCoverAllocationsBtn')).toBeVisible();
+ await page.setViewportSize({width:320,height:550});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const entry=page.locator('#continueToAllocationBtn'),sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const date=await page.locator('#changesDatePick').inputValue();
+ await entry.press('Enter');
+ await sheet.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
+ const editor=sheet.locator('.nightRoleEditor'),reason=editor.locator('#nightRoleReason');
+ await editor.locator('summary').press('Enter');
+ await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await reason.fill('Earlier fixture draft');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await expect(sheet).toBeHidden();
+ await page.evaluate(date=>{
+  nightChanges[date]=[{id:'new-absence',absent_name:cur().first1,reason:'Leave'}];
+  nightOvertime[date].push({id:'extra-cover',nurse_name:'Fixture Relief Nurse',allocation_key:null});
+  render();
+ },date);
+ await entry.press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const discard=sheet.getByRole('button',{name:'Discard old draft',exact:true});
+ await expect(discard).toBeVisible();
+ await expect(reason).toHaveValue('Earlier fixture draft');
+ await expect(editor.locator('#saveNightRolesBtn')).toBeDisabled();
+ await discard.press('Enter');
+ await expect(discard).toBeHidden();
+ const cover=sheet.locator('[data-final-allocation="first1"]');
+ await expect(cover).toBeVisible();
+ await expect(cover).toHaveValue('');
+ await expect(sheet.getByRole('region',{name:'Seven-nurse assignments'})).toBeVisible();
+ await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toBeDisabled();
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([1,0]);
 });
 
 test('an assignment save locks edits and Cancel until its verified result @iphone',async({page})=>{
