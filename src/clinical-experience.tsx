@@ -696,6 +696,11 @@ function subscribeNightConnection(onChange: () => void) {
 
 function readNightConnection() { return document.getElementById('nightStatusRow')?.dataset.rosterWarning ?? ''; }
 
+function nightConfirmationPending(model: NightSummary) {
+  return model.confirmNeeded && !model.decisionTasks && !model.firstTask && !model.labourPending &&
+    !model.pagerCoverPending && !(model.pagerTombola && !model.pagerTombola.saved);
+}
+
 function NightStatus({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const headcount = `${model.nurseCount} present`;
@@ -743,7 +748,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   useEffect(() => { previousReady.current = {ready: !provisional, date: model.date}; }, [provisional,model.date]);
   const currentFeedback = feedback && feedback.date === model.date && feedback.staffing === staffing ? feedback.message : '';
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
-  const confirmPending = model.confirmNeeded && !model.decisionTasks && !hasSpecificDecision && !model.pagerCoverPending && !pagerPending;
+  const confirmPending = nightConfirmationPending(model);
   const openParts = model.pagerDrawFlow ? model.decisionTasks : model.availableParts?.parts.length || 0;
   const decisionLabel = openParts && !model.availableParts?.conditional
     ? `${openParts} ${openParts === 1 ? 'role' : 'roles'} to assign`
@@ -807,24 +812,28 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
 
 function NightFocusStaffing({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
   const short = model.nurseCount < 4;
+  const needsConfirmation = model.nurseCount >= 5 && nightConfirmationPending(model);
+  const showing = short || needsConfirmation;
+  const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const date = model.date;
   useLayoutEffect(() => {
-    if (short || !previousAction || previousAction.isConnected || !date ||
+    if (showing || !previousAction || previousAction.isConnected || !date ||
         document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
         !document.documentElement.classList.contains('nightCalmMode') ||
         document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>('#datePick')?.value !== date) return;
     const toggle = document.getElementById('nightCalmToggle');
     if (toggle?.getClientRects().length) focusRosterTarget(toggle, () => revealDatedRosterTarget(toggle, 'today', date));
-  }, [date, previousAction, short]);
-  return short ? (
+  }, [date, previousAction, showing]);
+  return showing ? (
     <div className="focusStaffingNotice">
       <div id="focusStaffingStatus" role="status">
-        <strong>Extra cover needed</strong>
-        <span>Plan is provisional.</span>
+        <strong>{short ? 'Extra cover needed' : 'Plan to confirm'}</strong>
+        <span>{short ? 'Plan is provisional.' : 'Review the latest assignments.'}</span>
       </div>
-      <Pressable type="button" aria-describedby="focusStaffingStatus" onClick={() => reviewCoverStaffing(model.date)}>
-        Review staffing <span aria-hidden="true">›</span>
+      <Pressable type="button" aria-describedby="focusStaffingStatus"
+        onClick={() => short ? reviewCoverStaffing(date) : goToChanges('confirm', date)}>
+        {short ? 'Review staffing' : rosterWarning ? 'Review plan' : 'Review and confirm'} <span aria-hidden="true">›</span>
       </Pressable>
     </div>
   ) : null;

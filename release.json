@@ -1,10 +1,10 @@
 {
-  "version": "88.310",
+  "version": "88.311",
   "date": "16 December 2026",
-  "title": "Review cover from Night",
-  "summary": "When a theatre colleague is not yet assigned, the card opens Assignments on the same night.",
+  "title": "Plan review in Focus",
+  "summary": "Review pending plans directly from Focus.",
   "changes": [
-    "Names open team."
+    "Review only."
   ],
   "update_policy": "normal"
 }

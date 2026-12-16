@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.311","16 December 2026","Plan review in Focus",["Review only."],"normal"],
   ["88.310","16 December 2026","Review cover from Night",["Names open team."],"normal"],
   ["88.309","16 December 2026","Keep staffing shortages visible in Night Focus",["Review staffing opens Changes for the same night without starting a draft or changing assignments."],"normal"],
   ["88.308","16 December 2026","Keep staffing actions together in Changes",["Both actions stay within reach even if several changes are already recorded."],"normal"],

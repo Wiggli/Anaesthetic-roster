@@ -9183,3 +9183,51 @@ for(const [width,height,theme,mode,date] of [[390,620,'dark','guide','2027-03-23
  await expect(receipt).toContainText('Absence restored');
  expect(await page.evaluate(()=>window.clockUndoWrites)).toEqual([['remove','clock-fixture-away'],['restore',infoDate.date]]);
 });
+
+for(const [width,height,theme,source] of [[320,610,'dark','keyboard'],[440,860,'light','touch']])test(`Night Focus gives a changed confirmed plan a way back to review ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({periods,theme,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:date+'T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'before',nurse_name:'Fixture First Cover',allocation_key:'first1',updated_at:date+'T21:50:00Z'}]};
+  nightPlanStatuses={[date]:{published_at:date+'T22:00:00Z',revision:1}};
+  currentUser={id:'fixture-focus-plan',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.focusReviewWrites=0;runRosterMutation=()=>{focusReviewWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme,width});
+ const night=page.locator('#today');
+ const action=night.getByRole('button',{name:'Review and confirm',exact:true});
+ await expect(night.locator('#nightStatusRow')).toContainText('Plan confirmed');
+ await page.evaluate(()=>NightIntelligence.setCalmMode(true));
+ await expect(action).toHaveCount(0);
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'after',nurse_name:'Fixture Replacement Cover',allocation_key:'first1',updated_at:date+'T22:02:00Z'}];
+  render();
+ },date);
+ await page.screenshot({path:info.outputPath('focus-changed-plan.png')});
+ await expect(action).toHaveCount(1,{timeout:1800});
+ await expect(action).toBeVisible();
+ await expect(action).toHaveAccessibleDescription(/Plan to confirm/);
+ expect((await action.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(source==='keyboard'){
+  await page.evaluate(()=>setSharedSyncState('stale','Fixture refresh needed'));
+  await expect(night.getByRole('button',{name:'Review plan',exact:true})).toBeVisible();
+  await expect(action).toHaveCount(0);
+  await page.evaluate(()=>{lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','')});
+  await expect(action).toBeVisible();
+ }
+ if(source==='touch')await action.tap();else await action.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Replacement Cover');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await page.locator('.bottom [data-v=today]').press('Enter');
+ await action.focus();
+ await page.evaluate(date=>{nightPlanStatuses[date]={published_at:date+'T22:05:00Z',revision:2};render()},date);
+ await expect(action).toHaveCount(0);
+ await expect(night.locator('#nightCalmToggle')).toBeFocused();
+ expect(await page.evaluate(()=>focusReviewWrites)).toBe(0);
+});
