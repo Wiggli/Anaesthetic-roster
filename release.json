@@ -1,10 +1,10 @@
 {
-  "version": "88.324",
+  "version": "88.325",
   "date": "16 December 2026",
-  "title": "Review changed share",
-  "summary": "When a roster changes before sharing, the warning and the start of the updated preview stay together. Nothing is copied until you choose Copy again.",
+  "title": "Easier sign-in",
+  "summary": "On phones, the sign-in form starts sooner so the email field is easier to reach after a session expires.",
   "changes": [
-    "Review first."
+    "Less introductory text."
   ],
   "update_policy": "quiet"
 }
