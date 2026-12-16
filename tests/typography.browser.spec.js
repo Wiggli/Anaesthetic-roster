@@ -311,3 +311,50 @@ for(const [width,font,theme,height=900] of [[320,20,'dark',490],[320,32,'dark'],
   }
  }
 });
+
+const coverPeriods=require('./fixtures/establishment-periods.json');
+for(const [width,height,theme,keyboard] of [[320,490,'dark',true],[375,560,'dark',false],[440,620,'light',false],[620,390,'dark',true]])test(`Night cover returns to the selected night ${width}x${height} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height}); await page.emulateMedia({reducedMotion:'reduce'}); await openReview(page);
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  idx=R.findIndex(r=>r.date==='2026-11-25');nightSelectionMode='manual';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'test-absence',absent_name:base.first1,reason:'Fixture leave'}]};
+  nightOvertime={[date]:['One','Two','Three'].map((name,i)=>({id:String(i),nurse_name:'Fixture Relief '+name}))};
+  nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;checkSharedRevision=async()=>({changed:false});
+  window.fixtureWrites=0;runRosterMutation=async()=>{fixtureWrites++;throw Error('Unexpected mocked save')};
+  setSharedSyncState('live','');setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';render();show('today');
+  return date;
+ },{periods:coverPeriods,theme});
+ const cover=page.getByRole('button',{name:'Assign First Part theatre · position 1 in Assignments'});
+ const assignments=page.getByRole('dialog',{name:'Assignments',exact:true});
+ const close=assignments.getByRole('button',{name:'Close assignments',exact:true});
+ const night=page.locator('.bottom [data-v=today]');
+ const trigger=async target=>keyboard?target.press('Enter'):target.tap();
+ await expect(cover).toBeVisible();
+ await trigger(cover);
+ await expect(assignments).toHaveAttribute('data-roster-night',date);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ const choice=assignments.getByRole("combobox",{name:/Choose nurse for First Part theatre/});
+ await expect(choice).toBeVisible();
+ const placement=await choice.evaluate(el=>{
+  const picker=el.getBoundingClientRect(),body=el.closest(".assignmentSheetBody").getBoundingClientRect();
+  return {top:Math.round(picker.top),bottom:Math.round(picker.bottom),visibleBottom:Math.min(innerHeight,body.bottom)};
+ });
+ console.log("Cover picker placement:",placement);
+ if(width===320)expect(placement.bottom).toBeLessThanOrEqual(placement.visibleBottom+1);
+ await page.screenshot({path:info.outputPath('unresolved-cover-assignment.png')});
+ await trigger(close);
+ await expect(assignments).toBeHidden();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await trigger(night);
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(cover).toBeVisible();
+ await page.screenshot({path:info.outputPath('returned-to-night.png')});
+ await trigger(cover);
+ await expect(assignments).toHaveAttribute('data-roster-night',date);
+ await expect(assignments.locator('[data-final-allocation="first1"]')).toHaveValue('');
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});
