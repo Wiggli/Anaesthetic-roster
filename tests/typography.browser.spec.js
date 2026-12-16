@@ -56,10 +56,14 @@ for(const width of [320,440])for(const large of [false,true])test(`bottom naviga
  for(const safe of [34,0]){
   await page.evaluate(safe=>document.documentElement.style.setProperty('--app-safe-bottom',safe+'px'),safe);
   for(const view of ['today','changes','breaks','chat']){
-   await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
+   if(view==='chat'){
+    await page.locator('.bottom [data-quick-rudder]').click();
+    await page.locator('#actionsChat').click();
+   }else await page.locator(`.bottom [data-v="${view}"]`).click();
+   await expect(page.locator('#'+view)).toBeVisible();
    const geometry=await page.locator('.bottom').evaluate(el=>{const box=n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,right:r.right,bottom:r.bottom,width:r.width,height:r.height}};return{dock:box(el),buttons:[...el.querySelectorAll('button')].map(box),labels:[...el.querySelectorAll('button>.navLabel')].map(box),padding:parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom),baseHeight:parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-dock-height'))}});
    expect(geometry.dock.height).toBe(geometry.baseHeight+safe);expect(geometry.dock.bottom).toBeCloseTo(956,0);
-   expect(geometry.buttons).toHaveLength(4);expect(Math.max(...geometry.buttons.map(b=>b.width))-Math.min(...geometry.buttons.map(b=>b.width))).toBeLessThan(1);
+   expect(geometry.buttons).toHaveLength(4);expect(Math.abs(geometry.buttons[2].x+geometry.buttons[2].width/2-geometry.dock.x-geometry.dock.width/2)).toBeLessThan(1);
    for(const b of geometry.buttons){expect(b.height).toBeGreaterThanOrEqual(44);expect(b.y).toBeGreaterThanOrEqual(geometry.dock.y);expect(b.bottom).toBeLessThanOrEqual(geometry.dock.bottom)}
    expect(geometry.labels).toHaveLength(4);for(const [i,label] of geometry.labels.entries()){expect(label.bottom).toBeLessThanOrEqual(geometry.dock.bottom);expect(label.x).toBeGreaterThanOrEqual(geometry.buttons[i].x-1);expect(label.right).toBeLessThanOrEqual(geometry.buttons[i].right+1)}
    expect(geometry.padding).toBeGreaterThanOrEqual(geometry.dock.height+16);

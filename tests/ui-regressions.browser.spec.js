@@ -93,7 +93,7 @@ for(const width of [320,360,390,412,430])for(const dark of [false,true]){
  await page.setViewportSize({width,height:844});await ready(page);
  await page.evaluate(d=>{document.body.classList.toggle('dark',d);document.documentElement.dataset.theme=d?'dark':'light'},dark);
  const boxes=await page.locator('.bottom button').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height,right:r.right}}));
- expect(boxes).toHaveLength(4);expect(Math.max(...boxes.map(b=>b.w))-Math.min(...boxes.map(b=>b.w))).toBeLessThan(1);
+ expect(boxes).toHaveLength(4);expect(Math.abs(boxes[2].x+boxes[2].w/2-width/2)).toBeLessThan(1);
  expect(boxes[3].right).toBeLessThanOrEqual(width);expect(boxes.every(b=>b.y===boxes[0].y)).toBe(true);
  await page.locator('.bottom [data-quick-rudder]').click();
  await page.locator('#actionsChat').click();await expect(page.locator('#chat')).toBeVisible();

@@ -14,6 +14,7 @@ for(const value of ['--unified-space-1: 4px','--unified-space-2: 8px','--unified
 assert.match(css,/prefers-reduced-motion/); assert.match(nav,/safe-bottom/);
 assert.doesNotMatch(css,/,\s*@keyframes/,'screen transition selectors must not swallow a keyframe rule');
 assert.doesNotMatch(css,/--liquid-(?:critical|success|warning):/,'presentation must not redefine clinical colours');
-assert.match(nav,/repeat\(4,minmax\(0,1fr\)\)/,'equal-width persistent dock');
+assert.match(nav,/repeat\(5,minmax\(0,1fr\)\)/,'Actions retains a centred grid track');
+assert.match(nav,/button\[data-v="breaks"\][^{]*\{ grid-column: span 2;/,'Breaks uses the right-hand space without adding a tab');
 assert.match(nav,/\.navTaskBadge/,'badges use the shared icon stage');
 console.log('Canonical design system, layer ownership, visibility and dock contracts passed');
