@@ -644,6 +644,24 @@ for(const [width,height,theme,mode] of [[320,400,'dark','same'],[320,400,'dark',
  await page.evaluate(()=>finishCoverRead());
  await expect(undo).toBeVisible();
  await expect(toast.locator('time')).toHaveAttribute('datetime',dates.date);
+ const visual=await toast.evaluate(el=>{
+  const style=getComputedStyle(el),button=el.querySelector('button'),detail=el.querySelector('small');
+  const channels=value=>value.match(/[\d.]+/g).map(Number);
+  const luma=values=>values.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+   .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0)+.05;
+  const bg=channels(style.backgroundColor),bStyle=getComputedStyle(button),b=channels(bStyle.backgroundColor),a=b[3]??1;
+  const bBg=b.slice(0,3).map((v,i)=>v*a+bg[i]*(1-a));
+  const ratio=(f,g)=>Math.max(luma(f),luma(g))/Math.min(luma(f),luma(g));
+  const action=button.getBoundingClientRect();
+  return {alpha:bg[3]??1,opacity:Number(style.opacity),effect:style.backdropFilter||style.webkitBackdropFilter,
+   readable:Math.min(ratio(channels(style.color),bg),ratio(channels(getComputedStyle(detail).color),bg),ratio(channels(bStyle.color),bBg)),
+   touch:Math.min(action.width,action.height),hits:button.contains(document.elementFromPoint(action.left+action.width/2,action.top+action.height/2))};
+ });
+ expect.soft(visual.alpha,'staffing receipt does not show controls from behind').toBe(1);
+ expect.soft(visual.opacity).toBe(1);expect.soft(visual.effect).toBe('none');
+ expect.soft(visual.readable,'text, date and Undo contrast against the rendered surfaces').toBeGreaterThanOrEqual(4.5);
+ expect.soft(visual.touch).toBeGreaterThanOrEqual(44);expect.soft(visual.hits).toBe(true);
+
  if(mode==='moves'){
   await expect(page.locator('#changesDatePick')).toHaveValue(dates.next);
   await expect(page.locator('#changesNextNightBtn')).toBeFocused();

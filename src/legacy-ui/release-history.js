@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.290","16 December 2026","Keep Pager Save clear of Undo",["Undo no longer shows the controls underneath."],"normal"],
   ["88.289","16 December 2026","Make the Chat audience clear",["Chat opens both team and direct messages."],"normal"],
   ["88.288","16 December 2026","Shift updates",["Updates replaces Chat in the dock. Tap Chat in Updates to read messages.","Night opens same-date Updates. Activity in Changes starts collapsed."],"normal"],
   ["88.287","16 December 2026","Keep Pager choices readable",["Pager choice names stay visible during keyboard navigation."],"normal"],

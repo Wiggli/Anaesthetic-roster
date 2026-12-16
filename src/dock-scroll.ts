@@ -74,11 +74,15 @@ export function setupDockScroll() {
     const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;
     const viewportBottom = viewportTop + (viewport?.height ?? innerHeight);
     const header = document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
-    const top = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0) + 8;
-    const bottom = Math.min(dock.getBoundingClientRect().top, viewportBottom,
-      receipt.getBoundingClientRect().top) - 8;
-    if (bottom <= top) return;
+    const visibleTop = Math.max(viewportTop, header?.getBoundingClientRect().bottom ?? 0);
+    const visibleBottom = Math.min(dock.getBoundingClientRect().top, viewportBottom,
+      receipt.getBoundingClientRect().top);
+    if (visibleBottom <= visibleTop) return;
     const box = save.getBoundingClientRect();
+    // In a short viewport keep Save reachable before reserving decorative spacing.
+    const inset = Math.min(8, Math.max(0, Math.floor((visibleBottom - visibleTop - box.height) / 2)));
+    const top = visibleTop + inset;
+    const bottom = visibleBottom - inset;
     const offset = box.bottom > bottom
       ? Math.min(box.bottom - bottom, Math.max(0, box.top - top))
       : allowUp && box.top < top ? box.top - top : 0;
