@@ -2327,3 +2327,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - At 07:00 Malta, automatic following correctly selected the new shift but an active Focus review action could disappear and drop keyboard focus to the page. A different shift now gets a distinct dated review button. If the old action actually held focus and disappears, put focus on the new roster date rather than letting Enter act on a different shift or returning to the top of the page.
 - Keep manual date selection, focus the nurse moved elsewhere, same-night focus recovery, draft protections, timing and date guards. Verify with a synthetic Malta clock across 07:00 in both phone engines and with a pending review on either or both nights. See [WCAG 2.2: Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).
+
+### Changes and Updates: keep the selected Activity date clear (88.314)
+
+- When the automatic morning date change removed an active Activity retry, keyboard focus dropped to the page. Return focus to the new selected date only if the previous night’s focused Activity control disappeared. Already-moved focus, same-night retries, the roster date, cached results and write protections are unchanged.
+- Verify using the Malta clock across 07:00, both with a failed read and with a reply still in flight, plus a user who moved focus, shared Updates, and old results arriving after the date change. See [WCAG 2.2: Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).

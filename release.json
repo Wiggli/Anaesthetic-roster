@@ -1,8 +1,8 @@
 {
-  "version": "88.313",
+  "version": "88.314",
   "date": "16 December 2026",
-  "title": "Focus date at rollover",
-  "summary": "Keep keyboard focus on the new roster date if Focus was reviewing the previous night at rollover.",
+  "title": "Activity date focus",
+  "summary": "When the roster rolls over, Activity moves focus from a prior night’s retry to the newly selected date.",
   "changes": [
     "Date stays clear."
   ],
