@@ -1,10 +1,10 @@
 {
-  "version": "88.323",
+  "version": "88.324",
   "date": "16 December 2026",
-  "title": "Keep Cancel visible on Pager redraw",
-  "summary": "The warning, Cancel and Confirm redraw stay together. Cancel gets the first keyboard focus. Pager times only change after confirmation.",
+  "title": "Review changed share",
+  "summary": "When a roster changes before sharing, the warning and the start of the updated preview stay together. Nothing is copied until you choose Copy again.",
   "changes": [
-    "Cancel first."
+    "Review first."
   ],
   "update_policy": "quiet"
 }
