@@ -609,7 +609,11 @@
 #changes :is(.changesRecordGroup,.changesAllocationGroup) { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 #changes :is(.changeItem,.overtimeItem) { min-height: 52px; padding-inline: 0; }
 #changes :is(.changeItem,.overtimeItem) > span:first-child { overflow-wrap: anywhere; }
-#changes :is(.changeItem,.overtimeItem) .recordMoreButton { width: 44px; height: 44px; padding: 0; background: transparent; }
+#changes .changesRecordGroup > .recordMoreButton { align-items: center; color: var(--text-primary); white-space: normal; font-weight: 400; }
+#changes .staffingRecordCue { display: grid; flex: 0 0 44px; place-content: center; color: var(--accent-primary); }
+@media (hover: hover) {
+  #changes .changesRecordGroup > .recordMoreButton:hover { background: var(--surface-secondary); }
+}
 #changes .changesRecordGroup .recordMoreButton:focus-visible {
   outline: 3px solid var(--accent-primary);
   outline-offset: -3px;

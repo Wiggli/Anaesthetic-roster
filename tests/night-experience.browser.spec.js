@@ -9311,3 +9311,47 @@ for(const [width,height,theme,mode] of [[320,650,'dark','auto focus'],[440,860,'
  }
  expect(await page.evaluate(()=>focusClockWrites)).toBe(0);
 });
+
+for(const [width,height,theme,kind] of [[320,700,'dark','absence'],[320,700,'light','overtime'],[440,860,'dark','overtime'],[440,860,'light','absence'],[956,410,'dark','absence']])test(`Tap the staffing record instead of hunting for its menu ${width} ${theme} ${kind} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const data=await page.evaluate(({periods,theme,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  const night=cur(),date=night.date;
+  nightChanges={[date]:[{id:'test-leave',absent_name:night.first1,reason:'Leave',updated_at:date+'T20:01:00Z'}]};
+  nightOvertime={[date]:[{id:'test-cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:date+'T20:06:00Z'}]};
+  currentUser={id:'review',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.recordTapWrites=0;runRosterMutation=()=>{recordTapWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return {date};
+ },{periods,theme,width});
+ await page.locator('.bottom [data-v=changes]').tap();
+ const section=page.locator(kind==='absence'?'#changeList':'#overtimeList');
+ const name=section.locator('strong').first(),displayName=await name.textContent();
+ const opener=section.getByRole('button',{name:`More actions for ${displayName}`,exact:true});
+ await expect(opener).toHaveCount(1);
+ await section.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect.poll(()=>name.evaluate(el=>{
+  const bounds=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect(),header=document.querySelector('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+  return bounds.top>=(header?.bottom??0)&&bounds.bottom<=Math.min(dock.top,innerHeight);
+ })).toBe(true);
+ await section.screenshot({path:info.outputPath('staffing-record.png')});
+ await name.tap();
+ const menu=page.getByRole('dialog',{name:displayName,exact:true});
+ await expect(menu).toBeVisible({timeout:1800});
+ await expect(menu.locator('time')).toHaveAttribute('datetime',data.date);
+ await expect(menu.getByRole('button',{name:kind==='absence'?'Remove absence':'Remove overtime nurse',exact:true})).toBeVisible();
+ await menu.getByRole('button',{name:'Cancel',exact:true}).tap();
+ await expect(menu).toBeHidden();
+ await opener.press('Enter');
+ await expect(menu).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(menu).toBeHidden();
+ await expect(opener).toBeFocused();
+ await expect(opener).toHaveAttribute('aria-haspopup','dialog');
+ await expect(opener).toHaveAccessibleDescription(kind==='absence'?'Leave':/Pager|First Part|Awaiting assignment/);
+ expect(await opener.evaluate(el=>el.closest('.changesRecordGroup').clientWidth-el.getBoundingClientRect().width)).toBeLessThanOrEqual(2);
+ expect(await opener.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+ expect((await opener.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await expect(page.locator('#changesDatePick')).toHaveValue(data.date);
+ expect(await page.evaluate(()=>recordTapWrites)).toBe(0);
+});
