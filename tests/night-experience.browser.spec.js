@@ -2064,7 +2064,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night keeps the st
 });
 
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night shows one first-screen action for three-way cover (${width}px) @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.setViewportSize({width,height:width===320?550:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({periods,theme})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
   const date=cur().date;
@@ -2079,8 +2079,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night shows one fi
  await expect(recommendation.locator('b')).toHaveText(/Choose a nurse for First Part theatre/);
  await page.screenshot({path:info.outputPath('night-cover-entry.png')});
  await expect(recommendation).toBeHidden();
- await expect(button).toHaveAccessibleName(/Choose a nurse for First Part theatre.*Assignments/);
- expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ await expect(button).toHaveAccessibleName('Assign First Part theatre · position 1 in Assignments');
+ await expect(button.locator('strong')).toHaveText('Assign First Part theatre · position 1');
+ await expect(button.locator('small')).toHaveCount(0);
+ const box=await button.boundingBox();
+ expect(box.height).toBeGreaterThanOrEqual(44);
+ if(width===320)expect(box.height).toBeLessThanOrEqual(120);
+ await expect.poll(()=>button.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  return r.bottom<=dock.top+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ })).toBe(true);
  await page.evaluate(()=>NightIntelligence.setCalmMode(true));
  await expect(page.locator('html')).toHaveClass(/nightCalmMode/);
  await expect(recommendation).toBeHidden();

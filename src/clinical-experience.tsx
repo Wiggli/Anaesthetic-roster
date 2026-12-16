@@ -1381,11 +1381,12 @@ function FivePersonArrangement({ model }: { model: NightSummary }) {
 
 export function renderNightExperience(model: NightSummary) {
   const notice = model.nextShiftClockChange;
+  const coverTask = model.firstTask.replace(/^Choose a nurse for /, 'Assign ');
   rootFor('nightClockChange')?.render(notice ? <ClockChangeNotice info={notice.info} context="night" nextShiftDate={notice.dateLabel} /> : null);
   rootFor('nightPagerAction')?.render(<PagerTombola key={model.date} model={model.pagerTombola ?? null}
     fallback={model.pagerDrawFlow && model.pagerCoverPending
-      ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} onClick={() => goToChanges('allocation', model.date)}>
-          <span><strong>{model.firstTask || 'Assignments'}</strong><small>{model.firstTask ? 'Open Assignments to review cover and Pager' : 'Check theatre cover and the three Pager nurses'}</small></span>
+      ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} aria-label={coverTask ? `${coverTask} in Assignments` : undefined} onClick={() => goToChanges('allocation', model.date)}>
+          <span><strong>{coverTask || 'Assignments'}</strong>{!coverTask && <small>Check theatre cover and the three Pager nurses</small>}</span>
           <span aria-hidden="true">›</span>
         </Pressable>
       : null} />);

@@ -1,10 +1,10 @@
 {
-  "version": "88.300",
+  "version": "88.301",
   "date": "16 December 2026",
-  "title": "Keep drafts open when a roster alert arrives",
-  "summary": "Open roster alerts in the current app without reloading it when it is ready.",
+  "title": "Make the next cover action easier to see",
+  "summary": "Shorten Night’s theatre cover action without losing the exact position.",
   "changes": [
-    "If a form is open, the linked night waits until you close it."
+    "The shortcut still opens Assignments for the same night."
   ],
   "update_policy": "normal"
 }
