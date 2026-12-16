@@ -1,7 +1,7 @@
 import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { highlightProductFocus, productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
-import { inlinePagerHeading } from './product-interactions';
+import { focusDatedPagerBrief, inlinePagerHeading } from './product-interactions';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -499,6 +499,11 @@ function focusRosterTarget(target?: HTMLElement | null, reveal?: () => void) {
   if (reveal) reveal();
   else scrollToProductElement(target);
   highlightProductFocus(target);
+}
+
+function focusArrivedDate(view: 'breaks' | 'changes', date: string) {
+  const selected = document.getElementById(view === 'breaks' ? 'breaksSelectedNightControl' : 'changesSelectedDateControl');
+  if (selected) focusRosterTarget(selected, () => revealDatedRosterTarget(selected, view, date));
 }
 
 function jumpToBreak() {
@@ -1053,8 +1058,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')
         || (active !== document.body && active !== opener)) return;
       if (arrivedDate !== date) {
-        const selected = document.getElementById('breaksSelectedNightControl');
-        if (selected) focusRosterTarget(selected, () => revealDatedRosterTarget(selected, 'breaks', arrivedDate));
+        focusArrivedDate('breaks', arrivedDate);
         return;
       }
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
@@ -1254,12 +1258,29 @@ function roleLiveState(role: NightRole, currentPart?: NightSummary['currentPart'
 
 function goToPagerOrder(date?: string) {
   const openingDate = date || document.querySelector<HTMLInputElement>('#datePick')?.value;
+  if (!openingDate) return;
+  const opener = document.activeElement;
   window.show?.('changes');
-  window.requestAnimationFrame(() => {
-    if (!openingDate || document.body.classList.contains('authPending') || document.body.dataset.view !== 'changes' ||
-        document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== openingDate) return;
-    focusRosterTarget(inlinePagerHeading(openingDate) || document.getElementById('continueToAllocationBtn'));
-  });
+  const dateInput = document.querySelector<HTMLInputElement>('#changesDatePick');
+  const focusPager = () => {
+    const active = document.activeElement, arrivedDate = dateInput?.value;
+    if (!arrivedDate || document.body.classList.contains('authPending') || document.body.dataset.view !== 'changes' ||
+        document.querySelector('dialog[open]') || (active !== document.body && active !== opener)) return;
+    if (arrivedDate !== openingDate) {
+      focusArrivedDate('changes', arrivedDate);
+      return;
+    }
+    if (focusDatedPagerBrief(openingDate)) {
+      softHaptic();
+      return;
+    }
+    const assignments = document.getElementById('continueToAllocationBtn');
+    if (assignments?.getClientRects().length) {
+      focusRosterTarget(assignments, () => revealDatedRosterTarget(assignments, 'changes', openingDate));
+    } else focusArrivedDate('changes', arrivedDate);
+  };
+  if (dateInput?.value && dateInput.value !== openingDate) focusPager();
+  else window.requestAnimationFrame(focusPager);
 }
 
 function RoleDetail({ role }: { role: NightRole }) {

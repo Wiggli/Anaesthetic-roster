@@ -829,3 +829,67 @@ for(const [width,height,theme,mode] of [[320,420,'dark','rollover'],[320,420,'da
  }else if(mode!=='same')await expect(page.locator('#toast')).toContainText('Roster moved to the next available night');
  expect(await page.evaluate(()=>breakArrivalWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,410,'dark','undo'],[440,620,'light','moves-focus'],[320,420,'dark','rollover'],[320,410,'dark','breaks-undo'],[440,620,'light','touch-undo']])test(`Pager setup shortcut preserves the nurse's context ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({periods,theme,mode})=>{
+  let time=Date.parse('2026-11-26T05:59:58Z');appNowMs=()=>time;appNow=()=>new Date(time);
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  idx=R.findIndex(r=>r.date==='2026-11-25');
+  const date=cur().date,next=R[idx+1].date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  queueClockChangeAttention=()=>{};syncServerClock=async()=>true;checkSharedRevision=async()=>({changed:false});
+  currentUser={id:'fixture-pager-arrival',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightOvertime={[date]:[{id:'sixth',nurse_name:'Fixture Sixth Nurse',allocation_key:'reliever'}]};
+  nightChanges={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  appStorage.setItem('anaes_my_name',cur().first1);
+  window.pagerArrivalWrites=0;runRosterMutation=async()=>{pagerArrivalWrites++;throw new Error('Unexpected mocked write')};
+  initialNightChosen=true;setSharedSyncState('live','');
+  goToAutomaticNight();show('today');
+  if(mode.endsWith('undo')){
+   toast('Overtime added',{detail:'Fixture Sixth Nurse · '+fmt(date),rosterDate:date,run:()=>{pagerArrivalWrites++}});
+   clearTimeout(toastTimer);
+   window.pagerArrivalUndo=document.querySelector('#toast button');
+   window.pagerArrivalTimer=toastTimer;
+  }
+  const onChanges=event=>{
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',onChanges);
+   if(mode==='rollover'){time+=4000;refreshAutomaticNightOnReturn()}
+   if(mode==='moves-focus')byId('changesNextNightBtn').focus({preventScroll:true});
+  };
+  window.addEventListener('roster:viewchange',onChanges);
+  return {date,next};
+ },{periods:require('./fixtures/establishment-periods.json'),theme,mode});
+ const dock=page.locator('.bottom');
+ if(mode==='breaks-undo')await dock.locator('[data-v=breaks]').press('Enter');
+ const source=page.locator(mode==='breaks-undo'?'#breaks':'#today');
+ const shortcut=source.getByRole('button',{name:mode==='breaks-undo'?'Agree Pager parts':'Set Pager order',exact:true});
+ await expect(shortcut).toBeVisible();
+ if(mode==='touch-undo')await shortcut.tap();else await shortcut.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(mode==='rollover'?dates.next:dates.date);
+ const date=page.locator('#changesSelectedDateControl');
+ const legend=page.locator('#pagerBrief legend');
+ if(mode==='moves-focus'){
+  await expect(page.locator('#changesNextNightBtn')).toBeFocused({timeout:1500});
+ }else if(mode==='rollover'){
+  await expect(date).toBeFocused({timeout:1500});
+  await expect(page.locator('#toast')).toContainText('Roster moved to the next available night');
+ }else{
+  await expect(legend).toBeFocused();
+  await expect(legend.locator('time')).toHaveAttribute('datetime',dates.date);
+  const geometry=()=>legend.evaluate(el=>{
+   const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
+   const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+   const upper=Math.min(innerHeight,d.top,document.querySelector('#toast.presenting')?.getBoundingClientRect().top??innerHeight);
+   return {top,upper,first:r.top,last:r.bottom,hidden:dock.classList.contains('dockScrollHidden')};
+  });
+  await expect.poll(async()=>{const r=await geometry();return r.first>=r.top&&r.last<=r.upper&&!r.hidden},{timeout:2000}).toBe(true);
+  await page.screenshot({path:info.outputPath('pager-heading-with-undo.png')});
+  const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
+  await expect(undo).toBeVisible();
+  expect(await undo.evaluate(el=>el===pagerArrivalUndo&&toastTimer===pagerArrivalTimer)).toBe(true);
+ }
+ expect(await page.evaluate(()=>pagerArrivalWrites)).toBe(0);
+});

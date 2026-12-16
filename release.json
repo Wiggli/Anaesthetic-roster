@@ -1,10 +1,10 @@
 {
-  "version": "88.285",
+  "version": "88.286",
   "date": "16 December 2026",
-  "title": "Keep the new night clear in Breaks",
-  "summary": "Show the selected date if the night changes.",
+  "title": "Keep Pager setup within reach",
+  "summary": "Show the question above the dock and Undo.",
   "changes": [
-    "The Night shortcut focuses the new date after a rollover."
+    "Pager shortcuts keep focus on the correct night and respect other controls."
   ],
   "update_policy": "normal"
 }

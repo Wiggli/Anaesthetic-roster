@@ -1,4 +1,4 @@
-import { motionIsReduced, productHaptic, revealDatedRosterTarget, scrollToProductElement } from './product-motion';
+import { highlightProductFocus, motionIsReduced, productHaptic, revealDatedRosterTarget, scrollToProductElement } from './product-motion';
 import { setupDockScroll } from './dock-scroll';
 
 type Member = { personKey: string; displayName: string; available: boolean };
@@ -101,13 +101,30 @@ export function inlinePagerHeading(date?: string) {
   return heading?.getClientRects().length && brief?.querySelector('time')?.dateTime === date ? heading : null;
 }
 
-(window as Window & { focusPagerBrief?: (date: string) => boolean }).focusPagerBrief = date => {
+export function focusDatedPagerBrief(date: string) {
   const heading = inlinePagerHeading(date);
   if (!heading) return false;
   heading.focus({ preventScroll: true });
-  scrollToProductElement(heading);
+  if (document.activeElement !== heading) return false;
+  highlightProductFocus(heading);
+  window.dispatchEvent(new Event('roster:dock-route-settled'));
+  const reveal = () => revealDatedRosterTarget(heading, 'changes', date, heading.querySelector('time') ?? undefined);
+  reveal();
+  // The compact dated header can appear after scrolling into Changes.
+  const chrome = document.querySelector('.scrollGlassHeader');
+  if (chrome) {
+    const input = new AbortController();
+    const observer = new MutationObserver(reveal);
+    const stop = () => { observer.disconnect(); input.abort(); window.clearTimeout(timer); };
+    const timer = window.setTimeout(stop, 500);
+    observer.observe(chrome, { attributes: true, attributeFilter: ['hidden', 'class'] });
+    for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown'])
+      window.addEventListener(event, stop, { capture: true, passive: true, signal: input.signal });
+    heading.addEventListener('blur', stop, { once: true, signal: input.signal });
+  }
   return true;
-};
+}
+(window as Window & { focusPagerBrief?: (date: string) => boolean }).focusPagerBrief = focusDatedPagerBrief;
 
 function keepInlinePagerFocus() {
   const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief');
