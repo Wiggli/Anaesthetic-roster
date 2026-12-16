@@ -5530,9 +5530,23 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light'],[812,375,'
  await page.locator('#breakDate').getByRole('button',{name:/Agree Pager parts/}).tap();
  const brief=page.locator('#pagerBrief'),choice=brief.getByRole('radio').last(),save=brief.getByRole('button',{name:'Save Pager order',exact:true});
  await choice.scrollIntoViewIfNeeded();
- // On the wide fixture leave room for the second-part preview, so a browser
- // with different line metrics is not asked to keep an actually obscured Save.
- if(width===440)await page.evaluate(()=>window.scrollBy({top:48,behavior:'instant'}));
+ // In the no-scroll case reserve the actual preview space at this text size.
+ // A fixed scroll offset can still leave Save under the dock in some fonts.
+ if(width===440){
+  const clearance=await page.evaluate(()=>{
+   const detail=document.getElementById('pagerBriefSummary'),button=document.getElementById('savePagerBrief');
+   const dock=document.querySelector('.bottom'),initial=detail.textContent;
+   const nurse=document.querySelector('#pagerBrief label span').textContent;
+   detail.textContent='Not saved. Second Part: '+nurse;
+   const visibleBottom=Math.min(innerHeight,dock.getBoundingClientRect().top);
+   const previewBottom=button.getBoundingClientRect().bottom;
+   detail.textContent=initial;
+   const before=scrollY;
+   window.scrollBy({top:Math.max(0,Math.ceil(previewBottom-visibleBottom+12)),behavior:'instant'});
+   return visibleBottom-previewBottom+scrollY-before;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(8);
+ }
  const initialY=await page.evaluate(()=>scrollY);
  await choice.tap();
  await expect(choice).toBeChecked();

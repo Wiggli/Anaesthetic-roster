@@ -702,6 +702,9 @@ body.dark .changedSinceChip{color:#ffbd66;background:rgba(255,159,10,.16)}.recen
 .toast.hasDetail>button{font-size:inherit;line-height:inherit}
 /* Dated staffing receipts give the full width to the affected nurse and night. */
 .toast.hasDatedUndo{
+  background:#262629;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
   bottom:calc(var(--app-dock-height,64px) + var(--app-safe-bottom,0px) + 10px);
   grid-template-columns:minmax(0,1fr) auto;
   column-gap:10px;
