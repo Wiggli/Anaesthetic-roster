@@ -8867,7 +8867,7 @@ html[data-theme="dark"] #today .nightOverviewBoard{
   color:var(--liquid-success);
 }
 #today .nightSignal.needsReview .nightSignalState{
-  color:var(--liquid-warning);
+  color:var(--status-warning,var(--liquid-warning));
 }
 #today .nightSignalGlyph{
   font-size:13px;

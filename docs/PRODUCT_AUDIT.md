@@ -2269,3 +2269,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - In Breaks, ordinary Labour Ward / Pager notes repeated a generic “Coverage note” label. At 320px the useless left column cost 72px plus the column gap even though the actual guidance was short prose. Let ordinary notes use the full row and [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow) at larger text. Keep the words and structured Pager part/turn labels, names and times intact.
 - Test narrow dark and larger light emulated phones with the six-nurse Pager decision pending, plus agreed parts and saved seven-nurse turns. Confirm the full-width guidance is unchanged, there is no horizontal clipping, and the same dated Agree Pager parts route remains available in live, paused and concurrently changed fixtures.
+
+## Release 88.303, 16 December 2026
+
+- Night’s small “1 role to assign” warning measured 4.28:1 in light mode in both phone browser engines. Use the existing contrast-checked warning text colour for this chip while preserving its background, text and non-colour symbol. This addresses the measured label against the [4.5:1 minimum for small text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), not an overall conformance claim.
+- Compose the actual flat backgrounds and text colours in both themes on the synthetic dated coverage case; assert the ratio, maintain the exact role count and selected date and check keyboard/phone routing next door. No change to clinical data or rule logic.
