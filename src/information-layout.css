@@ -187,7 +187,30 @@
   background: transparent;
   border-radius: 0;
 }
-#changes #changesStaffingPane .staffingSection:has(.staffingAddButton):not(:has(.changeItem, .overtimeItem)) .stepHeader { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+#changes #changesStaffingPane .staffingRecords:not(:has(.changeItem, .overtimeItem)) { display: none; }
+#changes #changesStaffingPane .staffingEntryActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(154px, 8rem)), 1fr));
+  gap: 8px;
+  padding-block: 8px;
+}
+#changes #changesStaffingPane .staffingEntryActions > div { min-inline-size: 0; border: 0; }
+#changes #changesStaffingPane .staffingEntryActions > div > div,
+#changes #changesStaffingPane .staffingEntryActions .staffingEditor,
+#changes #changesStaffingPane .staffingEntryActions .staffingActionRow { height: 100%; }
+#changes #changesStaffingPane .staffingEntryActions .staffingAddButton {
+  align-self: stretch;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--unified-radius-control);
+  background: var(--surface-primary);
+}
+#changes #changesStaffingPane .staffingActionLabel::before {
+  content: "+";
+  color: var(--accent-primary);
+  margin-inline-end: 6px;
+}
 #changes #changesStaffingPane .staffingEditor { padding: 0; min-height: 44px; }
 #changes #changesStaffingPane .staffingActionRow {
   min-height: 44px;
@@ -207,13 +230,6 @@
   font-weight: 500;
 }
 #changes #changesStaffingPane .staffingAddButton > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
-#changes #changesStaffingPane .staffingAddButton > .staffingActionCopy {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  text-align: start;
-}
-#changes #changesStaffingPane .staffingActionCopy strong { font-size: var(--unified-type-caption); }
 #changes #changesStaffingPane .staffingAddCue {
   flex: none;
   font-size: 1.15em;

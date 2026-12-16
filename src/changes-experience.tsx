@@ -1013,9 +1013,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span>{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
-        {summary ? <span id={mode + 'Recorded'} className="staffingActionCopy"><strong>{summary}</strong></span>
-          : <span className="staffingAddCue" aria-hidden="true">+</span>}
+        <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
+        {summary && <span id={mode + 'Recorded'} className="tw:sr-only">{summary}</span>}
       </Pressable>
     </div>
     {open && <>
