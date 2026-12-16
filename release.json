@@ -1,10 +1,10 @@
 {
-  "version": "88.329",
-  "date": "16 December 2026",
-  "title": "Cover picker first",
-  "summary": "Theatre cover fits on short phones.",
+  "version": "88.330",
+  "date": "17 December 2026",
+  "title": "Break warning",
+  "summary": "Keep saved status with your break.",
   "changes": [
-    "Less scrolling."
+    "Clearer status."
   ],
   "update_policy": "quiet"
 }
