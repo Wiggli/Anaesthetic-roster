@@ -190,6 +190,9 @@ for(const dark of [false,true])test('staffing activity refresh and review contra
  await ready(page);
  await page.evaluate(dark=>{document.body.classList.toggle('dark',dark);document.documentElement.dataset.theme=dark?'dark':'light';show('changes');setChangesStep('allocation',false)},dark);
  await page.evaluate(async()=>{
+   currentUser={id:'fixture-activity-review',email:'review@example.test'};
+   realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+   setSharedSyncState('live','');
    const date=cur().date;historyLoadedDates={};historyLoadingDates={};historyErrorDates={};
    supa.rpc=async()=>({data:{items:[]},error:null});await loadNightHistory(date);
  });
