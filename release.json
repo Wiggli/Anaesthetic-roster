@@ -1,10 +1,10 @@
 {
-  "version": "88.278",
+  "version": "88.279",
   "date": "16 December 2026",
-  "title": "Read-only roster viewing",
-  "summary": "Keep the roster controls clear.",
+  "title": "Find overtime cover faster",
+  "summary": "Go straight to the overtime row.",
   "changes": [
-    "The warning no longer floats over buttons."
+    "Review staffing brings Add overtime into view."
   ],
   "update_policy": "normal"
 }
