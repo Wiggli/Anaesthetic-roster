@@ -2332,3 +2332,9 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - When the automatic morning date change removed an active Activity retry, keyboard focus dropped to the page. Return focus to the new selected date only if the previous night’s focused Activity control disappeared. Already-moved focus, same-night retries, the roster date, cached results and write protections are unchanged.
 - Verify using the Malta clock across 07:00, both with a failed read and with a reply still in flight, plus a user who moved focus, shared Updates, and old results arriving after the date change. See [WCAG 2.2: Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html).
+
+### 88.315 · Night staffing at a glance
+
+- Friction: after a replacement restores the same headcount, Night displayed both “5 present” and “= 5 working” in the same compact block. At 320 px with enlarged text, the visible equation competed with the plan state.
+- Keep the result once in the existing prominent count and show the actual staffing inputs as a shorter separate line. The same canonical equation stays in the Night live region and visibly in Changes, including replacement cover when applicable. No headcount, dates, confirmation, staffing rules or writes changed.
+- Criteria: [NN/g minimalist design and status visibility](https://www.nngroup.com/articles/ten-usability-heuristics/) and [WCAG reflow](https://www.w3.org/TR/WCAG22/#reflow). Before/after paired Chromium/WebKit screenshots on narrow and typical widths in light and dark plus dark landscape, with enlarged text and reduced motion. Check the same-net cover case, same-date Changes, contextual phase feedback and zero fixture writes.
