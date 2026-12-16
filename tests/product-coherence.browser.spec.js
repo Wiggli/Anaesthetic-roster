@@ -887,6 +887,27 @@ for(const [width,height,theme,mode] of [[320,410,'dark','undo'],[440,620,'light'
   });
   await expect.poll(async()=>{const r=await geometry();return r.first>=r.top&&r.last<=r.upper&&!r.hidden},{timeout:2000}).toBe(true);
   await page.screenshot({path:info.outputPath('pager-heading-with-undo.png')});
+  if(mode==='undo'||mode==='touch-undo'){
+   const choices=page.locator('#pagerBrief').getByRole('radio');
+   const save=page.getByRole('button',{name:'Save Pager order',exact:true});
+   const assertChoiceInView=async choice=>{
+    await expect(choice).toBeFocused();
+    await expect.poll(()=>choice.evaluate(el=>{
+     const row=el.closest('label'),r=row.getBoundingClientRect();
+     const top=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0;
+     const bottom=Math.min(innerHeight,document.querySelector('.bottom').getBoundingClientRect().top,document.querySelector('#toast.presenting').getBoundingClientRect().top);
+     return r.top>=top&&r.bottom<=bottom&&row.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    })).toBe(true);
+   };
+   await page.keyboard.press('Tab');await assertChoiceInView(choices.first());
+   await page.keyboard.press('ArrowDown');await assertChoiceInView(choices.last());
+   await expect(choices.last()).toBeChecked();
+   await page.screenshot({path:info.outputPath('pager-choice-with-undo.png')});
+   await page.keyboard.press('Tab');await expect(save).toBeFocused();
+   await page.keyboard.press('Shift+Tab');await assertChoiceInView(choices.last());
+   await page.keyboard.press('ArrowUp');await assertChoiceInView(choices.first());
+   await expect(choices.first()).toBeChecked();
+  }
   const undo=page.locator('#toast').getByRole('button',{name:'Undo',exact:true});
   await expect(undo).toBeVisible();
   expect(await undo.evaluate(el=>el===pagerArrivalUndo&&toastTimer===pagerArrivalTimer)).toBe(true);

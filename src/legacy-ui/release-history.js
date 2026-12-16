@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.287","16 December 2026","Keep Pager choices readable",["Pager choice names stay visible during keyboard navigation."],"normal"],
   ["88.286","16 December 2026","Keep Pager setup within reach",["Pager shortcuts keep focus on the correct night and respect other controls."],"normal"],
   ["88.285","16 December 2026","Keep the new night clear in Breaks",["The Night shortcut focuses the new date after a rollover."],"normal"],
   ["88.284","16 December 2026","Announce updated Pager parts",["Breaks announces a saved Pager reversal without moving focus."],"normal"],
