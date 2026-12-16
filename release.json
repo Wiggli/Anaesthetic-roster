@@ -1,10 +1,10 @@
 {
-  "version": "88.306",
+  "version": "88.307",
   "date": "16 December 2026",
-  "title": "Keep Undo available during clock-change help",
-  "summary": "Do not replace an active staffing Undo when clock-change help is shown or closed.",
+  "title": "Protect offline files when Night Roster updates",
+  "summary": "Clear only old Night Roster caches so other apps keep their offline files.",
   "changes": [
-    "The original staffing change stays linked to its own date."
+    "Closing the App Guide or a feature tip keeps an active staffing Undo available."
   ],
   "update_policy": "normal"
 }

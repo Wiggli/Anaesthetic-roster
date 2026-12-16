@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.307","16 December 2026","Protect offline files when Night Roster updates",["Closing the App Guide or a feature tip keeps an active staffing Undo available."],"normal"],
   ["88.306","16 December 2026","Keep Undo available during clock-change help",["The original staffing change stays linked to its own date."],"normal"],
   ["88.305","16 December 2026","Keep clock-change tips on the right night",["You can still open the guide for the selected or upcoming night."],"normal"],
   ["88.304","16 December 2026","Show what still needs assigning in Breaks",["Review assignments opens the same night, without changing how cover is assigned."],"normal"],

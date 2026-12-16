@@ -1,28 +1,28 @@
-const CACHE_NAME = 'anaesthetic-night-roster-v88-306';
+const CACHE_NAME = 'anaesthetic-night-roster-v88-307';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=88.306',
-  './pwa-safe-area.css?v=88.306',
-  './night-intelligence.css?v=88.306',
-  './night-ai.css?v=88.306',
-  './night-welcome.css?v=88.306',
-  './theme-bootstrap.js?v=88.306',
-  './domain-logic.js?v=88.306',
-  './runtime-foundation.js?v=88.306',
-  './app-core.js?v=88.306',
-  './app-ui.js?v=88.306',
-  './night-intelligence.js?v=88.306',
-  './night-ai.js?v=88.306',
-  './night-welcome.js?v=88.306',
-  './manifest.webmanifest?v=88.306',
+  './styles.css?v=88.307',
+  './pwa-safe-area.css?v=88.307',
+  './night-intelligence.css?v=88.307',
+  './night-ai.css?v=88.307',
+  './night-welcome.css?v=88.307',
+  './theme-bootstrap.js?v=88.307',
+  './domain-logic.js?v=88.307',
+  './runtime-foundation.js?v=88.307',
+  './app-core.js?v=88.307',
+  './app-ui.js?v=88.307',
+  './night-intelligence.js?v=88.307',
+  './night-ai.js?v=88.307',
+  './night-welcome.js?v=88.307',
+  './manifest.webmanifest?v=88.307',
   './release.json',
-  './release-history.json?v=88.306',
-  './icon-192.png?v=88.306',
-  './icon-512.png?v=88.306',
-  './apple-touch-icon.png?v=88.306',
-  './anaesthesia-header.jpg?v=88.306',
-  './mater-dei-logo.png?v=88.306'
+  './release-history.json?v=88.307',
+  './icon-192.png?v=88.307',
+  './icon-512.png?v=88.307',
+  './apple-touch-icon.png?v=88.307',
+  './anaesthesia-header.jpg?v=88.307',
+  './mater-dei-logo.png?v=88.307'
 ];
 
 // Vite injects the fingerprinted React/CSS assets here at build time.
@@ -77,7 +77,10 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      // GitHub Pages shares CacheStorage with other apps on this origin.
+      .then(keys => Promise.all(keys
+        .filter(key => key !== CACHE_NAME && /^anaesthetic-night-roster-v\d+(?:-\d+)+$/.test(key))
+        .map(key => caches.delete(key))))
       .then(() => self.clients.claim())
   );
 });
@@ -212,8 +215,8 @@ self.addEventListener('push', event => {
     const title = payload.title || 'Night Roster';
     const options = {
       body: payload.body || (type === 'chat' ? 'New chat message' : 'Night Roster has an update'),
-      icon: new URL('./icon-192.png?v=88.306', self.registration.scope).href,
-      badge: new URL('./icon-192.png?v=88.306', self.registration.scope).href,
+      icon: new URL('./icon-192.png?v=88.307', self.registration.scope).href,
+      badge: new URL('./icon-192.png?v=88.307', self.registration.scope).href,
       tag: payload.tag || 'night-roster',
       renotify: true,
       data: {
