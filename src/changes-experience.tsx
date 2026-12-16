@@ -547,6 +547,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const returnButton = useRef<HTMLButtonElement>(null);
   const rolloverNotice = useRef<HTMLParagraphElement>(null);
   const addTrigger = useRef<HTMLButtonElement>(null);
+  const savedTriggerNight = useRef('');
   const titleRef = useRef<HTMLHeadingElement>(null);
   const editNotice = useRef<HTMLParagraphElement>(null);
   const wasAway = useRef(false);
@@ -722,6 +723,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }
 
   function openForm(date: string, label: string, record: ChangesForms['editing'] = null) {
+    savedTriggerNight.current = '';
     staffingRuntime.clearStaffingShortcutProgress?.();
     setOpenFor({ date, label, editing: record ? { ...record } : null });
     setRefreshFailed(false);
@@ -737,6 +739,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   useEffect(() => {
     const clear = () => {
+      savedTriggerNight.current = '';
       sheet.current?.close();
       setOpenFor(null);
       setName('');
@@ -749,6 +752,16 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, []);
 
   useEffect(() => {
+    const revealSavedTrigger = (date: string) => requestAnimationFrame(() => {
+      const target = addTrigger.current;
+      if (!target || target !== document.activeElement || !target.matches(':focus-visible') ||
+          target.dataset.staffingNight !== date || document.body.dataset.view !== 'changes' ||
+          document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+          document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+      highlightProductFocus(target);
+      window.dispatchEvent(new Event('roster:dock-route-settled'));
+      revealDatedRosterTarget(target, 'changes', date);
+    });
     const saveState = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (detail.mode !== mode) return;
@@ -764,16 +777,33 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         setOpenFor(null);
         if (hadFocus && leftDraftNight) focusChangesAfterRollover();
         else if (hadFocus && record) returnToAbsence(record, date);
+        else if (hadFocus && date) {
+          savedTriggerNight.current = date;
+          revealSavedTrigger(date);
+        }
       } else if (!detail.saving) {
+        const savedDate = savedTriggerNight.current;
+        savedTriggerNight.current = '';
+        if (savedDate) revealSavedTrigger(savedDate);
         const dialog = sheet.current;
         requestAnimationFrame(() => {
           if (dialog?.open && dialog === sheet.current && dialog.dataset.rosterNight === currentChangesModel?.date) focusStaffingRetry(dialog);
         });
       }
     };
+    const keepManualScroll = () => { savedTriggerNight.current = ''; };
+    const manualScrollKey = (event: KeyboardEvent) => {
+      if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) keepManualScroll();
+    };
     window.addEventListener('roster:staffing-save', saveState);
+    window.addEventListener('wheel', keepManualScroll, {passive: true});
+    window.addEventListener('touchmove', keepManualScroll, {passive: true});
+    window.addEventListener('keydown', manualScrollKey);
     return () => {
       window.removeEventListener('roster:staffing-save', saveState);
+      window.removeEventListener('wheel', keepManualScroll);
+      window.removeEventListener('touchmove', keepManualScroll);
+      window.removeEventListener('keydown', manualScrollKey);
     };
   }, [mode, model.date, model.dateLabel]);
 

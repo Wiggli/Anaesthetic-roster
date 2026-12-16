@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.282","16 December 2026","Keep staffing in view after saving",["A saved entry no longer leaves keyboard focus out of view."],"normal"],
   ["88.281","16 December 2026","Keep Activity retry in view",["You can retry Activity without dismissing a staffing Undo."],"normal"],
   ["88.280","16 December 2026","Clearer Activity feedback",["Activity announces its status without a misleading tick."],"normal"],
   ["88.279","16 December 2026","Find overtime cover faster",["Review staffing brings Add overtime into view."],"normal"],
