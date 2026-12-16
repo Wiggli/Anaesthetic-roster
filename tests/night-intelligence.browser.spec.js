@@ -283,7 +283,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night, Changes and
  await expect(page.locator('#nightStatusRow')).toContainText('Saved roster · read-only');
  await dock.locator('[data-v=changes]').press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
- await expect(page.locator('#changesHeaderLive')).toContainText('Saved roster · read-only');
+ await expect(page.locator('#syncText')).toContainText('Saved roster · read-only');
  await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
  await dock.locator('[data-v=breaks]').press('Enter');
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
@@ -797,7 +797,7 @@ test.describe('Saved roster recovery',()=>{
  })).toBeLessThanOrEqual(2);
  await page.screenshot({path:info.outputPath('checking.png')});
  await dock.locator('button[data-v=changes]').click();
- await expect(page.locator('#changesHeaderLive')).toHaveText('Checking roster · read-only');
+ await expect(page.locator('#syncText')).toHaveText('Checking roster · read-only');
  await expect(page.locator('#saveAllocationsBtn')).toBeDisabled();
  await dock.locator('button[data-v=breaks]').click();
  await expect(page.locator('#breakConnectionText')).toHaveText('Checking roster · read-only');

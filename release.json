@@ -1,10 +1,10 @@
 {
-  "version": "88.295",
+  "version": "88.296",
   "date": "16 December 2026",
-  "title": "Keep the Chat typing hint readable",
-  "summary": "Shorten the empty message hint so it fits with larger text.",
+  "title": "One connection status in Changes",
+  "summary": "Remove the duplicate Changes header text for people using assistive technology.",
   "changes": [
-    "Team and private composers keep their distinct labels."
+    "The visible Staffing status still reports reconnecting, stale and read-only rosters."
   ],
   "update_policy": "normal"
 }

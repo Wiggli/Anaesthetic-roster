@@ -84,7 +84,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  assert.equal(elements.syncStatus.dataset.statusTone,'warning');
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
- assert.equal(elements.changesHeaderLive.textContent,'Roster may be out of date · reconnecting');
+ assert.equal(elements.syncText.textContent,'Roster may be out of date · reconnecting');
  elements.changesWorkflowState={textContent:'Current team · edit for this night'};
  env.navigator.onLine = false;
  status = 'offline';
@@ -92,17 +92,17 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  assert.equal(elements.breakConnectionText.textContent,'offline');
  assert.equal(elements.headerLiveText.textContent,'offline');
  env.setSync('reconnecting','Reconnecting live updates…');
- assert.equal(elements.changesHeaderLive.textContent,'offline');
+ assert.equal(elements.syncText.textContent,'offline');
  assert.equal(elements.changesWorkflowState.textContent,'Review saved assignments');
  env.navigator.onLine = true;
  env.forcedOfflineSession = true;
  env.setSync('starting','Opening shared roster');
- for(const id of ['headerLiveText','changesHeaderLive','breakConnectionText'])assert.equal(elements[id].textContent,'Checking roster · read-only');
+ for(const id of ['headerLiveText','syncText','breakConnectionText'])assert.equal(elements[id].textContent,'Checking roster · read-only');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'Checking roster · read-only');
  assert.equal(elements.syncStatus.dataset.statusTone,'warning');
  assert.equal(elements.changesWorkflowState.textContent,'Review saved assignments');
  env.setSync('offline','Showing the last loaded roster');
- for(const id of ['headerLiveText','changesHeaderLive','breakConnectionText'])assert.equal(elements[id].textContent,'Saved roster · read-only');
+ for(const id of ['headerLiveText','syncText','breakConnectionText'])assert.equal(elements[id].textContent,'Saved roster · read-only');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'Saved roster · read-only');
  assert.equal(elements.syncStatus.dataset.statusTone,'warning');
  env.setSync('error','Sign-in needs attention');
@@ -111,7 +111,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  status = 'live';
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'');
- assert.equal(elements.changesHeaderLive.textContent,'Reconnecting live updates…');
+ assert.equal(elements.syncText.textContent,'Reconnecting live updates…');
  assert.equal(elements.changesWorkflowState.textContent,'Current team · edit for this night');
  elements.changesWorkflowState.textContent='Unsaved Pager changes';
  env.navigator.onLine=false;env.setSync('offline','');
