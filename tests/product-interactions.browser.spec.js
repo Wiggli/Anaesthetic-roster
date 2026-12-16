@@ -3568,11 +3568,11 @@ for(const [width,height,theme,large] of [[320,490,'dark',true],[390,500,'dark',t
  expect(await page.evaluate(()=>assignmentScanWrites)).toBe(0);
 });
 
-test('Updates follows the selected night without opening Chat @iphone',async({page})=>{
- await page.setViewportSize({width:320,height:680});
+for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Updates follows the selected night without opening Chat ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
  await openReview(page);
- const date=await page.evaluate(async()=>{
-  setThemePreference('dark');
+ const date=await page.evaluate(async theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   const date=cur().date;
   window.chatOpens=0;
   window.openChatView=()=>window.chatOpens++;
@@ -3583,25 +3583,39 @@ test('Updates follows the selected night without opening Chat @iphone',async({pa
   supa.rpc=async(name,args)=>({data:name==='night_history_page_v50'?{items:args.p_roster_date===date?items:[]}:[],error:null});
   invalidateNightHistory(date);await loadNightHistory(date);render();
   return date;
- });
- await page.locator('.bottom [data-v=updates]').tap();
+ },theme);
+ const activate=control=>mode==='touch'?control.tap():control.press('Enter');
+ await activate(page.locator('.bottom [data-v=updates]'));
  await expect(page.locator('#staffingTitle')).toHaveText('Updates');
- await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ const field=page.locator('#changesDatePick');
+ await expect(page.locator('#changesSelectedDateControl input[type=date]')).toHaveCount(1);
+ await expect(field).toHaveValue(date);
+ await expect(field).toHaveAccessibleName('Choose a date to view activity');
  await expect(page.locator('#continueToAllocationBtn')).toBeHidden();
  await expect(page.locator('#changesActivity')).toHaveAttribute('open','');
  const rows=page.locator('#changeHistory .historyItem');
  await expect(rows.first()).toContainText('Fixture Relief');
  await expect(rows.last()).toContainText('Fixture Nurse');
- await page.locator('#changesPrevNightBtn').press('Enter');
- await expect(page.locator('#changesDatePick')).not.toHaveValue(date);
+ await activate(page.locator('#changesPrevNightBtn'));
+ await expect(field).not.toHaveValue(date);
+ const earlier=await field.inputValue();
+ await expect(page.locator('#changesActivity time')).toHaveAttribute('datetime',earlier);
+ await expect(field).toHaveAccessibleName('Choose a date to view activity');
+ await page.screenshot({path:info.outputPath('updates-calendar-date.png')});
  await expect(rows).toHaveCount(0);
  expect(await page.evaluate(()=>window.chatOpens)).toBe(0);
- await page.locator('#updatesChat').press('Enter');
+ await activate(page.locator('#updatesChat'));
  expect(await page.evaluate(()=>window.chatOpens)).toBe(1);
- await page.locator('.bottom [data-v=changes]').tap();
+ await activate(page.locator('.bottom [data-v=changes]'));
  await expect(page.locator('#changesActivity')).not.toHaveAttribute('open','');
  await expect(page.locator('#updatesChat')).toBeHidden();
- await expect(page.locator('#changesDatePick')).toHaveValue(await page.locator('#datePick').inputValue());
+ await expect(field).toHaveValue(earlier);
+ await expect(field).toHaveAccessibleName('Choose a date to manage staffing changes');
+ await expect(page.locator('#datePick')).toHaveValue(earlier);
+ await activate(page.locator('.bottom [data-v=updates]'));
+ await expect(field).toHaveValue(earlier);
+ await expect(field).toHaveAccessibleName('Choose a date to view activity');
+ await expect(page.locator('#changesActivity time')).toHaveAttribute('datetime',earlier);
 });
 
 for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Updates opens a Chat inbox and identifies the conversation audience ${width} @iphone`,async({page},info)=>{

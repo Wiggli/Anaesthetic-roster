@@ -128,6 +128,9 @@ window.addEventListener('roster:viewchange',function(){
   updatesOpen=viewing;
   title.textContent=viewing?'Updates':'Changes';
   chat.hidden=!viewing;
+  var date=el('changesDatePick'),calendar=date&&date.parentElement.querySelector('.prettyDateButton');
+  if(date)date.setAttribute('aria-label',viewing?'Choose a date to view activity':'Choose a date to manage staffing changes');
+  if(calendar)calendar.setAttribute('aria-label',viewing?'Open activity calendar':'Open calendar');
 });
 function openUpdatesFromNight(event){
   if(event&&event.preventDefault)event.preventDefault();
