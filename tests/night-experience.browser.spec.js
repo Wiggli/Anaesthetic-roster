@@ -6108,11 +6108,11 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
  await expect(page.locator('#breakList')).toContainText('Fixture Relief Nurse');
  await dock.locator('[data-v=today]').press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(date);
- await expect(page.locator('#nightStatusRow .nightSignalState')).toContainText('Plan ready');
+ await expect(page.locator('#nightStatusRow .nightSignalState')).toHaveText('Plan confirmed');
  expect(await page.evaluate(()=>window.otherCoverWrites)).toBe(0);
 });
 
-for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night keeps focus on plan readiness when another nurse confirms cover ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',true]])test(`Night keeps focus when another nurse confirms cover ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.evaluate(({periods,theme})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
@@ -6133,7 +6133,7 @@ for(const [width,height,theme,move] of [[320,490,'dark',false],[440,620,'light',
   nightPlanStatuses[date]={published_at:'2026-11-25T22:00:00Z',revision:1};render();
  },date);
  const status=panel.locator('.nightSignalState');
- await expect(status).toHaveText('Plan ready');await expect(opener).toHaveCount(0);
+ await expect(status).toHaveText('Plan confirmed');await expect(opener).toHaveCount(0);
  await page.screenshot({path:info.outputPath('after-night-confirmed.png')});
  await expect(move?dateControl:status).toBeFocused();
  if(!move){
