@@ -804,6 +804,31 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   </section>;
 }
 
+function NightFocusStaffing({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
+  const short = model.nurseCount < 4;
+  const date = model.date;
+  useLayoutEffect(() => {
+    if (short || !previousAction || previousAction.isConnected || !date ||
+        document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
+        !document.documentElement.classList.contains('nightCalmMode') ||
+        document.querySelector('dialog[open]') ||
+        document.querySelector<HTMLInputElement>('#datePick')?.value !== date) return;
+    const toggle = document.getElementById('nightCalmToggle');
+    if (toggle?.getClientRects().length) focusRosterTarget(toggle, () => revealDatedRosterTarget(toggle, 'today', date));
+  }, [date, previousAction, short]);
+  return short ? (
+    <div className="focusStaffingNotice">
+      <div id="focusStaffingStatus" role="status">
+        <strong>Extra cover needed</strong>
+        <span>Plan is provisional.</span>
+      </div>
+      <Pressable type="button" aria-describedby="focusStaffingStatus" onClick={() => reviewCoverStaffing(model.date)}>
+        Review staffing <span aria-hidden="true">›</span>
+      </Pressable>
+    </div>
+  ) : null;
+}
+
 function pendingPagerRole(model: NightSummary) {
   return model.labourPending && !model.firstTask && !model.pagerCoverPending &&
     model.roles.some(role => role.pagerOrder);
@@ -1397,6 +1422,11 @@ export function renderNightExperience(model: NightSummary) {
   if (status) status.dataset.nightActionDate = model.date;
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => reviewCoverStaffing(model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
+  const focusStaffing = document.getElementById('nightFocusStaffing');
+  const previousFocusAction = focusStaffing && focusStaffing.dataset.nightActionDate === model.date
+    ? focusStaffing.querySelector<HTMLElement>('button:focus') ?? undefined : undefined;
+  if (focusStaffing) focusStaffing.dataset.nightActionDate = model.date || '';
+  rootFor('nightFocusStaffing')?.render(<NightFocusStaffing model={model} previousAction={previousFocusAction} />);
   const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');
   const activeDate = active?.dataset.nightPagerOrder ?? active?.dataset.pagerDrawDate ?? active?.dataset.nightCoverDate;
   const previousPagerAction = activeDate === model.date ? active ?? undefined : undefined;

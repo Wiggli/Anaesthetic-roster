@@ -1,10 +1,10 @@
 {
-  "version": "88.308",
+  "version": "88.309",
   "date": "16 December 2026",
-  "title": "Keep staffing actions together in Changes",
-  "summary": "Add absence and Add overtime are together above the recorded changes.",
+  "title": "Keep staffing shortages visible in Night Focus",
+  "summary": "Focus mode still shows when extra cover is needed and offers Review staffing.",
   "changes": [
-    "Both actions stay within reach even if several changes are already recorded."
+    "Review staffing opens Changes for the same night without starting a draft or changing assignments."
   ],
   "update_policy": "normal"
 }

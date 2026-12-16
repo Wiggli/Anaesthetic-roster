@@ -2301,3 +2301,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - The two actions now sit together above either list. On phones with room they are side by side; narrow screens and enlarged text can stack them. The staffing totals remain above the buttons rather than repeating on each button, and are still available in each button’s accessible description. Empty records no longer add a heading. Both buttons keep the existing date, form, validation and editing flow.
 - Test fixture: a night with two absences and two replacements in mobile Chromium and WebKit. Verifies reading/tab order, tap size, both dated sheets, focus return and zero writes. Design references: Apple Human Interface Guidelines, Buttons; WCAG 2.2, Reflow.
+
+### Night: staffing shortages stay visible in Focus (88.309)
+
+- Focus hid the regular staffing panel and with it the existing Review staffing action on the tested three-person night. Show one explicit provisional staffing notice and that same dated route in Focus rather than repeating the generic Cover required recommendation. The existing threshold, normal Night layout, draft protections, clinical logic and writes are unchanged.
+- Verify on narrow dark and larger light phones with single visible action, both touch and keyboard, exact-night focus, recovery back to normal staffing (including returning keyboard focus only if the shortcut had focus), and zero writes.

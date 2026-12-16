@@ -1532,3 +1532,29 @@ body[data-view="updates"] #changeHistory { padding-inline: 0; }
 body[data-view="updates"] #changeHistory .historyItem { padding-block: 12px; }
 body[data-view="updates"] #changeHistory .historyItem strong { font-size: 1rem; line-height: 1.35; }
 body[data-view="updates"] #changeHistory .historyDetail { font-size: var(--unified-type-caption); }
+
+
+#today #nightFocusStaffing { display: none; }
+html.nightCalmMode #today #nightFocusStaffing:not(:empty) { display: block; }
+html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data-recommendation="cover-critical"] { display: none; }
+#today .focusStaffingNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--unified-radius-control);
+  background: var(--surface-secondary);
+  color: var(--status-warning);
+}
+#today .focusStaffingNotice > div { display: grid; gap: 2px; min-inline-size: 0; }
+#today .focusStaffingNotice > div > span { color: var(--text-secondary); font-size: var(--unified-type-caption); }
+#today .focusStaffingNotice > button {
+  min-height: 44px;
+  text-align: start;
+  padding: 4px 8px;
+  color: var(--accent-primary);
+}

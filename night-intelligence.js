@@ -99,7 +99,7 @@ function niActionableAttention(item){return !!item&&(item.severity==='critical'|
 function niAttentionCount(){return niAttentionItems().filter(niActionableAttention).length}
 function niRecommendedAction(){
   var items=niAttentionItems(),priority=items.find(function(item){return item.severity==='critical'})||items.find(function(item){return item.severity==='warning'});
-  if(priority)return{label:priority.title,detail:priority.detail,action:priority.action,severity:priority.severity,step:priority.step,date:niDate(),run:function(){niRoute(priority)}};
+  if(priority)return{id:priority.id,label:priority.title,detail:priority.detail,action:priority.action,severity:priority.severity,step:priority.step,date:niDate(),run:function(){niRoute(priority)}};
   if(navigator.onLine===false)return{label:'View saved roster',detail:'The app is read-only until the connection returns.',run:function(){niOpenHealth()}};
   return{label:'Review this night',detail:'Open the current shared plan and activity.',run:function(){if(typeof show==='function')show('changes')}}
 }
@@ -452,6 +452,7 @@ function niRenderCentre(){
   if(button){
     var cover=document.querySelector('#nightPagerAction [data-night-cover-task]');
     var alreadyShown=cover&&recommendation.step==='allocation'&&cover.dataset.nightCoverDate===recommendation.date&&cover.dataset.nightCoverTask===recommendation.label;
+    button.dataset.recommendation=recommendation.id||'';
     button.onclick=recommendation.run;
     button.hidden=!!(recommendation.action==='review'&&recommendation.severity!=='critical'&&(alreadyShown||!state.calm&&document.querySelector('#today .availableParts.partsPending')));
   }
