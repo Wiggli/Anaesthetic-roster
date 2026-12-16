@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.293","16 December 2026","Keep Night to Updates on the right date",["A night change no longer marks the old activity as read."],"normal"],
   ["88.292","16 December 2026","Keep earlier Activity controls in view",["Undo and newly loaded rows no longer cover the focused history action."],"normal"],
   ["88.291","16 December 2026","Keep Activity retry in view",["Retry stays on the selected night."],"normal"],
   ["88.290","16 December 2026","Keep Pager Save clear of Undo",["Undo no longer shows the controls underneath."],"normal"],
