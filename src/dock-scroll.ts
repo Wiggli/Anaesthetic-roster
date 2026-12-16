@@ -28,7 +28,8 @@ export function setupDockScroll() {
     // phone CSS hides with opacity while preserving fixed geometry.
     // A guided jump is programmatic scrolling. Keep the dock available
     // until the destination highlight ends, then resume normal scroll hiding.
-    const jumping = document.activeElement?.classList.contains('focusPulse');
+    const focused = document.activeElement;
+    const jumping = focused?.classList.contains('focusPulse') || focused?.matches('.dateResetBtn:focus-visible');
     const pinned = jumping || window.innerWidth >= 1024 || document.body.dataset.view === 'chat' || !!document.querySelector('dialog[open], input:focus, textarea:focus, select:focus') || document.body.classList.contains('authPending');
     state = nextDockScroll(state, window.scrollY, document.documentElement.scrollHeight - window.innerHeight, pinned);
     dock.classList.toggle('dockScrollHidden', state.hidden);

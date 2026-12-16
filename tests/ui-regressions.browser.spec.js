@@ -2586,3 +2586,45 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,690,'light']])test(`Nig
  await expect(banner).toBeHidden();
  expect(await page.evaluate(()=>[fixtureCompatibilityReads,fixtureBlockedWrites])).toEqual([6,0]);
 });
+
+for(const [width,height,theme,status] of [[320,420,'dark','permission_denied'],[375,390,'light','maintenance']])test(`Read-only roster viewing keeps the current-night shortcut reachable ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await ready(page);
+ const infoDate=await page.evaluate(({theme,status})=>{
+  const clock=Date.parse('2026-10-12T19:00:00Z');appNowMs=()=>clock;appNow=()=>new Date(clock);
+  currentUser={id:'fixture-view-roster',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();initialNightChosen=true;nightSelectionMode='manual';
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  window.readOnlyViewWrites=0;runRosterMutation=async()=>{readOnlyViewWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();
+  setAppCompatibility({write_allowed:false,write_status:status,maintenance_message:'Shared editing is paused. You can still view the roster.'});
+  return {old:cur().date,current:resolveNightContext().automaticDate};
+ },{theme,status});
+ expect(infoDate.old).not.toBe(infoDate.current);
+ const banner=page.locator('#writeGuardBanner'),date=page.locator('#datePick'),dock=page.locator('.bottom');
+ const reset=page.getByRole('button',{name:'Return to current night',exact:true});
+ await expect(banner).toBeVisible();await expect(date).toHaveValue(infoDate.old);
+ await expect(reset).toBeVisible();await reset.focus();
+ await reset.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('read-only-night-current-shortcut.png')});
+ await expect.poll(()=>reset.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return [.25,.5,.75].every(f=>el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height*f)));
+ })).toBe(true);
+ await expect(dock).not.toHaveClass(/dockScrollHidden/,{timeout:1500});
+ await reset.tap();
+ await expect(date).toHaveValue(infoDate.current);
+ await dock.locator('[data-v=changes]').tap();
+ await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.current);
+ await expect(banner).toBeVisible();
+ await page.getByRole('button',{name:'Add overtime',exact:true}).press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Add overtime',exact:true});
+ await expect(sheet).toBeVisible();
+ await sheet.locator('#overtimeName').fill('Read-only fixture cover');
+ await expect(sheet.getByRole('button',{name:'Add overtime',exact:true})).toBeDisabled();
+ await sheet.getByRole('button',{name:'Close Add overtime',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').tap();
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.current);
+ await expect(banner).toBeVisible();
+ expect(await page.evaluate(()=>[readOnlyViewWrites,sharedWritesBlocked()])).toEqual([0,true]);
+});
