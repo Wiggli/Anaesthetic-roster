@@ -1237,7 +1237,7 @@ export function renderRecentActivityExperience(model: RecentActivity) {
   if (count) count.textContent = ' · ' + total;
   const heading = panel?.querySelector('summary');
   const newLabel = model.updated && model.updatedCount ? `, ${model.updatedCount} new` : '';
-  const label = `Night activity, ${total} ${total === 1 ? 'change' : 'changes'}${newLabel}. Opens in Changes.`;
+  const label = `Night activity, ${total} ${total === 1 ? 'change' : 'changes'}${newLabel}. Opens in Updates.`;
   if (heading && heading.getAttribute('aria-label') !== label) heading.setAttribute('aria-label', label);
   rootFor('recentActivityList')?.render(<RecentActivityList model={model} />);
   const chip = document.getElementById('changedSinceChip');

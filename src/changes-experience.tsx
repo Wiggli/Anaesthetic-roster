@@ -212,13 +212,14 @@ function History({ model }: { model: ChangesExperience }) {
   // Wait for the history model: the click state renders before loading is reported.
   useLayoutEffect(() => {
     if (!retryDate || retrying) return;
+    const view = document.body.dataset.view;
     if (retryDate === model.date && !refreshFailed && retryButton.current &&
-        document.activeElement === retryButton.current && document.body.dataset.view === 'changes' &&
+        document.activeElement === retryButton.current && (view === 'changes' || view === 'updates') &&
         !document.querySelector('dialog[open]')) {
       const summary = retryButton.current.closest('details')?.querySelector('summary');
       if (summary) {
         summary.focus({preventScroll: true});
-        revealDatedRosterTarget(summary, 'changes', model.date, summary.querySelector<HTMLElement>('.historySummaryCopy') ?? undefined);
+        revealDatedRosterTarget(summary, view, model.date, summary.querySelector<HTMLElement>('.historySummaryCopy') ?? undefined);
       }
     }
     setRetryDate('');
