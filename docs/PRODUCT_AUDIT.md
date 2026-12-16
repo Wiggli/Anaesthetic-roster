@@ -2322,3 +2322,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - A recorded absence still displayed the full duty timeline in the personal card, directly under Not working for this night. Keep leave status clear, but move the same team timeline behind a clearly labelled, keyboard-accessible disclosure. Preserve the on-duty timeline, DST cues and handover guidance.
 - Review narrow dark and typical light phone layouts, the original date, touch and keyboard use, returning to an on-duty roster, and a synthetic clock-change shift. No changes to roster data, assignment calculations or timings. See [Apple HIG: Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls) and [WCAG 2.2: Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).
+
+### Night Focus: keep keyboard context at rollover (88.313)
+
+- At 07:00 Malta, automatic following correctly selected the new shift but an active Focus review action could disappear and drop keyboard focus to the page. A different shift now gets a distinct dated review button. If the old action actually held focus and disappears, put focus on the new roster date rather than letting Enter act on a different shift or returning to the top of the page.
+- Keep manual date selection, focus the nurse moved elsewhere, same-night focus recovery, draft protections, timing and date guards. Verify with a synthetic Malta clock across 07:00 in both phone engines and with a pending review on either or both nights. See [WCAG 2.2: Focus Order](https://www.w3.org/WAI/WCAG22/Understanding/focus-order.html) and [Focus Visible](https://www.w3.org/WAI/WCAG22/Understanding/focus-visible.html).

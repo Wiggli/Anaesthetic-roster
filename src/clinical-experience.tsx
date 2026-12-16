@@ -817,13 +817,14 @@ function NightFocusStaffing({ model, previousAction }: { model: NightSummary; pr
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const date = model.date;
   useLayoutEffect(() => {
-    if (showing || !previousAction || previousAction.isConnected || !date ||
+    const changedNight = previousAction?.dataset.focusNight !== date;
+    if ((showing && !changedNight) || !previousAction || previousAction.isConnected || !date ||
         document.activeElement !== document.body || document.body.dataset.view !== 'today' ||
-        !document.documentElement.classList.contains('nightCalmMode') ||
+        document.body.classList.contains('authPending') || !document.documentElement.classList.contains('nightCalmMode') ||
         document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>('#datePick')?.value !== date) return;
-    const toggle = document.getElementById('nightCalmToggle');
-    if (toggle?.getClientRects().length) focusRosterTarget(toggle, () => revealDatedRosterTarget(toggle, 'today', date));
+    const target = document.getElementById(changedNight ? 'nightSelectedDateControl' : 'nightCalmToggle');
+    if (target?.getClientRects().length) focusRosterTarget(target, () => revealDatedRosterTarget(target, 'today', date));
   }, [date, previousAction, showing]);
   return showing ? (
     <div className="focusStaffingNotice">
@@ -831,7 +832,7 @@ function NightFocusStaffing({ model, previousAction }: { model: NightSummary; pr
         <strong>{short ? 'Extra cover needed' : 'Plan to confirm'}</strong>
         <span>{short ? 'Plan is provisional.' : 'Review the latest assignments.'}</span>
       </div>
-      <Pressable type="button" aria-describedby="focusStaffingStatus"
+      <Pressable key={date} type="button" data-focus-night={date} aria-describedby="focusStaffingStatus"
         onClick={() => short ? reviewCoverStaffing(date) : goToChanges('confirm', date)}>
         {short ? 'Review staffing' : rosterWarning ? 'Review plan' : 'Review and confirm'} <span aria-hidden="true">›</span>
       </Pressable>
@@ -1441,10 +1442,7 @@ export function renderNightExperience(model: NightSummary) {
   if (status) status.dataset.nightActionDate = model.date;
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => reviewCoverStaffing(model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
-  const focusStaffing = document.getElementById('nightFocusStaffing');
-  const previousFocusAction = focusStaffing && focusStaffing.dataset.nightActionDate === model.date
-    ? focusStaffing.querySelector<HTMLElement>('button:focus') ?? undefined : undefined;
-  if (focusStaffing) focusStaffing.dataset.nightActionDate = model.date || '';
+  const previousFocusAction = document.querySelector<HTMLElement>('#nightFocusStaffing button[data-focus-night]:focus') ?? undefined;
   rootFor('nightFocusStaffing')?.render(<NightFocusStaffing model={model} previousAction={previousFocusAction} />);
   const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');
   const activeDate = active?.dataset.nightPagerOrder ?? active?.dataset.pagerDrawDate ?? active?.dataset.nightCoverDate;

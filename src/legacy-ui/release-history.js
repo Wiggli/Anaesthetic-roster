@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.313","16 December 2026","Focus date at rollover",["Date stays clear."],"normal"],
   ["88.312","16 December 2026","Simpler Night on leave",["Times unchanged."],"normal"],
   ["88.311","16 December 2026","Plan review in Focus",["Review only."],"normal"],
   ["88.310","16 December 2026","Review cover from Night",["Names open team."],"normal"],

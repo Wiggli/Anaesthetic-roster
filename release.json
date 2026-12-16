@@ -1,10 +1,10 @@
 {
-  "version": "88.312",
+  "version": "88.313",
   "date": "16 December 2026",
-  "title": "Simpler Night on leave",
-  "summary": "When you are marked absent, the team’s duty timeline is available on tap instead of filling your personal card.",
+  "title": "Focus date at rollover",
+  "summary": "Keep keyboard focus on the new roster date if Focus was reviewing the previous night at rollover.",
   "changes": [
-    "Times unchanged."
+    "Date stays clear."
   ],
   "update_policy": "normal"
 }
