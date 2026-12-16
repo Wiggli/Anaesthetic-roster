@@ -8060,6 +8060,8 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'da
  await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
  await expect(card).toHaveAttribute('data-break-night',infoDate.date);
  await expect(card).toContainText(infoDate.person);
+ const datedContext=await page.locator('#breaksSelectedNightControl').getAttribute('aria-label');
+ await expect(card).toHaveAccessibleDescription(datedContext+' Second break',{timeout:1500});
  if(mode==='moved')await expect(page.locator('#breaksSelectedNightControl')).toBeFocused();
  else{
   await expect(card).toBeFocused();
