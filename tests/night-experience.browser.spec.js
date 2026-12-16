@@ -5587,6 +5587,15 @@ for(const [width,height,theme,mode] of [[320,490,'dark','live'],[440,620,'light'
  const notice=page.locator('#breakDate');
  const agree=notice.getByRole('button',{name:/Agree Pager parts/});
  await expect(agree).toBeVisible();
+ const coverage=page.getByRole('region',{name:'Labour Ward / Pager'});
+ await expect(coverage.getByText('Coverage note',{exact:true})).toHaveCount(0);
+ const notes=coverage.locator('p.coverageMessage');
+ await expect(notes).toHaveCount(2);
+ await expect(notes.first()).toContainText('still need to decide who works each part');
+ await expect(notes.last()).toHaveText('Whoever works the first part takes second break. Whoever works the second part takes first break.');
+ expect(await notes.evaluateAll(rows=>rows.every(row=>row.clientWidth>=row.parentElement.clientWidth-1&&row.scrollWidth<=row.clientWidth+1))).toBe(true);
+ await coverage.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('breaks-full-width-coverage-notes.png')});
  expect((await agree.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await agree.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('breaks-agree-pager-parts.png')});

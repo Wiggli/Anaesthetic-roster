@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.302","16 December 2026","Give Breaks coverage notes more room",["Saved Pager parts and turns keep their existing labels and times."],"normal"],
   ["88.301","16 December 2026","Make the next cover action easier to see",["The shortcut still opens Assignments for the same night."],"normal"],
   ["88.300","16 December 2026","Keep drafts open when a roster alert arrives",["If a form is open, the linked night waits until you close it."],"normal"],
   ["88.299","16 December 2026","Keep notifications in Night Roster",["Notification taps use a Night Roster window or open one, leaving other apps alone."],"normal"],

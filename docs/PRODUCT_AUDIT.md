@@ -2264,3 +2264,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - At 320×550px with enlarged text, the open theatre-cover action in Night was 205px tall in Chromium and 176px in WebKit. It repeated the instruction and a lengthy description of where it leads. Use a short action-led label following [Apple’s button guidance](https://developer.apple.com/design/human-interface-guidelines/buttons), keep the exact Part and theatre position, and retain the Assignments destination in the accessible name. The generic no-task entry keeps its explanatory line.
 - Measure the action on the first screen above the dock, prove it is hittable and at least 44px tall, keep Focus mode and the generic fallback intact, navigate into the same selected night's Assignments, and verify no staffing write. Test narrow dark and larger light emulated phones with larger text.
+
+## Release 88.302, 16 December 2026
+
+- In Breaks, ordinary Labour Ward / Pager notes repeated a generic “Coverage note” label. At 320px the useless left column cost 72px plus the column gap even though the actual guidance was short prose. Let ordinary notes use the full row and [reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow) at larger text. Keep the words and structured Pager part/turn labels, names and times intact.
+- Test narrow dark and larger light emulated phones with the six-nurse Pager decision pending, plus agreed parts and saved seven-nurse turns. Confirm the full-width guidance is unchanged, there is no horizontal clipping, and the same dated Agree Pager parts route remains available in live, paused and concurrently changed fixtures.

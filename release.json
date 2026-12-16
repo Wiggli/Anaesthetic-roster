@@ -1,10 +1,10 @@
 {
-  "version": "88.301",
+  "version": "88.302",
   "date": "16 December 2026",
-  "title": "Make the next cover action easier to see",
-  "summary": "Shorten Night’s theatre cover action without losing the exact position.",
+  "title": "Give Breaks coverage notes more room",
+  "summary": "Make room for the actual Labour Ward and Pager guidance instead of repeating Coverage note beside each paragraph.",
   "changes": [
-    "The shortcut still opens Assignments for the same night."
+    "Saved Pager parts and turns keep their existing labels and times."
   ],
   "update_policy": "normal"
 }
