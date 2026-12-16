@@ -1,8 +1,10 @@
 {
-  "version": "88.327",
+  "version": "88.328",
   "date": "16 December 2026",
-  "title": "Staffing recovery",
-  "summary": "Retry if staffing forms did not load.",
-  "changes": ["Clear recovery."],
+  "title": "Dated break summary",
+  "summary": "Personal break includes the night for screen readers.",
+  "changes": [
+    "Break date."
+  ],
   "update_policy": "quiet"
 }

@@ -591,6 +591,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const live = useSyncExternalStore(subscribeRosterTransport, readRosterTransport) && !warning;
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
   const freshnessDescription = warning ? ' breakConnectionText' : '';
+  const selectedNight = <span id="personalBreakNight" hidden>Selected night: {model.formattedDate}</span>;
   const current = live && model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
@@ -614,11 +615,13 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
-    return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+    return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'personalBreakNight breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+      {selectedNight}
       <strong>Your break</strong> · {mine}{warningCopy}
     </section>;
   }
-  return <section ref={personal} className="personalBreakSummary" aria-label="Your break" aria-describedby={(provisionalGroup ? 'personalBreakAssignment breakDate' : 'personalBreakAssignment') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+  return <section ref={personal} className="personalBreakSummary" aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+    {selectedNight}
     <span className="personalBreakEyebrow">Your break</span>
     {warningCopy}
     <div className="personalBreakMain">
