@@ -634,11 +634,12 @@ function announceBreakPagerChange(model: BreakSummary) {
   if (!announcement) return;
   const previous = previousBreakPager;
   const state = model.pager || (model.agreed && !model.pending ? 'agreed' : '');
-  const order = state === 'set' ? model.notes.filter(note => /^Pager turn [1-3]:/.test(note)) : [];
+  const order = state === 'set' ? model.notes.filter(note => /^Pager turn [1-3]:/.test(note))
+    : state === 'agreed' ? model.notes.filter(note => /^(First|Second) part Labour Ward \/ Pager:/.test(note)) : [];
   const count = model.nurseCount, pending = model.pending;
   const review = Boolean(model.confirm && !pending && state !== 'pending');
   previousBreakPager = { date: model.date, state, order, count, pending, review };
-  const changedTurn = state === 'set' && previous?.state === 'set' && previous.order.length === order.length
+  const changedTurn = (state === 'set' || state === 'agreed') && previous?.state === state && previous.order.length === order.length
     ? order.find((turn, index) => turn !== previous.order[index]) : undefined;
   if (previous?.date === model.date && previous.state === state && !changedTurn && previous.count === count && previous.pending === pending && previous.review === review) return;
   const coverChange = count === 5 && previous?.count === 4
@@ -650,7 +651,7 @@ function announceBreakPagerChange(model: BreakSummary) {
     document.visibilityState === 'visible' && !document.body.classList.contains('authPending') &&
     !document.querySelector('dialog[open]');
   const text = canAnnounce
-    ? coverChange || (updated ? `Pager order updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
+    ? coverChange || (updated ? `Pager ${state === 'agreed' ? 'parts' : 'order'} updated. ${updated.label}: ${updated.value}, ${updated.detail}.`
       : state === 'pending' ? 'Pager times are now pending. Theatre break groups are still shown.'
       : previous.state !== 'pending' ? review && !previous.review ? 'The break plan has changed and needs confirmation.' : ''
       : state === 'set' ? 'Pager times are now saved.'

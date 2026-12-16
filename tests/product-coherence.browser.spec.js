@@ -718,3 +718,53 @@ for(const [width,height,theme,mode] of [[320,420,'dark','overtime'],[440,575,'li
  await expect(sheet.locator('.staffingSheetDate')).toBeVisible();
  expect(await page.evaluate(()=>staffingCopyAttempts)).toBe(1);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','active'],[440,620,'light','elsewhere']])test(`Breaks saved six-nurse Pager revision follows the selected date ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date('2026-11-25T22:15:00Z'));await openReview(page);
+ const infoDate=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date,stamp='2026-11-25T22:00:00Z',cover='Fixture Sixth Nurse';
+  nightChanges={};nightRoleOverrides={};nightOvertime={[date]:[{id:'sixth',nurse_name:cover,allocation_key:'reliever',updated_at:stamp}]};
+  labourOrders={[date]:{first_part_name:base.pager,second_part_name:cover,updated_at:stamp}};
+  nightPlanStatuses={[date]:{published_at:stamp,revision:1}};
+  currentUser={id:'fixture-breaks-pager',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.breakPagerWrites=0;runRosterMutation=async()=>{breakPagerWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');return {date,cover,pager:professionalName(base.pager),original:base.pager};
+ },{periods:require('./fixtures/establishment-periods.json'),theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+ const list=page.locator('#breakList'),live=page.locator('#breakPlanChangeAnnouncement'),dateControl=page.locator('#breaksSelectedNightControl');
+ const coverage=list.getByRole('region',{name:'Labour Ward / Pager'});
+ await expect(coverage).toContainText(infoDate.cover);
+ await dateControl.focus();await expect(dateControl).toBeFocused();
+ if(mode==='elsewhere')await dock.locator('[data-v=changes]').press('Enter');
+ await page.evaluate(({date,cover,original})=>{
+  const stamp='2026-11-25T22:10:00Z';
+  labourOrders[date]={first_part_name:cover,second_part_name:original,updated_at:stamp};
+  nightPlanStatuses[date]={published_at:stamp,revision:2};render();
+ },infoDate);
+ if(mode==='elsewhere'){
+  await expect(live).toHaveText('');
+  await expect(page.locator('#changesDatePick')).toHaveValue(infoDate.date);
+  await dock.locator('[data-v=breaks]').press('Enter');
+ }
+ const {first,second}=await page.evaluate(()=>{const b=breakData(applyChanges(cur()));return {first:b.notes[0],second:b.notes[1]}});
+ expect(first).toContain(infoDate.cover);expect(second).toContain(infoDate.pager);
+ await expect(coverage).toContainText(infoDate.cover);await expect(coverage).toContainText(infoDate.pager);
+ if(mode==='active')await expect(dateControl).toBeFocused();
+ await expect(page.locator('#breakDatePick')).toHaveValue(infoDate.date);
+ await page.screenshot({path:info.outputPath('six-person-pager-order-revised.png')});
+ if(mode==='active'){
+  await expect(live).toContainText('Pager parts updated. First part: '+infoDate.cover);
+  const updates=await live.evaluate(el=>new Promise(resolve=>{
+   let count=0;const listener=new MutationObserver(records=>{count+=records.length});
+   listener.observe(el,{childList:true,subtree:true,characterData:true});
+   render();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{listener.disconnect();resolve(count)}));
+  }));
+  expect(updates).toBe(0);
+ }else await expect(live).toHaveText('');
+ expect(await page.evaluate(()=>breakPagerWrites)).toBe(0);
+});
