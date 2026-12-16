@@ -391,7 +391,12 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`The
  },theme);
  const details=[];
  for(const view of ['today','changes','breaks','chat']){
-  await page.locator(`.bottom [data-v="${view}"]`).press('Enter');
+  if(view==='chat'){
+   await page.locator('.bottom [data-quick-rudder]').press('Enter');
+   const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+   await actions.getByRole('button',{name:'Chat',exact:true}).press('Enter');
+   await expect(actions).toBeHidden();
+  }else await page.locator(`.bottom [data-v="${view}"]`).press('Enter');
   const scope=page.locator('#'+view);
   await expect(scope).toBeVisible();
   const brand=scope.locator('.appInstitutionRow .primaryInstitutionBrand').first();
