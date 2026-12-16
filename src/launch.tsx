@@ -97,13 +97,61 @@ window.addEventListener('roster:recent-activity', (event: Event) => {
   import('./clinical-experience').then(({ renderRecentActivityExperience }) => renderRecentActivityExperience((event as CustomEvent).detail));
 });
 
-let changesRequest = 0;
-window.addEventListener('roster:changes', (event: Event) => {
-  const request = ++changesRequest;
-  const model = (event as CustomEvent).detail;
-  import('./changes-experience').then(({ renderChangesExperience }) => {
-    if (request === changesRequest && !document.body.classList.contains('authPending')) renderChangesExperience(model);
+type ChangesModule = typeof import('./changes-experience');
+let changesModel: Parameters<ChangesModule['renderChangesExperience']>[0] | undefined;
+let changesModule: ChangesModule | undefined;
+let changesLoading = false;
+let changesLoadError = false;
+const staffingLoadRecovery = document.getElementById('staffingLoadRecovery');
+const retryStaffingLoad = document.querySelector<HTMLButtonElement>('#retryStaffingLoad');
+function staffingLoadMessage(copy: string) {
+  const message = document.getElementById('staffingLoadMessage');
+  if (message && message.textContent !== copy) message.textContent = copy;
+}
+function showChangesModule() {
+  if (document.body.classList.contains('authPending') || !changesModule || !changesModel) return;
+  changesModule.renderChangesExperience(changesModel);
+  if (staffingLoadRecovery) staffingLoadRecovery.hidden = true;
+}
+function loadChangesModule(retry = false) {
+  if (changesLoading || (!retry && changesLoadError)) return;
+  changesLoading = true;
+  retryStaffingLoad?.setAttribute('aria-disabled', 'true');
+  if (retry) staffingLoadMessage('Opening staffing forms…');
+  // The failed module URL can remain cached by the browser. Retry via a separate lazy entry.
+  const loading = retry ? import('./changes-experience?staffing-retry') as Promise<ChangesModule> : import('./changes-experience');
+  loading.then(module => {
+    changesLoading = false;
+    changesLoadError = false;
+    changesModule = module;
+    const keepFocus = retry && document.activeElement === retryStaffingLoad && document.body.dataset.view === 'changes';
+    showChangesModule();
+    if (keepFocus) document.getElementById('changesStaffingPane')?.focus();
+  }, () => {
+    changesLoading = false;
+    changesLoadError = true;
+    if (!staffingLoadRecovery) return;
+    (window as Window & { cancelQuickStaffing?: () => void }).cancelQuickStaffing?.();
+    const progress = document.getElementById('staffingShortcutProgress');
+    if (progress) {
+      progress.textContent = '';
+      progress.classList.add('srOnly');
+    }
+    staffingLoadRecovery.hidden = false;
+    staffingLoadMessage(retry ? 'Staffing forms still could not load. Reconnect, then close and reopen the app.' : 'The staffing forms could not load. Reconnect if needed, then try again.');
+    const keepFocus = retry && document.activeElement === retryStaffingLoad && document.body.dataset.view === 'changes';
+    if (retryStaffingLoad) retryStaffingLoad.hidden = retry;
+    retryStaffingLoad?.removeAttribute('aria-disabled');
+    if (keepFocus) document.getElementById('staffingLoadMessage')?.focus();
   });
+}
+retryStaffingLoad?.addEventListener('click', () => {
+  (window as Window & { cancelQuickStaffing?: () => void }).cancelQuickStaffing?.();
+  loadChangesModule(true);
+});
+window.addEventListener('roster:changes', (event: Event) => {
+  changesModel = (event as CustomEvent).detail;
+  if (changesModule) showChangesModule(); else loadChangesModule();
 });
 
 let confirmationRequest = 0;

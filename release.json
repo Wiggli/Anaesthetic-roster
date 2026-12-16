@@ -1,10 +1,8 @@
 {
-  "version": "88.326",
+  "version": "88.327",
   "date": "16 December 2026",
-  "title": "Roster dates",
-  "summary": "See the first date sooner on small phones.",
-  "changes": [
-    "Same filters."
-  ],
+  "title": "Staffing recovery",
+  "summary": "Retry if staffing forms did not load.",
+  "changes": ["Clear recovery."],
   "update_policy": "quiet"
 }

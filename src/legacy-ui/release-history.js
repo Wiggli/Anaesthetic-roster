@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.327","16 December 2026","Staffing recovery",["Clear recovery."],"quiet"],
   ["88.326","16 December 2026","Roster dates",["Same filters."],"quiet"],
   ["88.325","16 December 2026","Easier sign-in",["Less introductory text."],"quiet"],
   ["88.324","16 December 2026","Review changed share",["Review first."],"quiet"],
