@@ -1095,3 +1095,14 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 }
 
 .staffingShortcutProgress:not(.srOnly) { margin: 4px 0 12px; color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
+
+/* Keep the first date in reach without shrinking roster controls or text. */
+@media (max-width: 359px) {
+  #roster .rosterPageHeader { gap: 4px; margin-bottom: 6px; }
+  #roster .toolbar { gap: 6px; margin-bottom: 8px; }
+  #roster .rosterExperienceShell { gap: 6px; }
+  #roster .rosterPeriodControls { gap: 4px 8px; }
+  #roster .rosterOverviewSummary { gap: 4px 8px; padding-block: 4px; }
+  #roster .rosterOverviewSummary button { padding: 4px; }
+  #roster .rosterWorkload > summary { padding-block: 4px; }
+}
