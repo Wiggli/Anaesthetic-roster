@@ -38,7 +38,7 @@ export function highlightProductFocus(target: HTMLElement) {
   window.setTimeout(() => target.classList.remove('focusPulse'), 900);
 }
 
-export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes', date: string, priority?: HTMLElement) {
+export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes', date: string, priority?: HTMLElement, focusBox = target) {
   const selector = { today: '#datePick', breaks: '#breakDatePick', changes: '#changesDatePick' }[view];
   const reveal = () => {
     if (document.activeElement !== target || document.body.dataset.view !== view ||
@@ -53,7 +53,7 @@ export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'br
     const bottom = Math.min(viewportBottom, dock?.top ?? viewportBottom,
       receipt?.getClientRects().length ? receipt.getBoundingClientRect().top : viewportBottom) - 6;
     if (bottom <= top) return;
-    let item = target.getBoundingClientRect();
+    let item = focusBox.getBoundingClientRect();
     // At large type on short screens, show the key detail when the whole destination cannot fit.
     if (priority && target.contains(priority) && item.height > bottom - top) item = priority.getBoundingClientRect();
     if (item.top >= top && item.bottom <= bottom) return;

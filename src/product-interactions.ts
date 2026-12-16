@@ -108,7 +108,13 @@ export function focusDatedPagerBrief(date: string) {
   if (document.activeElement !== heading) return false;
   highlightProductFocus(heading);
   window.dispatchEvent(new Event('roster:dock-route-settled'));
-  const reveal = () => revealDatedRosterTarget(heading, 'changes', date, heading.querySelector('time') ?? undefined);
+  keepDatedPagerTargetVisible(heading, date, heading.querySelector('time') ?? undefined);
+  return true;
+}
+(window as Window & { focusPagerBrief?: (date: string) => boolean }).focusPagerBrief = focusDatedPagerBrief;
+
+function keepDatedPagerTargetVisible(target: HTMLElement, date: string, priority?: HTMLElement, focusBox?: HTMLElement) {
+  const reveal = () => revealDatedRosterTarget(target, 'changes', date, priority, focusBox);
   reveal();
   // The compact dated header can appear after scrolling into Changes.
   const chrome = document.querySelector('.scrollGlassHeader');
@@ -120,11 +126,9 @@ export function focusDatedPagerBrief(date: string) {
     observer.observe(chrome, { attributes: true, attributeFilter: ['hidden', 'class'] });
     for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown'])
       window.addEventListener(event, stop, { capture: true, passive: true, signal: input.signal });
-    heading.addEventListener('blur', stop, { once: true, signal: input.signal });
+    target.addEventListener('blur', stop, { once: true, signal: input.signal });
   }
-  return true;
 }
-(window as Window & { focusPagerBrief?: (date: string) => boolean }).focusPagerBrief = focusDatedPagerBrief;
 
 function keepInlinePagerFocus() {
   const brief = document.querySelector<HTMLFieldSetElement>('#pagerBrief');
@@ -133,13 +137,44 @@ function keepInlinePagerFocus() {
   if (!brief || !status || !date) return;
   let previous: HTMLElement | null = null;
   let openedFor = '';
+  let pendingChoice: AbortController | undefined;
+  let arrowNavigation = false;
+  brief.addEventListener('keydown', event => {
+    arrowNavigation = event.isTrusted && event.key.startsWith('Arrow') &&
+      event.target instanceof HTMLInputElement && event.target.type === 'radio';
+  }, true);
+  const endArrowNavigation = () => { arrowNavigation = false; };
+  brief.addEventListener('keyup', endArrowNavigation, true);
+  brief.addEventListener('pointerdown', endArrowNavigation, true);
+  const keepChoiceVisible = (target: EventTarget | null) => {
+    if (!(target instanceof HTMLInputElement) || !target.matches('input[type=radio]') || target !== previous) return;
+    const night = openedFor, row = target.closest('label');
+    if (!night || !row || brief.querySelector('time')?.dateTime !== night) return;
+    // WebKit can suppress :focus-visible when its native radio arrow action moves focus.
+    const fromArrow = arrowNavigation;
+    pendingChoice?.abort();
+    const input = pendingChoice = new AbortController();
+    const stop = () => input.abort();
+    for (const event of ['pointerdown', 'touchmove', 'wheel', 'keydown'])
+      window.addEventListener(event, stop, { capture: true, passive: true, signal: input.signal });
+    target.addEventListener('blur', stop, { once: true, signal: input.signal });
+    // The native key action can finish scrolling after focusin. Wait for the
+    // radio selection and the second-part preview to settle before revealing.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!input.signal.aborted && (fromArrow || target.matches(':focus-visible')) && document.activeElement === target)
+        keepDatedPagerTargetVisible(target, night, undefined, row);
+      stop();
+    }));
+  };
   document.addEventListener('focusin', ({ target }) => {
     if (target === status) return;
     // Quick actions lands on the legend before the nurse chooses an order.
     previous = target instanceof HTMLElement && brief.contains(target) &&
       target.matches('legend,input[type=radio],#savePagerBrief') ? target : null;
     openedFor = previous ? date.value : '';
+    keepChoiceVisible(target);
   });
+  brief.addEventListener('change', ({target}) => keepChoiceVisible(target));
   const focus = (target: HTMLElement) => {
     target.focus({ preventScroll: true });
     const box = target.getBoundingClientRect();

@@ -1,10 +1,10 @@
 {
-  "version": "88.286",
+  "version": "88.287",
   "date": "16 December 2026",
-  "title": "Keep Pager setup within reach",
-  "summary": "Show the question above the dock and Undo.",
+  "title": "Keep Pager choices readable",
+  "summary": "Keep the focused nurse’s name clear of the dock and Undo.",
   "changes": [
-    "Pager shortcuts keep focus on the correct night and respect other controls."
+    "Pager choice names stay visible during keyboard navigation."
   ],
   "update_policy": "normal"
 }

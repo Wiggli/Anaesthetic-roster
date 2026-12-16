@@ -5273,6 +5273,8 @@ for(const [width,height,theme,mode] of [[320,490,'dark','back to six'],[440,620,
 for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light'],[812,375,'dark']])test(`Pager and Assignments have a visible keyboard outline ${width} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
  const date=await page.evaluate(theme=>{
+  // The return shortcut uses Malta’s time of day; keep this fixture after handover.
+  const now=Date.parse('2026-11-26T07:00:00Z');appNowMs=()=>now;appNow=()=>new Date(now);
   const base=cur(),date=base.date;
   nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   nightOvertime[date][0].allocation_key='reliever';

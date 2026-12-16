@@ -2182,3 +2182,9 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - Night and Breaks → two-nurse Pager setup: centring the question at 320×410 put part of its date and heading behind a staffing Undo. Reveal the existing question above the dock and Undo as the compact header appears. Night no longer moves focus away from a control the nurse already selected, and if the automatic date changed, the focus goes to the new date instead of the old Pager choice. The same saved staffing, Undo deadline, choice and write guards are unchanged.
 - Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) through real Night and Breaks shortcuts with six-person synthetic staffing, a dated Undo, deliberate focus movement, simulated 07:00 rollover, and touch on a larger phone. Check that the question fits, old Undo stays actionable, and no record is sent in Chromium/WebKit. No physical iPhone test.
+
+## Release 88.287, 16 December 2026
+
+- In the two-nurse Pager choice, Tab and arrow keys could focus a radio button while all or part of the nurse’s name was obscured behind a staffing Undo or the compact header. Reveal the entire focused option for keyboard navigation; keep the native radio interaction, dated Undo, and touch-to-Save behaviour.
+- Check the label’s bounds and unobstructed hit area during Tab, arrow navigation and Shift+Tab on short dark and larger light synthetic phone views. Verify the selected nurse, Save and original dated Undo stay available without sending a record. No change to Pager decisions or staffing rules.
+- Fix the existing keyboard-outline test’s dependence on the real time of day: pin its synthetic clock after Malta handover so the expected next-night shortcut is consistent.
