@@ -9034,3 +9034,51 @@ for(const [width,height,theme,method] of [[320,490,'dark','keyboard'],[440,620,'
  await expect(sheet.locator('[data-final-allocation="first1"]')).toBeVisible();
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,prior,target,direction,handover] of [[320,490,'dark','2027-03-23','2027-03-27','forward','04:00'],[440,620,'light','2027-10-26','2027-10-30','back','03:00 after']])test(`A clock-change preview stays with the correct night ${direction} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'no-preference'});await openReview(page);
+ const earlier=await page.evaluate(({prior,target,theme,periods})=>{
+  const before=addDays(prior,-4);
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;
+  R=[before,prior,target,addDays(target,4)].map(day=>calculateNight(day));idx=1;
+  initialNightChosen=true;nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  currentUser={id:'fixture-clock-preview',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.clockGuideWrites=0;runRosterMutation=()=>{clockGuideWrites++;throw new Error('Unexpected mocked write')};
+  maybeLiveClockChangeNotification=()=>{};syncServerClock=async()=>{};checkSharedRevision=async()=>({changed:false});
+  markClockChangeEducationSeen(target);setSharedSyncState('live','');render();show('today');
+  return before;
+ },{prior,target,theme,periods});
+ const notice=page.locator('#nightClockChange');
+ const talk=notice.getByRole('button',{name:'Timing details'});
+ const modal=page.locator('#onboardingDialog');
+ await expect(notice).toContainText('Clocks move '+direction+' one hour');
+ await expect(notice).toContainText(handover);
+ await expect(talk).toBeVisible();
+ await talk.press('Enter');
+ await expect(modal).toBeVisible();
+ await expect(modal).toContainText(handover);
+ await expect(page.locator('#datePick')).toHaveValue(prior);
+ await page.screenshot({path:info.outputPath('correct-clock-change-preview.png')});
+ await modal.getByRole('button',{name:'Got it',exact:true}).press('Enter');
+ await expect(modal).toBeHidden();
+ await page.evaluate(()=>{
+  document.querySelector('#nightClockChange .clockChangeLearn').click();
+  document.querySelector('#prevNightBtn').click();
+ });
+ await expect(page.locator('#datePick')).toHaveValue(earlier);
+ await page.waitForTimeout(380); // Wait past the existing 240ms motion delay.
+ await expect(modal).toBeHidden();
+ await page.locator('#nextNightBtn').press('Enter');
+ await page.locator('#nextNightBtn').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(target);
+ await page.locator('.bottom [data-v=breaks]').press('Enter');
+ const breaksNotice=page.locator('#breakClockChange');
+ await expect(breaksNotice).toContainText('Equal handover');
+ await expect(breaksNotice).toContainText(handover);
+ await breaksNotice.getByRole('button',{name:'Why?'}).press('Enter');
+ await expect(modal).toBeVisible();
+ await expect(modal).toContainText(handover);
+ await modal.getByRole('button',{name:'Got it',exact:true}).press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(target);
+ expect(await page.evaluate(()=>clockGuideWrites)).toBe(0);
+});
