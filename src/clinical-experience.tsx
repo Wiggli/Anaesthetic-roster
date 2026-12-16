@@ -919,8 +919,9 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
   const secondMine = model.dutyPart === 'second';
   const liveLabel = liveClockLabel(model, value);
   const beforeMidnight = Boolean(start && value.getTime() < start);
-  const currentSide = beforeMidnight ? 'Theatre parts start at 00:00' : progress === null
-    ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
+  const currentSide = model.action === 'absence' ? 'Team duty times'
+    : beforeMidnight ? 'Theatre parts start at 00:00' : progress === null
+      ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
     : progress < handoverPct ? 'First Part now' : 'Second Part now';
   const openClockHelp = () => { if (model.clockChange) window.dispatchEvent(new CustomEvent('roster:clock-change-guide')); };
   const theatre = Boolean(model.pagerTimeline || model.pagerTimesPending);
@@ -1180,9 +1181,13 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         </Pressable>
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
-      {model.pagerTimeline?.periods.length === 3
-        ? <details className="pagerTheatreTimeline"><summary>Theatre timeline</summary><NightTimeline model={model} value={value} /></details>
-        : <NightTimeline model={model} value={value} />}
+      {model.action === 'absence'
+        ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
+            <summary>Team timeline</summary><NightTimeline model={model} value={value} />
+          </details>
+        : model.pagerTimeline?.periods.length === 3
+          ? <details className="pagerTheatreTimeline"><summary>Theatre timeline</summary><NightTimeline model={model} value={value} /></details>
+          : <NightTimeline model={model} value={value} />}
 
       {model.action === 'choose' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={openNameSetup}>
         Choose your name

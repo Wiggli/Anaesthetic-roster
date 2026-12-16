@@ -2317,3 +2317,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - If a colleague replaces previously confirmed theatre cover, Focus can hide the existing confirmation shortcut while the updated roster is visible. Show the same plan-review action in Focus without showing the full staffing section. Retain the offline/stale review label, guarded same-date route and explicit confirmation in Assignments.
 - Regression is visible in a five-nurse synthetic night with a same-night replacement after publication. Check initial confirmed state, changed roster review on the same date, no writes by opening, and focus recovery when another session confirms it. Adjacent shortages and Breaks review are covered. Apply [Apple HIG: Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) and [WCAG 2.2: Status Messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+### Night: keep team times separate when off duty (88.312)
+
+- A recorded absence still displayed the full duty timeline in the personal card, directly under Not working for this night. Keep leave status clear, but move the same team timeline behind a clearly labelled, keyboard-accessible disclosure. Preserve the on-duty timeline, DST cues and handover guidance.
+- Review narrow dark and typical light phone layouts, the original date, touch and keyboard use, returning to an on-duty roster, and a synthetic clock-change shift. No changes to roster data, assignment calculations or timings. See [Apple HIG: Disclosure controls](https://developer.apple.com/design/human-interface-guidelines/disclosure-controls) and [WCAG 2.2: Headings and Labels](https://www.w3.org/WAI/WCAG22/Understanding/headings-and-labels.html).

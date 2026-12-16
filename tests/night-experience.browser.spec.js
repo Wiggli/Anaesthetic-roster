@@ -9231,3 +9231,37 @@ for(const [width,height,theme,source] of [[320,610,'dark','keyboard'],[440,860,'
  await expect(night.locator('#nightCalmToggle')).toBeFocused();
  expect(await page.evaluate(()=>focusReviewWrites)).toBe(0);
 });
+
+for(const [width,height,theme,date,method] of [[320,610,'dark','2026-11-25','keyboard'],[440,860,'light','2026-10-24','touch']])test(`Night keeps the team timeline accessible without showing it as the absent nurse’s own duty ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({periods,theme,date,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date===date);
+  nightSelectionMode='manual';setThemePreference(theme);if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  const base=cur();appStorage.setItem('anaes_my_name',base.second2);
+  nightChanges={[date]:[{id:'leave',absent_name:base.second2,reason:'Leave',updated_at:date+'T21:40:00Z'}]};
+  window.absentTimelineWrites=0;runRosterMutation=()=>{absentTimelineWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');
+ },{periods,theme,date,width});
+ const hero=page.locator('#personalNightCard');
+ await expect(hero).toContainText('Not working for this night');await expect(hero).toContainText('Leave recorded');
+ const timeline=hero.locator('.nightTimeline');
+ await page.screenshot({path:info.outputPath('absence-card-closed.png')});
+ await expect(timeline).toBeHidden({timeout:1800});
+ const summary=hero.getByText('Team timeline',{exact:true});
+ await expect(summary).toBeVisible();
+ expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(date==='2026-10-24')await expect(hero.locator('.personalClockException')).toBeVisible();
+ if(method==='touch')await summary.tap();else await summary.press('Enter');
+ await expect(timeline).toBeVisible();
+ await expect(timeline).toContainText('00:00');await expect(timeline).toContainText('07:00');
+ if(date==='2026-10-24')await expect(timeline).toContainText('02:00²');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await page.screenshot({path:info.outputPath('absence-card-open.png')});
+ if(method==='touch')await summary.tap();else await summary.press('Enter');
+ await expect(timeline).toBeHidden();
+ await page.evaluate(date=>{nightChanges[date]=[];render()},date);
+ await expect(hero).not.toContainText('Not working for this night');
+ await expect(hero.getByText('Team timeline',{exact:true})).toHaveCount(0);
+ await expect(timeline).toBeVisible();
+ expect(await page.evaluate(()=>absentTimelineWrites)).toBe(0);
+});

@@ -1,10 +1,10 @@
 {
-  "version": "88.311",
+  "version": "88.312",
   "date": "16 December 2026",
-  "title": "Plan review in Focus",
-  "summary": "Review pending plans directly from Focus.",
+  "title": "Simpler Night on leave",
+  "summary": "When you are marked absent, the team’s duty timeline is available on tap instead of filling your personal card.",
   "changes": [
-    "Review only."
+    "Times unchanged."
   ],
   "update_policy": "normal"
 }
