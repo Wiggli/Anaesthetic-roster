@@ -75,7 +75,12 @@ for (const width of [320, 360, 390, 412, 430]) {
       await expect(page.locator('#accountHomeHub')).toBeVisible();
     }
     await page.locator('#closeAccountSheet').click();
-    for(const v of ['changes','breaks','chat','today','changes','breaks','chat','today']) await page.locator(`.bottom [data-v="${v}"]`).click();
+    for(const v of ['changes','breaks','chat','today','changes','breaks','chat','today']){
+      if(v==='chat'){
+        await page.locator('.bottom [data-quick-rudder]').click();
+        await page.locator('#actionsChat').click();
+      }else await page.locator(`.bottom [data-v="${v}"]`).click();
+    }
     await expect(page.locator('#today')).toBeVisible();
     await page.evaluate(() => {document.body.classList.add('dark');document.documentElement.dataset.theme='dark'});
     for(const v of ['today','changes','breaks','chat']) {await page.evaluate(v=>show(v),v);await assertNoOverflow(page,'#'+v);}
