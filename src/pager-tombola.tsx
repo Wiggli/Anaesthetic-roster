@@ -15,7 +15,7 @@ export type PagerTombolaModel = {
 };
 
 type DrawResult = { order: string[]; error?: never } | { order?: never; error: string; refresh?: true };
-type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'confirm' | 'done' | 'refresh' | 'retry';
+type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'cancel-redraw' | 'done' | 'refresh' | 'retry';
 type DrawPhase = 'ready' | 'shuffling' | 'revealing' | 'saving' | 'complete';
 type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
 
@@ -89,6 +89,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const staffingChangeId = feedbackId + '-staffing';
   const writeNoticeId = feedbackId + '-connection';
   const refreshErrorId = feedbackId + '-refresh';
+  const redrawNoticeId = feedbackId + '-redraw';
   const tokens = useRef(new Map<string, HTMLSpanElement>());
   const results = useRef<(HTMLElement | null)[]>([]);
   const effects = useRef<HTMLDivElement>(null);
@@ -225,7 +226,16 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     const action = sheet.querySelector<HTMLElement>(`[data-pager-focus="${target}"]:not(:disabled)`);
     if (target === 'refresh') refreshControl.current?.focus();
     else if (target === 'retry') (retry.current?.disabled ? closeButton.current : retry.current)?.focus();
-    else if (target === 'choice' && pool.saved && scrollArea.current && action) {
+    else if (target === 'cancel-redraw' && scrollArea.current && action) {
+      action.focus({preventScroll: true});
+      const area = scrollArea.current, areaBounds = area.getBoundingClientRect(), viewport = window.visualViewport;
+      const top = Math.max(areaBounds.top, viewport?.offsetTop ?? 0) + 8;
+      const bottom = Math.min(areaBounds.bottom, (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight)) - 8;
+      const group = action.closest('.pagerRedrawConfirmation')?.getBoundingClientRect();
+      const bounds = group && group.height <= bottom - top ? group : action.getBoundingClientRect();
+      if (bounds.bottom > bottom) area.scrollTop += bounds.bottom - bottom;
+      else if (bounds.top < top) area.scrollTop += bounds.top - top;
+    } else if (target === 'choice' && pool.saved && scrollArea.current && action) {
       // Start at the saved-order explanation without losing the keyboard target.
       const area = scrollArea.current;
       action.focus({preventScroll: true});
@@ -490,17 +500,17 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           {manualOrder ? <>
             <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || !manualChanged || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
             <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { nextFocus.current = 'manual'; setManualOrder(null); setError(''); }}>Cancel</Pressable>
-          </> : confirmRedraw ? <>
-            <p>Redrawing will replace the saved Pager order for everyone.</p>
-            <Pressable type="button" className="primary wide" data-pager-focus="confirm" disabled={!canEdit} onClick={() => void save()}>Confirm redraw</Pressable>
-            <Pressable type="button" className="pagerDrawQuiet" onClick={() => { nextFocus.current = 'redraw'; setConfirmRedraw(false); }}>Cancel</Pressable>
-          </> : <>
+          </> : confirmRedraw ? <div className="pagerRedrawConfirmation">
+            <p id={redrawNoticeId}>Redrawing will replace the saved Pager order for everyone.</p>
+            <Pressable type="button" className="pagerDrawQuiet" data-pager-focus="cancel-redraw" aria-describedby={redrawNoticeId} onClick={() => { nextFocus.current = 'redraw'; setConfirmRedraw(false); }}>Cancel</Pressable>
+            <Pressable type="button" className="primary wide" aria-describedby={redrawNoticeId} disabled={!canEdit} onClick={() => void save()}>Confirm redraw</Pressable>
+          </div> : <>
             <div className="pagerDrawChoices">
               {phase === 'complete'
                 ? <Pressable type="button" className="primary" data-pager-focus="done" onClick={() => dialog.current?.close()}>Done</Pressable>
                 : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
               {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(pool.saved ? [...pool.names] : model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
-              {!busy && pool.saved && <Pressable ref={retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'confirm'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
+              {!busy && pool.saved && <Pressable ref={retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'cancel-redraw'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
             </div>
             {writeNotice === null && !model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
             {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}

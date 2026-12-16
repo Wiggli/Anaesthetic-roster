@@ -7448,6 +7448,8 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Sev
  await expect(sheet.getByRole('status')).toHaveText('Saved');
  await focusedAndVisible(done);
  await redraw.press('Enter');
+ await focusedAndVisible(cancel);
+ await cancel.press('Tab');
  await focusedAndVisible(confirm);
  await cancel.press('Enter');
  await focusedAndVisible(redraw);
@@ -9357,4 +9359,44 @@ for(const [width,height,theme,kind] of [[320,700,'dark','absence'],[320,700,'lig
  expect((await opener.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await expect(page.locator('#changesDatePick')).toHaveValue(data.date);
  expect(await page.evaluate(()=>recordTapWrites)).toBe(0);
+});
+
+for(const [width,height,theme,method] of [[320,420,'dark','keyboard'],[440,620,'light','touch']])test(`Pager redraw warning stays beside its confirmation ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openSevenNursePagerReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ const launcher=page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/});
+ await launcher.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ await sheet.getByRole('button',{name:'Random draw',exact:true}).press('Enter');
+ await expect(sheet.getByRole('status')).toHaveText('Saved');
+ const redraw=sheet.getByRole('button',{name:'Redraw',exact:true});
+ await (method==='touch'?redraw.tap():redraw.press('Enter'));
+ const confirm=sheet.getByRole('button',{name:'Confirm redraw',exact:true});
+ const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
+ const warning=sheet.getByText('Redrawing will replace the saved Pager order for everyone.',{exact:true});
+ await expect(cancel).toBeFocused();
+ await page.screenshot({path:info.outputPath('pager-redraw-warning.png')});
+ const bounds=()=>confirm.evaluate(control=>{
+  const area=control.closest('.pagerDrawContent').getBoundingClientRect(),button=control.getBoundingClientRect();
+  const copy=control.parentElement.querySelector('p');
+  const cancel=control.previousElementSibling.getBoundingClientRect();
+  const range=document.createRange();range.selectNodeContents(copy);
+  const fragments=[...range.getClientRects()], bound=range.getBoundingClientRect();
+  return {top:bound.top-area.top,bottom:area.bottom-button.bottom,lines:fragments.length,cancelBottom:area.bottom-cancel.bottom,hittable:control.contains(document.elementFromPoint(button.x+button.width/2,button.y+button.height/2))};
+ });
+ const initial=await bounds();
+ expect(initial.top,JSON.stringify(initial)).toBeGreaterThanOrEqual(-1);
+ expect(initial.bottom,JSON.stringify(initial)).toBeGreaterThanOrEqual(-1);
+ expect(initial.hittable).toBe(true);
+ expect(initial.cancelBottom,JSON.stringify(initial)).toBeGreaterThanOrEqual(-1);
+ await expect(warning).toBeVisible();
+ await expect(confirm).toHaveAccessibleDescription(await warning.textContent());
+ await cancel.press('Tab');
+ await expect(confirm).toBeFocused();
+ expect(await page.evaluate(()=>pagerWriteCount)).toBe(1);
+ await sheet.getByRole('button',{name:'Cancel',exact:true}).press('Enter');
+ await expect(redraw).toBeFocused();
+ await expect(warning).toBeHidden();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime','2026-11-21');
+ expect(await page.evaluate(()=>pagerWriteCount)).toBe(1);
 });
