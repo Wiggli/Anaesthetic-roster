@@ -2177,3 +2177,8 @@ Removed the round trip from an assignment back to itself, its highlight observer
 
 - Night → personal Breaks: if the automatic date advances at 07:00 during the shortcut, the old target is correctly rejected but keyboard focus was left at the browser body. Focus and reveal the new selected date instead of the wrong personal break. Keep the rollover notice, any dated staffing Undo, and the same-night shortcut; don't override a nurse who focuses another control.
 - Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) through the actual shortcut at the simulated Malta rollover. Check the focused date and hit area, dock, unchanged old-night Undo, normal personal-break entry, touch and user-moved focus in Chromium/WebKit. No writes or physical-device assumptions.
+
+## Release 88.286, 16 December 2026
+
+- Night and Breaks → two-nurse Pager setup: centring the question at 320×410 put part of its date and heading behind a staffing Undo. Reveal the existing question above the dock and Undo as the compact header appears. Night no longer moves focus away from a control the nurse already selected, and if the automatic date changed, the focus goes to the new date instead of the old Pager choice. The same saved staffing, Undo deadline, choice and write guards are unchanged.
+- Verify [focus visibility](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html) through real Night and Breaks shortcuts with six-person synthetic staffing, a dated Undo, deliberate focus movement, simulated 07:00 rollover, and touch on a larger phone. Check that the question fits, old Undo stays actionable, and no record is sent in Chromium/WebKit. No physical iPhone test.
