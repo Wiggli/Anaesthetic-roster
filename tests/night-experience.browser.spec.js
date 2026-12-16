@@ -3171,7 +3171,7 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
   await page.screenshot({path:info.outputPath(mode+'-add.png')});
   const metrics=await add.evaluate(el=>{
    const bounds=el.getBoundingClientRect();
-   const pieces=Array.from(el.querySelectorAll(':scope > span')).map(node=>{
+   const pieces=Array.from(el.querySelectorAll('.staffingActionLabel')).map(node=>{
     const range=document.createRange();range.selectNodeContents(node.querySelector('strong')||node);
     return Array.from(range.getClientRects()).map(rect=>[rect.left,rect.right,rect.top,rect.bottom]);
    });
@@ -3189,8 +3189,8 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
   await expect(dialog).toBeHidden();
   if(input==='keyboard')await expect(add).toBeFocused();
   expect(targets.every(([left,right,top,bottom])=>left>=metrics.left&&right<=metrics.right&&top>=metrics.top&&bottom<=metrics.bottom)).toBe(true);
-  expect(metrics.pieces.every(parts=>parts.length===1)).toBe(true);
-  if(font<=20&&staffing)expect(Math.abs(metrics.pieces[0][0][2]-metrics.pieces[1][0][2])).toBeLessThan(8);
+  expect(metrics.pieces).toHaveLength(1);
+  expect(metrics.pieces[0]).toHaveLength(1);
   if(font===20&&staffing)expect(metrics.height).toBeLessThan(56);
  };
  await run('overtime','Add overtime','3 recorded');

@@ -2111,16 +2111,17 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Populated staffing
  for(const [mode,count] of [['absence',1],['overtime',2]]){
   const opener=page.getByRole('button',{name:'Add '+mode,exact:true}),row=page.locator('#'+mode+'FormExperience .staffingActionRow');
   await row.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
-  await expect(row).toContainText(count+' recorded');
+  await expect(row.locator('.staffingActionLabel')).toHaveText('Add '+mode);
   const bounds=await row.evaluate(el=>{
    const r=el.getBoundingClientRect(),button=el.querySelector('button'),b=button.getBoundingClientRect();
-   const label=el.querySelector('.staffingActionCopy').getBoundingClientRect();
+   const label=el.querySelector('.staffingActionLabel').getBoundingClientRect();
    return {x:r.right-8,y:r.top+r.height/2,expected:r.width,actual:b.width,height:b.height,labelEnd:r.right-label.right};
   });
   expect(bounds.actual).toBeGreaterThanOrEqual(bounds.expected-1);
   expect(bounds.height).toBeGreaterThanOrEqual(44);
-  expect(bounds.labelEnd).toBeLessThanOrEqual(1);
+  expect(bounds.labelEnd).toBeGreaterThanOrEqual(8);
   await expect(opener).toHaveAccessibleDescription(count+' recorded');
+  await expect(opener.locator('[id$=Recorded]')).toHaveClass(/sr-only/);
   await page.touchscreen.tap(bounds.x,bounds.y);
   const sheet=page.locator('dialog.staffingSheet[open]');
   await expect(sheet).toHaveAttribute('data-roster-night',date);
@@ -3767,4 +3768,54 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','updates','stays'],
  expect(await undo.evaluate(el=>el===earlierUndoNode&&toastTimer===earlierUndoTimer)).toBe(true);
  expect(await page.evaluate(()=>[earlierProbeUndos,earlierPageWrites])).toEqual([0,0]);
  await page.screenshot({path:info.outputPath('activity-retry-complete.png')});
+});
+for(const [width,height,theme,large] of [[440,956,'dark',false],[320,620,'dark',true],[440,620,'light',false]])test(`Changes puts both staffing actions before recorded changes ${width} ${theme} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(({theme,large})=>{
+  setThemePreference(theme);if(large){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='26px'}
+  nightSelectionMode='manual';setSharedSyncState('live','');
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[base.first1,base.second1].map((person,i)=>({id:'away-'+i,absent_name:person,reason:'Leave'}))};
+  nightOvertime={[date]:['Fixture Cover Alice','Fixture Cover Ben'].map((name,i)=>({id:'cover-'+i,nurse_name:name}))};
+  window.staffingActionWrites=0;runRosterMutation=()=>{staffingActionWrites++;throw new Error('Unexpected mocked write')};
+  render();show('today');return date;
+ },{theme,large});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ const absence=page.getByRole('button',{name:'Add absence',exact:true}),overtime=page.getByRole('button',{name:'Add overtime',exact:true});
+ await expect(absence).toHaveCount(1);await expect(overtime).toHaveCount(1);
+ await expect(page.locator('#changeList .changeItem')).toHaveCount(2);
+ await expect(page.locator('#overtimeList .overtimeItem')).toHaveCount(2);
+ await absence.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.screenshot({path:info.outputPath('changes-staffing-actions.png')});
+ const layout=await absence.evaluate(el=>{
+  const over=document.querySelector('[data-staffing-open=overtime]');
+  const firstRecord=document.querySelector('#changeList .changeItem');
+  const a=el.getBoundingClientRect(),b=over.getBoundingClientRect(),r=firstRecord.getBoundingClientRect();
+  return {ordered:Boolean(over.compareDocumentPosition(firstRecord)&Node.DOCUMENT_POSITION_FOLLOWING),
+   a:[a.left,a.top,a.right,a.bottom],b:[b.left,b.top,b.right,b.bottom],recordTop:r.top,
+   heights:[a.height,b.height],w:document.documentElement.clientWidth};
+ });
+ expect(layout.ordered,JSON.stringify(layout)).toBe(true);
+ expect(Math.min(...layout.heights)).toBeGreaterThanOrEqual(44);
+ expect(layout.b[2]).toBeLessThanOrEqual(layout.w);
+ expect(layout.b[3]).toBeLessThanOrEqual(layout.recordTop);
+ if(large){
+  expect(Math.abs(layout.a[0]-layout.b[0])).toBeLessThanOrEqual(1);
+  expect(layout.b[1]-layout.a[3]).toBeGreaterThanOrEqual(4);
+  expect(layout.b[1]-layout.a[3]).toBeLessThanOrEqual(16);
+ }else{
+  expect(Math.abs(layout.a[1]-layout.b[1])).toBeLessThanOrEqual(1);
+  expect(layout.b[0]).toBeGreaterThan(layout.a[2]);
+ }
+ await absence.focus();await page.keyboard.press('Tab');await expect(overtime).toBeFocused();
+ for(const [button,field] of [[overtime,'#overtimeName'],[absence,'#absentName']]){
+  await button.tap();
+  const sheet=page.locator('.staffingSheet[open]');
+  await expect(sheet).toHaveAttribute('data-roster-night',date);
+  await expect(sheet.locator(field)).toBeVisible();
+  await sheet.locator('.staffingSheetClose').press('Enter');
+  await expect(sheet).toHaveCount(0);await expect(button).toBeFocused();
+ }
+ expect(await page.evaluate(()=>staffingActionWrites)).toBe(0);
 });
