@@ -55,7 +55,7 @@ assert.doesNotMatch(ui, /showFeatureEducation\(view,false\)/, 'opening a tab mus
 assert.match(ui, /anaes_chat_intro_v37_31/, 'the contextual Chat education must preserve the earlier one-time device marker for compatibility');
 assert.match(ui, /markEducationSeen\(key,educationVersion\(key\)\)/, 'completed feature education must record the current education generation once per device');
 assert.match(ui.slice(ui.indexOf('function onboardingPages'), ui.indexOf('function bindGuideActions')), /featureEducationPage\('chat'\)/, 'the complete first-use tutorial must include the current Team Chat lesson');
-assert.match(ui, /Team chat reaches everyone on tonight’s roster/, 'Chat education must explain the team audience in plain language');
+assert.match(ui, /All approved members, across shifts/, 'Chat education must explain the team audience in plain language');
 assert.match(ui, /Chat never changes the roster\.[\s\S]*Changes/, 'Chat education must explain that agreed roster changes are recorded separately');
 assert.match(ui, /never patient-identifiable or clinical information/, 'Chat education must keep the patient-information safety boundary explicit');
 assert.match(core, /var viewScrollPositions=\{today:0,changes:0,breaks:0,chat:0,roster:0,admin:0\}/, 'each primary view must keep its own scroll position');

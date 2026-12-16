@@ -2549,13 +2549,13 @@ for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false]
  await page.locator('.bottom [data-v=updates]').click();
  const badge=page.locator('#chatUnreadBadge'),chat=page.locator('#updatesChat');
  const date=await page.locator('#datePick').inputValue();
- await expect(chat).toHaveAccessibleName('Team chat');
+ await expect(chat).toHaveAccessibleName('Chat');
  await chat.focus();
  const count=signOut?154:3;
  await page.evaluate(async count=>{startDockUnread('initial');await finishDockUnread('initial',count);startDockUnread('late')},count);
  await expect(badge).toHaveText(signOut?'99+':'3');
  await expect(badge).toHaveAttribute('aria-label',count+' unread chat messages');
- await expect(chat).toHaveAccessibleName('Team chat, '+count+' unread chat messages');
+ await expect(chat).toHaveAccessibleName('Chat, '+count+' unread chat messages');
  await expect(chat).toBeFocused();
  await page.screenshot({path:info.outputPath('dock-unread-initial.png')});
  if(signOut) await page.evaluate(()=>chatTeardownSession());
@@ -2565,12 +2565,12 @@ for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false]
  await page.screenshot({path:info.outputPath('dock-after-late-chat-read.png')});
  await expect(badge).toBeHidden();
  await expect(chat).toBeVisible();
- await expect(chat).toHaveAccessibleName('Team chat');
+ await expect(chat).toHaveAccessibleName('Chat');
  await expect(chat).toBeFocused();
  if(signOut)await page.evaluate(()=>{currentUser={id:'second-review-session',email:'other@example.test'}});
  await page.evaluate(async()=>{startDockUnread('fresh');await finishDockUnread('fresh',1)});
  await expect(badge).toHaveAttribute('aria-label','1 unread chat message');
- await expect(chat).toHaveAccessibleName('Team chat, 1 unread chat message');
+ await expect(chat).toHaveAccessibleName('Chat, 1 unread chat message');
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>unreadFixture.unexpected)).toEqual([]);
 });
@@ -3568,4 +3568,58 @@ test('Updates follows the selected night without opening Chat @iphone',async({pa
  await expect(page.locator('#changesActivity')).not.toHaveAttribute('open','');
  await expect(page.locator('#updatesChat')).toBeHidden();
  await expect(page.locator('#changesDatePick')).toHaveValue(await page.locator('#datePick').inputValue());
+});
+
+for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Updates opens a Chat inbox and identifies the conversation audience ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const self='fixture-chat-audience',other='fixture-colleague';
+  currentUser={id:self,email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=new Date().toISOString();
+  currentUserProfile.roster_name='Andre';window.audienceWrites=[];
+  const person=TEAM.find(key=>professionalName(key).startsWith('James'));
+  const mockQuery={select(){return this},eq(){return this},order(){return this},limit:async()=>({data:[],error:null}),maybeSingle:async()=>({data:{user_id:self},error:null}),insert(){audienceWrites.push('insert');throw new Error('Unexpected mocked write')}};
+  supa.from=()=>mockQuery;
+  supa.rpc=async name=>{
+   if(name==='chat_overview_v2')return{data:{
+    directory:[{person_key:'Andre',preferred_user_id:self,registered:true},{person_key:person,preferred_user_id:other,registered:true}],
+    members:[{user_id:self,person_key:'Andre',display_name:'Fixture Author'},{user_id:other,person_key:person,display_name:'Fixture Colleague'}],
+    conversations:[{id:'fixture-team-audience',kind:'group',title:'Anaesthetic Team'},{id:'fixture-private-audience',kind:'direct',user_a:self,user_b:other}]
+   },error:null};
+   if(/send|insert|persist/i.test(name))audienceWrites.push(name);
+   return {data:[],error:null};
+  };
+  setSharedSyncState('live','');
+ },theme);
+ const activate=control=>mode==='touch'?control.tap():control.press('Enter');
+ const updates=page.locator('.bottom [data-v=updates]');
+ const chat=page.locator('#updatesChat'),group=page.locator('#chatTeamEntry'),inbox=page.locator('#chat');
+ const current=page.locator('#changesDatePick');
+ await activate(updates);
+ const first=await current.inputValue();
+ await expect.soft(chat).toHaveAccessibleName('Chat',{timeout:1200});
+ await activate(chat);
+ await expect(inbox).toBeVisible();
+ await page.evaluate(()=>window.openChatView({force:true}));
+ await expect(inbox.getByText('Direct messages',{exact:true})).toBeVisible();
+ await expect(inbox.locator('[data-chat-conversation="fixture-private-audience"]')).toBeVisible();
+ await expect.soft(group).toHaveAccessibleName(/team chat, shared across shifts/i,{timeout:1200});
+ await expect.soft(page.locator('#chatTeamMeta')).toHaveText('Shared across shifts',{timeout:1200});
+ await page.screenshot({path:info.outputPath('updates-chat-inbox.png')});
+ await activate(group);
+ const scope=page.locator('#chatTeamThreadMemberCount');
+ await expect(scope).toBeVisible();
+ await expect.soft(scope).toHaveText('Shared across shifts',{timeout:1200});
+ await page.screenshot({path:info.outputPath('updates-team-audience.png')});
+ await activate(page.locator('#chatTeamBackBtn'));
+ await activate(updates);
+ await expect(current).toHaveValue(first);
+ await activate(page.locator('#changesPrevNightBtn'));
+ const earlier=await current.inputValue();
+ expect(earlier).not.toBe(first);
+ await activate(chat);
+ await expect(inbox).toBeVisible();
+ await expect.soft(group).toHaveAccessibleName(/team chat, shared across shifts/i,{timeout:1200});
+ await expect(page.locator('#datePick')).toHaveValue(earlier);
+ expect(await page.evaluate(()=>audienceWrites)).toEqual([]);
 });

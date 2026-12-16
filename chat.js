@@ -198,7 +198,7 @@ function chatUpdateNavBadge(){
   var countLabel=total?total+' unread chat message'+(total===1?'':'s'):'';
   badge.textContent=chatCap(total,99);badge.classList.toggle('hidden',!total);badge.setAttribute('aria-label',countLabel||'No unread chat messages');
   var button=badge.closest?.('button[data-v="chat"]');
-  if(button)button.setAttribute('aria-label',countLabel?'Team chat, '+countLabel:'Team chat');
+  if(button)button.setAttribute('aria-label',countLabel?'Chat, '+countLabel:'Chat');
   if(window.syncAppBadge)window.syncAppBadge();
 }
 function chatUnreadDivider(){
@@ -357,7 +357,7 @@ function chatDispatchMessages(host,messages,kind,anchor,hadUnread){
 function chatRenderTeamMessages(){chatRenderMessageSequence(chatEl('chatTeamMessages'),chatState.teamMessages,'team',chatState.teamUnreadAnchor,chatState.teamHadUnread);chatScheduleReadCheck()}
 function chatRenderPrivateMessages(){chatRenderMessageSequence(chatEl('chatMessages'),chatState.messages,'private',chatState.privateUnreadAnchor,chatState.privateHadUnread);chatScheduleReadCheck()}
 function chatRenderTeamHeader(){
-  var threadCount=chatEl('chatTeamThreadMemberCount'),unread=chatEl('chatTeamUnread'),preview=chatEl('chatTeamPreview'),when=chatEl('chatTeamTime'),teamName=chatEl('chatTeamName'),teamMeta=chatEl('chatTeamMeta'),threadTitle=chatEl('chatTeamThreadTitle'),contextDate=chatEl('chatRosterContextDate'),contextMeta=chatEl('chatRosterContextMeta'),nameAction=chatEl('chatShiftNameAction'),teamEntry=chatEl('chatTeamEntry'),teamAvatar=chatEl('chatTeamAvatar'),team=chatTeamConversation(),rosterCount=chatCurrentRosterCount(),displayName=chatTeamDisplayName(),date=chatSelectedNightDate(),live=(chatEl('chatLiveStatus')&&chatEl('chatLiveStatus').textContent)||'Live',nickname=displayName!=='Anaesthetic Team',identity=window.shiftIdentityModel?window.shiftIdentityModel(date):{name:displayName,tagline:'',accentKey:'teal',symbol:'spark',initials:'AT',photoUrl:''};
+  var threadCount=chatEl('chatTeamThreadMemberCount'),unread=chatEl('chatTeamUnread'),preview=chatEl('chatTeamPreview'),when=chatEl('chatTeamTime'),teamName=chatEl('chatTeamName'),teamMeta=chatEl('chatTeamMeta'),threadTitle=chatEl('chatTeamThreadTitle'),contextDate=chatEl('chatRosterContextDate'),contextMeta=chatEl('chatRosterContextMeta'),nameAction=chatEl('chatShiftNameAction'),teamEntry=chatEl('chatTeamEntry'),teamAvatar=chatEl('chatTeamAvatar'),team=chatTeamConversation(),rosterCount=chatCurrentRosterCount(),displayName=chatTeamDisplayName(),date=chatSelectedNightDate(),nickname=displayName!=='Anaesthetic Team',identity=window.shiftIdentityModel?window.shiftIdentityModel(date):{name:displayName,tagline:'',accentKey:'teal',symbol:'spark',initials:'AT',photoUrl:''};
   var nurseLabel=rosterCount+' nurse'+(rosterCount===1?'':'s');
   if(teamAvatar){
     teamAvatar.textContent='';teamAvatar.dataset.shiftAccent=identity.accentKey||'teal';
@@ -365,14 +365,14 @@ function chatRenderTeamHeader(){
     else{teamAvatar.textContent=window.shiftSymbolGlyph?window.shiftSymbolGlyph(identity.symbol):identity.initials||'AT';teamAvatar.classList.remove('hasPhoto')}
   }
   if(teamName){teamName.textContent=displayName;teamName.classList.toggle('shiftIdentityTitle',nickname)}
-  if(teamMeta)teamMeta.textContent='Team conversation';
+  if(teamMeta)teamMeta.textContent='Shared across shifts';
   if(threadTitle){threadTitle.textContent=displayName;threadTitle.classList.toggle('shiftIdentityTitle',nickname)}
   if(teamEntry){teamEntry.classList.toggle('hasShiftIdentity',nickname);teamEntry.dataset.shiftAccent=identity.accentKey||'teal'}
-  if(threadCount)threadCount.textContent=(nickname?'Anaesthetic Team · ':'')+nurseLabel+' · '+live;
+  if(threadCount)threadCount.textContent='Shared across shifts';
   if(contextDate)contextDate.textContent=chatRosterDateLabel(date);
   if(contextMeta)contextMeta.textContent=nurseLabel;
   if(nameAction)nameAction.textContent=nickname?'Rename':'Name shift';
-  if(teamEntry)teamEntry.setAttribute('aria-label','Open '+displayName+' team chat with everyone on tonight\'s roster');
+  if(teamEntry)teamEntry.setAttribute('aria-label',displayName+', team chat, shared across shifts');
   if(team){
     var number=Number(chatState.unreadByConversation[team.id]||0),latest=chatState.latestByConversation[team.id];
     if(unread){if(number){unread.textContent=chatCap(number,99);unread.setAttribute('aria-label',number+' unread team message'+(number===1?'':'s'))}else{unread.textContent='';unread.removeAttribute('aria-label')}unread.classList.toggle('hidden',!number)}
