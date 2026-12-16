@@ -752,16 +752,42 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, []);
 
   useEffect(() => {
-    const revealSavedTrigger = (date: string) => requestAnimationFrame(() => {
+    let savedRevealObserver: ResizeObserver | undefined;
+    let savedRevealTimer = 0;
+    let savedRevealFrame = 0;
+    const stopSavedReveal = () => {
+      savedRevealObserver?.disconnect();
+      savedRevealObserver = undefined;
+      window.clearTimeout(savedRevealTimer);
+      window.cancelAnimationFrame(savedRevealFrame);
+    };
+    const revealSavedTrigger = (date: string) => {
+      stopSavedReveal();
       const target = addTrigger.current;
-      if (!target || target !== document.activeElement || !target.matches(':focus-visible') ||
-          target.dataset.staffingNight !== date || document.body.dataset.view !== 'changes' ||
-          document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
-          document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
-      highlightProductFocus(target);
-      window.dispatchEvent(new Event('roster:dock-route-settled'));
-      revealDatedRosterTarget(target, 'changes', date);
-    });
+      if (!target) return;
+      let highlighted = false;
+      const reveal = () => {
+        if (target !== document.activeElement || !target.matches(':focus-visible') ||
+            target.dataset.staffingNight !== date || document.body.dataset.view !== 'changes' ||
+            document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+            document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+        if (!highlighted) {
+          highlighted = true;
+          highlightProductFocus(target);
+          window.dispatchEvent(new Event('roster:dock-route-settled'));
+        }
+        revealDatedRosterTarget(target, 'changes', date);
+      };
+      savedRevealFrame = requestAnimationFrame(reveal);
+      // The confirmed receipt and staffing count can both reflow after the read.
+      if (typeof ResizeObserver === 'function') {
+        savedRevealObserver = new ResizeObserver(reveal);
+        for (const element of [target, target.closest('#changesStaffingPane'), document.getElementById('toast')]) {
+          if (element) savedRevealObserver.observe(element);
+        }
+      }
+      savedRevealTimer = window.setTimeout(stopSavedReveal, 700);
+    };
     const saveState = (event: Event) => {
       const detail = (event as CustomEvent).detail;
       if (detail.mode !== mode) return;
@@ -791,7 +817,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         });
       }
     };
-    const keepManualScroll = () => { savedTriggerNight.current = ''; };
+    const keepManualScroll = () => {
+      savedTriggerNight.current = '';
+      stopSavedReveal();
+    };
     const manualScrollKey = (event: KeyboardEvent) => {
       if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) keepManualScroll();
     };
@@ -800,6 +829,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     window.addEventListener('touchmove', keepManualScroll, {passive: true});
     window.addEventListener('keydown', manualScrollKey);
     return () => {
+      stopSavedReveal();
       window.removeEventListener('roster:staffing-save', saveState);
       window.removeEventListener('wheel', keepManualScroll);
       window.removeEventListener('touchmove', keepManualScroll);
