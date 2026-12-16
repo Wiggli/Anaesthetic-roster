@@ -2284,3 +2284,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Night’s upcoming clock-change preview could open its guide after the nurse had already stepped to another date, because the delayed opening checked only the requested guide, not the selected night. Verify that the chosen context still matches before opening. For a manually opened upcoming guide, preserve the origin night until the dialog opens; for an automatic guide, require the affected night to be current. This prevents a stale context without changing times, break rules or staffing data.
 - Exercise synthetic March forward and October rollback shifts on small dark and larger light phones. Open and dismiss the upcoming guide, switch away within the animation delay, then open the correct live Breaks guide and verify the selected date and displayed handover. Block all production writes and system notifications. Keep the compatibility asset within its existing budget.
+
+## Release 88.306, 16 December 2026
+
+- A clock-change notice or the redundant confirmation after dismissing its guide replaced the active dated staffing Undo. Use the existing preserve-Undo behavior for the passive notice and remove the extra dismissal toast. Preserve the existing Undo action, scope, timer, replay guide and clinical timing.
+- In synthetic spring and autumn fixtures, remove an absence, open and close the dated Breaks guide or raise the passive notice, then verify the exact same receipt and Undo timer are still present. Undo restores only the originally selected date. Mock writes, notifications and clock behavior; no production data is touched.
