@@ -3217,7 +3217,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  expect(await page.evaluate(()=>fixtureStickyWrites)).toBe(0);
 });
 
-for(const [width,height,theme,kind] of [[320,420,'dark','team'],[375,510,'light','private'],[440,620,'light','team']])test(`Chat keeps the typing width when the character count appears ${kind} ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,kind] of [[320,420,'dark','team'],[320,510,'light','private'],[375,510,'light','private'],[440,620,'light','team']])test(`Chat keeps the typing width when the character count appears ${kind} ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{
   setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
@@ -3255,6 +3255,16 @@ for(const [width,height,theme,kind] of [[320,420,'dark','team'],[375,510,'light'
  const send=page.locator(kind==='team'?'#chatTeamSendBtn':'#chatSendBtn');
  const count=page.locator(kind==='team'?'#chatTeamCharacterCount':'#chatPrivateCharacterCount');
  await expect(input).toHaveAttribute('data-chat-composer','react');
+ await expect(input).toHaveAccessibleName(kind==='team'?'Write a message to Anaesthetic Team':'Write a private chat message');
+ await expect(input).toHaveAttribute('placeholder','Message…');
+ const hint=await input.evaluate(el=>{
+  const style=getComputedStyle(el),placeholder=el.getAttribute('placeholder');
+  const ctx=document.createElement('canvas').getContext('2d');
+  ctx.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+  return {width:ctx.measureText(placeholder).width,available:el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)};
+ });
+ expect(hint.width).toBeLessThanOrEqual(hint.available+1);
+ if(width===320)await page.screenshot({path:info.outputPath('chat-hint-fits.png')});
  await input.focus();
  await input.fill('Draft in this conversation');
  await expect(count).toBeHidden();
