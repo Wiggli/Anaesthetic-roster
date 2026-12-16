@@ -1165,14 +1165,17 @@ for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'ligh
  await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
  await page.evaluate(date=>{nightOvertime[date][0].nurse_name='Fixture Revised Cover'},selected);
  await copy.press('Enter');
- await expect(dialog.getByRole('status')).toContainText('Roster changed. Review the updated message before sharing.');
+ await expect(dialog.getByRole('status')).toContainText('Roster changed. Review before sharing.');
  await expect(preview).toContainText('Fixture Revised Cover');
  expect(await page.evaluate(()=>window.copiedNightPlans)).toEqual([]);
  await page.screenshot({path:info.outputPath('share-revised-review.png')});
  await expect(preview).toBeFocused({timeout:2000});
  await expect.poll(()=>preview.evaluate(el=>{
-  const bounds=el.getBoundingClientRect(),scroll=el.parentElement.getBoundingClientRect();
-  return bounds.top>=scroll.top-1&&bounds.top<scroll.top+48;
+  const scroll=el.parentElement.getBoundingClientRect();
+  const status=el.parentElement.querySelector('[data-status]').getBoundingClientRect();
+  const line=document.createRange();line.setStart(el.firstChild,0);line.setEnd(el.firstChild,1);
+  const start=line.getBoundingClientRect();
+  return status.top>=scroll.top-1&&status.bottom<=start.top&&start.bottom<=scroll.bottom+1;
  })).toBe(true);
  await expect(date).toHaveAttribute('datetime',selected);
  await expect(date).toBeInViewport();
@@ -1212,7 +1215,12 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback sta
   const copy=el.querySelector('[data-copy]').getBoundingClientRect();
   return status.top>=bounds.top&&status.bottom<=bounds.bottom&&copy.top>=bounds.top&&copy.bottom<=bounds.bottom;
  });
- await expect.poll(inView).toBe(true);
+ // A failed clipboard attempt returns to the manual-selectable preview, not Copy.
+ await expect(preview).toBeFocused();
+ await expect.poll(()=>status.evaluate(el=>{
+  const area=el.closest('.nightPlanSummaryBody').getBoundingClientRect(),message=el.getBoundingClientRect();
+  return message.top>=area.top-1&&message.bottom<=area.bottom+1;
+ })).toBe(true);
  await page.screenshot({path:info.outputPath('share-copy-feedback.png')});
  await copy.focus();await page.keyboard.press('Enter');
  await expect(copy).toBeFocused();

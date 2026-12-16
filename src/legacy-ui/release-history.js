@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.324","16 December 2026","Review changed share",["Review first."],"quiet"],
   ["88.323","16 December 2026","Keep Cancel visible on Pager redraw",["Cancel first."],"quiet"],
   ["88.322","16 December 2026","Keep your place in the seventh-nurse decision",["No focus jump."],"quiet"],
   ["88.321","16 December 2026","Shorter team review",["Save team first."],"normal"],
