@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.281","16 December 2026","Keep Activity retry in view",["You can retry Activity without dismissing a staffing Undo."],"normal"],
   ["88.280","16 December 2026","Clearer Activity feedback",["Activity announces its status without a misleading tick."],"normal"],
   ["88.279","16 December 2026","Find overtime cover faster",["Review staffing brings Add overtime into view."],"normal"],
   ["88.278","16 December 2026","Read-only roster viewing",["The warning no longer floats over buttons."],"normal"],

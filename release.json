@@ -1,10 +1,10 @@
 {
-  "version": "88.280",
+  "version": "88.281",
   "date": "16 December 2026",
-  "title": "Clearer Activity feedback",
-  "summary": "Tell waiting and failed checks apart.",
+  "title": "Keep Activity retry in view",
+  "summary": "Show the focused Retry button above the dock.",
   "changes": [
-    "Activity announces its status without a misleading tick."
+    "You can retry Activity without dismissing a staffing Undo."
   ],
   "update_policy": "normal"
 }

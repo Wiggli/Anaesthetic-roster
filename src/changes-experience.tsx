@@ -1,5 +1,5 @@
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
-import { revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
+import { highlightProductFocus, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -247,6 +247,13 @@ function History({ model }: { model: ChangesExperience }) {
     </div>
     {(refreshFailed || retryDate === model.date) && <div className="tw:p-2.5"><Pressable
       ref={retryButton} type="button" className="soft wide" aria-disabled={retrying}
+      onFocus={event => {
+        const target = event.currentTarget;
+        if (!target.matches(':focus-visible')) return;
+        highlightProductFocus(target);
+        window.dispatchEvent(new Event('roster:dock-route-settled'));
+        revealDatedRosterTarget(target, 'changes', model.date);
+      }}
       onClick={() => {
         if (!refreshFailed || retrying) return;
         setRetryDate(model.date);
