@@ -1507,24 +1507,10 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 
 /* Keep the same dated history, including retries, when switching tabs. */
 body[data-view="updates"] #changes :is(#changesInfoBtn, #changesActivityDate),
-body[data-view="updates"] #changes .changePanel > :not(#changesActivity),
-#updatesChat[hidden] { display: none !important; }
+body[data-view="updates"] #changes .changePanel > :not(#changesActivity) { display: none !important; }
 body[data-view="updates"] #changes #changesActivity { margin-block-start: 0; }
-#changes #updatesChat:not([hidden]) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 10px;
-  background: transparent;
-  color: var(--accent-primary);
-  font-size: var(--unified-type-body);
-  font-weight: 600;
-  box-shadow: none;
-  border: 0;
-}
-#updatesChat .navTaskBadge:not(.hidden) {
+#actionsChat .quickChatCopy { display: flex; align-items: center; gap: 8px; min-width: 0; }
+#actionsChat .navTaskBadge:not(.hidden) {
   position: static;
   transform: none;
   display: inline-grid;

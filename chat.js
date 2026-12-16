@@ -197,7 +197,7 @@ function chatUpdateNavBadge(){
   if(!badge)return;
   var countLabel=total?total+' unread chat message'+(total===1?'':'s'):'';
   badge.textContent=chatCap(total,99);badge.classList.toggle('hidden',!total);badge.setAttribute('aria-label',countLabel||'No unread chat messages');
-  var button=badge.closest?.('button[data-v="chat"]');
+  var button=badge.closest?.('#actionsChat');
   if(button)button.setAttribute('aria-label',countLabel?'Chat, '+countLabel:'Chat');
   if(window.syncAppBadge)window.syncAppBadge();
 }

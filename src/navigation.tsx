@@ -3,11 +3,11 @@ import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { setupDockFeedback } from './dock-feedback';
 
-type Destination = 'today' | 'changes' | 'breaks' | 'updates';
+type Destination = 'today' | 'changes' | 'breaks';
 type Badge = { text: string; hidden: boolean; buttonLabel?: string };
 type Badges = { changes: Badge };
 
-const destinations: Destination[] = ['today', 'changes', 'breaks', 'updates'];
+const destinations: Destination[] = ['today', 'changes', 'breaks'];
 
 declare global {
   interface Window {
@@ -34,7 +34,6 @@ function Navigation({ badges }: { badges: Badges }) {
 
     const currentView = () => {
       const value = document.body.getAttribute('data-view') as Destination;
-      if (document.body.dataset.view === 'chat') return 'updates';
       return destinations.includes(value) ? value : 'today';
     };
 
@@ -93,7 +92,7 @@ function Navigation({ badges }: { badges: Badges }) {
       const inBar = Boolean(target.closest('.bottom'));
       if (inBar) {
         const first = bar.querySelector('button[data-v="today"]')?.getBoundingClientRect();
-        const last = bar.querySelector('button[data-v="updates"]')?.getBoundingClientRect();
+        const last = bar.querySelector('button[data-v="breaks"]')?.getBoundingClientRect();
         // Keep dock swipes in the control strip, not the home or side safe areas.
         if (first && last && (touch.clientY < first.top || touch.clientY >= first.bottom ||
             touch.clientX < first.left || touch.clientX >= last.right)) return;
@@ -213,7 +212,6 @@ function Navigation({ badges }: { badges: Badges }) {
     return <em id={id} className={'navTaskBadge' + (initial.hidden ? ' hidden' : '')}>{initial.text}</em>;
   }
 
-  const updatesActive = ['chat', 'updates'].includes(document.body.dataset.view || '');
   return <div className="tw:contents" data-react-navigation="ready">
     <button type="button" data-v="today" className={document.body.getAttribute('data-view') === 'today' ? 'active' : ''}
       aria-current={document.body.getAttribute('data-view') === 'today' ? 'page' : undefined}
@@ -242,12 +240,6 @@ function Navigation({ badges }: { badges: Badges }) {
       onClick={() => navigate('breaks')}>
       <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5Z" /><path d="M17 11h2a2 2 0 0 1 0 4h-2" /><path d="M8 6c0-1 1-1 1-2M12 6c0-1 1-1 1-2" /></svg></span>
       <span className="navLabel">Breaks</span>
-    </button>
-    <button type="button" data-v="updates" className={updatesActive ? 'active' : ''}
-      aria-current={updatesActive ? 'page' : undefined}
-      onClick={() => navigate('updates')}>
-      <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6M12 7v5l3 2" /></svg></span>
-      <span className="navLabel">Updates</span>
     </button>
   </div>;
 }

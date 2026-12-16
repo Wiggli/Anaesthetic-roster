@@ -24,7 +24,7 @@ for(const user_role of ['member','admin']){
   const sandbox={byId:id=>nodes[id],document:{body:{classList:classes()},querySelector:()=>dock},syncPrimaryHeaderActions(){}};
   vm.runInNewContext(shell,sandbox);
   sandbox.prepareAuthorisedShell({display_name:'Review Nurse',email:'review@example.test',user_role});
-  assert.equal(dock.style.gridTemplateColumns,undefined,'sign-in must leave all five dock columns to the canonical stylesheet');
+  assert.equal(dock.style.gridTemplateColumns,undefined,'sign-in must leave all four dock columns to the canonical stylesheet');
   assert.equal(sandbox.currentUserProfile.user_role,user_role);
 }
 console.log('Single workflow host, Account outlet, selected-night context, timeline endpoint and authorised dock contracts passed');

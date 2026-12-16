@@ -40,7 +40,7 @@ for (const width of [320, 360, 390, 412, 430]) {
       const rect = await page.locator('.bottom').boundingBox();
       if (dock) expect(rect).toEqual(dock); else dock = rect;
       const buttons = await page.locator('.bottom button').evaluateAll(nodes => nodes.map(n => ({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
-      expect(buttons).toHaveLength(5);
+      expect(buttons).toHaveLength(4);
       expect(Math.max(...buttons.map(b=>b.w)) - Math.min(...buttons.map(b=>b.w))).toBeLessThan(1);
       expect(buttons.every(b=>b.h>=44)).toBeTruthy();
       if (width === 390) {
@@ -564,7 +564,8 @@ for(const [width,height,theme,mode,view='changes'] of [[320,400,'dark','undo'],[
   };
   setSharedSyncState('live','');invalidateNightHistory(date);await loadNightHistory(date);render();return date;
  },{theme,width,mode});
- await page.locator(`.bottom [data-v=${view}]`).press('Enter');
+ if(view==='updates')await page.evaluate(()=>show('updates'));
+ else await page.locator(`.bottom [data-v=${view}]`).press('Enter');
  await expect(page.locator('body')).toHaveAttribute('data-view',view);
  const activity=page.locator('#changesActivity'),summary=activity.locator('summary');
  if(await activity.getAttribute('open')===null)await summary.press('Enter');

@@ -1,10 +1,10 @@
 :root { --app-dock-height:56px; --app-dock-control-height:50px; }
-/* Edge-attached operational navigation. All five controls share exactly one geometry. */
+/* Edge-attached operational navigation. All four controls share exactly one geometry. */
 .bottom {
   position: fixed; left: 50%; right: auto; bottom: 0;
   --dock-inset-left:max(8px,var(--app-safe-left)); --dock-inset-right:max(8px,var(--app-safe-right));
   z-index: 60; width: 100%;
-  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
   gap: 4px; align-items: stretch; margin: 0; padding: 3px var(--dock-inset-right) calc(2px + var(--app-safe-bottom)) var(--dock-inset-left); overflow: visible;
   transform: translateX(-50%); border: 0; border-top: 1px solid var(--unified-border); border-radius: 0;
   background: var(--unified-glass); box-shadow: var(--unified-shadow);
@@ -28,7 +28,7 @@
 .bottom button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; box-shadow: none; }
 .navIconWrap, .quickRudderDisc { position: relative; display: grid; place-items: center; width: 28px; height: 28px; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; }
 .bottom svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-/* Centre control is recognisable in both themes, without changing its column. */
+/* Actions control is recognisable in both themes, without changing its column. */
 .bottom .quickRudderDisc { width: 28px; height: 28px; border-radius: 50%; background: var(--unified-accent-soft); color: var(--liquid-accent-strong); transition: transform 260ms var(--unified-ease); }
 .quickRudder.open .quickRudderDisc { transform: rotate(45deg) scale(.96); }
 .bottom button.active .navIconWrap { transform: translateY(-1px); }
@@ -61,7 +61,7 @@ body.appRevealing .bottom { animation: operationalDockReveal 760ms 120ms var(--c
 }
 @media (prefers-reduced-motion:reduce) { .bottom { transition:none; } }
 
-/* The highlight is decorative and never takes part in the five-column layout. */
+/* The highlight is decorative and never takes part in the four-column layout. */
 .dockSelectionLens, .dockFeedbackCanvas {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
 }

@@ -693,8 +693,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Private recipient 
    ]}:[]};
   };
  },theme);
- await page.locator('.bottom [data-v=updates]').click();
- await page.locator('#updatesChat').click();
+ await page.locator('.bottom [data-quick-rudder]').click();
+ await page.locator('#actionsChat').click();
  const compose=page.getByRole('button',{name:'Start a new private chat'});await compose.click();
  const sheet=page.getByRole('dialog',{name:'New message',exact:true});
  const search=sheet.getByRole('searchbox',{name:'Search roster members'});
@@ -736,8 +736,8 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,92
   window.keyboardDirectoryReads=[];
   supa.rpc=async name=>{window.keyboardDirectoryReads.push(name);return {error:null,data:name==='chat_overview_v2'?{directory:[{person_key:'James',preferred_user_id:'staff-1',registered:true}]}:[]}};
  },theme);
- await page.locator('.bottom [data-v=updates]').click();
- await page.locator('#updatesChat').click();await page.getByRole('button',{name:'Start a new private chat'}).click();
+ await page.locator('.bottom [data-quick-rudder]').click();
+ await page.locator('#actionsChat').click();await page.getByRole('button',{name:'Start a new private chat'}).click();
  const sheet=page.getByRole('dialog',{name:'New message',exact:true}),search=sheet.getByRole('searchbox',{name:'Search roster members'});
  const match=sheet.getByRole('button',{name:'Start a private chat with James Galea'});
  await search.fill('James');await expect(search).toBeFocused();
@@ -881,8 +881,8 @@ test('A changed absence reason survives tapping outside the editor @iphone',asyn
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Chat connection indicator shows the actual state ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>setThemePreference(theme),theme);
- await page.locator('.bottom [data-v=updates]').click();
- await page.locator('#updatesChat').click();
+ await page.locator('.bottom [data-quick-rudder]').click();
+ await page.locator('#actionsChat').click();
  const signal=page.locator('#chat [data-chat-connection]'),status=signal.locator('#chatLiveStatus');
  const tone=(token)=>signal.evaluate((el,token)=>{
   const probe=document.createElement('span');probe.style.color='var('+token+')';el.append(probe);
@@ -998,7 +998,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night greeting sta
  await page.screenshot({path:info.outputPath('night-greeting-readable.png')});
 });
 
-for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`Night opens the matching Updates activity log in one action ${width} @iphone`,async({page},info)=>{
+for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`Night opens the matching Activity log in Changes in one action ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date='2026-10-04';
  await page.locator('#today').getByRole('button',{name:'Previous roster night'}).press('Enter');
@@ -1019,7 +1019,7 @@ for(const [width,theme,review] of [[320,'dark',true],[440,'light',false]])test(`
  await expect(panel).toBeVisible();
  await expect(panel.locator('#nightActivityCount')).toHaveText(' · 6');
  if(review)await expect(panel.locator('#changedSinceChip')).toHaveText('6 new');
- await expect(next).toHaveAccessibleName(review?'Night activity, 6 changes, 6 new. Opens in Updates.':'Night activity, 6 changes. Opens in Updates.');
+ await expect(next).toHaveAccessibleName(review?'Night activity, 6 changes, 6 new. Opens Activity in Changes.':'Night activity, 6 changes. Opens Activity in Changes.');
  await next.scrollIntoViewIfNeeded();
  expect((await next.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await page.screenshot({path:info.outputPath('night-activity-link.png')});
@@ -1112,7 +1112,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(list).toContainText('No staffing change history for this night');
 });
 
-for(const [width,height,theme,mode] of [[320,450,'dark','date-moved'],[320,420,'dark','rollover-undo'],[390,485,'dark','late-rollover'],[440,620,'light','keeps-focus'],[440,620,'light','touch']])test(`Night Activity preserves the right focus and unread state in Updates ${mode} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,450,'dark','date-moved'],[320,420,'dark','rollover-undo'],[390,485,'dark','late-rollover'],[440,620,'light','keeps-focus'],[440,620,'light','touch']])test(`Night Activity preserves the right focus and unread state in Changes ${mode} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const dates=await page.evaluate(({theme,mode})=>{
   let time=Date.parse('2026-10-09T04:59:58Z');appNowMs=()=>time;appNow=()=>new Date(time);
@@ -1131,7 +1131,7 @@ for(const [width,height,theme,mode] of [[320,450,'dark','date-moved'],[320,420,'
    window.updatesArrivalUndo=document.querySelector('#toast button');window.updatesArrivalTimer=toastTimer;
   }
   const onView=event=>{
-   if(event.detail.view!=='updates')return;
+   if(event.detail.view!=='changes')return;
    window.removeEventListener('roster:viewchange',onView);
    if(mode==='rollover-undo'){time+=4000;refreshAutomaticNightOnReturn()}
    if(mode==='late-rollover')requestAnimationFrame(()=>{time+=4000;refreshAutomaticNightOnReturn()});
@@ -1146,7 +1146,7 @@ for(const [width,height,theme,mode] of [[320,450,'dark','date-moved'],[320,420,'
  await expect(origin.locator('#changedSinceChip')).toHaveText('1 new');
  const changed=mode==='rollover-undo'||mode==='late-rollover'||mode==='date-moved';
  if(mode==='touch')await origin.tap();else await origin.press('Enter');
- await expect(page.locator('body')).toHaveAttribute('data-view','updates');
+ await expect(page.locator('body')).toHaveAttribute('data-view','changes');
  await expect(page.locator('#changesDatePick')).toHaveValue(changed?dates.next:dates.date);
  const target=page.locator(changed?'#changesSelectedDateControl':mode==='keeps-focus'?'#changesNextNightBtn':'#changesActivity > summary');
  await expect(target).toBeFocused({timeout:2600});
@@ -2059,8 +2059,8 @@ for(const [width,theme,safeBottom] of [[320,'dark',34],[440,'light',0]])for(cons
  await expect(changes).toHaveAttribute('aria-current','page');
  await bar.locator('[data-v="breaks"]').tap();
  await expect(page.locator('#breaks')).toBeVisible();
- await bar.locator('[data-v="updates"]').tap();
- await page.locator('#updatesChat').tap();
+ await bar.locator('[data-quick-rudder]').tap();
+ await page.locator('#actionsChat').tap();
  await expect(page.locator('#chat')).toBeVisible();
  await bar.locator('[data-v="today"]').tap();
  await expect(page.locator('#today')).toBeVisible();
@@ -2557,7 +2557,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[812,375,'dark'],[440,620,'l
  expect(await page.evaluate(()=>activityFixtureWrites)).toBe(0);
 });
 
-for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false],[440,620,'light',true,false],[320,490,'light',true,true]])test(`A late chat count does not bring back a cleared dock badge ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
+for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false],[440,620,'light',true,false],[320,490,'light',true,true]])test(`A late chat count does not bring back a cleared Actions chat badge ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
  if(fallback)await page.route('**/navigation-*.js',route=>route.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  if(!fallback)await expect(page.locator('[data-react-navigation="ready"]')).toHaveCount(1);
@@ -2585,15 +2585,16 @@ for(const [width,height,theme,signOut,fallback] of [[320,490,'dark',false,false]
    await unreadFixture.promises[label];
   };
  },theme);
- await page.locator('.bottom [data-v=updates]').click();
- const badge=page.locator('#chatUnreadBadge'),chat=page.locator('#updatesChat');
+ const badge=page.locator('#chatUnreadBadge'),chat=page.locator('#actionsChat');
  const date=await page.locator('#datePick').inputValue();
- await expect(chat).toHaveAccessibleName('Chat');
- await chat.focus();
  const count=signOut?154:3;
  await page.evaluate(async count=>{startDockUnread('initial');await finishDockUnread('initial',count);startDockUnread('late')},count);
+ // Chat already has unread messages before the Actions React chunk mounts.
+ await page.locator('.bottom [data-quick-rudder]').click();
+ await expect(page.locator('#quickActionsExperience[data-react-ready=true]')).toBeAttached();
+ await expect(chat).toHaveAccessibleName('Chat, '+count+' unread chat messages');
+ await chat.focus();
  await expect(badge).toHaveText(signOut?'99+':'3');
- await expect(badge).toHaveAttribute('aria-label',count+' unread chat messages');
  await expect(chat).toHaveAccessibleName('Chat, '+count+' unread chat messages');
  await expect(chat).toBeFocused();
  await page.screenshot({path:info.outputPath('dock-unread-initial.png')});
@@ -2712,20 +2713,22 @@ for(const [width,height,theme,mode] of [[390,620,'dark','leave'],[440,620,'light
  const originalDate=await page.locator('#datePick').inputValue();
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('dialog',{name:'Actions',exact:true}).getByRole('button',{name:/^New private message/}).press('Enter');
- await expect(dock.locator('[data-v=updates]')).toHaveAttribute('aria-current','page');
+ await expect(page.locator('#chat')).toBeVisible();
+ await expect(dock.locator('[aria-current=page]')).toHaveCount(0);
  await expect.poll(()=>page.evaluate(()=>shortcutDeferred.length)).toBeGreaterThan(0);
  if(mode==='leave')await dock.locator('[data-v=changes]').press('Enter');
  if(mode==='switch user')await page.evaluate(()=>{
   chatTeardownSession();
   currentUser={id:'another-review-session',email:'another@example.test'};
  });
- const target=dock.locator(mode==='leave'?'[data-v=changes]':'[data-v=updates]');
+ const target=page.locator(mode==='leave'?'.bottom [data-v=changes]':'#chatTitle');
  await target.focus();
  await page.evaluate(()=>shortcutDeferred.splice(0).forEach(f=>f()));
  const compose=page.getByRole('dialog',{name:'New message',exact:true});
  if(mode==='stay')await expect(compose).toBeVisible();
  else{await expect(compose).toBeHidden();await expect(target).toBeFocused()}
- await expect(target).toHaveAttribute('aria-current','page');
+ if(mode==='leave')await expect(target).toHaveAttribute('aria-current','page');
+ else await expect(dock.locator('[aria-current=page]')).toHaveCount(0);
  await page.screenshot({path:info.outputPath('private-chat-shortcut-'+mode.replace(' ','-')+'.png')});
  await expect(page.locator('#datePick')).toHaveValue(originalDate);
  expect(await page.evaluate(()=>chatShortcutUnexpected.filter(rpc=>/send|persist|start.*(private|direct)/i.test(rpc)))).toEqual([]);
@@ -3250,8 +3253,8 @@ for(const [width,height,theme,kind] of [[320,420,'dark','team'],[320,510,'light'
   setSharedSyncState('live','');
  },theme);
  await page.addStyleTag({content:'html {font-size:20px!important}'});
- await page.locator('.bottom [data-v=updates]').press('Enter');
- await page.locator('#updatesChat').press('Enter');
+ await page.locator('.bottom [data-quick-rudder]').press('Enter');
+ await page.locator('#actionsChat').press('Enter');
  await expect(page.locator('#chat')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>typeof window.openChatView==='function')).toBe(true);
  await page.evaluate(()=>window.openChatView({force:true}));
@@ -3584,7 +3587,7 @@ for(const [width,height,theme,large] of [[320,490,'dark',true],[390,500,'dark',t
  expect(await page.evaluate(()=>assignmentScanWrites)).toBe(0);
 });
 
-for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Updates follows the selected night without opening Chat ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Activity in Changes follows the selected night without opening Chat ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
  await openReview(page);
  const date=await page.evaluate(async theme=>{
@@ -3601,13 +3604,15 @@ for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'li
   return date;
  },theme);
  const activate=control=>mode==='touch'?control.tap():control.press('Enter');
- await activate(page.locator('.bottom [data-v=updates]'));
- await expect(page.locator('#staffingTitle')).toHaveText('Updates');
+ await activate(page.locator('.bottom [data-v=changes]'));
+ await expect(page.locator('#staffingTitle')).toHaveText('Changes');
  const field=page.locator('#changesDatePick');
  await expect(page.locator('#changesSelectedDateControl input[type=date]')).toHaveCount(1);
  await expect(field).toHaveValue(date);
- await expect(field).toHaveAccessibleName('Choose a date to view activity');
- await expect(page.locator('#continueToAllocationBtn')).toBeHidden();
+ await expect(field).toHaveAccessibleName('Choose a date to manage staffing changes');
+ await expect(page.locator('#continueToAllocationBtn')).toBeVisible();
+ await expect(page.locator('#changesActivity')).not.toHaveAttribute('open','');
+ await activate(page.locator('#changesActivity > summary'));
  await expect(page.locator('#changesActivity')).toHaveAttribute('open','');
  const rows=page.locator('#changeHistory .historyItem');
  await expect(rows.first()).toContainText('Fixture Relief');
@@ -3616,25 +3621,25 @@ for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'li
  await expect(field).not.toHaveValue(date);
  const earlier=await field.inputValue();
  await expect(page.locator('#changesActivity time')).toHaveAttribute('datetime',earlier);
- await expect(field).toHaveAccessibleName('Choose a date to view activity');
- await page.screenshot({path:info.outputPath('updates-calendar-date.png')});
+ await expect(field).toHaveAccessibleName('Choose a date to manage staffing changes');
+ await page.screenshot({path:info.outputPath('activity-calendar-date.png')});
  await expect(rows).toHaveCount(0);
  expect(await page.evaluate(()=>window.chatOpens)).toBe(0);
- await activate(page.locator('#updatesChat'));
+ await activate(page.locator('.bottom [data-quick-rudder]'));
+ await activate(page.locator('#actionsChat'));
  expect(await page.evaluate(()=>window.chatOpens)).toBe(1);
  await activate(page.locator('.bottom [data-v=changes]'));
- await expect(page.locator('#changesActivity')).not.toHaveAttribute('open','');
- await expect(page.locator('#updatesChat')).toBeHidden();
+ await expect(page.locator('#changesActivity')).toHaveAttribute('open','');
+ await expect(page.locator('#actionsChat')).toBeHidden();
  await expect(field).toHaveValue(earlier);
  await expect(field).toHaveAccessibleName('Choose a date to manage staffing changes');
  await expect(page.locator('#datePick')).toHaveValue(earlier);
- await activate(page.locator('.bottom [data-v=updates]'));
  await expect(field).toHaveValue(earlier);
- await expect(field).toHaveAccessibleName('Choose a date to view activity');
+ await expect(field).toHaveAccessibleName('Choose a date to manage staffing changes');
  await expect(page.locator('#changesActivity time')).toHaveAttribute('datetime',earlier);
 });
 
-for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Updates opens a Chat inbox and identifies the conversation audience ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'light','touch']])test(`Actions opens a Chat inbox and identifies the conversation audience ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
@@ -3656,10 +3661,10 @@ for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'li
   setSharedSyncState('live','');
  },theme);
  const activate=control=>mode==='touch'?control.tap():control.press('Enter');
- const updates=page.locator('.bottom [data-v=updates]');
- const chat=page.locator('#updatesChat'),group=page.locator('#chatTeamEntry'),inbox=page.locator('#chat');
+ const actions=page.locator('.bottom [data-quick-rudder]');
+ const chat=page.locator('#actionsChat'),group=page.locator('#chatTeamEntry'),inbox=page.locator('#chat');
  const current=page.locator('#changesDatePick');
- await activate(updates);
+ await activate(actions);
  const first=await current.inputValue();
  await expect.soft(chat).toHaveAccessibleName('Chat',{timeout:1200});
  await activate(chat);
@@ -3669,18 +3674,19 @@ for(const [width,height,theme,mode] of [[320,680,'dark','keyboard'],[440,844,'li
  await expect(inbox.locator('[data-chat-conversation="fixture-private-audience"]')).toBeVisible();
  await expect.soft(group).toHaveAccessibleName(/team chat, shared across shifts/i,{timeout:1200});
  await expect.soft(page.locator('#chatTeamMeta')).toHaveText('Shared across shifts',{timeout:1200});
- await page.screenshot({path:info.outputPath('updates-chat-inbox.png')});
+ await page.screenshot({path:info.outputPath('actions-chat-inbox.png')});
  await activate(group);
  const scope=page.locator('#chatTeamThreadMemberCount');
  await expect(scope).toBeVisible();
  await expect.soft(scope).toHaveText('Shared across shifts',{timeout:1200});
- await page.screenshot({path:info.outputPath('updates-team-audience.png')});
+ await page.screenshot({path:info.outputPath('actions-team-audience.png')});
  await activate(page.locator('#chatTeamBackBtn'));
- await activate(updates);
+ await activate(page.locator('.bottom [data-v=changes]'));
  await expect(current).toHaveValue(first);
  await activate(page.locator('#changesPrevNightBtn'));
  const earlier=await current.inputValue();
  expect(earlier).not.toBe(first);
+ await activate(actions);
  await activate(chat);
  await expect(inbox).toBeVisible();
  await expect.soft(group).toHaveAccessibleName(/team chat, shared across shifts/i,{timeout:1200});
@@ -3708,7 +3714,8 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','updates','stays'],
   };
   invalidateNightHistory(date);await loadNightHistory(date);render();show('today');
  },theme);
- await page.locator(`.bottom [data-v=${view}]`).press('Enter');
+ if(view==='updates')await page.evaluate(()=>show('updates'));
+ else await page.locator(`.bottom [data-v=${view}]`).press('Enter');
  const summary=page.locator('#changesActivity > summary');if(await page.locator('#changesActivity').getAttribute('open')===null)await summary.click();
  const history=page.locator('#changesActivity'),date=await page.locator('#changesDatePick').inputValue();
  await expect(history.locator('time')).toHaveAttribute('datetime',date);
@@ -3844,4 +3851,55 @@ for(const [width,height,theme,focus] of [[320,660,'dark',true],[440,850,'light',
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
  await expect(page.locator('#assignmentSheet[open]')).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>partnerCoverWrites)).toBe(0);
+});
+
+for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'light','touch'],[440,860,'dark','touch'],[440,860,'light','keyboard'],[956,410,'dark','fallback']])test(`Four-control dock keeps Activity and Chat reachable ${width} ${theme} ${mode} @iphone`,async({page},info)=>{
+ if(mode==='fallback'){
+  await page.route('**/assets/navigation-*.js',route=>route.abort());
+  await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ }
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','27px','important');
+  nightSelectionMode='manual';realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  overtimeHistory[date]=[{action:'added',nurse_name:'Fixture Relief Nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'}];historyLoadedDates[date]=true;
+  window.dockChatReads=0;window.dockUnexpectedWrites=0;
+  window.openChatView=()=>{dockChatReads++};
+  runRosterMutation=()=>{dockUnexpectedWrites++;throw new Error('Unexpected mocked write')};render();show('today');
+  return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await expect(dock.locator('.navLabel')).toHaveText(['Night','Changes','Actions','Breaks']);
+ await expect(dock.locator('button')).toHaveCount(4);
+ expect(await dock.locator('button').evaluateAll(buttons=>buttons.every((el,i)=>{
+  const box=el.getBoundingClientRect(),label=el.querySelector('.navLabel').getBoundingClientRect(),dock=el.closest('.bottom').getBoundingClientRect();
+  return box.height>=44&&label.left>=box.left&&label.right<=box.right&&box.width>=68&&dock.bottom-box.bottom>=27&&
+   (i===0||buttons[i-1].getBoundingClientRect().right<=box.left);
+ }))).toBe(true);
+ await dock.screenshot({path:info.outputPath('four-controls.png')});
+ const choose=el=>mode==='touch'?el.tap():el.press('Enter');
+ await choose(page.locator('#today .recentActivityPanel > summary'));
+ await expect(page.locator('#staffingTitle')).toHaveText('Changes');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changesActivity time')).toHaveAttribute('datetime',date);
+ await expect(page.locator('#changesActivity')).toContainText('Fixture Relief Nurse');
+ await expect(page.locator('#changesActivity > summary')).toBeFocused();
+ await expect(dock.locator('[aria-current=page] .navLabel')).toHaveText('Changes');
+ expect(await page.evaluate(()=>dockChatReads)).toBe(0);
+ await choose(dock.locator('[data-quick-rudder]'));
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});
+ await expect(actions).toBeVisible();
+ await expect(dock.locator('[aria-current=page] .navLabel')).toHaveText('Changes');
+ const chat=actions.getByRole('button',{name:'Chat',exact:true});
+ await expect(chat).toHaveCount(1);await choose(chat);
+ await expect(actions).toBeHidden();await expect(page.locator('#chat')).toBeVisible();
+ await expect(page.locator('#chatTitle')).toBeFocused();
+ await expect(dock.locator('[aria-current=page]')).toHaveCount(0);
+ if(mode!=='fallback')await expect(dock).toHaveClass(/dockFeedbackPaused/);
+ expect(await page.evaluate(()=>[dockChatReads,dockUnexpectedWrites])).toEqual([1,0]);
+ await choose(dock.locator('[data-v=breaks]'));
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await expect(dock.locator('[aria-current=page] .navLabel')).toHaveText('Breaks');
 });
