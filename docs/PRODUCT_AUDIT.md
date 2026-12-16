@@ -2350,3 +2350,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 - Andre confirmed removing Updates from the dock. The dock has three actual destinations and one Actions launcher: Night, Changes, Actions and Breaks. Activities stay in one place under Changes; Night opens and focuses that same date’s Activity directly. If 07:00 rolls over during a tap, do not acknowledge a different night.
 - Actions opens the existing Chat inbox; keep its private-message shortcut, unread counts and read rules. Chat is not an active dock tab. Intentional roster/Chat notifications, staffing functionality and backend access are unchanged.
 - Verify narrow/typical phones, dark/light, landscape, safe area and reduced motion; confirm the options fit without clipping and the Actions dialog never becomes a selected page. Cover both React navigation and static fallback, dated Activity from Night, recent versus historical saved changes, equivalent Chat audience and awaiting-result isolation.
+
+### 88.318 · Centre the + without a filler tab
+
+- Andre requested the + at the centre after Updates was removed. Four equal columns put it 1/8 of the width to the right of centre. Keep the two left-hand destinations, centre Actions and give the right-hand space to Breaks. Use symmetrical safe padding, including when landscape has different side insets.
+- Check the centre of the actual + against the dock centre (within one CSS pixel), labels inside their hit areas and at least 44 CSS pixel dimensions. Night/Changes/Breaks navigation, selected highlights, Actions, Chat, same-night Activity and touch gestures remain; no new tab or clinical/backend changes.

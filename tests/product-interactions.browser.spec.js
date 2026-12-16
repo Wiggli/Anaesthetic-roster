@@ -3859,23 +3859,32 @@ for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'li
   await page.route('**/assets/quick-actions-*.js',route=>route.abort());
  }
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- const date=await page.evaluate(theme=>{
+ const date=await page.evaluate(({theme,mode})=>{
   const date=cur().date;
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
   document.documentElement.style.setProperty('--app-safe-bottom','27px','important');
+  if(mode==='fallback'){
+   document.documentElement.style.setProperty('--app-safe-left','44px','important');
+   document.documentElement.style.setProperty('--app-safe-right','10px','important');
+  }
   nightSelectionMode='manual';realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
   overtimeHistory[date]=[{action:'added',nurse_name:'Fixture Relief Nurse',changed_by:'Fixture',changed_at:'2026-10-08T20:01:00Z'}];historyLoadedDates[date]=true;
   window.dockChatReads=0;window.dockUnexpectedWrites=0;
   window.openChatView=()=>{dockChatReads++};
   runRosterMutation=()=>{dockUnexpectedWrites++;throw new Error('Unexpected mocked write')};render();show('today');
   return date;
- },theme);
+ },{theme,mode});
  const dock=page.locator('.bottom');
  await expect(dock.locator('.navLabel')).toHaveText(['Night','Changes','Actions','Breaks']);
  await expect(dock.locator('button')).toHaveCount(4);
+ const centre=await dock.evaluate(el=>{
+  const plus=el.querySelector('.quickRudderDisc').getBoundingClientRect(),dock=el.getBoundingClientRect();
+  return Math.abs((plus.left+plus.right)/2-(dock.left+dock.right)/2);
+ });
+ expect(centre).toBeLessThan(1);
  expect(await dock.locator('button').evaluateAll(buttons=>buttons.every((el,i)=>{
   const box=el.getBoundingClientRect(),label=el.querySelector('.navLabel').getBoundingClientRect(),dock=el.closest('.bottom').getBoundingClientRect();
-  return box.height>=44&&label.left>=box.left&&label.right<=box.right&&box.width>=68&&dock.bottom-box.bottom>=27&&
+  return box.height>=44&&label.left>=box.left&&label.right<=box.right&&box.width>=44&&dock.bottom-box.bottom>=27&&
    (i===0||buttons[i-1].getBoundingClientRect().right<=box.left);
  }))).toBe(true);
  await dock.screenshot({path:info.outputPath('four-controls.png')});

@@ -1,10 +1,10 @@
 {
-  "version": "88.317",
+  "version": "88.318",
   "date": "16 December 2026",
-  "title": "Shorter dock",
-  "summary": "Four wider dock controls: Night, Changes, Actions and Breaks. Night links to Activity in Changes; Chat is in Actions.",
+  "title": "Centred Actions",
+  "summary": "The + button sits at the centre of the four-control dock. Activity remains in Changes and Chat remains in Actions.",
   "changes": [
-    "Chat in Actions."
+    "Centre the +."
   ],
   "update_policy": "normal"
 }

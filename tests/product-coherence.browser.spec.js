@@ -41,7 +41,8 @@ for (const width of [320, 360, 390, 412, 430]) {
       if (dock) expect(rect).toEqual(dock); else dock = rect;
       const buttons = await page.locator('.bottom button').evaluateAll(nodes => nodes.map(n => ({w:n.getBoundingClientRect().width,h:n.getBoundingClientRect().height})));
       expect(buttons).toHaveLength(4);
-      expect(Math.max(...buttons.map(b=>b.w)) - Math.min(...buttons.map(b=>b.w))).toBeLessThan(1);
+      expect(buttons.every(b=>b.w>=44)).toBe(true);
+      expect(buttons[3].w).toBeGreaterThan(buttons[2].w);
       expect(buttons.every(b=>b.h>=44)).toBeTruthy();
       if (width === 390) {
         fs.mkdirSync(path.join(__dirname, '../visual-review'), { recursive: true });
@@ -74,7 +75,12 @@ for (const width of [320, 360, 390, 412, 430]) {
       await expect(page.locator('#accountHomeHub')).toBeVisible();
     }
     await page.locator('#closeAccountSheet').click();
-    for(const v of ['changes','breaks','chat','today','changes','breaks','chat','today']) await page.locator(`.bottom [data-v="${v}"]`).click();
+    for(const v of ['changes','breaks','chat','today','changes','breaks','chat','today']){
+      if(v==='chat'){
+        await page.locator('.bottom [data-quick-rudder]').click();
+        await page.locator('#actionsChat').click();
+      }else await page.locator(`.bottom [data-v="${v}"]`).click();
+    }
     await expect(page.locator('#today')).toBeVisible();
     await page.evaluate(() => {document.body.classList.add('dark');document.documentElement.dataset.theme='dark'});
     for(const v of ['today','changes','breaks','chat']) {await page.evaluate(v=>show(v),v);await assertNoOverflow(page,'#'+v);}

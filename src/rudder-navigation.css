@@ -1,17 +1,19 @@
 :root { --app-dock-height:56px; --app-dock-control-height:50px; }
-/* Edge-attached operational navigation. All four controls share exactly one geometry. */
+/* Four controls, with Actions on the dock centreline. */
 .bottom {
   position: fixed; left: 50%; right: auto; bottom: 0;
-  --dock-inset-left:max(8px,var(--app-safe-left)); --dock-inset-right:max(8px,var(--app-safe-right));
+  --dock-inset:max(8px,var(--app-safe-left),var(--app-safe-right));
   z-index: 60; width: 100%;
-  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(4,minmax(0,1fr));
-  gap: 4px; align-items: stretch; margin: 0; padding: 3px var(--dock-inset-right) calc(2px + var(--app-safe-bottom)) var(--dock-inset-left); overflow: visible;
+  height: calc(var(--app-dock-height) + var(--app-safe-bottom)); min-height: var(--app-dock-height); display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 4px; align-items: stretch; margin: 0; padding: 3px var(--dock-inset) calc(2px + var(--app-safe-bottom)); overflow: visible;
   transform: translateX(-50%); border: 0; border-top: 1px solid var(--unified-border); border-radius: 0;
   background: var(--unified-glass); box-shadow: var(--unified-shadow);
   -webkit-backdrop-filter: blur(24px) saturate(145%); backdrop-filter: blur(24px) saturate(145%);
   isolation: isolate; touch-action: manipulation;
   transition: transform 200ms var(--unified-ease),opacity 160ms var(--unified-ease);
 }
+/* Leave the other half to Breaks rather than adding a filler destination. */
+.bottom button[data-v="breaks"] { grid-column: span 2; }
 .bottom::before, .bottom::after { content: none; }
 #reactNavigation, [data-react-navigation], .reactNavigationInner { position: relative; display: contents; }
 .bottom button { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; min-width: 0; height: var(--app-dock-control-height); min-height: var(--app-dock-control-height); margin: 0; padding: 2px 0; border: 0; border-radius: var(--unified-radius-control); background: transparent; color: var(--liquid-secondary); box-shadow: none; }
@@ -57,11 +59,11 @@ body.appRevealing .bottom { animation: operationalDockReveal 760ms 120ms var(--c
 /* The bar returns on upward scroll, page end, navigation or focus. */
 .bottom.dockScrollHidden { opacity:0; pointer-events:none; transform:translate(-50%,calc(100% + 2px)); animation:none; }
 @media (min-width:1024px) {
-  .bottom { --dock-inset-left:8px; --dock-inset-right:8px; bottom:8px; width:520px; height:var(--app-dock-height); padding-bottom:2px; border-radius:20px; border:1px solid var(--unified-border); }
+  .bottom { --dock-inset:8px; bottom:8px; width:520px; height:var(--app-dock-height); padding-bottom:2px; border-radius:20px; border:1px solid var(--unified-border); }
 }
 @media (prefers-reduced-motion:reduce) { .bottom { transition:none; } }
 
-/* The highlight is decorative and never takes part in the four-column layout. */
+/* The highlight is decorative and never takes part in the layout. */
 .dockSelectionLens, .dockFeedbackCanvas {
   position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none;
 }
