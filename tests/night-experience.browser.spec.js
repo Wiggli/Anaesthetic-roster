@@ -9007,3 +9007,30 @@ for(const [width,theme] of [[320,'light'],[440,'dark']])test(`Night cover warnin
  expect(measured.ratio).toBeGreaterThanOrEqual(4.5);
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
 });
+
+for(const [width,height,theme,method] of [[320,490,'dark','keyboard'],[440,620,'light','touch']])test(`Breaks names the next unresolved theatre assignment ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date;
+  realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  render();show('today');return date;
+ },theme);
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const notice=page.locator('#breakDate');
+ await expect(notice.locator('b')).toHaveText('Break plan pending');
+ await notice.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('breaks-next-assignment.png')});
+ await expect(notice.locator(':scope > span')).toHaveText('Choose a nurse for First Part theatre · position 1');
+ const review=notice.getByRole('button',{name:'Review assignments',exact:true});
+ await expect(review).toBeVisible();
+ expect((await review.boundingBox()).height).toBeGreaterThanOrEqual(44);
+ if(method==='touch')await review.tap();else await review.press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(sheet.locator('[data-final-allocation="first1"]')).toBeVisible();
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});

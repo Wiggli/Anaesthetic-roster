@@ -2274,3 +2274,8 @@ Before release reconcile with latest main, run the full build and browser suite 
 
 - Night’s small “1 role to assign” warning measured 4.28:1 in light mode in both phone browser engines. Use the existing contrast-checked warning text colour for this chip while preserving its background, text and non-colour symbol. This addresses the measured label against the [4.5:1 minimum for small text](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html), not an overall conformance claim.
 - Compose the actual flat backgrounds and text colours in both themes on the synthetic dated coverage case; assert the ratio, maintain the exact role count and selected date and check keyboard/phone routing next door. No change to clinical data or rule logic.
+
+## Release 88.304, 16 December 2026
+
+- Breaks said “Complete the remaining staffing allocation” even when Night knew the exact theatre slot that needed a nurse. Reuse the already-calculated next task in pending six- and seven-person plans, and name the existing destination “Review assignments”, following [the purpose of a button label](https://developer.apple.com/design/human-interface-guidelines/buttons). The plan stays visibly pending; no staffing calculation, role, time, permissions, or save behavior changes. Four-/five-person, shortage and Pager-order cases retain their existing explanations.
+- Check dark narrow and larger light phone paths with enlarged text. Verify the precise unfilled role, a 44px-or-larger button, the same night's assignment picker and no writes. Rerun shortage and six-person Pager agreement next door.
