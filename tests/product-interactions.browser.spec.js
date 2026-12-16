@@ -1112,30 +1112,64 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity lets long
  await expect(list).toContainText('No staffing change history for this night');
 });
 
-test('Night activity leaves the original update unread if the selected date moves @iphone',async({page})=>{
- await page.clock.setFixedTime(new Date('2026-10-08T22:00:00Z'));await openReview(page);
- await page.evaluate(()=>{
-  const date=cur().date;
-  activityOpenedThisSession[date]={previous:Date.now()-3_600_000,opened:Date.now()};
-  overtimeHistory[date]=[{action:'added',nurse_name:'Fixture evening update',changed_by:'Fixture',changed_at:new Date().toISOString()}];
-  renderRecentActivity(date);
+for(const [width,height,theme,mode] of [[320,450,'dark','date-moved'],[320,420,'dark','rollover-undo'],[390,485,'dark','late-rollover'],[440,620,'light','keeps-focus'],[440,620,'light','touch']])test(`Night Activity preserves the right focus and unread state in Updates ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const dates=await page.evaluate(({theme,mode})=>{
+  let time=Date.parse('2026-10-09T04:59:58Z');appNowMs=()=>time;appNow=()=>new Date(time);
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  initialNightChosen=true;goToAutomaticNight();
+  const date=cur().date,next=R[idx+1].date;
+  activityOpenedThisSession[date]={previous:time-3_600_000,opened:time};
+  overtimeHistory[date]=[{action:'added',nurse_name:'Fixture evening update',changed_by:'Fixture',changed_at:new Date(time-120_000).toISOString()}];
+  window.updatesArrivalWrites=0;runRosterMutation=async()=>{updatesArrivalWrites++;throw new Error('Unexpected mocked write')};
+  queueClockChangeAttention=()=>{};syncServerClock=async()=>true;checkSharedRevision=async()=>({changed:false});
+  render();show('today');renderRecentActivity(date);
+  if(mode==='rollover-undo'||mode==='late-rollover'){
+   toast('Absence removed',{detail:'Fixture nurse · '+fmt(date),rosterDate:date,run:()=>{updatesArrivalWrites++}});
+   clearTimeout(toastTimer);
+   window.updatesArrivalUndo=document.querySelector('#toast button');window.updatesArrivalTimer=toastTimer;
+  }
   const onView=event=>{
    if(event.detail.view!=='updates')return;
    window.removeEventListener('roster:viewchange',onView);
-   idx++;render();
+   if(mode==='rollover-undo'){time+=4000;refreshAutomaticNightOnReturn()}
+   if(mode==='late-rollover')requestAnimationFrame(()=>{time+=4000;refreshAutomaticNightOnReturn()});
+   if(mode==='date-moved'){idx++;render()}
+   if(mode==='keeps-focus')byId('changesNextNightBtn').focus({preventScroll:true});
   };
   window.addEventListener('roster:viewchange',onView);
- });
+  return {date,next,previous:activityOpenedThisSession[date].previous};
+ },{theme,mode});
  const origin=page.locator('#today .recentActivityPanel > summary');
  await expect(origin).toBeVisible();
  await expect(origin.locator('#changedSinceChip')).toHaveText('1 new');
- const date=await page.locator('#datePick').inputValue();
- const seenBefore=await page.evaluate(date=>activityOpenedThisSession[date].previous,date);
- await origin.press('Enter');
- await expect(page.locator('#changes')).toBeVisible();
- await expect(page.locator('#changesDatePick')).not.toHaveValue(date);
- await expect(page.locator('#changesActivity > summary')).not.toBeFocused();
- expect(await page.evaluate(date=>activityOpenedThisSession[date].previous,date)).toBe(seenBefore);
+ const changed=mode==='rollover-undo'||mode==='late-rollover'||mode==='date-moved';
+ if(mode==='touch')await origin.tap();else await origin.press('Enter');
+ await expect(page.locator('body')).toHaveAttribute('data-view','updates');
+ await expect(page.locator('#changesDatePick')).toHaveValue(changed?dates.next:dates.date);
+ const target=page.locator(changed?'#changesSelectedDateControl':mode==='keeps-focus'?'#changesNextNightBtn':'#changesActivity > summary');
+ await expect(target).toBeFocused({timeout:2600});
+ if(mode!=='keeps-focus')await expect.poll(()=>target.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
+  const top=(document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+  const bottom=Math.min(innerHeight,d.top,document.querySelector('#toast.presenting')?.getBoundingClientRect().top??innerHeight);
+  return r.top>=top&&r.bottom<=bottom&&!dock.classList.contains('dockScrollHidden')&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ })).toBe(true);
+ if(mode==='touch'){
+  await expect.poll(()=>page.evaluate(date=>activityOpenedThisSession[date].previous,dates.date)).toBeGreaterThan(dates.previous);
+ }else{
+  await expect(page.locator('#changesActivity > summary')).not.toBeFocused();
+  expect(await page.evaluate(date=>activityOpenedThisSession[date].previous,dates.date)).toBe(dates.previous);
+ }
+ if(mode==='rollover-undo'||mode==='late-rollover'){
+  const toast=page.locator('#toast');const undo=toast.getByRole('button',{name:'Undo',exact:true});
+  await expect(undo).toBeVisible();
+  await expect(toast.locator('time')).toHaveAttribute('datetime',dates.date);
+  expect(await undo.evaluate(el=>el===updatesArrivalUndo&&toastTimer===updatesArrivalTimer)).toBe(true);
+ }
+ expect(await page.evaluate(()=>updatesArrivalWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('night-updates-focus.png')});
 });
 
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Activity retries the failed page without replacing loaded changes ${width} @iphone`,async({page},info)=>{

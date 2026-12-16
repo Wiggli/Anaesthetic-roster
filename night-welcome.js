@@ -133,32 +133,48 @@ function openUpdatesFromNight(event){
   if(event&&event.preventDefault)event.preventDefault();
   if(event&&event.stopPropagation)event.stopPropagation();
   if(typeof productHaptic==='function')safe(function(){productHaptic()},null);
-  var origin=el('datePick'),date=origin&&origin.value,owner=typeof currentUser==='undefined'?null:currentUser,attempt=typeof startupAttempt==='undefined'?null:startupAttempt;
+  var origin=el('datePick'),date=origin&&origin.value,opener=document.activeElement,
+    owner=typeof currentUser==='undefined'?null:currentUser,attempt=typeof startupAttempt==='undefined'?null:startupAttempt;
   if(!date||typeof window.show!=='function')return;
-  function sameRoute(){
+  function arrivedDate(){
     var destination=el('changesDatePick');
     return document.body.dataset.view==='updates'&&!document.body.classList.contains('authPending')&&
-      destination&&destination.value===date&&(typeof currentUser==='undefined'||currentUser===owner)&&
-      (typeof startupAttempt==='undefined'||startupAttempt===attempt);
+      !document.querySelector('dialog[open]')&&destination&&(typeof currentUser==='undefined'||currentUser===owner)&&
+      (typeof startupAttempt==='undefined'||startupAttempt===attempt)?destination.value:'';
+  }
+  function focusDestination(target){
+    if(!target||!target.getClientRects().length)return false;
+    target.focus({preventScroll:true});
+    return document.activeElement===target;
+  }
+  function reveal(target,night){
+    if(typeof window.revealUpdatesDestination==='function'){window.revealUpdatesDestination(target,night);return}
+    target.scrollIntoView({block:'center',behavior:'instant'});
+    window.dispatchEvent(new Event('roster:dock-route-settled'));
   }
   window.show('updates');
-  var activity=el('changesActivity'),heading=activity&&activity.querySelector('summary');
-  if(!activity||!heading||!sameRoute())return;
+  var arrived=arrivedDate(),active=document.activeElement,activity=el('changesActivity');
+  if(!arrived||!activity||(active!==document.body&&active!==opener))return;
+  var selected=el('changesSelectedDateControl');
+  var target=arrived===date?activity.querySelector('summary'):selected;
   activity.open=true;
-  heading.focus({preventScroll:true});
-  if(!sameRoute()||document.activeElement!==heading)return;
-  if(typeof acknowledgeNightActivity==='function'){
-    acknowledgeNightActivity(date);
-    if(typeof renderRecentActivity==='function')renderRecentActivity(date);
-  }
+  if(!focusDestination(target))return;
   // Updates resets scroll on entry; wait for its history rows and new layout.
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
-      if(sameRoute()&&activity.open&&document.activeElement===heading){
-        var inset=parseFloat(getComputedStyle(heading).scrollMarginTop)||0;
-        window.scrollTo({top:window.scrollY+heading.getBoundingClientRect().top-inset,behavior:'instant'});
-        window.dispatchEvent(new Event('roster:dock-route-settled'))
+      var current=arrivedDate();
+      if(!current||document.activeElement!==target)return;
+      if(current!==date){
+        if(target===selected||focusDestination(selected))reveal(selected,current);
+        return;
       }
+      if(target===selected){reveal(selected,current);return}
+      if(!activity.open)return;
+      if(typeof acknowledgeNightActivity==='function'){
+        acknowledgeNightActivity(date);
+        if(typeof renderRecentActivity==='function')renderRecentActivity(date);
+      }
+      reveal(target,current);
     })
   })
 }

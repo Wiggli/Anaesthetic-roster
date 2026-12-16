@@ -1,10 +1,10 @@
 {
-  "version": "88.292",
+  "version": "88.293",
   "date": "16 December 2026",
-  "title": "Keep earlier Activity controls in view",
-  "summary": "Load earlier changes without losing the focused control.",
+  "title": "Keep Night to Updates on the right date",
+  "summary": "Keep focus on the new night when the shift changes.",
   "changes": [
-    "Undo and newly loaded rows no longer cover the focused history action."
+    "A night change no longer marks the old activity as read."
   ],
   "update_policy": "normal"
 }
