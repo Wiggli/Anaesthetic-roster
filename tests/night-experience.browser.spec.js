@@ -8114,6 +8114,79 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'da
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
 
+for (const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[440,620,'light','touch'],[620,390,'dark','keyboard'],[320,420,'dark','undo']]) test(`Failed reconnect on returning to Night preserves personal break ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
+ const expected=await page.evaluate(theme=>{
+  const base=cur(),date=base.date;
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  nightOvertime[date]=[{id:'fixture-relief',nurse_name:'Fixture Relief Nurse',allocation_key:'reliever'}];
+  nightChanges={};nightRoleOverrides={};labourOrders={};
+  currentUser={id:'fixture-break-recovery',email:'review@example.test'};
+  const r=applyChanges(base),person=r.reliever;
+  labourOrders[date]={first_part_name:person,second_part_name:r.pager};
+  nightPlanStatuses[date]={published_at:'2026-11-25T21:59:00Z',revision:1};
+  appStorage.setItem('anaes_my_name',person);currentPrivateProfile={profile_name:professionalName(person),text_scale:'xlarge'};applyPersonalProfilePreferences();
+  window.recoveryOnline=false;window.recoveryReads=[];Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>recoveryOnline});
+  syncServerClock=async()=>false;startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{realtimeSubscribed=true;setSharedSyncState('live','')};
+  forcedOfflineSession=true;realtimeSubscribed=false;setSharedSyncState('offline','Showing the last loaded roster');
+  loadSharedData=({background})=>{
+   recoveryReads.push(background);setSharedSyncState('starting','Opening shared roster');
+   sharedLoadPromise=new Promise(resolve=>{window.finishRecovery=ok=>{
+    sharedLoadPromise=null;forcedOfflineSession=!ok;
+    if(ok)lastSuccessfulSyncAt=new Date(appNowMs()).toISOString();
+    setSharedSyncState(ok?'live':'offline',ok?'':'Showing the last loaded roster');resolve(true);
+   }});return sharedLoadPromise;
+  };
+  render();show('today');
+  return {date,person:professionalName(person)};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await dock.locator('[data-v=today]').press('Enter');
+ await page.evaluate(()=>{recoveryOnline=true;window.dispatchEvent(new Event('online'))});
+ await expect.poll(()=>page.evaluate(()=>recoveryReads)).toEqual([true]);
+ await expect(page.locator("#nightInlineRefreshFeedback")).toHaveText("Refreshing roster…");
+ await page.evaluate(()=>finishRecovery(false));
+ await expect(page.locator('#nightInlineRefreshFeedback')).toHaveText('Could not refresh. Still showing the saved roster.');
+ const opener=page.locator('#personalNightCard .personalHeroFactGrid').getByRole('button',{name:/^Break /});
+ if(mode==='undo')await page.evaluate(date=>{
+  toast('Overtime added',{detail:'Alexandra Maria Fixture Relief Nurse · '+fmt(date),rosterDate:date,run:()=>{}});
+  clearTimeout(toastTimer);
+ },expected.date);
+ if(mode==='touch')await opener.tap();else await opener.press('Enter');
+ const card=page.getByRole('region',{name:'Your break',exact:true});
+ await expect(card).toBeFocused();
+ await expect(card).toHaveAttribute('data-break-night',expected.date);
+ await expect(card).toContainText(expected.person);
+ await expect(card).toHaveAccessibleDescription(/Selected night: .* Second break Saved roster · read-only/);
+ const badge=card.locator('.personalBreakFreshness'),head=card.getByRole('heading',{name:'Second break',exact:true});
+ await expect(badge).toHaveText('Saved roster · read-only');
+ await expect(head).toBeVisible();
+ await expect.poll(()=>card.evaluate(el=>{
+  const top=Math.max(0,document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)')?.getBoundingClientRect().bottom??0);
+  const dock=document.querySelector('.bottom').getBoundingClientRect().top,toast=document.querySelector('#toast');
+  const bottom=Math.min(innerHeight,dock,toast.getClientRects().length?toast.getBoundingClientRect().top:innerHeight);
+  const rect=(sel)=>{const a=el.querySelector(sel).getBoundingClientRect();return [Math.round(a.top),Math.round(a.bottom)];};
+  const badge=rect('.personalBreakFreshness'),heading=rect('h2');
+  return Math.min(badge[0],heading[0])>=top-1&&Math.max(badge[1],heading[1])<=bottom+1
+   ?'visible':JSON.stringify({top,bottom,badge,heading});
+ }),{timeout:1800}).toBe('visible');
+ await page.screenshot({path:info.outputPath('failed-reconnect-personal-break.png')});
+ const retry=page.locator('#breaksInlineRefreshButton');
+ await retry.press('Enter');
+ await expect.poll(()=>page.evaluate(()=>recoveryReads)).toEqual([true,true]);
+ await page.evaluate(()=>finishRecovery(true));
+ await expect(retry).toBeHidden();
+ await expect(card).toBeFocused();
+ await expect(badge).toHaveCount(0);
+ await expect(card).toHaveAccessibleDescription(/Selected night: .* Second break$/);
+ await expect(page.locator('#breakDatePick')).toHaveValue(expected.date);
+ expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
+});
+
 for(const [width,height,theme,mode,focus] of [[320,420,'dark','absence','field'],[320,420,'dark','overtime','field'],[375,510,'light','overtime','field'],[440,620,'light','absence','close']])test(`Staffing reconnect shows the duplicate found on the same night ${mode} ${focus} ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
  const name='Alexandra Maria Fixture Relief Nurse';

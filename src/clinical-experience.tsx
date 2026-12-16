@@ -623,9 +623,11 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   return <section ref={personal} className="personalBreakSummary" aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     {selectedNight}
     <span className="personalBreakEyebrow">Your break</span>
-    {warningCopy}
     <div className="personalBreakMain">
-      <div><h2 id="personalBreakAssignment">{assignment}</h2><p>{notice?.detail ?? mine}</p></div>
+      <div>
+        <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}</div>
+        <p>{notice?.detail ?? mine}</p>
+      </div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {hasGroup && <div className="personalBreakActions">
@@ -1113,7 +1115,8 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
       }
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
-        const assignment = summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
+        const assignment = summary.querySelector<HTMLElement>('.personalBreakDecision:has(.personalBreakFreshness)')
+          ?? summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
         focusRosterTarget(summary, () => revealDatedRosterTarget(summary, 'breaks', date, assignment));
       } else if (performance.now() < deadline) {
         window.requestAnimationFrame(focusBreak);
