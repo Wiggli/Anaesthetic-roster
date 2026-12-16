@@ -420,3 +420,66 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`The
   expect(Math.min(...item.account),item.view).toBeGreaterThanOrEqual(44);
  }
 });
+
+for(const [width,height,theme,source,method] of [[320,340,'dark','breaks','keyboard'],[440,550,'light','breaks','touch'],[320,340,'dark','today','keyboard'],[956,360,'dark','breaks','keyboard']])test(`Understaffed night opens Changes at Add overtime ${source} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({theme,width})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  if(width>900)for(const edge of ['left','right'])document.documentElement.style.setProperty('--app-safe-'+edge,'59px');
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  const next=R[idx+1],names=activeNames(next),count=names.length;
+  nightChanges[next.date]=names.slice(0,count-3).map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}));
+  window.writes=0;runRosterMutation=async()=>{writes++;throw new Error('Unexpected mocked write')};
+ },{theme,width});
+ await page.locator('#nextNightBtn').press('Enter');
+ const date=await page.locator('#datePick').inputValue(),dock=page.locator('.bottom');
+ if(source==='breaks')await dock.locator('[data-v=breaks]').press('Enter');
+ const tab=page.locator('#'+source);
+ const c=tab.getByRole('button',{name:'Review staffing',exact:true});
+ await expect(c).toBeVisible();
+ if(method==='touch')await c.tap();else await c.press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ const add=page.locator('[data-staffing-open=overtime]');
+ await expect(add).toHaveAttribute('data-staffing-night',date);
+ const snap=()=>add.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+  return {top:r.top,bottom:r.bottom,dock:dock.top,hit:el.contains(hit)};
+ });
+ await expect(add).toBeFocused({timeout:1500});
+ await expect.poll(async()=>{const r=await snap();return r.hit&&r.top>=0&&r.bottom<=r.dock}).toBe(true);
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ await page.screenshot({path:info.outputPath('staffing-shortcut.png')});
+ if(method==='touch')await add.tap();else await add.press('Enter');
+ const sheet=page.locator('#overtimeStaffingDialog');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await page.keyboard.press('Escape');
+ await expect(sheet).toBeHidden();
+ await expect(add).toBeFocused();
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(date);
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#changeList .changeItem')).toHaveCount(3);
+ expect(await page.evaluate(()=>writes)).toBe(0);
+});
+
+test('Understaffed night shortcut stops if the selected date changes on entry @iphone',async({page})=>{
+ await page.setViewportSize({width:320,height:470});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(()=>{
+  const base=cur(),names=activeNames(base);
+  nightChanges[base.date]=names.slice(0,names.length-3).map((absent_name,i)=>({id:'s'+i,absent_name,reason:'Leave'}));
+  render();
+  const moveOnEntry=event=>{
+   if(event.detail.view!=='changes')return;
+   window.removeEventListener('roster:viewchange',moveOnEntry);idx++;render();
+  };
+  window.addEventListener('roster:viewchange',moveOnEntry);
+ });
+ const origin=await page.locator('#datePick').inputValue();
+ await page.locator('#today').getByRole('button',{name:'Review staffing',exact:true}).press('Enter');
+ await expect(page.locator('#changesDatePick')).not.toHaveValue(origin);
+ await expect(page.locator('#changesSelectedDateControl')).toBeFocused();
+ await expect(page.locator('#overtimeStaffingDialog')).toHaveCount(0);
+ await expect(page.locator('#toast')).toContainText('Check the date before reviewing');
+});

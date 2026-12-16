@@ -314,6 +314,19 @@ function goToChanges(step: 'staffing' | 'allocation' | 'confirm' | 'pager-order'
   window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step, date: selectedDate } }));
 }
 
+function reviewCoverStaffing(date?: string) {
+  if (!date) return;
+  goToChanges('staffing', date);
+  // Only continue the shortcut if the guarded route reached the same night's staffing.
+  if (document.body.dataset.view !== 'changes' || document.activeElement?.id !== 'changesStaffingPane') return;
+  const target = document.querySelector<HTMLButtonElement>('#changes [data-staffing-open=overtime]');
+  if (target?.dataset.staffingNight !== date || target.disabled || !target.getClientRects().length) return;
+  target.focus({ preventScroll: true });
+  highlightProductFocus(target);
+  window.dispatchEvent(new Event('roster:dock-route-settled'));
+  revealDatedRosterTarget(target, 'changes', date);
+}
+
 function openAccount() {
   document.getElementById('accountBtn')?.click();
 }
@@ -396,7 +409,7 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   return <>
     <b>{needsFiveCover ? 'Cover not assigned' : 'Break plan pending'}</b>
     <span>{needsFiveCover ? 'Assign cover in Changes to update the break groups.' : model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => goToChanges(needsStaffing ? 'staffing' : 'allocation', model.date)}>{needsStaffing ? 'Review staffing' : needsFiveCover ? 'Review cover' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => needsStaffing ? reviewCoverStaffing(model.date) : goToChanges('allocation', model.date)}>{needsStaffing ? 'Review staffing' : needsFiveCover ? 'Review cover' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
   </>;
 }
 
@@ -1351,7 +1364,7 @@ export function renderNightExperience(model: NightSummary) {
   const previousAction = status && status.dataset.nightActionDate === model.date
     ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .availablePartsAction):focus') ?? undefined : undefined;
   if (status) status.dataset.nightActionDate = model.date;
-  rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => goToChanges('staffing', model.date) : undefined} />}</>);
+  rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => reviewCoverStaffing(model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
   const active = document.querySelector<HTMLElement>('#roles .pagerBriefLink:focus, #nightPagerAction .pagerDrawLauncher:focus');
   const activeDate = active?.dataset.nightPagerOrder ?? active?.dataset.pagerDrawDate ?? active?.dataset.nightCoverDate;
