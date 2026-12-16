@@ -409,7 +409,7 @@ function PendingBreakPlan({ model }: { model: BreakSummary }) {
   return <>
     <b>{needsFiveCover ? 'Cover not assigned' : 'Break plan pending'}</b>
     <span>{needsFiveCover ? 'Assign cover in Changes to update the break groups.' : model.pendingReason}</span>
-    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => needsStaffing ? reviewCoverStaffing(model.date) : goToChanges('allocation', model.date)}>{needsStaffing ? 'Review staffing' : needsFiveCover ? 'Review cover' : 'Resolve now'} <i aria-hidden="true">›</i></Pressable>
+    <Pressable type="button" className="pendingShortcut" data-break-action={model.date} onClick={() => needsStaffing ? reviewCoverStaffing(model.date) : goToChanges('allocation', model.date)}>{needsStaffing ? 'Review staffing' : needsFiveCover ? 'Review cover' : 'Review assignments'} <i aria-hidden="true">›</i></Pressable>
   </>;
 }
 

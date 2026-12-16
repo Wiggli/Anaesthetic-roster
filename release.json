@@ -1,10 +1,10 @@
 {
-  "version": "88.303",
+  "version": "88.304",
   "date": "16 December 2026",
-  "title": "Make Night’s cover warning easier to read",
-  "summary": "Strengthen the contrast of the Night warning without changing the staffing status.",
+  "title": "Show what still needs assigning in Breaks",
+  "summary": "Name the next unresolved role in a pending break plan rather than giving a generic instruction.",
   "changes": [
-    "The warning still uses the same text and symbol in light and dark mode."
+    "Review assignments opens the same night, without changing how cover is assigned."
   ],
   "update_policy": "normal"
 }
