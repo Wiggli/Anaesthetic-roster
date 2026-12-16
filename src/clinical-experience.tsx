@@ -547,6 +547,7 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
         {model.notes.length
           ? model.notes.map(note => {
               const row = coverageRow(note);
+              if (row.label === 'Coverage note') return <p className="coverageRow coverageMessage" key={note}>{row.value}</p>;
               return <div className="coverageRow" key={note}><span>{row.label}</span><strong>{row.value}</strong>{row.detail && <small>{row.detail}</small>}</div>;
             })
           : <EmptyState title="No additional staffing notes" />}
