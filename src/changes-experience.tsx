@@ -582,7 +582,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     if (sheet.current && !sheet.current.open) sheet.current.showModal();
     if (blockedOvertime) sheet.current?.querySelector('#overtimeName')?.setAttribute('aria-invalid', 'true');
     dispatchAction({ action: 'staffing-mounted' });
-  }, [model, mode, open, name, blockedOvertime]);
+  }, [model, mode, open, name, reason, blockedOvertime]);
 
   useLayoutEffect(() => {
     if (dateChanged) {
@@ -980,6 +980,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         }}
         className="staffingSheet"
         data-roster-night={openFor?.date}
+        data-staffing-draft={draftEdited ? '' : undefined}
         data-absence-edit-id={editing?.id}
         data-absence-edit-updated={editing?.updated_at ?? ''}
         data-absence-edit-reason={editing?.reason ?? ''}
@@ -990,7 +991,6 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         animate={{ opacity: 1, y: 0 }}
         transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 40, mass: 0.7 }}
       >
-        <div className="staffingSheetHandle" aria-hidden="true" />
         <div className="staffingSheetHeader">
           <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p id={mode + 'StaffingDate'} className="staffingSheetDate">{openFor?.label}</p></div>
           <button

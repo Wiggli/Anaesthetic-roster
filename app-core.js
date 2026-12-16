@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.282';
+var APP_VERSION = '88.283';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -230,9 +230,10 @@ var staffingSaveOrigin='';
 function updateStaffingStatusCopy(){
   ['absence','overtime'].forEach(function(mode){
     var status=byId(mode+'Connection');if(!status)return;
+    var keepDraft=status.closest?.('[data-staffing-draft]')&&byId(mode+'FormMessage')?.textContent!==staffingRetryCopy;
     var message=staffingSaveInFlight&&staffingSaveOrigin===mode?'':writeHelp()||(
       staffingSaveInFlight?'Finishing the previous staffing change.':
-      sharedSyncState==='reconnecting'?'Reconnecting live updates. Your draft is still here.':'');
+      sharedSyncState==='reconnecting'?'Reconnecting live updates.'+(keepDraft?' Your draft is still here.':''):'');
     if(status.textContent!==message)status.textContent=message;
   });
 }
