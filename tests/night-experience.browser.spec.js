@@ -8973,3 +8973,37 @@ for(const [width,height,theme,tab,method] of [[320,490,'dark','changes','keyboar
  await expect(date).toHaveValue(dates.next);
  expect(await page.evaluate(()=>rolloverUndoWrites)).toEqual([['remove','before-rollover-leave'],['restore',dates.date]]);
 });
+
+for(const [width,theme] of [[320,'light'],[440,'dark']])test(`Night cover warning is readable in ${theme} mode @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height:620});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page,{absence:true});
+ const date=await page.evaluate(theme=>{
+  setThemePreference(theme);document.documentElement.style.fontSize='16px';
+  lastSuccessfulSyncAt=appNow().toISOString();realtimeSubscribed=true;setSharedSyncState('live','');
+  render();show('today');return cur().date;
+ },theme);
+ const pill=page.locator('#nightStatusRow .nightSignalState b');
+ await expect(pill).toHaveText('1 role to assign');
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await pill.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('night-cover-warning.png')});
+ const measured=await pill.evaluate(el=>{
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
+  const context=canvas.getContext('2d',{willReadFrequently:true});
+  const color=css=>{
+   context.clearRect(0,0,1,1);context.fillStyle=css;context.fillRect(0,0,1,1);
+   return [...context.getImageData(0,0,1,1).data].map(value=>value/255);
+  };
+  const over=(fg,bg)=>fg.slice(0,3).map((value,index)=>value*fg[3]+bg[index]*(1-fg[3])).concat(1);
+  const luminance=rgba=>rgba.slice(0,3).map((x,i)=>(x<=.04045?x/12.92:((x+.055)/1.055)**2.4)*[.2126,.7152,.0722][i]).reduce((a,b)=>a+b,0);
+  const styles=[];
+  for(let parent=el;parent;parent=parent.parentElement)styles.unshift(getComputedStyle(parent));
+  const bg=styles.reduce((value,style)=>over(color(style.backgroundColor),value),[1,1,1,1]);
+  const fg=over(color(getComputedStyle(el).color),bg), a=luminance(fg),b=luminance(bg);
+  return {ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),font:parseFloat(getComputedStyle(el).fontSize),
+    flat:styles.every(style=>style.backgroundImage==='none'&&style.opacity==='1')};
+ });
+ expect(measured.flat).toBe(true);
+ expect(measured.font).toBeLessThan(18.66);
+ expect(measured.ratio).toBeGreaterThanOrEqual(4.5);
+ expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
+});
