@@ -905,6 +905,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const inputClass = 'tw:min-h-12 tw:w-full tw:rounded-[14px] tw:border tw:border-black/[0.07] tw:bg-[var(--card)] tw:px-3.5 tw:text-sm tw:outline-none tw:focus:border-blue-500/45 tw:focus:ring-2 tw:focus:ring-blue-500/12 tw:dark:border-white/10';
   const title = mode === 'absence' ? (editing ? 'Edit absence' : 'Add absence') : 'Add overtime';
   const summary = records.length ? `${records.length} recorded` : '';
+  const unchangedReason = Boolean(editing?.reason && reason === editing.reason);
   const draftEdited = editing ? reason !== (editing.reason || 'Leave') : Boolean(name.trim() || (mode === 'absence' && reason !== 'Leave'));
 
   function returnToAbsence(id: string, date?: string) {
@@ -954,7 +955,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         </select>
       </FieldShell>
       <FieldShell label="Reason">
-        <select id="changeReason" aria-describedby="absenceFormMessage absenceConnection" disabled={saving} value={reason} onChange={event => { setReason(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
+        <select id="changeReason" aria-describedby={unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection'} disabled={saving} value={reason} onChange={event => { setReason(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           {Array.from(new Set(['Leave', 'Sick leave', 'Other absence', 'Reassigned elsewhere', editing?.reason || 'Leave'])).map(reason => <option key={reason}>{reason}</option>)}
         </select>
       </FieldShell>
@@ -963,10 +964,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <div>
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="absenceConnection" className="staffingConnection" role="status" />
+        {unchangedReason && <div id="unchangedAbsenceHint" className="staffingConnection">Choose a different reason to update.</div>}
         {refreshFeedback}
       </div>
       {refresh}
-      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" aria-describedby="absenceFormMessage absenceConnection" onClick={() => dispatchAction({ action: 'absence-save' })}>
+      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" data-unchanged={unchangedReason || undefined} disabled={unchangedReason} aria-describedby={unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection'} onClick={() => { if (!unchangedReason) dispatchAction({ action: 'absence-save' }); }}>
         {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
       </Pressable>
     </div>

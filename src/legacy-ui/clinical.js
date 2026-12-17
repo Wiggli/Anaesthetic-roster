@@ -1381,7 +1381,7 @@ var staffingSaveInFlight=false;
 function updateStaffingActionAvailability(){
   var absence=byId('saveChangeBtn'),absenceName=byId('absentName'),overtime=byId('addOvertimeBtn'),overtimeName=byId('overtimeName'),offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
   refreshPagerOrderAvailability();
-  if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked;
+  if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked||absence.dataset.unchanged;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true';
   updateStaffingStatusCopy();
 }

@@ -1,10 +1,10 @@
 {
-  "version": "88.331",
+  "version": "88.332",
   "date": "17 December 2026",
-  "title": "Pager status",
-  "summary": "Breaks labels an older Pager order.",
+  "title": "Absence edits",
+  "summary": "Only save changes.",
   "changes": [
-    "Clearer status."
+    "No repeat save."
   ],
   "update_policy": "quiet"
 }
