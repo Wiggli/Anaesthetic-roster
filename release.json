@@ -1,8 +1,10 @@
 {
-  "version": "88.338",
+  "version": "88.339",
   "date": "17 December 2026",
-  "title": "Undo details",
-  "summary": "Keep the nurse and date on a completed staffing undo.",
-  "changes": ["Name the nurse after staffing Undo."],
+  "title": "Refresh space",
+  "summary": "Show more of Assignments during an existing refresh.",
+  "changes": [
+    "Hide unavailable Refresh during an existing read."
+  ],
   "update_policy": "quiet"
 }

@@ -216,7 +216,8 @@ function bindAssignmentRecovery(sheet: HTMLDialogElement) {
       void pending.then(sync, sync);
     }
     if (result.textContent && (!navigator.onLine || Boolean(runtime.forcedOfflineSession) === lastResult || (pending && lastResult === false))) result.textContent = '';
-    const show = Boolean(date && navigator.onLine && !confirming() && (runtime.forcedOfflineSession || request));
+    // Keep an action the current sheet started, not a second Refresh button for a read already underway.
+    const show = Boolean(date && navigator.onLine && !confirming() && (request || (runtime.forcedOfflineSession && !pending)));
     const showFailure = show && lastResult === false && Boolean(result.textContent);
     sheet.toggleAttribute('data-refresh-failed', showFailure);
     button.setAttribute('aria-describedby', showFailure ? result.id : 'assignmentConnection');
