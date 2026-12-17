@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.341","17 December 2026","Night assignment status",["Clarify personal Night status."],"quiet"],
   ["88.340","17 December 2026","Pager turn labels",["Keep the turn and time together."],"quiet"],
   ["88.339","17 December 2026","Refresh space",["Hide unavailable Refresh during an existing read."],"quiet"],
   ["88.338","17 December 2026","Undo details",["Name the nurse after staffing Undo."],"quiet"],

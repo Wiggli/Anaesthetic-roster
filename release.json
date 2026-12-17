@@ -1,10 +1,10 @@
 {
-  "version": "88.340",
+  "version": "88.341",
   "date": "17 December 2026",
-  "title": "Pager turn labels",
-  "summary": "Make Pager turns and times easier to scan on short screens.",
+  "title": "Night assignment status",
+  "summary": "Separate a night off from a pending assignment or missing roster name.",
   "changes": [
-    "Keep the turn and time together."
+    "Clarify personal Night status."
   ],
   "update_policy": "quiet"
 }
