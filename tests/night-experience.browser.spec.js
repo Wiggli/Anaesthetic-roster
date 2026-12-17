@@ -9892,6 +9892,8 @@ for(const [width,height,theme,mode] of [[320,420,'dark','confirm'],[440,620,'lig
   nightOvertime[date]=[{id:'new-cover',nurse_name:'Fixture Replacement Cover',allocation_key:'first1'}];render();
  },date);
  await expect(confirm).toBeEnabled();
+ if(mode==='close')await expect(close).toBeFocused();
+ else await expect(sheet.locator('.confirmationCard h3')).toBeFocused();
  await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Replacement Cover');
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  await close.press('Enter');
