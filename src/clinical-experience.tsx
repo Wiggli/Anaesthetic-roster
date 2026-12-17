@@ -823,7 +823,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
 }
 
 function NightFocusStaffing({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
-  const short = model.nurseCount < 4;
+  const short = model.nurseCount < 5;
   const needsConfirmation = model.nurseCount >= 5 && nightConfirmationPending(model);
   const showing = short || needsConfirmation;
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
