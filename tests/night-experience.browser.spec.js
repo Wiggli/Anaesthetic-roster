@@ -9841,3 +9841,63 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[812,375,'lig
  await expect(preview).not.toContainText('Updated Cover Nurse');
  expect(await page.evaluate(()=>previewWrites)).toBe(0);
 });
+
+for(const [width,height,theme,mode] of [[320,420,'dark','confirm'],[440,620,'light','close']])test(`A colleague removing cover prevents confirmation on the same night ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const date=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave',updated_at:'2026-11-25T21:40:00Z'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_at:'2026-11-25T21:50:00Z'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.otherConfirmationWrites=0;runRosterMutation=async()=>{otherConfirmationWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  setSharedSyncState('live','');render();show('today');return date;
+ },{periods,theme});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
+ const close=sheet.getByRole('button',{name:'Close assignments',exact:true});
+ const status=sheet.locator('#confirmationStatus'),breaks=sheet.getByRole('button',{name:'View breaks',exact:true});
+ await expect(confirm).toBeEnabled();
+ const from=mode==='confirm'?confirm:mode==='preview'?sheet.locator('.confirmationFullPlan summary'):close;
+ await from.scrollIntoViewIfNeeded();
+ await from.focus();await expect(from).toBeFocused();
+
+ await page.screenshot({path:info.outputPath('before-cover-removed.png')});
+ await page.evaluate(date=>{nightOvertime[date]=[];render()},date);
+ await expect(sheet).toBeVisible();
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(confirm).not.toBeVisible();
+ await expect(sheet).not.toContainText('Fixture Relief Nurse');
+ const reason=sheet.locator('#continueToConfirmReason');
+ await expect(reason).toHaveText('This four-person arrangement stays provisional.');
+ if(mode==='close')await expect(close).toBeFocused();
+ else await expect(reason).toBeFocused();
+ await expect.poll(()=>sheet.evaluate(el=>{
+  const focus=document.activeElement;
+  if(!el.contains(focus)||focus===el)return false;
+  const r=focus.getBoundingClientRect();
+  return r.width>0&&r.height>0&&focus.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('after-cover-removed.png')});
+ await page.evaluate(date=>{
+  nightOvertime[date]=[{id:'new-cover',nurse_name:'Fixture Replacement Cover',allocation_key:'first1'}];render();
+ },date);
+ await expect(confirm).toBeEnabled();
+ if(mode==='close')await expect(close).toBeFocused();
+ else await expect(sheet.locator('.confirmationCard h3')).toBeFocused();
+ await expect(sheet.locator('#confirmationPreview')).toContainText('Fixture Replacement Cover');
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ await close.press('Enter');
+ await expect(sheet).toBeHidden();
+ await expect(dock.locator('[data-v=changes]')).toBeVisible();
+ expect(await page.evaluate(()=>otherConfirmationWrites)).toBe(0);
+});

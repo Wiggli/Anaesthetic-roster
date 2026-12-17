@@ -296,25 +296,30 @@ function keepAssignmentFieldVisible(sheet: HTMLDialogElement) {
 function preserveConfirmationFocus(sheet: HTMLDialogElement) {
   const status = sheet.querySelector<HTMLElement>('#confirmationStatus');
   const viewBreaks = sheet.querySelector<HTMLElement>('#confirmedBreaksBtn');
-  const reviewCard = sheet.querySelector('#changesConfirmPane .confirmationCard');
+  const reviewCard = sheet.querySelector<HTMLElement>('#changesConfirmPane .confirmationCard');
   const pane = sheet.querySelector('#changesConfirmPane');
+  const reason = sheet.querySelector<HTMLElement>('#continueToConfirmReason');
   if (!status || !viewBreaks) return;
-  let previous: { date: string; control: HTMLElement; fromPreview: boolean } | undefined;
+  let previous: { date: string; control: HTMLElement; source: 'preview' | 'reason' | 'result' } | undefined;
   sheet.addEventListener('focusin', event => {
     const control = event.target;
     const date = sheet.dataset.rosterNight;
     const fromPreview = Boolean(reviewCard?.contains(control as Node));
     const fromResult = (control === status || control === viewBreaks) && !status.classList.contains('hidden');
-    previous = date && (fromPreview || fromResult)
-      ? { date, control: control as HTMLElement, fromPreview } : undefined;
+    const source = fromPreview ? 'preview'
+      : control === reason && reason?.getClientRects().length ? 'reason' : fromResult ? 'result' : null;
+    previous = date && source ? { date, control: control as HTMLElement, source } : undefined;
   });
   sheet.addEventListener('pointerdown', event => {
     if (previous && !previous.control.contains(event.target as Node)) previous = undefined;
   });
   sheet.addEventListener('close', () => { previous = undefined; });
-  new MutationObserver(() => {
-    if (!previous || status.classList.contains('hidden') === previous.fromPreview) return;
-    const { date, control, fromPreview } = previous;
+  const hasChanged = (source: NonNullable<typeof previous>['source']) => source === 'preview' ? Boolean(reviewCard?.hidden)
+    : source === 'reason' ? Boolean(reason?.classList.contains('hidden')) : status.classList.contains('hidden');
+  const observer = new MutationObserver(() => {
+    if (!previous || !hasChanged(previous.source)) return;
+    const { date, control, source } = previous;
+    const fromPreview = source === 'preview';
     previous = undefined;
     const deadline = performance.now() + 700;
     const visible = (selector: string) => {
@@ -326,14 +331,15 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
       if (!sheet.open || sheet.dataset.rosterNight !== date ||
           document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
           document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
-          status?.classList.contains('hidden') === fromPreview || document.querySelector('dialog[open]:not(#assignmentSheet)') ||
+          !hasChanged(source) ||
+          document.querySelector('dialog[open]:not(#assignmentSheet)') ||
           (active !== document.body && active !== sheet && active !== control)) return;
-      if (fromPreview) {
-        if (control.getClientRects().length) {
-          if (performance.now() < deadline) requestAnimationFrame(handOff);
-        } else if (status?.getClientRects().length) {
-          status.focus({ preventScroll: true });
-        }
+      if (fromPreview && control.getClientRects().length) {
+        if (performance.now() < deadline) requestAnimationFrame(handOff);
+        return;
+      }
+      if (source !== 'result' && status?.getClientRects().length) {
+        status.focus({ preventScroll: true });
         return;
       }
       const review = visible('#reviewLatestCoverBtn:not(:disabled)');
@@ -345,7 +351,13 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
         return;
       }
       const confirmHeading = pane?.classList.contains('readyToConfirm') ? visible('.confirmationCard h3') : null;
-      const target = review ?? pager ?? confirmHeading ?? visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
+      if (source === 'reason' && !review && !pager && !confirmHeading && !visible('#coverAssignmentsHeading') &&
+          performance.now() < deadline) {
+        requestAnimationFrame(handOff);
+        return;
+      }
+      const target = review ?? pager ?? confirmHeading ?? visible('#continueToConfirmReason') ??
+        visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
       if (!target) return;
       if (!(target instanceof HTMLButtonElement)) target.tabIndex = -1;
       target.focus({ preventScroll: true });
@@ -386,7 +398,10 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
       requestAnimationFrame(reveal);
     }
     requestAnimationFrame(handOff);
-  }).observe(status, { attributes: true, attributeFilter: ['class'] });
+  });
+  observer.observe(status, { attributes: true, attributeFilter: ['class'] });
+  if (reviewCard) observer.observe(reviewCard, { attributes: true, attributeFilter: ['hidden'] });
+  if (reason) observer.observe(reason, { attributes: true, attributeFilter: ['class'] });
 }
 
 if (assignmentSheet) {
