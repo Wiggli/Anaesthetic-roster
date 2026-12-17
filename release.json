@@ -1,10 +1,10 @@
 {
-  "version": "88.332",
+  "version": "88.333",
   "date": "17 December 2026",
-  "title": "Absence edits",
-  "summary": "Only save changes.",
+  "title": "Handover",
+  "summary": "Night updates at handover.",
   "changes": [
-    "No repeat save."
+    "Timely cue."
   ],
   "update_policy": "quiet"
 }
