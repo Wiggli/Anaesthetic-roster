@@ -75,11 +75,11 @@ test('@iphone Night AI opens from team information and keeps changes collapsed',
   }
 
   await page.getByRole('button', { name: 'Close night brief' }).click();
-  await page.locator('.recentActivityPanel > summary').click();
+  await expect(page.locator('#today')).toBeVisible();
   const changes = page.locator('#nightAiChangesSummary');
-  await expect(changes).toBeVisible();
   await expect(changes).toContainText('AI change summary');
   await expect(changes).toContainText('Yentl');
+  await expect(changes).toBeHidden();
 });
 
 test('Ask Night Roster answers from the supplied roster context', async ({ page }) => {
@@ -145,15 +145,36 @@ test('@iphone Night keeps the header below the safe area and omits empty activit
     await page.locator('.teamOverviewGroup').screenshot({ path: testInfo.outputPath(`night-team-${theme}.png`) });
     await page.evaluate(() => window.scrollTo(0, 300));
   }
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent('roster:recent-activity', { detail: {
-    updated: true, updatedCount: 1, items: [{ type: 'absence', label: 'Absence', title: 'Shaun Galea absent', detail: 'Recorded absence', meta: 'André · 20:00' }]
-  } })));
-  await expect(page.locator('#today .recentActivityPanel')).toBeVisible();
-  await expect(page.locator('#nightActivityCount')).toHaveText(' · 1');
-  await expect(page.locator('#recentActivityList')).toBeHidden();
-  await page.locator('.recentActivityPanel > summary').click();
-  await expect(page.locator('#recentActivityList')).toBeVisible();
-  await expect(page.locator('#recentActivityList')).toContainText('Shaun Galea absent');
+  const date = await page.evaluate(async () => {
+    currentUser = { id: 'review-session', email: 'review@example.test' };
+    currentUserProfile = { display_name: 'Review Member', email: 'review@example.test', user_role: 'member' };
+    nightSelectionMode = 'manual';
+    initialNightChosen = true;
+    schemaVersion = EXPECTED_SCHEMA_VERSION;
+    realtimeSubscribed = true;
+    setSharedSyncState('live', '');
+    rebuildCalculatedRoster();
+    idx = R.findIndex(row => row.date === '2026-10-08');
+    const date = cur().date;
+    supa = { rpc: async (name, args) => ({ data: name === 'night_history_page_v50' && args.p_roster_date === date
+      ? { items: [{ source: 'absence', payload: { action: 'added', absent_name: 'Fixture Leave Nurse',
+        reason: 'Leave', changed_by: 'Review Member', changed_at: '2026-10-08T19:00:00Z' } }] }
+      : [], error: null }) };
+    render();
+    invalidateNightHistory(date);
+    await loadNightHistory(date);
+    return date;
+  });
+  const activity = page.locator('#today .recentActivityPanel > summary');
+  await expect(activity).toHaveAccessibleName(/Night activity, 1 change.*Opens Activity in Changes/);
+  await activity.scrollIntoViewIfNeeded();
+  await activity.click();
+  const changes = page.locator('#changes');
+  await expect(changes).toBeVisible();
+  await expect(changes.locator('#changesDatePick')).toHaveValue(date);
+  const history = changes.locator('#changesActivity');
+  await expect(history).toHaveAttribute('open', '');
+  await expect(history).toContainText('Fixture Leave Nurse');
 });
 
 
