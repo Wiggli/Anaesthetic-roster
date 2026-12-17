@@ -119,22 +119,37 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
     if (!row) return;
     if (row.date !== date) { focusedRow.current = null; return; }
     if (row.trigger.isConnected) return;
-    focusedRow.current = null;
-    if (document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
-        document.activeElement !== document.body || document.querySelector('dialog[open]')) return;
-    const list = document.getElementById(row.kind === 'absence' ? 'changeList' : 'overtimeList');
-    const actions = list?.querySelectorAll<HTMLButtonElement>('.recordMoreButton');
-    const next = actions?.length ? actions[Math.min(row.index, actions.length - 1)] :
-      document.querySelector<HTMLButtonElement>(`[data-staffing-open="${row.kind}"]`);
-    if (!next) return;
-    next.focus();
-    requestAnimationFrame(() => {
-      const undo = document.querySelector<HTMLElement>('#toast.hasDetail.hasAction');
-      if (!undo?.offsetHeight || document.activeElement !== next || document.body.dataset.view !== 'changes') return;
-      const bottom = undo.offsetHeight + (parseFloat(getComputedStyle(undo).bottom) || 0);
-      const gap = next.getBoundingClientRect().bottom + 8 - (window.innerHeight - bottom);
-      if (gap > 0) window.scrollBy({ top: gap, behavior: 'instant' });
-    });
+    const menu = document.querySelector('#recordActionSheet[open]');
+    const restore = () => {
+      if (focusedRow.current !== row) return;
+      focusedRow.current = null;
+      if (document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+          (document.activeElement !== document.body && !menu?.contains(document.activeElement)) ||
+          document.querySelector('dialog[open]')) return;
+      const list = document.getElementById(row.kind === 'absence' ? 'changeList' : 'overtimeList');
+      const actions = list?.querySelectorAll<HTMLButtonElement>('.recordMoreButton');
+      const next = actions?.length ? actions[Math.min(row.index, actions.length - 1)] :
+        document.querySelector<HTMLButtonElement>(`[data-staffing-open="${row.kind}"]`);
+      if (!next || next.disabled) {
+        document.getElementById('changesSelectedDateControl')?.focus();
+        return;
+      }
+      next.focus();
+      if (menu) next.scrollIntoView({ block: 'center', behavior: 'instant' });
+      requestAnimationFrame(() => {
+        const undo = document.querySelector<HTMLElement>('#toast.hasDetail.hasAction');
+        if (!undo?.offsetHeight || document.activeElement !== next || document.body.dataset.view !== 'changes') return;
+        const bottom = undo.offsetHeight + (parseFloat(getComputedStyle(undo).bottom) || 0);
+        const gap = next.getBoundingClientRect().bottom + 8 - (window.innerHeight - bottom);
+        if (gap > 0) window.scrollBy({ top: gap, behavior: 'instant' });
+      });
+    };
+    // A live update can remove the invoker while the native dialog still owns focus.
+    if (menu) {
+      menu.addEventListener('close', restore, { once: true });
+      return () => menu.removeEventListener('close', restore);
+    }
+    restore();
   }, [date, records]);
   if (!records.length) return null;
 
