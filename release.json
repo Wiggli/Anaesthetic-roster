@@ -1,8 +1,7 @@
 {
-  "version": "88.345",
+  "version": "88.346",
   "date": "17 December 2026",
-  "title": "Short-phone Night",
-  "summary": "Show your assignment sooner.",
-  "changes": ["Give your assignment more room on short phones."],
+  "title": "Staffing focus",
+  "changes": ["Keep focus after a record disappears."],
   "update_policy": "quiet"
 }

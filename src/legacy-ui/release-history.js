@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.346","17 December 2026","Staffing focus",["Keep focus after a record disappears."],"quiet"],
   ["88.345","17 December 2026","Short-phone Night",["Give your assignment more room on short phones."],"quiet"],
   ["88.344","17 December 2026","Activity",["Live updates keep earlier rows open."],"quiet"],
   ["88.343","17 December 2026","Staffing keyboard",["Keep the draft date and Close visible while the keyboard retracts."],"quiet"],
