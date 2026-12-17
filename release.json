@@ -1,8 +1,8 @@
 {
-  "version": "88.330",
+  "version": "88.331",
   "date": "17 December 2026",
-  "title": "Break warning",
-  "summary": "Keep saved status with your break.",
+  "title": "Pager status",
+  "summary": "Breaks labels an older Pager order.",
   "changes": [
     "Clearer status."
   ],
