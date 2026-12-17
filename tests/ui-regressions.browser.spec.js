@@ -571,9 +571,11 @@ test('a refreshed absence edit cannot silently replace a newer reason on the sam
   await page.evaluate(()=>{
     schemaVersion=58;
     nightChanges[cur().date]=[{id:'test-absence',absent_name:activeNames(cur())[0],reason:'Leave',updated_at:'2026-10-12T10:00:00Z'}];
-    show('changes');
-    editNightChange('test-absence');
+    render();
   });
+  await page.locator('.bottom [data-v=changes]').press('Enter');
+  await page.locator('#changeList [data-absence-record="test-absence"]').press('Enter');
+  await page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true}).press('Enter');
   const dialog=page.getByRole('dialog',{name:'Edit absence'});
   await dialog.locator('#changeReason').selectOption('Sick leave');
   await page.evaluate(()=>{
@@ -581,7 +583,7 @@ test('a refreshed absence edit cannot silently replace a newer reason on the sam
     nightChanges[cur().date][0].updated_at='2026-10-12T10:01:00Z';
     render();
   });
-  await expect(dialog.getByRole('status')).toContainText('This absence was updated');
+  await expect(dialog.getByRole('status').filter({hasText:'This absence was updated'})).toBeVisible();
   await expect(dialog.getByRole('button',{name:'Update absence'})).toHaveCount(0);
   await dialog.getByRole('button',{name:'Load latest absence'}).click();
   await expect(dialog.locator('#changeReason')).toHaveValue('Other absence');

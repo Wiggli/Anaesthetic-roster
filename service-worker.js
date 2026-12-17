@@ -1,28 +1,28 @@
-const CACHE_NAME = 'anaesthetic-night-roster-v88-331';
+const CACHE_NAME = 'anaesthetic-night-roster-v88-332';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=88.331',
-  './pwa-safe-area.css?v=88.331',
-  './night-intelligence.css?v=88.331',
-  './night-ai.css?v=88.331',
-  './night-welcome.css?v=88.331',
-  './theme-bootstrap.js?v=88.331',
-  './domain-logic.js?v=88.331',
-  './runtime-foundation.js?v=88.331',
-  './app-core.js?v=88.331',
-  './app-ui.js?v=88.331',
-  './night-intelligence.js?v=88.331',
-  './night-ai.js?v=88.331',
-  './night-welcome.js?v=88.331',
-  './manifest.webmanifest?v=88.331',
+  './styles.css?v=88.332',
+  './pwa-safe-area.css?v=88.332',
+  './night-intelligence.css?v=88.332',
+  './night-ai.css?v=88.332',
+  './night-welcome.css?v=88.332',
+  './theme-bootstrap.js?v=88.332',
+  './domain-logic.js?v=88.332',
+  './runtime-foundation.js?v=88.332',
+  './app-core.js?v=88.332',
+  './app-ui.js?v=88.332',
+  './night-intelligence.js?v=88.332',
+  './night-ai.js?v=88.332',
+  './night-welcome.js?v=88.332',
+  './manifest.webmanifest?v=88.332',
   './release.json',
-  './release-history.json?v=88.331',
-  './icon-192.png?v=88.331',
-  './icon-512.png?v=88.331',
-  './apple-touch-icon.png?v=88.331',
-  './anaesthesia-header.jpg?v=88.331',
-  './mater-dei-logo.png?v=88.331'
+  './release-history.json?v=88.332',
+  './icon-192.png?v=88.332',
+  './icon-512.png?v=88.332',
+  './apple-touch-icon.png?v=88.332',
+  './anaesthesia-header.jpg?v=88.332',
+  './mater-dei-logo.png?v=88.332'
 ];
 
 // Vite injects the fingerprinted React/CSS assets here at build time.
@@ -215,8 +215,8 @@ self.addEventListener('push', event => {
     const title = payload.title || 'Night Roster';
     const options = {
       body: payload.body || (type === 'chat' ? 'New chat message' : 'Night Roster has an update'),
-      icon: new URL('./icon-192.png?v=88.331', self.registration.scope).href,
-      badge: new URL('./icon-192.png?v=88.331', self.registration.scope).href,
+      icon: new URL('./icon-192.png?v=88.332', self.registration.scope).href,
+      badge: new URL('./icon-192.png?v=88.332', self.registration.scope).href,
       tag: payload.tag || 'night-roster',
       renotify: true,
       data: {

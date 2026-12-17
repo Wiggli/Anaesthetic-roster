@@ -3064,6 +3064,91 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  await page.screenshot({path:info.outputPath('breaks-pager-saved.png')});
 });
 
+test.describe('Correcting a dated absence',()=>{
+ test.use({serviceWorkers:'block'});
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[440,620,'light','touch'],[620,390,'dark','keyboard']])test(`Only a changed absence reason can update the selected older night ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const expected=await page.evaluate(theme=>{
+  const newer=cur().date,older=R[idx-1].date,name=activeNames(cur()).find(n=>activeNames(R[idx-1]).includes(n));
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  initialNightChosen=true;nightSelectionMode='manual';currentUser={id:'fixture-older-edit',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightChanges={
+   [newer]:[{id:'same-nurse-newer',absent_name:name,reason:'Other absence',updated_at:newer+'T19:00:00Z'}],
+   [older]:[{id:'same-nurse-older',absent_name:name,reason:'Leave',updated_at:older+'T19:00:00Z'}],
+  };nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};
+  window.fixtureAbsenceWrites=[];window.fixtureAbsenceStage=0;
+  runRosterMutation=(_key,work)=>work('fixture-operation',5);
+  loadSharedData=async()=>{render();setSharedSyncState('live','');return true};
+  supa.rpc=async(name,args)=>{
+   if(name!=='record_night_absence_v49')return {data:[],error:null};
+   fixtureAbsenceWrites.push([args.p_roster_date,args.p_absent_name,args.p_reason]);
+   fixtureAbsenceStage++;
+   if(fixtureAbsenceStage===1)return {data:null,error:{message:'Fixture save temporarily unavailable'}};
+   const row=nightChanges[args.p_roster_date].find(r=>r.absent_name===args.p_absent_name);
+   row.reason=args.p_reason;row.updated_at=args.p_roster_date+'T20:00:00Z';
+   return {data:{},error:null};
+  };
+  notifyRosterUpdate=()=>{};render();setSharedSyncState('live','');show('today');
+  return {newer,older,name,professional:professionalName(name)};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const act=locator=>mode==='touch'?locator.tap():locator.press('Enter');
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#datePick')).toHaveValue(expected.newer);
+ await act(page.locator('#prevNightBtn'));
+ await expect(page.locator('#datePick')).toHaveValue(expected.older);
+ await act(dock.locator('[data-v=changes]'));
+ const selected=page.locator('#changesDatePick');
+ await expect(selected).toHaveValue(expected.older);
+ const row=page.locator('#changeList .recordMoreButton');
+ await expect(row).toContainText('Leave');
+ await act(row);
+ const action=page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true});
+ await act(action);
+ const editor=page.getByRole('dialog',{name:'Edit absence',exact:true}),reason=editor.getByLabel('Reason');
+ await expect(editor).toHaveAttribute('data-roster-night',expected.older);
+ await expect(reason).toHaveValue('Leave');
+ await expect(editor.locator('#absentName')).toHaveValue(expected.name);
+ const save=editor.getByRole('button',{name:'Update absence',exact:true});
+ await expect(save).toBeDisabled();
+ await expect(save).toHaveAccessibleDescription(/Choose a different reason to update/);
+ await expect(reason).toHaveAccessibleDescription(/Choose a different reason to update/);
+ await save.evaluate(button=>button.click());
+ await reason.selectOption('Sick leave');
+ await expect(save).toBeEnabled();
+ await reason.selectOption('Leave');
+ await expect(save).toBeDisabled();
+ await save.evaluate(button=>button.click());
+ expect(await page.evaluate(()=>fixtureAbsenceWrites)).toEqual([]);
+ await reason.selectOption('Sick leave');
+ await expect(save).toBeEnabled();
+ await act(save);
+ await expect.poll(()=>page.evaluate(()=>fixtureAbsenceWrites.length)).toBe(1);
+ await expect(editor).toBeVisible();
+ await expect(reason).toHaveValue('Sick leave');
+ await expect(editor).toHaveAttribute('data-roster-night',expected.older);
+ await expect(editor.locator('#absenceFormMessage')).not.toBeEmpty();
+ await page.screenshot({path:info.outputPath('older-absence-after-failed-edit.png')});
+ await act(save);
+ await expect(editor).toBeHidden();
+ await expect(selected).toHaveValue(expected.older);
+ await expect(row).toContainText('Sick leave');
+ await expect(page.locator('#toast')).toContainText('Absence saved');
+ await act(dock.locator('[data-v=today]'));
+ await act(page.locator('#nextNightBtn'));
+ await expect(page.locator('#datePick')).toHaveValue(expected.newer);
+ await act(dock.locator('[data-v=changes]'));
+ await expect(selected).toHaveValue(expected.newer);
+ await expect(row).toContainText('Other absence');
+ await expect(row).not.toContainText('Sick leave');
+ const writes=await page.evaluate(()=>fixtureAbsenceWrites);
+ expect(writes).toEqual([[expected.older,expected.name,'Sick leave'],[expected.older,expected.name,'Sick leave']]);
+});
+});
+
 for(const [width,theme,removed,keepClose] of [[320,'dark',false,false],[390,'dark',false,true],[440,'light',true,false]])test(`an open absence edit announces a changed record and keeps keyboard focus ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:580});
  await page.emulateMedia({reducedMotion:'reduce'});
