@@ -1,7 +1,7 @@
 {
-  "version": "88.347",
+  "version": "88.348",
   "date": "17 December 2026",
-  "title": "Focus cover",
-  "changes": ["Show the four-nurse provisional warning sooner."],
+  "title": "Update guidance",
+  "changes": ["Show where to install a required update."],
   "update_policy": "quiet"
 }

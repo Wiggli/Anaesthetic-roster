@@ -7872,7 +7872,8 @@ html[data-theme="dark"] #chat .chatPrivateMessage.own .chatPrivateBubble{backgro
   background:var(--scene-surface);
   color:var(--scene-ink);
 }
-.writeGuardBanner.hidden{display:none}
+.writeGuardBanner.hidden,
+body[data-view="today"]:has(#updateBanner:not(.hidden)) .writeGuardBanner.updateReady{display:none}
 .writeGuardIcon{
   display:grid;
   width:32px;
