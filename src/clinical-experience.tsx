@@ -114,7 +114,7 @@ type PersonalNight = {
   contextLabel: string;
   context: string;
   changedLabel: string;
-  action: 'absence' | 'role' | 'choose';
+  action: 'absence' | 'role' | 'choose' | 'review' | 'team';
   pending: boolean;
   pendingOther: string;
   liveStatus: string;
@@ -932,7 +932,7 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
   const secondMine = model.dutyPart === 'second';
   const liveLabel = liveClockLabel(model, value);
   const beforeMidnight = Boolean(start && value.getTime() < start);
-  const currentSide = model.action === 'absence' ? 'Team duty times'
+  const currentSide = model.action === 'absence' || model.action === 'team' ? 'Team duty times'
     : beforeMidnight ? 'Theatre parts start at 00:00' : progress === null
       ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
     : progress < handoverPct ? 'First Part now' : 'Second Part now';
@@ -1200,7 +1200,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
         </Pressable>
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
-      {model.action === 'absence'
+      {model.action === 'absence' || model.action === 'team'
         ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
             <summary>Team timeline</summary><NightTimeline model={model} value={value} />
           </details>
@@ -1210,6 +1210,10 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
 
       {model.action === 'choose' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={openNameSetup}>
         Choose your name
+        <span aria-hidden="true">›</span>
+      </Pressable>}
+      {model.action === 'review' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={() => goToChanges('allocation', model.date)}>
+        Review assignments
         <span aria-hidden="true">›</span>
       </Pressable>}
     </div>
