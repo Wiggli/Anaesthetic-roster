@@ -361,7 +361,7 @@ function showNightPlanSummary(){
   function nightExists(){return R.some(function(night){return night.date===date})}
   function canSend(){
     if(!active()||!ready||!authorised()||!nightExists()){clearPreview();status.textContent='Refresh the live roster before sharing.';return false}
-    if(selectedNightSummary(date,breaks.checked)!==preview){renderPreview();status.textContent='Roster changed. Review before sharing.';pre.before(status);pre.focus({preventScroll:true});status.scrollIntoView();return false}
+    if(selectedNightSummary(date,breaks.checked)!==preview){renderPreview();status.textContent='Roster changed. Review before sharing.';pre.before(status);pre.focus({preventScroll:true});status.scrollIntoView({behavior:'instant'});return false}
     pre.after(status);return true;
   }
   async function reload(){

@@ -1,7 +1,9 @@
 {
-  "version": "88.348",
+  "version": "88.349",
   "date": "17 December 2026",
-  "title": "Update guidance",
-  "changes": ["Show where to install a required update."],
+  "title": "Share",
+  "changes": [
+    "Show revised plan warning."
+  ],
   "update_policy": "quiet"
 }
