@@ -1,8 +1,8 @@
 {
-  "version": "88.336",
+  "version": "88.337",
   "date": "17 December 2026",
-  "title": "Team dock",
-  "summary": "Navigation stays visible after guided jumps.",
-  "changes": ["Keep the dock after team jumps."],
+  "title": "Plan status",
+  "summary": "Show why the plan can no longer be confirmed.",
+  "changes": ["Show provisional status after cover loss."],
   "update_policy": "quiet"
 }
