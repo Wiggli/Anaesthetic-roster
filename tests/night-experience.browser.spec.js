@@ -3970,6 +3970,8 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
  const names=await page.evaluate(order=>order.map(professionalName),order);
  const pairs=names.map((name,index)=>name+' · '+['23:30–02:00','02:00–04:30','04:30–07:00'][index]);
+ // WebKit can trim the space after a permitted line break before a time.
+ const renderedPairs=text=>text.split('\n').map(line=>line.replace(/·\s*(?=\d{2}:\d{2})/g,'· '));
  await pane.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
@@ -3984,13 +3986,13 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  await expect(current).toBeVisible();
  await current.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('pager-turn-pairs.png')});
- expect((await current.innerText()).split('\n')).toEqual(pairs);
+ expect(renderedPairs(await current.innerText())).toEqual(pairs);
  await expect(changed.locator('del')).not.toBeEmpty();
  const full=days.getByText('View full plan',{exact:true});
  await full.press('Enter');
  const planned=days.locator('.confirmationRow').filter({hasText:'Shared Labour Ward / Pager'}).locator('b');
  await expect(planned).toBeVisible();
- expect((await planned.innerText()).split('\n')).toEqual(pairs);
+ expect(renderedPairs(await planned.innerText())).toEqual(pairs);
  for(const target of [current,planned]){
   await expect(target.locator('br')).toHaveCount(2);
   const periodsAreWhole=await target.evaluate(node=>{
@@ -9775,4 +9777,67 @@ for(const [width,height,theme,method] of [[320,420,'dark','keyboard'],[440,620,'
  await expect(warning).toBeHidden();
  await expect(sheet.locator('time')).toHaveAttribute('datetime','2026-11-21');
  expect(await page.evaluate(()=>pagerWriteCount)).toBe(1);
+});
+
+for(const [width,height,theme,fallback] of [[320,420,'dark',false],[812,375,'light',true]])test(`A full confirmation preview remains readable and blocks writes during connection loss ${fallback?'without React':'with React'} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ if(fallback)await page.route('**/assets/changes-confirmation-*.js',route=>route.abort());
+ await page.clock.setFixedTime(new Date('2026-11-21T18:05:00Z'));await openReview(page);
+ await page.addStyleTag({content:':root {font-size:20px!important}'});
+ const [date,nextDate]=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  nightSelectionMode='manual';setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  const base=cur(),date=base.date,next=R[idx+1],nextDate=next.date;
+  nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Leave'}],
+   [nextDate]:[{id:'leave-next',absent_name:next.first2,reason:'Leave'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1'}],
+   [nextDate]:[{id:'cover-next',nurse_name:'Second Night Relief Nurse',allocation_key:'first2'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;
+  window.confirmOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>confirmOnline});
+  syncServerClock=async()=>false;subscribeToChanges=()=>{realtimeSubscribed=true};checkSharedRevision=async()=>({changed:false});
+  window.previewWrites=0;runRosterMutation=async()=>{previewWrites++;return{error:{message:'Mutations unavailable in this fixture'}}};
+  setSharedSyncState('live','');render();show('today');return [date,nextDate];
+ },{periods,theme});
+ await page.locator('.bottom [data-v=changes]').press('Enter');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ const sheet=page.getByRole('dialog',{name:'Assignments'});
+ await expect(sheet).toHaveAttribute('data-roster-night',date);
+ const preview=sheet.locator('#confirmationPreview'),full=preview.locator('details'),summary=full.locator('summary');
+ if(fallback)await expect(preview).not.toHaveAttribute('data-react-ready','true');else await expect(preview).toHaveAttribute('data-react-ready','true');
+ await summary.press('Enter');
+ await expect(full).toHaveAttribute('open','');
+ await expect(summary).toBeFocused();
+ await summary.scrollIntoViewIfNeeded();
+ const confirm=sheet.locator('#saveAllocationsBtn'),message=sheet.locator('#assignmentConnection');
+ await expect(confirm).toBeEnabled();
+ await page.evaluate(()=>{confirmOnline=false;window.dispatchEvent(new Event('offline'))});
+ await expect(confirm).toBeDisabled();
+ await expect(message).toHaveText(/Offline/);
+ await expect(full).toHaveAttribute('open','');
+ await expect(summary).toBeFocused();
+ await expect(preview).toContainText('Fixture Relief Nurse');
+ await page.keyboard.press('Tab');
+ expect(await page.evaluate(()=>previewWrites)).toBe(0);
+ await summary.focus();await page.screenshot({path:info.outputPath('full-plan-offline.png')});
+ await page.evaluate(date=>{
+  confirmOnline=true;window.dispatchEvent(new Event('online'));
+  nightOvertime[date][0].nurse_name='Updated Cover Nurse';
+  setSharedSyncState('live','');render();
+ },date);
+ await expect(preview).toContainText('Updated Cover Nurse');
+ await page.screenshot({path:info.outputPath('full-plan-after-refresh.png')});
+ await expect.soft(full).toHaveAttribute('open','',{timeout:1500});
+ await expect.soft(summary).toBeFocused({timeout:1500});
+ await expect(full).toContainText('Updated Cover Nurse');
+ await expect(confirm).toBeEnabled();
+ await sheet.getByRole('button',{name:'Close assignments'}).press('Enter');
+ await page.locator('#changesDatePick').fill(nextDate);
+ await page.locator('#changesDatePick').dispatchEvent('change');
+ await page.locator('#continueToAllocationBtn').press('Enter');
+ await expect(sheet).toHaveAttribute('data-roster-night',nextDate);
+ await expect(preview).toContainText('Second Night Relief Nurse');
+ await expect(full).not.toHaveAttribute('open','');
+ await expect(preview).not.toContainText('Updated Cover Nurse');
+ expect(await page.evaluate(()=>previewWrites)).toBe(0);
 });
