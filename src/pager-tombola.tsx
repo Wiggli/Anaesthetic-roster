@@ -464,7 +464,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           {model.periods.map((period, index) => {
             const name = revealed[index];
             return <li key={period} className={`pagerDrawTurn ${name && !manualOrder ? 'isRevealed' : ''}`}>
-              <span className="pagerDrawTurnTime"><small>Pager turn {index + 1}</small><strong>{period}</strong></span>
+              <span className="pagerDrawTurnTime"><small>Turn {index + 1}</small><strong>{period}</strong></span>
               {manualOrder ? <div className="pagerDrawManualChoice"><select
                 data-pager-focus={index === 0 ? 'choice' : undefined}
                 className="pagerDrawTurnName pagerDrawNurse"

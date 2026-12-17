@@ -1,0 +1,63 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[812,375,'light','keyboard'],[440,620,'light','touch']])test(`Opening saved Pager times on the next night never carries an old draft ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-21');
+  const first=cur(),next=R[idx+1];
+  nightOvertime[first.date]=[{id:'first-one',nurse_name:'Cover Nurse One',allocation_key:'reliever'},{id:'first-two',nurse_name:'Cover Nurse Two',allocation_key:'seventh'}];
+  window.pagerWriteCount=0;runRosterMutation=()=>{pagerWriteCount++;throw Error('Unexpected mocked write')};
+  notifyRosterUpdate=()=>{throw Error('Unexpected mocked send')};
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  currentUser={id:'fixture-pager-two-nights',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightOvertime[next.date]=[{id:'next-one',nurse_name:'Fixture Second Night Relief',allocation_key:'reliever'},{id:'next-two',nurse_name:'Fixture Second Night Seventh',allocation_key:'seventh'}];
+  const saved=Object.fromEntries([first,next].map(base=>{
+   const live=applyChanges(base);
+   nightRoleOverrides[base.date]={reason:PAGER_MANUAL_REASON,assignments:{mode:'7',...Object.fromEntries(SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,live[key]]))}};
+   return [base.date,threeWayPagerNames(applyChanges(base))];
+  }));
+  setSharedSyncState('live','');render();show('today');return {first:first.date,next:next.date,saved};
+ },{periods,theme});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const action=async target=>mode==='touch'?target.tap():target.press('Enter');
+ const opener=page.locator('#nightPagerAction').getByRole('button',{name:/^View Pager times/});
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const manual=sheet.getByRole('button',{name:'Assign manually'});
+ const choices=sheet.getByRole('combobox');
+ const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ const close=sheet.getByRole('button',{name:'Close Pager times'});
+ const labels=async names=>page.evaluate(names=>names.map(professionalName),names);
+ await opener.scrollIntoViewIfNeeded();await action(opener);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.first);
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(fixture.saved[fixture.first]));
+ await action(manual);
+ await choices.nth(1).selectOption(fixture.saved[fixture.first][0]);
+ await expect(save).toBeEnabled();
+ await action(close);await expect(sheet).toBeHidden();await expect(opener).toBeFocused();
+ await action(page.locator('#nextNightBtn'));await expect(page.locator('#datePick')).toHaveValue(fixture.next);
+ await opener.scrollIntoViewIfNeeded();await action(opener);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.next);
+ await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(await labels(fixture.saved[fixture.next]));
+ await expect(sheet).not.toContainText('Cover Nurse One');
+ const headings=sheet.locator('.pagerDrawTurnTime');
+ await expect(headings.locator('strong')).toHaveText(['23:30–02:00','02:00–04:30','04:30–07:00']);
+ await expect.poll(()=>headings.evaluateAll(rows=>rows.map(row=>{
+  const label=row.querySelector('small').getBoundingClientRect();
+  const time=row.querySelector('strong').getBoundingClientRect();
+  return time.top<label.bottom&&label.top<time.bottom&&label.right<=time.left+1&&row.scrollWidth<=row.clientWidth+1;
+ }))).toEqual([true,true,true]);
+ await page.screenshot({path:info.outputPath('next-night-saved-pager.png')});
+ await action(manual);await expect(choices.first()).toBeVisible();
+ if(mode==='keyboard')await expect(choices.first()).toBeFocused();
+ for(const [index,name] of fixture.saved[fixture.next].entries())await expect(choices.nth(index)).toHaveValue(name);
+ await expect(save).toBeDisabled();
+ await expect(sheet.getByRole('status')).toContainText('Saved order');
+ await action(sheet.getByRole('button',{name:'Cancel',exact:true}));await expect(manual).toBeFocused();
+ await action(close);await expect(sheet).toBeHidden();await expect(opener).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(fixture.next);
+ expect(await page.evaluate(()=>pagerWriteCount)).toBe(0);
+});
