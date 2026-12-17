@@ -1,10 +1,8 @@
 {
-  "version": "88.333",
+  "version": "88.334",
   "date": "17 December 2026",
-  "title": "Handover",
-  "summary": "Night updates at handover.",
-  "changes": [
-    "Timely cue."
-  ],
+  "title": "Short-screen guide",
+  "summary": "Guide text stays visible.",
+  "changes": ["Hide decorative previews on short screens."],
   "update_policy": "quiet"
 }

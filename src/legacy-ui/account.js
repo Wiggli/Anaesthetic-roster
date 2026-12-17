@@ -1,4 +1,4 @@
-/* Account and Personalisation Studio source. Generated into app-ui.js by scripts/generate-runtime.mjs. */
+/* Account and Personalisation Studio. */
 
 var PERSONAL_ACCENT_COLOURS={teal:'#087970',blue:'#2563c4',violet:'#6748c8',rose:'#b33663',amber:'#945b0b',graphite:'#59616c'};
 function normaliseAccentKey(value){value=String(value||'teal').toLowerCase();return PERSONAL_ACCENT_COLOURS[value]?value:'teal'}

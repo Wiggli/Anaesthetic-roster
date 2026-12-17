@@ -111,6 +111,7 @@ for(const width of [320,360,390,412,430])for(const dark of [false,true]){
  expect(await page.locator('#onboardingNextBtn').evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight-34&&r.y>=44&&r.x>=0&&r.right<=innerWidth})).toBe(true);
  await page.screenshot({path:testInfo.outputPath('onboarding.png')});
  await page.locator('#onboardingNextBtn').click();await expect(page.locator('#onboardingStepLabel')).toContainText('2 of');
+ await expect(page.locator('#onboardingContent .onboardingNightPreview')).toBeVisible();
  });
 }
 test('fallback dock keeps every destination visible @iphone',async({page})=>{
@@ -2694,4 +2695,41 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Seventh-nurse choi
  expect(await page.evaluate(()=>choiceWrites.filter(x=>/^apply_|^finalise_/.test(x)))).toEqual([]);
  await choice.press('Tab');
  await expect(sheet.locator('[data-final-allocation]').first()).toBeFocused();
+});
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[812,375,'light','touch']])test(`First-use tutorial can be read and deferred on a short phone ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ const original=await page.evaluate(({theme,width})=>{
+  setThemePreference(theme);document.documentElement.style.fontSize='20px';
+  document.documentElement.style.setProperty('--app-safe-top',width>500?'0px':'47px');
+  document.documentElement.style.setProperty('--app-safe-bottom',width>500?'21px':'34px');
+  document.documentElement.setAttribute('data-ios-standalone','');
+  window.guideFixtureWrites=0;supa.rpc=async()=>{guideFixtureWrites++;return {data:[],error:null}};
+  appStorage.removeItem('anaes_education_state_v1');appStorage.removeItem('anaes_onboarding_complete_v34');
+  onboardingCandidate=true;releaseNotesQueued=false;onboardingDeferredSession=false;
+  showOnboardingIfNeeded();return cur().date;
+ },{theme,width});
+ const sheet=page.locator('#onboardingDialog'),heading=sheet.locator('#onboardingTitle'),step=sheet.locator('#onboardingStepLabel');
+ const next=sheet.getByRole('button',{name:'Continue',exact:true});
+ const doAction=async button=>{
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeInViewport({ratio:.95});
+  if(mode==='touch')await button.tap();else await button.press('Enter');
+ };
+ await expect(sheet).toBeVisible();
+ for(let i=1;i<=5;i++){
+  await expect(step).toHaveText(new RegExp('^'+i+' of '));
+  await expect(heading).toBeInViewport({ratio:.95});
+  if(i>1)await expect(heading).toBeFocused();
+  if(i===3)await page.screenshot({path:info.outputPath('changes-tutorial-short.png')});
+  if(i<5)await doAction(next);
+ }
+ await doAction(sheet.getByRole('button',{name:'Back',exact:true}));
+ await expect(step).toHaveText(/^4 of /);
+ await expect(heading).toBeFocused();
+ await doAction(sheet.getByRole('button',{name:'Skip tutorial',exact:true}));
+ await expect(sheet).toBeHidden();
+ await expect(page.locator('#datePick')).toHaveValue(original);
+ await page.evaluate(()=>showOnboardingIfNeeded());
+ await expect(sheet).toBeHidden();
+ expect(await page.evaluate(()=>[guideFixtureWrites,educationSeen("main",1)])).toEqual([0,true]);
 });
