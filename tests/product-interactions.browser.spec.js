@@ -3928,3 +3928,32 @@ for(const [width,height,theme,mode] of [[320,740,'dark','keyboard'],[320,740,'li
  await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>dockUnexpectedWrites)).toBe(0);
 });
+
+for(const [width,height,theme,zone] of [[320,490,'dark','America/New_York'],[812,375,'light','Asia/Tokyo']])test.describe('Changes Activity devices in '+zone,()=>{
+ test.use({timezoneId:zone});
+ test('Night Activity uses Malta local date and time independent of phone zone '+zone+' @iphone',async({page},info)=>{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+  const date=await page.evaluate(async(theme)=>{
+   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+   realtimeSubscribed=true;setSharedSyncState('live','');
+   const date=cur().date;
+   window.historyProbe=[];
+   supa.rpc=async(name,args)=>{
+    historyProbe.push({name,date:args?.p_roster_date});
+    return {data:{items:[{source:'absence',payload:{action:'added',absent_name:'Fixture Leave Nurse',reason:'Leave',changed_by:'Review Member',changed_at:'2026-10-08T22:17:00Z'}}]},error:null};
+   };
+   invalidateNightHistory(date);await loadNightHistory(date);return date;
+  },theme);
+  const origin=page.locator('#today .recentActivityPanel > summary');await expect(origin).toBeVisible();
+  await origin.press('Enter');
+  const list=page.locator('#changesActivity'),time=list.locator('.historyMeta');
+  await expect(page.locator('#changesDatePick')).toHaveValue(date);
+  await expect(list.locator('summary')).toBeFocused();
+  await expect(list.locator('.historyItem').first()).toContainText('Fixture Leave Nurse');
+  const metadata=await time.textContent();
+  console.log('Expected 09 Oct 00:17 Malta, '+zone+' rendered:',metadata);
+  await page.screenshot({path:info.outputPath('activity-maltonight.png')});
+  expect(await page.evaluate(()=>historyProbe)).toEqual([{name:'night_history_page_v50',date}]);
+  expect(metadata.replace(/,/g,'')).toMatch(/09 Oct\s+00:17/);
+ });
+});

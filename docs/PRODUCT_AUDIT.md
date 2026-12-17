@@ -2436,3 +2436,7 @@ Before release reconcile with latest main, run the full build and browser suite 
 ### 88.334 · Keep the tutorial readable on short screens
 
 On a short portrait or landscape phone, decorative previews could push an entire tutorial heading outside the scroll area immediately after Continue, even though focus moved to that heading. On screens up to 500 CSS px high, omit decorative previews from the tutorial body while preserving all text, navigation, identity choices and the clock-change illustration. Verify typical-height previews remain. This follows the visible-focus intent of [WCAG 2.2 focus not obscured](https://www.w3.org/WAI/WCAG22/Understanding/focus-not-obscured-minimum.html). Isolated phone Chromium/WebKit only; no physical iPhone or VoiceOver verification.
+
+### 88.335 · Show roster Activity in Malta time
+
+The same staffing update appeared as 18:17 on 8 October in New York and 07:17 on 9 October in Tokyo, although the roster in Malta recorded it at 00:17 on 9 October. Format Activity timestamps using the roster's Malta timezone, including the detail view. The selected roster night, stored timestamp, ordering, author and note remain untouched. This follows the [match between the system and real world](https://www.nngroup.com/articles/match-system-real-world/) heuristic. Check the Night → Changes handoff with synthetic history, enlarged dark portrait and light landscape in mobile Chromium and WebKit; a physical iPhone and VoiceOver are not part of this test.
