@@ -1,10 +1,8 @@
 {
-  "version": "88.335",
+  "version": "88.336",
   "date": "17 December 2026",
-  "title": "Malta activity times",
-  "summary": "Activity uses Malta time.",
-  "changes": [
-    "Show Activity in Malta time."
-  ],
+  "title": "Team dock",
+  "summary": "Navigation stays visible after guided jumps.",
+  "changes": ["Keep the dock after team jumps."],
   "update_policy": "quiet"
 }
