@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.344","17 December 2026","Activity",["Live updates keep earlier rows open."],"quiet"],
   ["88.343","17 December 2026","Staffing keyboard",["Keep the draft date and Close visible while the keyboard retracts."],"quiet"],
   ["88.342","17 December 2026","Assignments dock",["Keep the dock tappable after closing Assignments."],"quiet"],
   ["88.341","17 December 2026","Night assignment status",["Clarify personal Night status."],"quiet"],

@@ -1,10 +1,8 @@
 {
-  "version": "88.343",
+  "version": "88.344",
   "date": "17 December 2026",
-  "title": "Staffing keyboard",
-  "summary": "Keep staffing sheets above the closing keyboard.",
-  "changes": [
-    "Keep the draft date and Close visible while the keyboard retracts."
-  ],
+  "title": "Activity",
+  "summary": "Keep earlier activity open.",
+  "changes": ["Live updates keep earlier rows open."],
   "update_policy": "quiet"
 }

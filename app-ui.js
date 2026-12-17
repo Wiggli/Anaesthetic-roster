@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.343","date":"17 December 2026","title":"Staffing keyboard","changes":["Keep the draft date and Close visible while the keyboard retracts."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V88.343 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.344","date":"17 December 2026","title":"Activity","changes":["Live updates keep earlier rows open."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V88.344 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -497,7 +497,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.343" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.344" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2953,14 +2953,21 @@ async function loadNightHistory(date,renderAfter,append){
   var generation=Number(historyInvalidationVersions[date]||0),client=supa;
   try{
     if(Number(schemaVersion||0)>=50){
-      var cursor=append&&historyPageState[date]?historyPageState[date]:{},page=await supa.rpc('night_history_page_v50',{p_roster_date:date,p_before_at:cursor.next_before_at||null,p_before_id:cursor.next_before_id||null,p_limit:50});
-      if(page.error)throw page.error;
-      if(client!==supa||generation!==Number(historyInvalidationVersions[date]||0))return;
-      var data=page.data||{},items=Array.isArray(data.items)?data.items:[],changes=[],overtime=[],roles=[];
-      items.forEach(function(item){var payload=item&&item.payload;if(!plainSnapshotRecord(payload))return;if(item.source==='absence')changes.push(payload);else if(item.source==='overtime')overtime.push(payload);else if(item.source==='roles')roles.push(payload)});
-      if(append){changeHistory[date]=(changeHistory[date]||[]).concat(changes);overtimeHistory[date]=(overtimeHistory[date]||[]).concat(overtime);roleOverrideHistory[date]=(roleOverrideHistory[date]||[]).concat(roles)}
-      else{changeHistory[date]=changes;overtimeHistory[date]=overtime;roleOverrideHistory[date]=roles}
-      historyPageState[date]={has_more:!!data.has_more,next_before_at:data.next_before_at||null,next_before_id:data.next_before_id||null};
+      var state=historyPageState[date]||{},data=append?state:{},tail=append&&state.tail,keep=!append&&historyExpandedDates[date]&&state.tail,rows={absence:[],overtime:[],roles:[]};
+      do{
+        var before=data.next_before_id||null,page=await client.rpc('night_history_page_v50',{p_roster_date:date,p_before_at:data.next_before_at||null,p_before_id:before,p_limit:50});
+        if(page.error)throw page.error;
+        if(client!==supa||generation!==Number(historyInvalidationVersions[date]||0))return;
+        data=page.data||{};
+        (data.items||[]).forEach(function(item){
+          if(!item)return;
+          if(item.event_id===keep)keep=false;
+          if(item.event_id)tail=item.event_id;
+          if(Object.hasOwn(rows,item.source)&&plainSnapshotRecord(item.payload))rows[item.source].push(item.payload);
+        });
+      }while(keep&&data.has_more&&data.next_before_id&&data.next_before_id!==before);
+      [[changeHistory,rows.absence],[overtimeHistory,rows.overtime],[roleOverrideHistory,rows.roles]].forEach(function(pair){pair[0][date]=(append&&pair[0][date]||[]).concat(pair[1])});
+      historyPageState[date]={has_more:!!data.has_more,next_before_at:data.next_before_at,next_before_id:data.next_before_id,tail:tail};
     }else{
       var results=await Promise.all([supa.from('night_change_history').select('*').eq('roster_date',date).order('changed_at',{ascending:false}).limit(50),supa.from('night_overtime_history').select('*').eq('roster_date',date).order('changed_at',{ascending:false}).limit(50),nightRoleOverrideAvailable?supa.from('night_role_override_history').select('*').eq('roster_date',date).order('changed_at',{ascending:false}).limit(50):Promise.resolve({data:[],error:null})]);
       if(results.some(function(x){return x.error}))throw results.find(function(x){return x.error}).error;
