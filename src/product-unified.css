@@ -1109,3 +1109,8 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 
 #staffingLoadRecovery > p { margin: 0 0 6px; }
 #retryStaffingLoad { min-height: 44px; }
+
+/* On short screens keep tutorial instructions ahead of decorative previews. */
+@media(max-height:500px){
+  .onboardingContent>.onboardingProductPreview[aria-hidden="true"]:not(.clockChangeOnboardingPreview){display:none}
+}
