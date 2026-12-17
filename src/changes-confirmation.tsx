@@ -351,6 +351,11 @@ function preserveConfirmationFocus(sheet: HTMLDialogElement) {
         return;
       }
       const confirmHeading = pane?.classList.contains('readyToConfirm') ? visible('.confirmationCard h3') : null;
+      if (source === 'reason' && !review && !pager && !confirmHeading && !visible('#coverAssignmentsHeading') &&
+          performance.now() < deadline) {
+        requestAnimationFrame(handOff);
+        return;
+      }
       const target = review ?? pager ?? confirmHeading ?? visible('#continueToConfirmReason') ??
         visible('#coverAssignmentsHeading') ?? visible('#assignmentSheetTitle');
       if (!target) return;
