@@ -2,7 +2,7 @@ import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pag
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { highlightProductFocus, productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { focusDatedPagerBrief, inlinePagerHeading } from './product-interactions';
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
 import { Badge, EmptyState, ListRow, Pressable } from './ui-system';
@@ -1055,7 +1055,12 @@ function returnToNightFocus() {
 
 function PersonalNightCard({ model }: { model: PersonalNight }) {
   const reducedMotion = useProductReducedMotion();
-  const now = useVisibleRosterClock('today', model.pagerTimeline?.bounds);
+  const pagerBounds = model.pagerTimeline?.bounds;
+  const handover = model.handoverUtc;
+  const boundaries = useMemo(() => handover
+    ? [...(pagerBounds ?? []), handover].sort((a, b) => a - b)
+    : pagerBounds, [handover, pagerBounds]);
+  const now = useVisibleRosterClock('today', boundaries);
   const previousNow = useRef(now);
   const [, setPagerRevision] = useState(0);
   useEffect(() => { const update = () => setPagerRevision(value => value + 1); window.addEventListener('roster:pager-updated', update); return () => window.removeEventListener('roster:pager-updated', update); }, []);

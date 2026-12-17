@@ -2662,6 +2662,58 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Same date at Malta
  expect(await page.evaluate(()=>window.rolloverWrites)).toEqual([]);
 });
 
+test.describe('Theatre handover timing',()=>{
+ test.use({serviceWorkers:'block'});
+for(const [width,height,theme,mode] of [[320,490,'dark','focus'],[440,620,'light','touch'],[620,390,'dark','focus']])test(`Night updates the visible theatre timeline at an ordinary handover without a tap ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);await page.clock.install({time:new Date('2026-11-26T02:29:25Z')});await page.clock.pauseAt(new Date('2026-11-26T02:29:30Z'));
+ await page.clock.fastForward(20000);
+ const fixture=await page.evaluate(({periods,theme,mode})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  appNowMs=()=>Date.now();appNow=()=>new Date();
+  queueClockChangeAttention=()=>{};syncServerClock=async()=>true;checkSharedRevision=async()=>({changed:false});
+  currentUser={id:'fixture-theatre-handover',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  nightChanges={};nightOvertime={};nightPlanStatuses={};nightRoleOverrides={};labourOrders={};
+  initialNightChosen=true;setSharedSyncState('live','');goToAutomaticNight();
+  const base=cur(),date=base.date,name=mode==='focus'?base.first1:base.second1;
+  appStorage.setItem('anaes_my_name',name);
+  window.theatreWrites=0;runRosterMutation=async()=>{theatreWrites++;throw Error('Unexpected mocked write')};
+  render();show('today');NightIntelligence.setCalmMode(mode==='focus');
+  return {date,name,duty:mode==='focus'?'First Part theatre':'Second Part theatre',group:mode==='focus'?'Second break':'First break'};
+ },{periods,theme,mode});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=page.locator('#datePick'),hero=page.locator('#personalNightCard');
+ expect(fixture.date).toBe('2026-11-25');
+ await expect(date).toHaveValue(fixture.date);
+ const clock=hero.locator('.nightTimelineHead');
+ const spot=hero.locator('.personalRoleCopy');
+ const breakShortcut=hero.locator('.personalHeroFactGrid').getByRole('button',{name:/^Break /});
+ await expect(spot).toContainText(fixture.duty);
+ await expect(clock).toContainText('First Part now');
+ await expect(clock).toContainText('03:29');
+ await expect(breakShortcut).toContainText(fixture.group);
+ await breakShortcut.focus();
+ await page.clock.fastForward(9000);
+ await expect(clock).toContainText('First Part now');
+ await page.clock.fastForward(2000);
+ await expect(clock).toContainText('Second Part now',{timeout:1500});
+ await expect(clock).toContainText('03:30');
+ await expect(spot).toContainText(fixture.duty);
+ await expect(breakShortcut).toContainText(fixture.group);
+ await expect(breakShortcut).toBeFocused();
+ await expect(date).toHaveValue(fixture.date);
+ await page.screenshot({path:info.outputPath('ordinary-handover.png')});
+ await page.clock.resume();
+ if(mode==='touch')await breakShortcut.tap();else await breakShortcut.press('Enter');
+ const summary=page.getByRole('region',{name:'Your break',exact:true});
+ await expect(summary).toHaveAttribute('data-break-night',fixture.date);
+ await expect(summary).toContainText(fixture.group);
+ await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
+ expect(await page.evaluate(()=>theatreWrites)).toBe(0);
+});
+});
+
 test('Night, Changes and Breaks keep one shift through Malta midnight, then protect an open draft at 07:00 @iphone',async({page},info)=>{
  await page.setViewportSize({width:320,height:760});await page.emulateMedia({reducedMotion:'reduce'});
  await page.clock.install({time:new Date('2026-10-08T21:57:30Z')});await openReview(page);
