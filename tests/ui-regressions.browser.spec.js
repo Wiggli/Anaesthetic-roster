@@ -2718,7 +2718,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[812,375,'li
  await expect(sheet).toBeVisible();
  for(let i=1;i<=5;i++){
   await expect(step).toHaveText(new RegExp('^'+i+' of '));
-  await expect(heading).toBeInViewport();
+  await expect(heading).toBeInViewport({ratio:.95});
   if(i>1)await expect(heading).toBeFocused();
   if(i===3)await page.screenshot({path:info.outputPath('changes-tutorial-short.png')});
   if(i<5)await doAction(next);
