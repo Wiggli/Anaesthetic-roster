@@ -58,7 +58,12 @@ export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'br
     if (priority && target.contains(priority) && item.height > bottom - top) item = priority.getBoundingClientRect();
     if (item.top >= top && item.bottom <= bottom) return;
     const offset = item.height > bottom - top ? item.top - top : (item.top + item.bottom - top - bottom) / 2;
-    if (Math.abs(offset) > 1) window.scrollBy({top: offset, behavior: 'instant'});
+    if (Math.abs(offset) > 1) {
+      window.scrollBy({top: offset, behavior: 'instant'});
+      // WebKit can deliver this scroll event after the focus highlight ends.
+      // Reset the dock's position now so it won't read the jump as a swipe.
+      window.dispatchEvent(new Event('roster:dock-route-settled'));
+    }
   };
   reveal();
   // A scroll can reveal the compact header or dock in the next paint.

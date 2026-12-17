@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.336","17 December 2026","Team dock",["Keep the dock after team jumps."],"quiet"],
   ["88.335","17 December 2026","Malta activity times",["Show Activity in Malta time."],"quiet"],
   ["88.334","17 December 2026","Short-screen guide",["Hide decorative previews on short screens."],"quiet"],
   ["88.333","17 December 2026","Handover",["Timely cue."],"quiet"],
