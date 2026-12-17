@@ -8910,9 +8910,11 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Nig
  expect(await page.evaluate(()=>confirmedLabelWrites)).toBe(0);
 });
 
+test.describe('Actions draft with and without its enhanced module',()=>{
+ test.use({serviceWorkers:'block'});
 for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'light',true]])test(`Quick actions describes a retained assignment draft ${width} @iphone`,async({page},info)=>{
- await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  if(fallback)await page.route('**/assets/quick-actions-*.js',route=>route.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.addStyleTag({content:'html {font-size:20px!important}'});
  const date=await page.evaluate(({periods,theme})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
@@ -8933,6 +8935,7 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await dock.locator('[data-v=today]').press('Enter');
  await page.getByRole('button',{name:'Quick actions',exact:true}).press('Enter');
  const quick=page.locator('#quickActionsSheet');
+ await expect(quick.locator(fallback?'.quickActionsFallback':'.quickActionsFocused')).toBeVisible();
  const button=quick.getByRole('button',{name:/Review unsaved assignments/});
  await expect(button).toBeVisible();
  await page.screenshot({path:info.outputPath('quick-actions-draft.png')});
@@ -8947,6 +8950,7 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await expect(quick.getByRole('button',{name:/^View assignments\s*›?$/})).toBeVisible();
  await expect(quick.getByText('Draft on this device',{exact:false})).toHaveCount(0);
  expect(await page.evaluate(()=>quickDraftWrites)).toBe(0);
+});
 });
 
 for(const [width,height,theme,mode] of [[320,420,'dark','confirm'],[440,620,'light','preview'],[390,500,'dark','close']])test(`A colleague confirming the same night keeps Assignments usable ${mode} @iphone`,async({page},info)=>{
