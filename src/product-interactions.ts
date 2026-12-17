@@ -534,6 +534,19 @@ document.addEventListener('touchmove', markPlanCopyScroll, { passive: true });
 document.addEventListener('keydown', event => {
   if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) markPlanCopyScroll(event);
 });
+// A browser can scroll the focused preview again after the activation event.
+document.addEventListener('focusin', event => {
+  const preview = event.target;
+  if (!(preview instanceof HTMLElement) || !preview.matches('#nightPlanSummaryDialog pre')) return;
+  const status = preview.previousElementSibling;
+  const body = preview.closest('.nightPlanSummaryBody');
+  if (!status?.matches('[data-status]') || !body) return;
+  requestAnimationFrame(() => {
+    if (document.activeElement !== preview || preview.previousElementSibling !== status) return;
+    const offset = status.getBoundingClientRect().top - body.getBoundingClientRect().top;
+    if (offset < 0) body.scrollBy({top: offset - 6, behavior: 'instant'});
+  });
+});
 document.addEventListener('plan-copy-fail', event => {
   if (!(event.target instanceof HTMLElement)) return;
   const status = event.target;
