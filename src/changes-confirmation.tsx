@@ -436,6 +436,7 @@ if (assignmentSheet) {
       if (bounds.top < top + 4 || bounds.bottom > bottom - 4) {
         entry.scrollIntoView({ block: 'center', behavior: 'instant' });
       }
+      window.dispatchEvent(new Event('roster:dock-route-settled'));
     });
   });
 }

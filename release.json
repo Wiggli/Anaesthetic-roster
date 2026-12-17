@@ -1,10 +1,10 @@
 {
-  "version": "88.341",
+  "version": "88.342",
   "date": "17 December 2026",
-  "title": "Night assignment status",
-  "summary": "Separate a night off from a pending assignment or missing roster name.",
+  "title": "Assignments dock",
+  "summary": "Keep the bottom dock available after returning from Assignments.",
   "changes": [
-    "Clarify personal Night status."
+    "Keep the dock tappable after closing Assignments."
   ],
   "update_policy": "quiet"
 }
