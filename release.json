@@ -1,8 +1,10 @@
 {
-  "version": "88.334",
+  "version": "88.335",
   "date": "17 December 2026",
-  "title": "Short-screen guide",
-  "summary": "Guide text stays visible.",
-  "changes": ["Hide decorative previews on short screens."],
+  "title": "Malta activity times",
+  "summary": "Activity uses Malta time.",
+  "changes": [
+    "Show Activity in Malta time."
+  ],
   "update_policy": "quiet"
 }
