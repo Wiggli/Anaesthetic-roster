@@ -2452,3 +2452,7 @@ A synthetic five-nurse plan in Changes could lose keyboard focus when a colleagu
 ### Share continuity · Leave during a roster refresh
 
 Exercise Night → Actions → Share night plan during a pending roster refresh, then close, open Changes on the next date, and reopen Share while still waiting for the same read. When the read finishes, only the new date’s preview becomes available; closing it keeps Changes on that date and returns keyboard focus to Actions. Check narrow dark portrait and typical light touch layouts with enlarged text in Chromium and WebKit. Clipboard and roster mutation are mocked and remain unused; this does not verify physical devices or Messenger delivery.
+
+### 88.338 · Keep the nurse and night on a completed staffing Undo
+
+The original Undo receipt identifies the nurse and date, but a successful restoration kept only the date. This is ambiguous when the user has left Changes to look at Breaks on another night. Reuse the existing dated receipt in the live status after verified completion, without moving focus or changing guardrails. Follow [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Verify a delayed absence or overtime Undo while changing the Breaks date in dark short portrait and light phone landscape, with enlarged text, in emulated Chromium and WebKit. Confirm the old record alone is restored and the next date and its control are preserved. No real writes or sends.

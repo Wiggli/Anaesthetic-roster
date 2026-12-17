@@ -1,8 +1,8 @@
 {
-  "version": "88.337",
+  "version": "88.338",
   "date": "17 December 2026",
-  "title": "Plan status",
-  "summary": "Show why the plan can no longer be confirmed.",
-  "changes": ["Show provisional status after cover loss."],
+  "title": "Undo details",
+  "summary": "Keep the nurse and date on a completed staffing undo.",
+  "changes": ["Name the nurse after staffing Undo."],
   "update_policy": "quiet"
 }
