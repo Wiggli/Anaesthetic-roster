@@ -6227,6 +6227,76 @@ for(const [width,height,theme,findSaved] of [[320,490,'dark',true],[440,620,'lig
  expect(await page.evaluate(()=>[window.successfulPagerReads,window.failedPagerWrites])).toEqual([1,0]);
 });
 
+test.describe('Breaks with a saved Pager order',()=>{
+ test.use({serviceWorkers:'block'});
+for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light'],[620,390,'dark']])test(`Breaks distinguishes a saved four-nurse Pager order after a failed read ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  const base=cur(),date=base.date;
+  nightChanges={[date]:[{id:'away-pager',absent_name:base.pager,reason:'Leave'}]};nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};labourOrders={};
+  currentUser={id:'fixture-breaks-pager',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();checkSharedRevision=async()=>({changed:false});
+  const old=[base.first1,base.first2,base.second1,base.second2],next=old.slice().reverse();
+  window.fixturePagerMode='saved';window.fixturePagerReadModes=[];window.fixturePagerWrites=0;
+  runRosterMutation=async()=>{fixturePagerWrites++;throw Error('Unexpected mocked write')};
+  supa.from=table=>({select(){return this},eq(){return this},maybeSingle:async()=>{
+   if(table!=='night_shared_pager_order')return {data:null,error:null};
+   fixturePagerReadModes.push(fixturePagerMode);
+   const row=(nurse_order,stamp)=>({roster_date:date,nurse_order,updated_by:'Fixture',updated_at:date+stamp});
+   if(fixturePagerMode==='failed')return {data:null,error:{message:'Fixture Pager read failed'}};
+   if(fixturePagerMode==='new')return {data:row(next,'T23:10:00Z'),error:null};
+   return {data:row(old,'T22:10:00Z'),error:null};
+  }});
+  setSharedSyncState('live','');render();show('today');
+  return {date,old:professionalName(old[0]),next:professionalName(next[0])};
+ },{periods,theme});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ const panel=page.locator('#sharedPagerBreaks'),order=panel.locator('.sharedPagerMiniOrder b');
+ await expect(order).toHaveCount(4);await expect(order.first()).toContainText(fixture.old);
+ await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
+ await expect(panel.getByRole('status')).toHaveText('');
+ await page.evaluate(()=>{window.originalBreakPagerStatus=document.querySelector('#sharedPagerBreaks [role=status]')});
+ await page.evaluate(()=>{fixturePagerMode='failed';document.dispatchEvent(new Event('visibilitychange'))});
+ await expect.poll(()=>page.evaluate(date=>sharedPagerStatus(date).error,fixture.date)).toBe(true);
+ await expect(order.first()).toContainText(fixture.old);
+ await expect(page.locator('#breakConnectionText')).toHaveText('Roster synced');
+ const warning=panel.getByRole('status');
+ await expect(warning).toHaveText('Showing the last loaded Pager order. Retry in Assignments.');
+ expect(await warning.evaluate(el=>el===originalBreakPagerStatus)).toBe(true);
+ await warning.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await expect.poll(()=>warning.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const first=el.nextElementSibling?.querySelector('b')?.getBoundingClientRect();
+  return r.top>=(header?.getBoundingClientRect().bottom??0)-1&&r.bottom<=dock.top+1&&Boolean(first&&first.top<dock.top);
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('four-pager-refresh-failed-breaks.png')});
+ await expect(warning).toBeVisible({timeout:1500});
+ expect(await warning.evaluate(el=>{
+  const order=el.parentElement.querySelector('.sharedPagerMiniOrder');return Boolean(el.compareDocumentPosition(order)&Node.DOCUMENT_POSITION_FOLLOWING);
+ })).toBe(true);
+ await dock.locator('[data-v=today]').press('Enter');
+ await expect(page.locator('#sharedPagerHero')).toContainText('Showing the last loaded Pager order.');
+ await page.locator('#sharedPagerHero').getByRole('button',{name:'Assignments',exact:true}).press('Enter');
+ const sheet=page.locator('#assignmentSheet'),editor=sheet.locator('#sharedPagerEditor');
+ await expect(sheet).toHaveAttribute('data-roster-night',fixture.date);
+ await expect(editor.getByRole('button',{name:'Save shared Pager order'})).toBeDisabled();
+ await page.evaluate(()=>{fixturePagerMode='new'});
+ await editor.getByRole('button',{name:'Retry refresh'}).press('Enter');
+ await expect(editor.getByRole('status')).toContainText('Saved by Fixture');
+ await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
+ await dock.locator('[data-v=breaks]').press('Enter');
+ await expect(page.locator('#breakDatePick')).toHaveValue(fixture.date);
+ await expect(warning).toHaveText('');
+ await expect(order).toHaveCount(4);await expect(order.first()).toContainText(fixture.next);
+ expect(await page.evaluate(()=>fixturePagerWrites)).toBe(0);
+});
+});
+
 for(const [width,height,theme,mode] of [[320,490,'dark','success'],[440,620,'light','failure'],[390,560,'dark','moves']])test(`Four-nurse Pager refresh keeps keyboard focus through recovery ${mode} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.evaluate(({periods,theme,mode})=>{

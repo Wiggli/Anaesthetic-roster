@@ -356,16 +356,27 @@ function renderHero(date?: string) {
   updateHeroContent(host, `<div class="sharedPagerHeroTop"><div><span class="sharedPagerEyebrow">Shared Pager coverage</span><strong>${active ? `Part ${active.index + 1} of 4` : 'Four-part Pager plan'}</strong></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0) / 4)} each</span></div>${connection}${theatreRows(state)}${phase}${live ? `<div class="sharedPagerTrack" aria-label="Shared Pager progress">${items.map(item => `<span class="${item.index < activeIndex ? 'complete' : item.index === activeIndex ? 'active' : ''}" title="${escapeHtml(professional(item.name))} · ${escapeHtml(item.label)}"><i style="--shared-progress:${item.index < activeIndex ? 1 : item.index === activeIndex ? progress : 0}"></i></span>`).join('')}</div>` : ''}<div class="sharedPagerSegments">${items.map(item => `<div class="${item.index === activeIndex ? 'active' : ''} ${mine?.index === item.index ? 'mine' : ''}"><span>${item.index + 1}${mine?.index === item.index ? ' · You' : ''}${active?.index === item.index ? ' · Now' : next?.index === item.index ? ' · Next' : ''}</span><b>${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></div>`).join('')}</div>${mine ? `<p class="sharedPagerMine">Your Pager part: <b>Part ${mine.index + 1}</b> · ${escapeHtml(mine.label)}</p>` : ''}${timing?.isClockChange ? '<p class="sharedPagerClock">Each turn uses real elapsed time. OLD means before clocks change; NEW means after.</p>' : ''}`, state.date);
 }
 function hideLegacyWarnings(root: Element) { root.querySelectorAll<HTMLElement>('p,div,span,li').forEach(node => { const text = (node.textContent || '').trim(); if ((text.includes('Additional overtime cover is required before allocations and breaks can be finalised') || text.includes('Breaks cannot be finalised while only 4 nurses are recorded')) && node.children.length < 3) node.classList.add('sharedPagerLegacyWarningHidden'); }); }
+const breaksContent = new WeakMap<HTMLElement, string>();
 function renderBreaks(date?: string) {
   const state = sharedPagerState(date), root = document.getElementById('breaks'), existing = document.getElementById('sharedPagerBreaks');
   if (!root || !state.eligible) { existing?.remove(); return; }
   const host = ensureHost(root, 'sharedPagerBreaks'), stored = validOrder(state.date), timing = timingFor(state.date);
   host.dataset.rosterNight = state.date;
   const checking = checkingOrder(state);
-  const orderStatus = !state.ready ? 'Save the four theatre positions in Changes before agreeing the Pager order.'
+  const orderStatus = stored
+    ? loadErrors.has(state.date) ? 'Showing the last loaded Pager order. Retry in Assignments.' : ''
+    : !state.ready ? 'Save the four theatre positions in Changes before agreeing the Pager order.'
     : loadErrors.has(state.date) ? 'The saved Pager order could not be refreshed. Open Changes to retry.'
     : checking ? 'Checking Pager order…' : 'Pager order has not been saved yet.';
-  host.innerHTML = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager and breaks</h3></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0))} actual Pager</span></div>${stored ? '' : `<p class="sharedPagerPending"${checking ? ' role="status"' : ''}>${orderStatus}</p>`}${theatreRows(state)}${stored ? `<div class="sharedPagerMiniOrder">${segments(state.date, stored.nurse_order).map(item => `<span><b>${item.index + 1}. ${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></span>`).join('')}</div>` : ''}<p>${state.roles ? 'Theatre breaks stay with their assigned parts. ' : ''}Coordinate Pager handovers and breaks clinically.</p>`;
+  const statusMarkup = '<p class="sharedPagerPending sharedPagerBreakStatus" role="status" aria-atomic="true"></p>';
+  const theatre = theatreRows(state);
+  const markup = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager and breaks</h3></div><span class="sharedPagerDuration">${formatHours(Number(timing?.totalHours || 0))} actual Pager</span></div>${stored ? theatre + statusMarkup : statusMarkup + theatre}${stored ? `<div class="sharedPagerMiniOrder">${segments(state.date, stored.nurse_order).map(item => `<span><b>${item.index + 1}. ${escapeHtml(professional(item.name))}</b><small>${escapeHtml(item.label)}</small></span>`).join('')}</div>` : ''}<p>${state.roles ? 'Theatre breaks stay with their assigned parts. ' : ''}Coordinate Pager handovers and breaks clinically.</p>`;
+  if (breaksContent.get(host) !== markup) {
+    host.innerHTML = markup;
+    breaksContent.set(host, markup);
+  }
+  const status = host.querySelector('.sharedPagerBreakStatus');
+  if (status && status.textContent !== orderStatus) status.textContent = orderStatus;
 }
 function enhanceRosterCards(targetDate?: string) {
   if (document.body.dataset.view !== 'roster' || document.body.classList.contains('authPending')) return;
