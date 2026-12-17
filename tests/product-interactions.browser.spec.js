@@ -3957,3 +3957,69 @@ for(const [width,height,theme,zone] of [[320,490,'dark','America/New_York'],[812
   expect(metadata.replace(/,/g,'')).toMatch(/09 Oct\s+00:17/);
  });
 });
+
+for(const [width,height,theme,mode] of [[390,620,'dark','absence'],[440,620,'light','no assignment']])test(`Focus keeps off-duty team peek and return control through rotation ${mode} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const {date,count}=await page.evaluate(({theme,mode,periods})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;nightChanges={};nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};
+  currentUser={id:'review-session',email:'review@example.test'};lastSuccessfulSyncAt=appNow().toISOString();
+  const base=cur(),date=base.date;
+  if(mode==='absence'){
+   appStorage.setItem('anaes_my_name',base.first1);
+   nightChanges[date]=[{id:'focus-leave-fixture',absent_name:base.first1,reason:'Leave'}];
+  } else appStorage.setItem('anaes_my_name','Fixture Nurse Not On Shift');
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');
+  document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  window.teamShortcutWrites=0;runRosterMutation=()=>{teamShortcutWrites++;throw new Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();
+  return {date,count:buildNightPlan(base).staffing.count};
+ },{theme,mode,periods:require('./fixtures/establishment-periods.json')});
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const view=page.locator('#today');
+ const toggle=view.locator('#nightCalmToggle');await toggle.tap();
+ await expect(toggle).toHaveAccessibleName('Full view');
+ await expect(view.locator('.personalColleagueJump')).toHaveCount(0);
+ const jump=view.getByRole('button',{name:`Show team assignments, ${count} nurses`});
+ const team=view.getByRole('region',{name:'Team assignments'});
+ await expect(team).toBeHidden();
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
+ await page.screenshot({path:info.outputPath('focus-staffing-count.png')});
+ await expect(jump).toBeVisible();
+ await expect.poll(async()=>Math.round((await jump.boundingBox()).height)).toBeGreaterThanOrEqual(44);
+ const heading=team.getByRole('heading',{name:'Team assignments'});
+ const back=team.getByRole('button',{name:'Back to Focus'});
+ const savedSize=mode==='absence'?{width:812,height:375}:{width:320,height:430};
+ await jump.press('Enter');await expect(heading).toBeFocused();
+ await expect(team).toBeVisible();await expect(view).toHaveAttribute('data-focus-team-peek',date);
+ await page.setViewportSize(savedSize);
+ await expect(team).toBeVisible();await expect(heading).toBeFocused();
+ await expect(view).toHaveAttribute('data-focus-team-peek',date);
+ await expect(back).toBeVisible();
+ await expect.poll(()=>back.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  return r.width>=44&&r.height>=44&&r.right<=innerWidth+1&&r.left>=0;
+ })).toBe(true);
+ await back.press('Enter');
+ await expect(team).toBeHidden();
+ const returnTarget=mode==='absence'?view.locator('#personalNightCard .personalRoleCopy'):jump;
+ if(mode==='absence'){await expect(jump).toHaveCount(0);await expect(returnTarget).toContainText('Not working for this night')}
+ await expect(returnTarget).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ await expect(toggle).toHaveAccessibleName('Full view');
+ await expect.poll(()=>returnTarget.evaluate(target=>{
+  const el=target.querySelector('b')||target;
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+  const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+  return r.top>=top-1&&r.bottom<=Math.min(dock.top,innerHeight)+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ })).toBe(true);
+ await page.screenshot({path:info.outputPath('focus-off-duty-after-rotation.png')});
+ const dock=page.locator('.bottom');
+ await dock.locator('[data-v=changes]').press('Enter');await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await dock.locator('[data-v=today]').press('Enter');await expect(team).toBeHidden();
+ await expect(toggle).toHaveAccessibleName('Full view');expect(await page.evaluate(()=>teamShortcutWrites)).toBe(0);
+});
