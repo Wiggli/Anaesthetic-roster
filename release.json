@@ -1,8 +1,8 @@
 {
-  "version": "88.344",
+  "version": "88.345",
   "date": "17 December 2026",
-  "title": "Activity",
-  "summary": "Keep earlier activity open.",
-  "changes": ["Live updates keep earlier rows open."],
+  "title": "Short-phone Night",
+  "summary": "Show your assignment sooner.",
+  "changes": ["Give your assignment more room on short phones."],
   "update_policy": "quiet"
 }

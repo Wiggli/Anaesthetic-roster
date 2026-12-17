@@ -357,6 +357,10 @@
 #today .nightSectionIdentity { margin: 0 0 6px; }
 #today #nightWelcomeSubtitle { display: none; }
 #today .nightWelcomeTitle { color: var(--text-primary); font-size: calc(1.5rem * var(--unified-type-scale)); margin: 0; }
+/* Keep the greeting subordinate to the assignment on a short phone. */
+@media (max-width: 360px) and (max-height: 550px) {
+  #today .nightWelcomeTitle { font-size: calc(1.25rem * var(--unified-type-scale)); }
+}
 #today .nightDateShell { margin-bottom: 0; }
 #today .selectedNightIdentity { padding-inline: 4px; }
 #today #personalNightCard > .personalHeroSurface { padding: 12px 14px; border: 0; box-shadow: none; }
