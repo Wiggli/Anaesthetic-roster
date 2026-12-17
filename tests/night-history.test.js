@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const source=fs.readFileSync('src/legacy-ui/clinical.js','utf8');
 const date='2026-10-12';
 function setup(rpc){
- const state={historyLoadedDates:{},historyLoadingDates:{},historyInvalidationVersions:{},historyErrorDates:{},historyPageState:{},changeHistory:{},overtimeHistory:{},roleOverrideHistory:{},schemaVersion:56,supa:{rpc},currentUserProfile:{email:'test@example.test'},cur:()=>({date}),plainSnapshotRecord:x=>x&&typeof x==='object',renderRecentActivity(){},renderChanges(){},recordAppDiagnostic(){},navigator:{onLine:true},forcedOfflineSession:false};
+ const state={historyLoadedDates:{},historyLoadingDates:{},historyInvalidationVersions:{},historyErrorDates:{},historyPageState:{},historyExpandedDates:{},changeHistory:{},overtimeHistory:{},roleOverrideHistory:{},schemaVersion:56,supa:{rpc},currentUserProfile:{email:'test@example.test'},cur:()=>({date}),plainSnapshotRecord:x=>x&&typeof x==='object',renderRecentActivity(){},renderChanges(){},recordAppDiagnostic(){},navigator:{onLine:true},forcedOfflineSession:false};
  vm.createContext(state);vm.runInContext(source.slice(source.indexOf('function invalidateNightHistory(')),state);return state;
 }
 (async()=>{
