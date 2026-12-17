@@ -312,7 +312,7 @@ for(const theme of ['light','dark'])test(`seven nurses share Pager cover in ${th
   ];
   setThemePreference(theme);render();show('changes');setChangesStep('allocation',false);
  },{periods,theme});
- await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toContainText('Draw the order at random or choose a nurse for each turn.');
+ await expect(page.getByRole('region',{name:'Seven-nurse assignments'})).toContainText('Save assignments first. You can set Pager times next.');
  await expect(page.locator('[data-final-allocation="seventh"]')).toHaveCount(0);
  await expect(page.locator('[data-seventh-decision]')).toHaveCount(0);
  await page.evaluate(()=>{

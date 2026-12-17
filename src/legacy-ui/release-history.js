@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.349","17 December 2026","Share",["Show revised plan warning."],"quiet"],
   ["88.348","17 December 2026","Update guidance",["Show where to install a required update."],"quiet"],
   ["88.347","17 December 2026","Focus cover",["Show the four-nurse provisional warning sooner."],"quiet"],
   ["88.346","17 December 2026","Staffing focus",["Keep focus after a record disappears."],"quiet"],
