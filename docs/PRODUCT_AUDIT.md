@@ -2484,3 +2484,7 @@ When a colleague assigned the same overtime record, its taller row could land be
 ### 88.363 · Return focus when your own break is removed
 
 After an unrelated roster refresh, recording an absence for the focused nurse could remove their break row without repeating the focus recovery effect. Recheck after the actual break plan changes, so focus moves to the same-night personal status unless the reader already moved elsewhere. Verify with a different-night update first, same-night absence with theatre cover, and a later same-night restoration in emulated phone browsers.
+
+### 88.364 · Return to the updated Full Roster results
+
+When a night no longer matches an active staffing filter, Back to Full roster could focus the old card before it disappeared or jump back to the header. Restore focus after the refreshed results render: keep the original card in view if it still matches, otherwise bring the results count and active filters into view. Test a future four-nurse night that returns to five while Changes is open, with accent-insensitive search, All months and a mock-only refresh. Confirm the same date stays selected and the search and short-staffed filter are preserved.

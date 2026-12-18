@@ -1,9 +1,9 @@
 {
-  "version": "88.363",
+  "version": "88.364",
   "date": "18 December 2026",
-  "title": "Keep your break in view",
+  "title": "Return to roster results",
   "changes": [
-    "Breaks brings your absence notice into view when your break is removed."
+    "Return to filtered results if a night no longer matches."
   ],
   "update_policy": "quiet"
 }

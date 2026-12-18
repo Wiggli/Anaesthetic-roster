@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.364","18 December 2026","Return to roster results",["Return to filtered results if a night no longer matches."],"quiet"],
   ["88.363","18 December 2026","Keep your break in view",["Breaks brings your absence notice into view when your break is removed."],"quiet"],
   ["88.362","18 December 2026","Keep changed rows visible",["Changes keeps the updated staffing row above the dock."],"quiet"],
   ["88.361","18 December 2026","Shorter night notice",["Date notices no longer block taps. Undo stays tappable."],"quiet"],
