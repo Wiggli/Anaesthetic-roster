@@ -168,7 +168,13 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
         aria-haspopup="dialog"
         data-absence-record={absence ? record.id : undefined}
         onFocus={event => { focusedRow.current = { date, index, kind: record.kind, trigger: event.currentTarget }; }}
-        onClick={() => dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name })}
+        onClick={event => {
+          const trigger = event.currentTarget;
+          dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name });
+          document.querySelector('#recordActionSheet[open]')?.addEventListener('close', () => {
+            if (trigger.matches(':focus-visible')) revealDatedRosterTarget(trigger, 'changes', date);
+          }, { once: true });
+        }}
       >
         <span className="tw:min-w-0 tw:flex-1">
           <strong className="tw:block tw:break-words tw:text-[0.96rem] tw:font-semibold tw:tracking-[-0.012em]">{record.name}</strong>
