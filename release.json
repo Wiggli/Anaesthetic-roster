@@ -1,9 +1,9 @@
 {
-  "version": "88.355",
+  "version": "88.356",
   "date": "18 December 2026",
-  "title": "Staffing menu focus",
+  "title": "Pager save",
   "changes": [
-    "Keep the focused row visible."
+    "Explain when Pager saving is paused."
   ],
   "update_policy": "quiet"
 }
