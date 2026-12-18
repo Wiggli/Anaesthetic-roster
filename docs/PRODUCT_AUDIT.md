@@ -2472,3 +2472,7 @@ Opening the current, next or latest published date from Full roster pins that da
 ### 88.360 · Review a colleague’s saved Pager order in place
 
 When the same three nurses have a different saved Pager order, the open editor still blocks the old draft. After the shared roster reconnects, offer an explicit action to discard the old draft and review the saved order without closing and reopening the sheet. The action never saves or changes staffing, checks the selected night, and is not offered for changed staff or an unverified save. Normal close/reopen and staffing recovery remain available.
+
+### 88.361 · Keep staffing actions tappable while notices show
+
+After returning to the next roster night on a short phone, the informational notice could intercept a tap on an overtime record while scrolling. Shorten this notice and let informational notices pass through touches. Dated Undo remains interactive and retains its date. Verify with synthetic staff, enlarged text, keyboard and touch in mobile Chromium and WebKit.
