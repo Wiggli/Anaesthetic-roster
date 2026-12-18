@@ -112,7 +112,7 @@ function startingIndex(value){return R.length?resolveNightContext(value).index:0
 function automaticNightState(value){
   var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic',past=lastPublishedNightOnly(context);
   var target=past?'latest published night':context.isCurrent?'current night':selected?'next night':'next roster night';
-  return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:selected?target[0].toUpperCase()+target.slice(1)+' selected':'Return to '+target};
+  return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:selected?target[0].toUpperCase()+target.slice(1)+' selected':idx===context.index?'Follow roster automatically':'Return to '+target};
 }
 
 function savedNightReviewLabel(base,plan,r){

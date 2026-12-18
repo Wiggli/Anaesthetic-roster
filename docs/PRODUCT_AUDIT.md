@@ -2464,3 +2464,7 @@ At 07:00, the automatic notice could cover Activity details on a short phone at 
 ### 88.358 · Match update notes to the waiting app version
 
 When a newer release was published while an earlier update was still waiting, the Night update sheet paired the waiting version label with the newer release's notes and automatic-install policy. Use release metadata only when it matches the identified waiting worker. When matching notes can't be fetched, say they're unavailable and leave the existing Update and Return to roster controls intact. The optional deferral and required-write gate remain separate; no staffing or backend changes. Synthetic mobile coverage uses a waiting worker stub and controlled matching, mismatched and unavailable release metadata.
+
+### 88.359 · Name the action when the right night is already open
+
+Opening the current, next or latest published date from Full roster pins that date. The ordinary Return button implied a move even though the same date was already on screen. When the pinned date is the same as the automatic date, label the action “Follow roster automatically”. Keep the existing destination labels when the dates differ. The action still resumes automatic selection, focuses the date and leaves roster data unchanged.
