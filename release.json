@@ -1,9 +1,9 @@
 {
-  "version": "88.354",
+  "version": "88.355",
   "date": "18 December 2026",
-  "title": "Staffing focus",
+  "title": "Staffing menu focus",
   "changes": [
-    "Show focus after closing."
+    "Keep the focused row visible."
   ],
   "update_policy": "quiet"
 }
