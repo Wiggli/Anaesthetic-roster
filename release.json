@@ -1,9 +1,9 @@
 {
-  "version": "88.349",
-  "date": "17 December 2026",
-  "title": "Share",
+  "version": "88.350",
+  "date": "18 December 2026",
+  "title": "Clock change",
   "changes": [
-    "Show revised plan warning."
+    "Shorter handover notice."
   ],
   "update_policy": "quiet"
 }
