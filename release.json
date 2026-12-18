@@ -1,9 +1,9 @@
 {
-  "version": "88.361",
+  "version": "88.362",
   "date": "18 December 2026",
-  "title": "Shorter night notice",
+  "title": "Keep changed rows visible",
   "changes": [
-    "Date notices no longer block taps. Undo stays tappable."
+    "Changes keeps the updated staffing row above the dock."
   ],
   "update_policy": "quiet"
 }
