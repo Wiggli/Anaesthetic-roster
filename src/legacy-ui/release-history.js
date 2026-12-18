@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.357","18 December 2026","Night notice",["Shorten the automatic night notice."],"quiet"],
   ["88.356","18 December 2026","Pager save",["Explain when Pager saving is paused."],"quiet"],
   ["88.355","18 December 2026","Staffing menu focus",["Keep the focused row visible."],"quiet"],
   ["88.354","18 December 2026","Staffing focus",["Show focus after closing."],"quiet"],

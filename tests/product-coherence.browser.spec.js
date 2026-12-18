@@ -862,7 +862,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','rollover'],[320,420,'da
   await expect(undo).toBeVisible();
   await expect(toast.locator('time')).toHaveAttribute('datetime',dates.date);
   expect(await undo.evaluate(el=>el===breakArrivalUndo&&toastTimer===breakArrivalTimer)).toBe(true);
- }else if(mode!=='same')await expect(page.locator('#toast')).toContainText('Roster moved to the next available night');
+ }else if(mode!=='same')await expect(page.locator('#toast')).toContainText('Next night opened');
  expect(await page.evaluate(()=>breakArrivalWrites)).toBe(0);
 });
 
@@ -911,7 +911,7 @@ for(const [width,height,theme,mode] of [[320,410,'dark','undo'],[440,620,'light'
   await expect(page.locator('#changesNextNightBtn')).toBeFocused({timeout:1500});
  }else if(mode==='rollover'){
   await expect(date).toBeFocused({timeout:1500});
-  await expect(page.locator('#toast')).toContainText('Roster moved to the next available night');
+  await expect(page.locator('#toast')).toContainText('Next night opened');
  }else{
   await expect(legend).toBeFocused();
   await expect(legend.locator('time')).toHaveAttribute('datetime',dates.date);
