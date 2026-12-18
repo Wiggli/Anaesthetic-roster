@@ -2460,3 +2460,7 @@ The original Undo receipt identifies the nurse and date, but a successful restor
 ### 88.357 · Compact notice when the night advances
 
 At 07:00, the automatic notice could cover Activity details on a short phone at enlarged text; the next-night notice wrapped to two lines at 320px. Shorten it while preserving the separately worded latest-published case, existing status announcement, timing and dated Undo. Verify the one-line notice and Night → Changes Activity on the right date, with the old date still accessible and late history kept off it. Tested with synthetic mobile Chromium and WebKit fixtures only. See [W3C guidance on status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).
+
+### 88.358 · Match update notes to the waiting app version
+
+When a newer release was published while an earlier update was still waiting, the Night update sheet paired the waiting version label with the newer release's notes and automatic-install policy. Use release metadata only when it matches the identified waiting worker. When matching notes can't be fetched, say they're unavailable and leave the existing Update and Return to roster controls intact. The optional deferral and required-write gate remain separate; no staffing or backend changes. Synthetic mobile coverage uses a waiting worker stub and controlled matching, mismatched and unavailable release metadata.

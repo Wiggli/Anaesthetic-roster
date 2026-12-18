@@ -1,0 +1,64 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,mode] of [[320,550,'dark','keyboard'],[812,390,'light','touch'],[430,650,'dark','touch']])test(`A waiting update only shows notes for its own version ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
+ let reply,variant='future';
+ await page.route('**/release.json?check=*',async route=>{
+  if(variant==='future')await new Promise(resolve=>{reply=resolve});
+  if(variant==='offline')return route.abort('internetdisconnected');
+  const latest=variant==='future';
+  return route.fulfill({json:{version:latest?'90.1':'90.0',title:latest?'Different release':'Correct release',summary:latest?'Different release summary':'Correct release summary',changes:[latest?'Notes for 90.1':'Notes for 90.0'],update_policy:latest?'automatic':'normal'}});
+ });
+ const date=await page.evaluate(theme=>{
+  const date=cur().date;
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  nightSelectionMode='manual';initialNightChosen=true;
+  currentUser={id:'fixture-version-notes',email:'review@example.test'};
+  currentUserProfile={...currentUser,display_name:'Fixture Nurse',active:true,user_role:'member'};
+  setSharedSyncState('live','');render();show('today');
+  window.fixtureActivation=[];
+  window.fixtureUpdate={waiting:{postMessage:(message,[port]=[])=>{
+   if(message.type==='GET_CACHE_VERSION')port.postMessage({type:'CACHE_VERSION',value:'anaesthetic-night-roster-v90-0'});
+   else fixtureActivation.push(message);
+  }}};
+  return date;
+ },theme);
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ const details=page.getByRole('button',{name:'View update details'}),sheet=page.locator('#updateDetails');
+ const launch=()=>page.evaluate(()=>{window.fixtureShown=showUpdate(fixtureUpdate)});
+ await launch();await expect.poll(()=>Boolean(reply)).toBe(true);
+ await expect(sheet).not.toBeVisible();
+ reply();await page.evaluate(()=>fixtureShown);
+ await expect(details).toBeVisible();
+ await act(details);
+ await expect(sheet.locator('#updateDetailsVersion')).toContainText('Version 90.0');
+ await page.screenshot({path:info.outputPath('waiting-update-different-version.png')});
+ await expect.soft(sheet).not.toContainText('Different release');
+ await expect.soft(sheet).not.toContainText('Notes for 90.1');
+ await expect.soft(sheet).not.toContainText('will install on a future reopen');
+ await expect.soft(sheet).toContainText('Release notes unavailable');
+ await act(sheet.getByRole('button',{name:'Later',exact:true}));
+ await expect(sheet).toBeHidden();
+ await expect(details).toBeHidden();
+ variant='offline';await launch();await page.evaluate(()=>fixtureShown);
+ await expect(details).toBeHidden();
+ // A required update must reappear despite an earlier optional deferral.
+ await page.evaluate(()=>setAppCompatibility({write_allowed:false,write_status:'update_required'}));
+ await launch();await page.evaluate(()=>fixtureShown);
+ await act(details);
+ await expect(sheet.getByRole('heading',{name:'Update required before shared changes'})).toBeVisible();
+ await expect(sheet).toContainText('Release notes unavailable');
+ await expect(sheet.locator('#updateDetailsVersion')).toContainText('Version 90.0');
+ await act(sheet.getByRole('button',{name:'Return to roster',exact:true}));
+ await expect(details).toBeFocused();
+ variant='matching';await launch();await page.evaluate(()=>fixtureShown);
+ await act(details);
+ await expect(sheet).toContainText('Notes for 90.0');
+ await expect(sheet).not.toContainText('Release notes unavailable');
+ await act(sheet.getByRole('button',{name:'Return to roster',exact:true}));
+ await expect(page.locator('#datePick')).toHaveValue(date);
+ expect(await page.evaluate(()=>fixtureActivation)).toEqual([]);
+});
