@@ -2480,3 +2480,7 @@ After returning to the next roster night on a short phone, the informational not
 ### 88.362 · Return to a staffing record that changed while its menu was open
 
 When a colleague assigned the same overtime record, its taller row could land behind the dock after closing the stale-action notice with touch. Reuse the dated focus reveal for a stale menu regardless of input method, without stealing focus if another view or date opens. Verify the updated record is tappable on small portrait and landscape screens, other dates do not invalidate the menu, and no removal is submitted from the stale menu.
+
+### 88.363 · Return focus when your own break is removed
+
+After an unrelated roster refresh, recording an absence for the focused nurse could remove their break row without repeating the focus recovery effect. Recheck after the actual break plan changes, so focus moves to the same-night personal status unless the reader already moved elsewhere. Verify with a different-night update first, same-night absence with theatre cover, and a later same-night restoration in emulated phone browsers.

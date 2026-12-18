@@ -533,7 +533,7 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
       if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
     });
     return () => cancelAnimationFrame(frame);
-  }, [model.date, previousRow]);
+  }, [model, previousRow]);
   return <>
     <div className="breakGrid breakScheduleBoard">
       <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} />
