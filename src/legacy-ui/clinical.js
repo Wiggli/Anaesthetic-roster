@@ -411,7 +411,7 @@ function updateSmartNightButtons(state){
 }
 
 function goToAutomaticNight(){
-  cancelQuickStaffing?.();nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next available roster night opened',{preserveUndo:true});
+  cancelQuickStaffing?.();nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});
 }
 
 function refreshAutomaticNightOnReturn(){

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.361","18 December 2026","Shorter night notice",["Date notices no longer block taps. Undo stays tappable."],"quiet"],
   ["88.360","18 December 2026","Updated Pager order",["Review the saved Pager order without closing the sheet."],"quiet"],
   ["88.359","18 December 2026","Follow roster",["Show how to follow roster dates again."],"quiet"],
   ["88.358","18 December 2026","Accurate update notes",["Show release notes only for the update waiting to install."],"quiet"],
