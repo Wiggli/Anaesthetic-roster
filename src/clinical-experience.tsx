@@ -845,6 +845,7 @@ function NightFocusStaffing({ model, previousAction }: { model: NightSummary; pr
         <span>{short ? 'Plan is provisional.' : 'Review the latest assignments.'}</span>
       </div>
       <Pressable key={date} type="button" data-focus-night={date} aria-describedby="focusStaffingStatus"
+        onFocus={event => { if (date && event.currentTarget.matches(':focus-visible')) revealDatedRosterTarget(event.currentTarget, 'today', date); }}
         onClick={() => short ? reviewCoverStaffing(date) : goToChanges('confirm', date)}>
         {short ? 'Review staffing' : rosterWarning ? 'Review plan' : 'Review and confirm'} <span aria-hidden="true">›</span>
       </Pressable>
