@@ -1,9 +1,9 @@
 {
-  "version": "88.353",
+  "version": "88.354",
   "date": "18 December 2026",
-  "title": "Update drafts",
+  "title": "Staffing focus",
   "changes": [
-    "Show why an update is blocked."
+    "Show focus after closing."
   ],
   "update_policy": "quiet"
 }
