@@ -11,6 +11,8 @@ Standing brief: `AGENTS.md`, accepted 20 October 2026. This ledger records evide
 
 ## Review ledger
 
+- 88.366: All months with no matches now has one filter reset; the month-only view keeps its separate options. Checked in emulated touch and keyboard use; physical iPhone not verified.
+
 | Priority | Area | Status | Evidence / next review |
 | --- | --- | --- | --- |
 | 1 | Data integrity and broken functionality | Reviewed, fixes tested | Snapshot/retry/session recovery from 54.6; guarded-write migration and roster module recovery in 55.0. Live member writes must use v49 RPCs. |

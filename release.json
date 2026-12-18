@@ -1,9 +1,9 @@
 {
-  "version": "88.365",
-  "date": "18 December 2026",
-  "title": "Keep timing help on its tab",
+  "version": "88.366",
+  "date": "19 December 2026",
+  "title": "One roster reset",
   "changes": [
-    "Clock-change help stays closed if you switch tabs."
+    "Show one Clear filters button when no nights match across all months."
   ],
   "update_policy": "quiet"
 }
