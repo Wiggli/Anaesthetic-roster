@@ -91,8 +91,8 @@ function showFeatureEducation(key,force){
   var dialog=byId('onboardingDialog'),release=byId('releaseNotes');if(!dialog||!dialog.showModal||dialog.open||release&&release.open)return;onboardingFeatureKey=key;onboardingChatIntro=key==='chat';onboardingGuideMenu=false;onboardingReplay=false;onboardingDirection=1;onboardingStep=0;renderOnboarding();setTimeout(function(){if(currentUserProfile&&onboardingFeatureKey===key&&!dialog.open)dialog.showModal()},cinematicMotionAllowed()?240:20)
 }
 function showClockChangeEducation(date,force){
-  var timing=nightDutyTiming(date),shown=force?cur().date:date;if(!timing.isClockChange||!currentUserProfile)return;if(!force&&(!educationSeen('main',2)||clockChangeEducationSeen(date)))return;
-  var dialog=byId('onboardingDialog'),release=byId('releaseNotes');if(!dialog||!dialog.showModal||dialog.open||release&&release.open)return;onboardingFeatureKey='clockchange';onboardingClockChangeDate=date;onboardingChatIntro=false;onboardingGuideMenu=false;onboardingReplay=false;onboardingDirection=1;onboardingStep=0;renderOnboarding();setTimeout(function(){if(currentUserProfile&&cur().date===shown&&onboardingFeatureKey==='clockchange'&&onboardingClockChangeDate===date&&!dialog.open)dialog.showModal()},cinematicMotionAllowed()?240:20)
+  var timing=nightDutyTiming(date),shown=force?cur().date:date,view=document.body.dataset.view;if(!timing.isClockChange||!currentUserProfile)return;if(!force&&(!educationSeen('main',2)||clockChangeEducationSeen(date)))return;
+  var dialog=byId('onboardingDialog'),release=byId('releaseNotes');if(!dialog||!dialog.showModal||dialog.open||release&&release.open)return;onboardingFeatureKey='clockchange';onboardingClockChangeDate=date;onboardingChatIntro=false;onboardingGuideMenu=false;onboardingReplay=false;onboardingDirection=1;onboardingStep=0;renderOnboarding();setTimeout(function(){if(currentUserProfile&&cur().date===shown&&(!force||view===document.body.dataset.view)&&onboardingFeatureKey==='clockchange'&&onboardingClockChangeDate===date&&!dialog.open)dialog.showModal()},cinematicMotionAllowed()?240:20)
 }
 function bindFeatureEducation(){
   refreshEducationMarkers();

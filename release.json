@@ -1,9 +1,9 @@
 {
-  "version": "88.364",
+  "version": "88.365",
   "date": "18 December 2026",
-  "title": "Return to roster results",
+  "title": "Keep timing help on its tab",
   "changes": [
-    "Return to filtered results if a night no longer matches."
+    "Clock-change help stays closed if you switch tabs."
   ],
   "update_policy": "quiet"
 }

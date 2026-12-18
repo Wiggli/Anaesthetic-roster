@@ -2488,3 +2488,7 @@ After an unrelated roster refresh, recording an absence for the focused nurse co
 ### 88.364 · Return to the updated Full Roster results
 
 When a night no longer matches an active staffing filter, Back to Full roster could focus the old card before it disappeared or jump back to the header. Restore focus after the refreshed results render: keep the original card in view if it still matches, otherwise bring the results count and active filters into view. Test a future four-nurse night that returns to five while Changes is open, with accent-insensitive search, All months and a mock-only refresh. Confirm the same date stays selected and the search and short-staffed filter are preserved.
+
+### 88.365 · Keep manual clock-change help on the tab that requested it
+
+When the clock-change help was requested on Night or Breaks and a nurse switched to Changes before the sheet opened, the modal could interrupt Changes because the date had stayed the same. Check the original tab as well as the date before opening manual timing help. Normal opening on the original tab and the automatic clock notice are unchanged. Verify spring and autumn examples, same-date tab switches, and a fresh open and close on the original tab without any roster writes.
