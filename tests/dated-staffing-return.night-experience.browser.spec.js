@@ -1,0 +1,41 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+test.use({serviceWorkers:'block'});
+for(const [width,height,theme] of [[320,490,'dark'],[390,650,'dark'],[812,390,'light']]) for(const mode of ['absence','overtime']) test(`Pinned Changes date survives opening and closing ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await openReview(page);
+ const dates=await page.evaluate(theme=>{
+  const now=Date.parse('2026-10-09T04:59:50Z');appNowMs=()=>now;appNow=()=>new Date(now);
+  currentUser={id:'review-session',email:'review@example.test'};initialNightChosen=true;realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};
+  checkSharedRevision=async()=>({changed:false});loadSharedData=async()=>true;
+  window.writes=0;runRosterMutation=()=>{writes++;throw new Error('Unexpected mocked write')};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';goToAutomaticNight();
+  return {prior:R[idx-1].date,current:cur().date};
+ },theme);
+ const tab=name=>page.locator('.bottom [data-v='+name+']');
+ await tab('changes').press('Enter');
+ const date=page.locator('#changesDatePick');
+ await date.fill(dates.prior);
+ const entry=page.locator('[data-staffing-open='+mode+']');
+ await entry.press('Enter');
+ const sheet=page.locator('.staffingSheet[open]');
+ await expect(sheet).toHaveAttribute('data-roster-night',dates.prior);
+ const close=sheet.getByRole('button',{name:/^Close/});
+ await close.press('Enter');await expect(sheet).toBeHidden();
+ await expect(date).toHaveValue(dates.prior);
+ await expect(entry).toBeFocused();
+ const hit=el=>el.evaluate(n=>{
+   const r=n.getBoundingClientRect();return r.top>=-1&&r.bottom<=innerHeight+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+ });
+ await expect.poll(()=>hit(entry)).toBe(true);
+ await page.screenshot({path:info.outputPath('return-to-pinned-changes.png')});
+ await tab('today').press('Enter');
+ await expect(page.locator('#datePick')).toHaveValue(dates.prior);
+ await tab('changes').press('Enter');
+ await page.getByRole('button',{name:'Return to current night',exact:true}).press('Enter');
+ await expect(date).toHaveValue(dates.current);
+ expect(await page.evaluate(()=>writes)).toBe(0);
+});

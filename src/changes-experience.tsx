@@ -952,7 +952,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     if (editing) {
       dispatchAction({ action: 'absence-cancel' });
       if (!dateChanged) returnToAbsence(editing.id, openFor?.date);
-    } else if (!dateChanged && addTrigger.current?.isConnected) addTrigger.current.focus({ preventScroll: true });
+    } else if (!dateChanged && openFor && addTrigger.current?.isConnected) {
+      const target = addTrigger.current;
+      target.focus({ preventScroll: true });
+      if (target.matches(':focus-visible')) revealDatedRosterTarget(target, 'changes', openFor.date);
+    }
     if (dateChanged) focusChangesAfterRollover(addTrigger.current);
   };
 

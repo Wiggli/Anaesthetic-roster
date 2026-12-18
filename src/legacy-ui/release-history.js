@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.354","18 December 2026","Staffing focus",["Show focus after closing."],"quiet"],
   ["88.353","18 December 2026","Update drafts",["Show why an update is blocked."],"quiet"],
   ["88.352","18 December 2026","Focus review",["Keep review controls above the dock."],"quiet"],
   ["88.351","18 December 2026","Pager cover",["Review assignments from Pager times."],"quiet"],
