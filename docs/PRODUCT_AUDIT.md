@@ -2468,3 +2468,7 @@ When a newer release was published while an earlier update was still waiting, th
 ### 88.359 · Name the action when the right night is already open
 
 Opening the current, next or latest published date from Full roster pins that date. The ordinary Return button implied a move even though the same date was already on screen. When the pinned date is the same as the automatic date, label the action “Follow roster automatically”. Keep the existing destination labels when the dates differ. The action still resumes automatic selection, focuses the date and leaves roster data unchanged.
+
+### 88.360 · Review a colleague’s saved Pager order in place
+
+When the same three nurses have a different saved Pager order, the open editor still blocks the old draft. After the shared roster reconnects, offer an explicit action to discard the old draft and review the saved order without closing and reopening the sheet. The action never saves or changes staffing, checks the selected night, and is not offered for changed staff or an unverified save. Normal close/reopen and staffing recovery remain available.

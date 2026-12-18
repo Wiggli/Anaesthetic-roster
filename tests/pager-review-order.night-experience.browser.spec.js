@@ -1,0 +1,82 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[812,390,'light','touch'],[430,650,'dark','touch']])test(`Pager reconnect reviews the colleague's order without closing the same night ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
+ const fixture=await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  const date=cur().date;
+  nightChanges={};nightOvertime={[date]:[
+   {id:'cover-a',nurse_name:'Fixture Relief Nurse One',allocation_key:'reliever'},
+   {id:'cover-b',nurse_name:'Fixture Relief Nurse Two',allocation_key:'seventh'}
+  ]};
+  labourOrders={};nightPlanStatuses={};nightRoleOverrides={};
+  currentUser={id:'fixture-pager-reconnect-review',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.pagerReviewWrites=0;runRosterMutation=()=>{pagerReviewWrites++;throw Error('Unexpected mocked write')};
+  const r=applyChanges(cur());
+  nightRoleOverrides[date]={reason:PAGER_MANUAL_REASON,assignments:{mode:'7',...Object.fromEntries(SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,r[key]]))}};
+  const names=threeWayPagerNames(applyChanges(cur()));
+  window.fixturePagerOnline=true;Object.defineProperty(navigator,'onLine',{configurable:true,get:()=>fixturePagerOnline});
+  setSharedSyncState('live','');render();show('today');
+  return {date,names};
+ },{periods,theme});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ const opener=page.locator('#nightPagerAction').getByRole('button',{name:/^View Pager times/});
+ await act(opener);
+ const sheet=page.getByRole('dialog',{name:'Pager times'});
+ const manual=sheet.getByRole('button',{name:'Assign manually'});
+ const choices=sheet.getByRole('combobox');
+ const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ const close=sheet.getByRole('button',{name:'Close Pager times'});
+ const status=sheet.getByRole('status');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await act(manual);
+ await choices.nth(1).selectOption(fixture.names[0]);
+ const draft=[fixture.names[1],fixture.names[0],fixture.names[2]];
+ await expect(save).toBeEnabled();
+ await page.evaluate(()=>{fixturePagerOnline=false;forcedOfflineSession=true;realtimeSubscribed=false;updateNetworkStatus()});
+ await expect(save).toBeDisabled();
+ for(const [index,name] of draft.entries())await expect(choices.nth(index)).toHaveValue(name);
+ const authoritative=[fixture.names[2],fixture.names[1],fixture.names[0]];
+ await page.evaluate(({date,order})=>{
+  const saved=nightRoleOverrides[date].assignments;
+  ['pager','reliever','seventh'].forEach((key,i)=>{saved[key]=order[i]});
+  fixturePagerOnline=true;sharedLoadPromise=new Promise(()=>{});
+  setSharedSyncState('starting','Checking shared roster');render();updateOfflineControls();
+ },{date:fixture.date,order:authoritative});
+ await expect(status).toContainText('The Pager order changed.');
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await expect(save).toHaveCount(0);
+ await expect(close).toBeFocused();
+ const review=sheet.getByRole('button',{name:'Discard draft and review order',exact:true});
+ await page.screenshot({path:info.outputPath('pager-changed-after-reconnect.png')});
+ await expect(review).toHaveCount(0);
+ await page.evaluate(()=>{
+  sharedLoadPromise=null;forcedOfflineSession=false;realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setSharedSyncState('live','');render();updateOfflineControls();
+ });
+ await expect(review).toBeVisible();
+ await act(review);
+ await expect(sheet).toBeVisible();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ await expect(status).toHaveText('Latest saved order');
+ await expect(status).toBeFocused();
+ const list=sheet.locator('.pagerDrawTurnName');
+ const labels=await page.evaluate(order=>order.map(professionalName),authoritative);
+ await expect(list).toHaveText(labels);
+ await expect(save).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('pager-latest-order-in-place.png')});
+ await act(manual);
+ for(const [index,name] of authoritative.entries())await expect(choices.nth(index)).toHaveValue(name);
+ await expect(save).toBeDisabled();
+ await act(sheet.getByRole('button',{name:'Cancel',exact:true}));
+ await act(close);
+ await expect(sheet).toBeHidden();
+ await expect(opener).toBeFocused();
+ await expect(page.locator('#datePick')).toHaveValue(fixture.date);
+ expect(await page.evaluate(()=>pagerReviewWrites)).toBe(0);
+});
