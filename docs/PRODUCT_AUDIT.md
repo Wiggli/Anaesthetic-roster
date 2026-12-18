@@ -2476,3 +2476,7 @@ When the same three nurses have a different saved Pager order, the open editor s
 ### 88.361 · Keep staffing actions tappable while notices show
 
 After returning to the next roster night on a short phone, the informational notice could intercept a tap on an overtime record while scrolling. Shorten this notice and let informational notices pass through touches. Dated Undo remains interactive and retains its date. Verify with synthetic staff, enlarged text, keyboard and touch in mobile Chromium and WebKit.
+
+### 88.362 · Return to a staffing record that changed while its menu was open
+
+When a colleague assigned the same overtime record, its taller row could land behind the dock after closing the stale-action notice with touch. Reuse the dated focus reveal for a stale menu regardless of input method, without stealing focus if another view or date opens. Verify the updated record is tappable on small portrait and landscape screens, other dates do not invalidate the menu, and no removal is submitted from the stale menu.

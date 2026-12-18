@@ -171,8 +171,12 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
         onClick={event => {
           const trigger = event.currentTarget;
           dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name });
-          document.querySelector('#recordActionSheet[open]')?.addEventListener('close', () => {
-            if (trigger.matches(':focus-visible')) revealDatedRosterTarget(trigger, 'changes', date);
+          const sheet = document.querySelector('#recordActionSheet[open]');
+          sheet?.addEventListener('close', () => {
+            // A colleague's update can change the row height while the menu is open.
+            if (trigger.matches(':focus-visible') || sheet.querySelector('#recordActionNotice:not([hidden])')) {
+              revealDatedRosterTarget(trigger, 'changes', date);
+            }
           }, { once: true });
         }}
       >
