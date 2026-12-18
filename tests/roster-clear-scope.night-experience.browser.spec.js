@@ -1,0 +1,32 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+
+for(const [width,height,theme,scope] of [[320,620,'dark','all'],[430,760,'light','all'],[320,620,'dark','month']])test(`Full roster offers one reset when all months are already selected ${scope} ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
+ await page.locator('#viewRosterBtn').press('Enter');
+ const roster=page.locator('#roster'),search=roster.locator('#search'),staffing=roster.locator('#filter');
+ const all=roster.getByRole('checkbox',{name:'All published months'});
+ const month=roster.getByLabel('Roster month',{exact:true});
+ const chosen=await month.inputValue();
+ const results=roster.locator('.rosterResultsLine [role=status]');
+ const empty=roster.locator('.rosterEmpty');
+ const actions=roster.getByRole('button',{name:/^Clear filters/});
+ if(scope==='all')await all.check();
+ await staffing.selectOption('short');
+ await search.fill('No matching fixture nurse');
+ await expect(empty).toHaveText(/No nights match this view/);
+ await page.screenshot({path:info.outputPath('no-matches.png')});
+ await expect(actions).toHaveCount(scope==='all'?1:2);
+ const clear=empty.getByRole('button',{name:scope==='all'?'Clear filters':'Clear filters and show all nights',exact:true});
+ if(width===430)await clear.tap();else await clear.press('Enter');
+ await expect(empty).toHaveCount(0);
+ await expect(search).toHaveValue('');await expect(staffing).toHaveValue('all');
+ await expect(all).toBeChecked();await expect(month).toHaveValue(chosen);
+ await expect(roster.locator('.rosterExperienceCard').first()).toBeVisible();
+ await expect(results).toBeFocused();
+ await expect(actions).toHaveCount(0);
+ await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+});
+test.use({serviceWorkers:'block'});
