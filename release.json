@@ -1,9 +1,9 @@
 {
-  "version": "88.362",
+  "version": "88.363",
   "date": "18 December 2026",
-  "title": "Keep changed rows visible",
+  "title": "Keep your break in view",
   "changes": [
-    "Changes keeps the updated staffing row above the dock."
+    "Breaks brings your absence notice into view when your break is removed."
   ],
   "update_policy": "quiet"
 }
