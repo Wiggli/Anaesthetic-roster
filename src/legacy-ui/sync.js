@@ -510,7 +510,8 @@ function resetUpdateButtons(){
 }
 function applyWaitingUpdate(){
   if(!updateRegistration||!updateRegistration.waiting){clearUpdateNotice();toast('Night Roster is already up to date');return}
-  var pendingDrafts=allLocalChangesDraftParts(),status=byId('updateDetailsStatus');if(pendingDrafts.length){if(status)status.textContent='You have unfinished Changes selections. Save or clear them before updating so your work is not lost.';toast('Finish your unsaved Changes before updating');return}
+  var status=byId('updateDetailsStatus');
+  if(allLocalChangesDraftParts().length){if(status){status.textContent=compatibilityNeedsUpdate()?'Shared editing is paused. Clear unfinished Changes to update.':'Save or clear drafts before updating.';status.scrollIntoView({block:'end'})}toast('Finish Changes before updating');return}
   var buttons=[byId('applyUpdateBtn'),byId('applyUpdateSheetBtn'),byId('diagnosticUpdateBtn')];reloadForUpdate=true;sessionStorage.removeItem(waitingUpdateDeferralKey());buttons.forEach(function(button){if(button){button.disabled=true;button.textContent='Updating…'}});if(status)status.textContent='Activating the update. Night Roster will reopen automatically.';
   updateRegistration.waiting.postMessage({type:'ACTIVATE_UPDATE'});
   if(updateActivationTimer)clearTimeout(updateActivationTimer);

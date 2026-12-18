@@ -1,9 +1,9 @@
 {
-  "version": "88.352",
+  "version": "88.353",
   "date": "18 December 2026",
-  "title": "Focus review",
+  "title": "Update drafts",
   "changes": [
-    "Keep review controls above the dock."
+    "Show why an update is blocked."
   ],
   "update_policy": "quiet"
 }
