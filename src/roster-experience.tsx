@@ -71,6 +71,17 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
   const resultsStatus = useRef<HTMLSpanElement>(null);
   const focusResultsAfterExpand = useRef(false);
   useLayoutEffect(() => {
+    const host = document.getElementById('cards');
+    const date = host?.dataset.returnDate;
+    if (!host || !date) return;
+    delete host.dataset.returnDate;
+    if (document.body.dataset.view !== 'roster') return;
+    const card = Array.from(host.querySelectorAll<HTMLDetailsElement>('[data-roster-date]')).find(row => row.dataset.rosterDate === date);
+    const target = card?.querySelector('summary') ?? resultsStatus.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: card ? 'nearest' : 'center' });
+  }, [cards]);
+  useLayoutEffect(() => {
     if (!allMonths || !focusResultsAfterExpand.current) return;
     focusResultsAfterExpand.current = false;
     resultsStatus.current?.focus();

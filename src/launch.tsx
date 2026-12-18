@@ -176,7 +176,15 @@ window.addEventListener('roster:changes-feedback', (event: Event) => {
 
 let rosterRenderRequest = 0;
 let rosterModule: typeof import('./roster-experience') | undefined;
+function clearRosterReturnDate() {
+  const host = document.getElementById('cards');
+  if (host) delete host.dataset.returnDate;
+}
+window.addEventListener('roster:viewchange', event => {
+  if ((event as CustomEvent).detail.view !== 'roster') clearRosterReturnDate();
+});
 window.addEventListener('roster:clear-overview', () => {
+  clearRosterReturnDate();
   rosterRenderRequest++;
   if (rosterModule) rosterModule.clearRosterExperience();
   else document.getElementById('cards')?.replaceChildren();
@@ -206,6 +214,10 @@ window.addEventListener('roster:full-roster', (event: Event) => {
     retry.type = 'button'; retry.textContent = 'Reload app'; retry.style.minHeight = '44px';
     retry.onclick = () => window.location.reload();
     host.replaceChildren(notice, retry);
+    if (host.dataset.returnDate) {
+      clearRosterReturnDate();
+      if (document.body.dataset.view === 'roster') retry.focus();
+    }
   });
 });
 

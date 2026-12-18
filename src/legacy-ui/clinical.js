@@ -18,13 +18,7 @@ function prepareChangesView(){
   };
   var returnButton=byId('returnToRosterBtn');
   if(returnButton)returnButton.onclick=function(){
-    var date=rosterReturnDate;show('roster');
-    requestAnimationFrame(function(){
-      if(document.body.getAttribute('data-view')!=='roster')return;
-      var summary=document.querySelector('[data-roster-date="'+date+'"] > summary');
-      if(summary){summary.focus({preventScroll:true});summary.scrollIntoView({block:'nearest'})}
-      else byId('closeRosterBtn').focus();
-    });
+    byId('cards').dataset.returnDate=rosterReturnDate;show('roster');
   };
   var mineButton=byId('rosterMineBtn');
   if(mineButton)mineButton.onclick=function(){mineButton.setAttribute('aria-pressed',String(mineButton.getAttribute('aria-pressed')!=='true'));renderRoster(true)};
