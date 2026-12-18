@@ -1,0 +1,60 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,view,phase] of [[320,560,'dark','today','current'],[430,650,'light','changes','next'],[812,390,'dark','breaks','latest']])test(`Same-date selection explains how to follow the roster again ${phase} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
+ const fixture=await page.evaluate(({phase,theme})=>{
+  window.fixtureClock=Date.parse(phase==='current'?'2026-10-09T04:59:50Z':'2026-10-09T05:00:10Z');
+  appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  if(phase==='latest')R=R.filter(row=>row.date<='2026-10-08');
+  idx=R.findIndex(row=>row.date==='2026-10-04');const prior=cur().date;
+  const target=R[resolveNightContext().index].date;
+  const month=target.slice(0,7);
+  initialNightChosen=true;nightSelectionMode='manual';
+  currentUser={id:'fixture-follow-roster',email:'review@example.test'};realtimeSubscribed=true;
+  lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  window.followRosterWrites=0;runRosterMutation=()=>{followRosterWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');
+  return {prior,target,month};
+ },{phase,theme});
+ const act=el=>view==='today'?el.press('Enter'):el.tap();
+ const planDate=page.locator('#datePick');
+ await expect(planDate).toHaveValue(fixture.prior);
+ const returnNight=page.locator('#smartNightBtn');
+ await expect(returnNight).toHaveAccessibleName(phase==='current'?'Return to current night':phase==='next'?'Return to next roster night':'Return to latest published night');
+ await act(page.locator('#viewRosterBtn'));
+ const roster=page.locator('#roster'),card=roster.locator('[data-roster-date="'+fixture.target+'"]');
+ await expect(roster.getByLabel('Roster month',{exact:true})).toHaveValue(fixture.month);
+ await act(card.locator('summary'));
+ await act(card.getByRole('button',{name:/Open roster for/}));
+ await expect(planDate).toHaveValue(fixture.target);
+ if(view!=='today')await act(page.locator('.bottom [data-v='+view+']'));
+ const ids={today:['#datePick','#smartNightBtn','#nightSelectedDateControl'],changes:['#changesDatePick','#changesSmartNightBtn','#changesSelectedDateControl'],breaks:['#breakDatePick','#breaksSmartNightBtn','#breaksSelectedNightControl']};
+ const [date,follow,control]=ids[view].map(x=>page.locator(x));
+ await expect(date).toHaveValue(fixture.target);
+ await follow.scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('same-date-follow-control.png')});
+ await expect(follow).toHaveAccessibleName('Follow roster automatically');
+ await expect.poll(()=>follow.evaluate(el=>{
+  const r=el.getBoundingClientRect();
+  const range=document.createRange();range.selectNodeContents(el.querySelector('span')||el);
+  const lines=new Set(Array.from(range.getClientRects(),x=>Math.round(x.top)));
+  return r.width<=window.innerWidth&&r.height>=44&&lines.size===1;
+ })).toBe(true);
+ await act(follow);
+ await expect(date).toHaveValue(fixture.target);
+ await expect(follow).toBeHidden();
+ await expect(control).toBeFocused();
+ expect(await page.evaluate(()=>nightSelectionMode)).toBe('automatic');
+ if(phase==='current'){
+  await page.evaluate(()=>{fixtureClock=Date.parse('2026-10-09T05:00:10Z');refreshAutomaticNightOnReturn()});
+  await expect(date).toHaveValue('2026-10-12');
+  await expect(follow).toBeHidden();
+  await expect(page.locator('#toast')).toContainText('Next night opened');
+ }
+ if(phase==='latest')await expect(page.locator('#breaks').getByText('No upcoming night in this roster.',{exact:true})).toBeVisible();
+ expect(await page.evaluate(()=>followRosterWrites)).toBe(0);
+});

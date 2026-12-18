@@ -1,9 +1,9 @@
 {
-  "version": "88.358",
+  "version": "88.359",
   "date": "18 December 2026",
-  "title": "Accurate update notes",
+  "title": "Follow roster",
   "changes": [
-    "Show release notes only for the update waiting to install."
+    "Show how to follow roster dates again."
   ],
   "update_policy": "quiet"
 }
