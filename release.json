@@ -1,9 +1,9 @@
 {
-  "version": "88.357",
+  "version": "88.358",
   "date": "18 December 2026",
-  "title": "Night notice",
+  "title": "Accurate update notes",
   "changes": [
-    "Shorten the automatic night notice."
+    "Show release notes only for the update waiting to install."
   ],
   "update_policy": "quiet"
 }
