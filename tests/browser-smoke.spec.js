@@ -1465,7 +1465,7 @@ test('accepted PWA updates wait for unfinished local Changes work', async ({ pag
   });
   expect(state.draftCount).toBeGreaterThan(0);
   expect(state.activated).toBe(false);
-  await expect(page.locator('#toast')).toContainText('Finish your unsaved Changes before updating');
+  await expect(page.locator('#toast')).toContainText('Finish Changes before updating');
 });
 
 test('typed full-roster cards render searchable clinical summaries and open a night', async ({ page }) => {

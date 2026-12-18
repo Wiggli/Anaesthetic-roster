@@ -48,7 +48,7 @@ for(const [width,height,theme,mode,required] of [[320,490,'dark','absence',true]
  }else await expect(save).toBeEnabled();
  // The guard is checked even if another internal route tries to activate the waiting update.
  await page.evaluate(()=>applyWaitingUpdate());
- await expect(page.locator('#toast')).toContainText('Finish your unsaved Changes before updating');
+ await expect(page.locator('#toast')).toContainText('Finish Changes before updating');
  await expect(name).toHaveValue(draft);
  await expect(field).toBeFocused();
  await page.screenshot({path:info.outputPath('draft-with-waiting-update.png')});

@@ -438,7 +438,7 @@ assert.doesNotMatch(html, /data-changes-step=/, 'staffing, cover and review shar
 assert.match(html, /id="changesWorkflowState" role="status" aria-live="polite"/, 'Changes announces the next action');
 assert.match(ui, /function localChangesDraftParts\(base\)[\s\S]*allocationDrafts\[date\][\s\S]*nightRoleOverrideDrafts\[date\][\s\S]*overtime entry/, 'unfinished local Changes work must be detected across allocation, role and staffing inputs');
 assert.match(ui, /function allLocalChangesDraftParts\(\)[\s\S]*allocationDrafts[\s\S]*nightRoleOverrideDrafts[\s\S]*protectLocalChangesDraft[\s\S]*beforeunload',protectLocalChangesDraft/, 'leaving or reloading must protect unfinished Changes work across selected nights');
-assert.match(ui, /function applyWaitingUpdate\(\)[\s\S]*allLocalChangesDraftParts\(\)[\s\S]*before updating so your work is not lost[\s\S]*ACTIVATE_UPDATE/, 'accepted PWA updates must not discard unfinished local Changes work');
+assert.match(ui, /function applyWaitingUpdate\(\)[\s\S]*if\(allLocalChangesDraftParts\(\).length\)\{[\s\S]*status\.scrollIntoView\([\s\S]*toast\('Finish Changes before updating'\);return\}[\s\S]*ACTIVATE_UPDATE/, 'accepted PWA updates must keep drafts and reveal why activation is paused');
 assert.match(changesConfirmationExperience, /Rostered[\s\S]*This night/, 'confirmation must make the rostered versus selected-night comparison explicit');
 assert.match(ui, /function clockChangeDetailFor\(date\)[\s\S]*Handover moves to[\s\S]*First Part and Second Part each work/, 'clock-change copy must explain the equal-duty midpoint');
 assert.match(ui, /function showClockChangeEducation\(date,force\)[\s\S]*clockchange/, 'clock-change nights must have contextual onboarding');
