@@ -1,9 +1,9 @@
 {
-  "version": "88.351",
+  "version": "88.352",
   "date": "18 December 2026",
-  "title": "Pager cover",
+  "title": "Focus review",
   "changes": [
-    "Review assignments from Pager times."
+    "Keep review controls above the dock."
   ],
   "update_policy": "quiet"
 }
