@@ -2456,3 +2456,7 @@ Exercise Night → Actions → Share night plan during a pending roster refresh,
 ### 88.338 · Keep the nurse and night on a completed staffing Undo
 
 The original Undo receipt identifies the nurse and date, but a successful restoration kept only the date. This is ambiguous when the user has left Changes to look at Breaks on another night. Reuse the existing dated receipt in the live status after verified completion, without moving focus or changing guardrails. Follow [WCAG status-message guidance](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Verify a delayed absence or overtime Undo while changing the Breaks date in dark short portrait and light phone landscape, with enlarged text, in emulated Chromium and WebKit. Confirm the old record alone is restored and the next date and its control are preserved. No real writes or sends.
+
+### 88.357 · Compact notice when the night advances
+
+At 07:00, the automatic notice could cover Activity details on a short phone at enlarged text; the next-night notice wrapped to two lines at 320px. Shorten it while preserving the separately worded latest-published case, existing status announcement, timing and dated Undo. Verify the one-line notice and Night → Changes Activity on the right date, with the old date still accessible and late history kept off it. Tested with synthetic mobile Chromium and WebKit fixtures only. See [W3C guidance on status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html).

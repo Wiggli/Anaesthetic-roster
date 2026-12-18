@@ -1,9 +1,9 @@
 {
-  "version": "88.356",
+  "version": "88.357",
   "date": "18 December 2026",
-  "title": "Pager save",
+  "title": "Night notice",
   "changes": [
-    "Explain when Pager saving is paused."
+    "Shorten the automatic night notice."
   ],
   "update_policy": "quiet"
 }
