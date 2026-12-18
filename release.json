@@ -1,9 +1,9 @@
 {
-  "version": "88.350",
+  "version": "88.351",
   "date": "18 December 2026",
-  "title": "Clock change",
+  "title": "Pager cover",
   "changes": [
-    "Shorter handover notice."
+    "Review assignments from Pager times."
   ],
   "update_policy": "quiet"
 }

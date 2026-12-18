@@ -443,10 +443,20 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
         <Pressable ref={closeButton} type="button" className="pagerDrawClose" aria-label="Close Pager times" aria-describedby={blocked ? staffingChangeId : undefined} disabled={busy} onClick={() => dialog.current?.close()}>×</Pressable>
       </div>
       <div ref={scrollArea} className="pagerDrawContent">
-        {blocked ? <p id={staffingChangeId} className="pagerDrawStatus" role="status">
-          {blocked === 'staffing' ? 'Staffing changed.' : 'The Pager order changed.'}{' '}
-          {busy ? 'Checking the last save…' : blocked === 'staffing' ? 'Close this sheet and review the current assignments.' : 'Close and reopen to review the current order.'}
-        </p> : <>
+        {blocked ? <>
+          <p id={staffingChangeId} className="pagerDrawStatus" role="status">
+            {blocked === 'staffing' ? 'Staffing changed.' : 'The Pager order changed.'}{' '}
+            {busy ? 'Checking the last save…' : blocked === 'order' ? 'Close and reopen to review the current order.' : ''}
+          </p>
+          {blocked === 'staffing' && !busy && <div className="pagerDrawChoices">
+            <Pressable type="button" className="primary" aria-describedby={staffingChangeId} onClick={() => {
+              const date = openContext.current?.date;
+              if (!date) return;
+              dialog.current?.close();
+              window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step: 'allocation', date } }));
+            }}>Review assignments</Pressable>
+          </div>}
+        </> : <>
         {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
           <span className="pagerDrawTeamLabel">Pager team</span>
           <ul className="pagerDrawTeam" aria-label="Pager team">
