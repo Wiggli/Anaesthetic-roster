@@ -15,7 +15,7 @@ export type PagerTombolaModel = {
 };
 
 type DrawResult = { order: string[]; error?: never } | { order?: never; error: string; refresh?: true };
-type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'cancel-redraw' | 'done' | 'refresh' | 'retry';
+type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'cancel-redraw' | 'done' | 'reviewed-order' | 'refresh' | 'retry';
 type DrawPhase = 'ready' | 'shuffling' | 'revealing' | 'saving' | 'complete';
 type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
 
@@ -108,6 +108,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const [unverifiedNight, setUnverifiedNight] = useState<string | null>(null);
   const [invalidated, setInvalidated] = useState<'staffing' | 'order' | null>(null);
   const [revealed, setRevealed] = useState<string[]>([]);
+  const [reviewedOrder, setReviewedOrder] = useState(false);
   const drawing = phase === 'shuffling' || phase === 'revealing';
   const busy = drawing || phase === 'saving';
   const teamChanged = model.names.length !== pool.names.length || model.names.some(name => !pool.names.includes(name));
@@ -121,6 +122,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const unverified = unverifiedNight === model.date;
   const feedbackText = error || (unverified ? VERIFY_SAVE : '');
   const canEdit = !unverified && (writeNotice === null ? model.canDraw : !writeNotice) && !rosterChanged && !blocked;
+  const canReviewOrder = blocked === 'order' && available && !teamChanged && model.saved && !busy && !unverified && !writeNotice;
   const canOfferRefresh = navigator.onLine && (unverified || pagerRuntime.forcedOfflineSession === true);
   const label = (name: string) => pool.labels[pool.names.indexOf(name)] || name;
 
@@ -224,7 +226,10 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     if (!sheet?.open || busy || blocked) return;
     if (target === 'top') { if (scrollArea.current) scrollArea.current.scrollTop = 0; return; }
     const action = sheet.querySelector<HTMLElement>(`[data-pager-focus="${target}"]:not(:disabled)`);
-    if (target === 'refresh') refreshControl.current?.focus();
+    if (target === 'reviewed-order') {
+      if (scrollArea.current) scrollArea.current.scrollTop = 0;
+      action?.focus({ preventScroll: true });
+    } else if (target === 'refresh') refreshControl.current?.focus();
     else if (target === 'retry') (retry.current?.disabled ? closeButton.current : retry.current)?.focus();
     else if (target === 'cancel-redraw' && scrollArea.current && action) {
       action.focus({preventScroll: true});
@@ -268,12 +273,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     return () => { if (openForBreaks === openFromBreaks) openForBreaks = undefined; };
   });
 
-  function open(opener: HTMLButtonElement | null = null) {
-    const sheet = dialog.current;
-    if (!available || running.current || !sheet || sheet.open) return false;
-    breaksOpener.current = opener;
-    openContext.current = {date: model.date, source: document.activeElement};
-    nextFocus.current = null;
+  function resetEditor() {
     readAttempt.current = null;
     preWarningFocus.current = null;
     setRefreshFailed(false);
@@ -285,6 +285,25 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     setConfirmRedraw(false);
     setRevealed(model.saved ? model.names : []);
     setPhase(model.saved ? 'complete' : 'ready');
+    setReviewedOrder(false);
+  }
+
+  function reviewSavedOrder() {
+    if (!canReviewOrder || !dialog.current?.open || running.current || readRosterWriteNotice() ||
+        openContext.current?.date !== model.date || pagerRuntime.cur?.().date !== model.date) return;
+    resetEditor();
+    setReviewedOrder(true);
+    nextFocus.current = 'reviewed-order';
+    onOpen(model);
+  }
+
+  function open(opener: HTMLButtonElement | null = null) {
+    const sheet = dialog.current;
+    if (!available || running.current || !sheet || sheet.open) return false;
+    breaksOpener.current = opener;
+    openContext.current = {date: model.date, source: document.activeElement};
+    nextFocus.current = null;
+    resetEditor();
     sheet.showModal();
     onOpen(model);
     if (scrollArea.current) scrollArea.current.scrollTop = 0;
@@ -333,6 +352,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       setPhase(pool.saved ? 'complete' : 'ready');
     }
     running.current = true;
+    setReviewedOrder(false);
     setError('');
     setConfirmRedraw(false);
     setPhase(order ? 'saving' : 'shuffling');
@@ -446,8 +466,13 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
         {blocked ? <>
           <p id={staffingChangeId} className="pagerDrawStatus" role="status">
             {blocked === 'staffing' ? 'Staffing changed.' : 'The Pager order changed.'}{' '}
-            {busy ? 'Checking the last save…' : blocked === 'order' ? 'Close and reopen to review the current order.' : ''}
+            {busy ? 'Checking the last save…' : blocked === 'order' && !canReviewOrder ? 'Close and reopen to review the current order.' : manualChanged && canReviewOrder ? 'Your draft was not saved.' : ''}
           </p>
+          {canReviewOrder && <div className="pagerDrawChoices">
+            <Pressable type="button" className="primary" aria-describedby={staffingChangeId} onClick={reviewSavedOrder}>
+              {manualChanged ? 'Discard draft and review order' : 'Review saved order'}
+            </Pressable>
+          </div>}
           {blocked === 'staffing' && !busy && <div className="pagerDrawChoices">
             <Pressable type="button" className="primary" aria-describedby={staffingChangeId} onClick={() => {
               const date = openContext.current?.date;
@@ -467,8 +492,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             </li>)}
           </ul>
         </div>}
-        <p className="pagerDrawStatus" role="status" id={draftStatusId}>
-          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : phase === 'complete' ? 'Saved' : ''}
+        <p className="pagerDrawStatus" role="status" id={draftStatusId} data-pager-focus="reviewed-order" tabIndex={reviewedOrder ? -1 : undefined}>
+          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : ''}
         </p>
         <ol className="pagerDrawTurns" aria-label="Pager turns">
           {model.periods.map((period, index) => {

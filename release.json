@@ -1,9 +1,9 @@
 {
-  "version": "88.359",
+  "version": "88.360",
   "date": "18 December 2026",
-  "title": "Follow roster",
+  "title": "Updated Pager order",
   "changes": [
-    "Show how to follow roster dates again."
+    "Review the saved Pager order without closing the sheet."
   ],
   "update_policy": "quiet"
 }
