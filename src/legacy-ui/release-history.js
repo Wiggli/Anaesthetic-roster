@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.371","19 December 2026","Off-duty breaks",["See when no personal break applies."],"quiet"],
   ["88.370","19 December 2026","Clear stale night notices",["Old date notices clear without hiding Undo."],"quiet"],
   ["88.369","19 December 2026","Keep empty roster results visible",["See why a night no longer matches when you return to Full roster."],"quiet"],
   ["88.368","19 December 2026","Show why staffing saves pause",["Keep the pause message in view when a focused staffing save becomes unavailable."],"quiet"],

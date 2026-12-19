@@ -1,9 +1,9 @@
 {
-  "version": "88.370",
+  "version": "88.371",
   "date": "19 December 2026",
-  "title": "Clear stale night notices",
+  "title": "Off-duty breaks",
   "changes": [
-    "Old date notices clear without hiding Undo."
+    "See when no personal break applies."
   ],
   "update_policy": "quiet"
 }

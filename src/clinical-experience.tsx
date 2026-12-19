@@ -602,7 +602,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     : duty === 'absence'
       ? { title: 'Absence recorded', detail: 'No personal break applies for this night.' }
       : duty === 'off'
-        ? { title: 'Not listed for this night', detail: 'There’s no personal break listed for you on this roster.' }
+        ? { title: 'Not listed for this night', detail: '' }
         : null;
   const coordinated = duty === 'fullLW' || duty === 'sharedPagerThree' || duty === 'seventh';
   const group = first ? 'First break' : second ? 'Second break' : '';
@@ -612,6 +612,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     : model.provisionalFour ? 'Coordinate your break'
     : model.pending ? 'Awaiting allocation'
     : group || (coordinated ? 'Coordinate your break' : 'No fixed break shown'));
+  const offDuty = !!mine && duty === 'off';
   const regularGroup = !notice && !model.pending && hasGroup;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
@@ -620,13 +621,13 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       <strong>Your break</strong> · {mine}{warningCopy}
     </section>;
   }
-  return <section ref={personal} className="personalBreakSummary" aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+  return <section ref={personal} className={offDuty ? "personalBreakSummary isOffDuty" : "personalBreakSummary"} aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     {selectedNight}
-    <span className="personalBreakEyebrow">Your break</span>
+    {!offDuty && <span className="personalBreakEyebrow">Your break</span>}
     <div className="personalBreakMain">
       <div>
         <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}</div>
-        <p>{notice?.detail ?? mine}</p>
+        {!offDuty && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
