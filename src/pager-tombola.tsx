@@ -10,6 +10,9 @@ export type PagerTombolaModel = {
   names: string[];
   labels: string[];
   periods: string[];
+  midnight: boolean;
+  earlyPeriods: string[];
+  midnightPeriods: string[];
   saved: boolean;
   canDraw: boolean;
 };
@@ -17,7 +20,7 @@ export type PagerTombolaModel = {
 type DrawResult = { order: string[]; error?: never } | { order?: never; error: string; refresh?: true };
 type PagerFocus = 'top' | 'choice' | 'manual' | 'redraw' | 'cancel-redraw' | 'done' | 'reviewed-order' | 'refresh' | 'retry';
 type DrawPhase = 'ready' | 'shuffling' | 'revealing' | 'saving' | 'complete';
-type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved'>;
+type PagerSnapshot = Pick<PagerTombolaModel, 'names' | 'labels' | 'saved' | 'midnight'>;
 
 const VERIFY_SAVE = 'Refresh the roster to check whether the Pager times were saved.';
 const wait = (ms: number) => new Promise<void>(resolve => window.setTimeout(resolve, ms));
@@ -100,7 +103,9 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const [pool, setPool] = useState<PagerSnapshot>(model);
   const [preSaveModel, setPreSaveModel] = useState<PagerSnapshot | null>(null);
   const [manualOrder, setManualOrder] = useState<string[] | null>(null);
-  const manualChanged = !!manualOrder && (!pool.saved || manualOrder.some((name, slot) => name !== pool.names[slot]));
+  const [midnight, setMidnight] = useState(model.midnight);
+  const timeChanged = midnight !== pool.midnight;
+  const manualChanged = !!manualOrder && (timeChanged || !pool.saved || manualOrder.some((name, slot) => name !== pool.names[slot]));
   const [confirmRedraw, setConfirmRedraw] = useState(false);
   const [phase, setPhase] = useState<DrawPhase>('ready');
   const [sound, setSound] = useState(true);
@@ -112,8 +117,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const drawing = phase === 'shuffling' || phase === 'revealing';
   const busy = drawing || phase === 'saving';
   const teamChanged = model.names.length !== pool.names.length || model.names.some(name => !pool.names.includes(name));
-  const rosterChanged = teamChanged || model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
-  const awaitingRender = !!preSaveModel && model.saved === preSaveModel.saved &&
+  const rosterChanged = teamChanged || model.midnight !== pool.midnight || model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
+  const awaitingRender = !!preSaveModel && model.midnight === preSaveModel.midnight && model.saved === preSaveModel.saved &&
     model.names.length === preSaveModel.names.length && model.names.every((name, index) => name === preSaveModel.names[index]);
   // A save can reorder this team but cannot replace a nurse. Retire a
   // changed team immediately, but allow the last verified result to render.
@@ -280,6 +285,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     setInvalidated(null);
     setError('');
     setPool(model);
+    setMidnight(model.midnight);
     setPreSaveModel(null);
     setManualOrder(null);
     setConfirmRedraw(false);
@@ -336,7 +342,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   }
 
   async function save(order?: string[]) {
-    if (running.current || !canEdit || readRosterWriteNotice() || (order && !manualChanged)) return;
+    if (running.current || !canEdit || readRosterWriteNotice() || (order && !manualChanged && !timeChanged)) return;
     const source = document.activeElement;
     const startedInSheet = dialog.current?.contains(source);
     function notConfirmed(message: string, requiresRefresh?: true) {
@@ -368,10 +374,10 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
     }
     try {
       const api = window as unknown as {
-        savePagerTurns(date: string, expected: PagerSnapshot, order?: string[]): Promise<DrawResult>;
+        savePagerTurns(date: string, expected: PagerSnapshot, order?: string[], midnight?: boolean): Promise<DrawResult>;
       };
       const [result] = await Promise.all([
-        api.savePagerTurns(model.date, pool, order),
+        api.savePagerTurns(model.date, pool, order, midnight),
         wait(order || reduced ? 0 : 1800)
       ]);
       if (!alive.current) return;
@@ -391,7 +397,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
         }
       }
       setPreSaveModel(pool);
-      setPool({ names: result.order, labels: result.order.map(label), saved: true });
+      setPool({ midnight, names: result.order, labels: result.order.map(label), saved: true });
       setManualOrder(null);
       setRevealed(result.order);
       productHaptic('success');
@@ -492,11 +498,19 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             </li>)}
           </ul>
         </div>}
+        <label style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, fontWeight:600}}>
+          Start Pager at
+          <select style={{width:'auto', minHeight:44, fontSize:16}} disabled={busy || !canEdit || confirmRedraw}
+            value={midnight ? '00:00' : '23:30'} onChange={event => setMidnight(event.target.value === '00:00')}>
+            <option value="23:30">23:30</option>
+            <option value="00:00">00:00 (midnight)</option>
+          </select>
+        </label>
         <p className="pagerDrawStatus" role="status" id={draftStatusId} data-pager-focus="reviewed-order" tabIndex={reviewedOrder ? -1 : undefined}>
-          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : ''}
+          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : timeChanged && pool.saved ? 'New times, same order. Save to update everyone.' : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : ''}
         </p>
         <ol className="pagerDrawTurns" aria-label="Pager turns">
-          {model.periods.map((period, index) => {
+          {(midnight ? model.midnightPeriods : model.earlyPeriods).map((period, index) => {
             const name = revealed[index];
             return <li key={period} className={`pagerDrawTurn ${name && !manualOrder ? 'isRevealed' : ''}`}>
               <span className="pagerDrawTurnTime"><small>Turn {index + 1}</small><strong>{period}</strong></span>
@@ -534,14 +548,16 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           </>}
           {manualOrder ? <>
             <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary wide" disabled={busy || !canEdit || !manualChanged || manualOrder.some(name => !name)} onClick={() => void save(manualOrder)}>Save Pager times</Pressable>
-            <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { nextFocus.current = 'manual'; setManualOrder(null); setError(''); }}>Cancel</Pressable>
+            <Pressable type="button" className="pagerDrawQuiet" disabled={busy} onClick={() => { nextFocus.current = 'manual'; setManualOrder(null); setMidnight(pool.midnight); setError(''); }}>Cancel</Pressable>
           </> : confirmRedraw ? <div className="pagerRedrawConfirmation">
             <p id={redrawNoticeId}>Redrawing will replace the saved Pager order for everyone.</p>
             <Pressable type="button" className="pagerDrawQuiet" data-pager-focus="cancel-redraw" aria-describedby={redrawNoticeId} onClick={() => { nextFocus.current = 'redraw'; setConfirmRedraw(false); }}>Cancel</Pressable>
             <Pressable type="button" className="primary wide" aria-describedby={redrawNoticeId} disabled={!canEdit} onClick={() => void save()}>Confirm redraw</Pressable>
           </div> : <>
             <div className="pagerDrawChoices">
-              {phase === 'complete'
+              {phase === 'complete' && timeChanged
+                ? <Pressable type="button" className="primary" disabled={!canEdit || busy} onClick={() => void save([...pool.names])}>Save times</Pressable>
+                : phase === 'complete'
                 ? <Pressable type="button" className="primary" data-pager-focus="done" onClick={() => dialog.current?.close()}>Done</Pressable>
                 : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
               {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(pool.saved ? [...pool.names] : model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}

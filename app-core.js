@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.376';
+var APP_VERSION = '88.377';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -188,8 +188,16 @@ function noteQuickActionNight(date,confirm){
   notice.hidden=false;
   if(confirm){notice.focus();notice.scrollIntoView({block:'nearest'})}
 }
-function threeWayPagerBounds(date){
-  var end=nightDutyTiming(date).endUtc,start=maltaLocalTimestamp(date,23,30),third=(end-start)/3;
+// Preserve legacy reasons for 23:30. The existing guarded role write stores
+// the start and order together, including in history and shared snapshots.
+function pagerStartsAtMidnight(date){
+  var entry=nightRoleOverrides[date];
+  return !!(entry&&entry.assignments&&entry.assignments.mode==='7'&&
+    (entry.reason==='Pager tombola draw (00:00)'||entry.reason==='Agreed Pager turns (00:00)'));
+}
+function threeWayPagerBounds(date,midnight){
+  if(midnight===undefined)midnight=pagerStartsAtMidnight(date);
+  var timing=nightDutyTiming(date),end=timing.endUtc,start=midnight?timing.startUtc:maltaLocalTimestamp(date,23,30),third=(end-start)/3;
   return[start,start+third,start+2*third,end];
 }
 function renderAssignmentConnection(state){

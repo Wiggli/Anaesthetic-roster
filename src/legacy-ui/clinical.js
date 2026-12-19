@@ -221,7 +221,7 @@ function threeWayPagerNames(r){
 
 var THREE_WAY_PAGER_GUIDANCE='Coordinate breaks with Pager cover';
 
-function threeWayPagerPeriods(date){
+function threeWayPagerPeriods(date,midnight){
   var timing=nightDutyTiming(date);
   function label(timestamp){
     var clock=maltaTimePartsAt(timestamp),time=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');
@@ -231,7 +231,7 @@ function threeWayPagerPeriods(date){
     }
     return time;
   }
-  var bounds=threeWayPagerBounds(date).map(label);
+  var bounds=threeWayPagerBounds(date,midnight).map(label);
   return THREE_WAY_PAGER_KEYS.map(function(_,index){return bounds[index]+'–'+bounds[index+1]});
 }
 
@@ -254,13 +254,16 @@ function pagerTombolaModel(base,plan,r){
     names:threeWayPagerNames(r),
     labels:threeWayPagerNames(r).map(professionalName),
     periods:threeWayPagerPeriods(base.date),
-    saved:!!(stored&&(stored.reason===PAGER_TOMBOLA_REASON||stored.reason===PAGER_MANUAL_REASON)&&stored.assignments&&stored.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(stored.assignments[key],assignments[key])})),
+    midnight:pagerStartsAtMidnight(base.date),
+    earlyPeriods:threeWayPagerPeriods(base.date,false),
+    midnightPeriods:threeWayPagerPeriods(base.date,true),
+    saved:!!(stored&&(pagerStartsAtMidnight(base.date)||stored.reason===PAGER_TOMBOLA_REASON||stored.reason===PAGER_MANUAL_REASON)&&stored.assignments&&stored.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(stored.assignments[key],assignments[key])})),
     canDraw:!!(navigator.onLine&&!forcedOfflineSession&&!sharedWritesBlocked())
   };
 }
 
 var pagerDrawInFlight={};
-async function savePagerTurns(date,expected,manualOrder){
+async function savePagerTurns(date,expected,manualOrder,midnight){
   var base=cur();
   if(!base||base.date!==date||!requireOnline())return{error:'Open the current roster and try again.'};
   if(pagerDrawInFlight[date])return{error:'Pager times are already being saved.'};
@@ -268,10 +271,12 @@ async function savePagerTurns(date,expected,manualOrder){
   if(!model||!model.canDraw)return{error:'Save the seven-nurse team and connect to set Pager times.'};
   var changed='Pager assignments changed. Close this sheet and review the roster.';
   var unverified={error:'Refresh the roster to check whether the Pager times were saved.',refresh:true};
-  if(model.saved!==expected.saved||model.names.some(function(name,index){return name!==expected.names[index]}))return{error:changed};
+  if(model.midnight!==!!expected.midnight||model.saved!==expected.saved||model.names.some(function(name,index){return name!==expected.names[index]}))return{error:changed};
   if(manualOrder&&!sameNightNameSet(model.names,manualOrder))return{error:'Choose each of the three Pager nurses once.'};
 
   var reason=manualOrder?PAGER_MANUAL_REASON:PAGER_TOMBOLA_REASON;
+  if(midnight===undefined)midnight=model.midnight;
+  if(midnight===true)reason+=' (00:00)';
   var order=manualOrder?manualOrder.map(function(name){
     return model.names.find(function(eligible){return sameNurse(name,eligible)});
   }):window.AnaestheticDomain.shufflePagerTeam(model.names,model.saved);
