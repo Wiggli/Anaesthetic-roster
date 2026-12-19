@@ -2508,3 +2508,8 @@ When the clock-change help was requested on Night or Breaks and a nurse switched
 
 - Returning to the current night and immediately browsing away could leave “Current working night opened” over the next night's assignment. Dismiss only an obsolete navigation notice; a later warning or dated Undo is not that notice.
 - Browser coverage uses synthetic nights, compact dark and landscape layouts, and emulated touch or keyboard. No staffing policy, backend, or clinical records changed.
+
+### 88.371: Put the off-duty break message first
+
+- The personal break card on an unlisted night now leads with the status instead of repeating it under a generic label. The section keeps its accessible name and date, and working, absent and provisional states are unchanged.
+- Checked browsing between assigned and off-duty nights in synthetic narrow dark and landscape mobile views, including Jump to me on an assigned night.

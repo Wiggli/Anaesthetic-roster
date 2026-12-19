@@ -1275,6 +1275,8 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
   #breaks #breakDate > span { grid-row: 3; margin: 4px 0 0; }
 }
 #breaks .personalBreakSummary .personalBreakMain { margin-top: 4px; }
+#breaks .personalBreakSummary.isOffDuty .personalBreakMain { margin-top: 0; }
+#breaks .personalBreakSummary.isOffDuty h2 { font-size: var(--unified-type-body); }
 #breaks .personalBreakSummary .breakTogether { margin: 4px 0; }
 #breaks .personalBreakSummary .personalBreakActions { justify-content: space-between; }
 #breaks .personalBreakSummary .personalBreakPeriod { font-variant-numeric: tabular-nums; }
