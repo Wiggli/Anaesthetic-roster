@@ -2521,3 +2521,7 @@ Picking an unrostered date still opens the next published shift across Night, Ch
 ### 88.374 · Warm roster alerts for newly published nights
 
 A warm notification for a date outside the locally loaded roster now checks the refreshed roster before declaring it unavailable. A result cannot open the alert's night after the user browses away, opens a sheet, or signs out. Existing published dates still open immediately. Tested using in-browser notification messages, mocked read results, and blocked live writes.
+
+### 88.375 · Recognise roster aliases in Add overtime
+
+Use the existing roster identity comparison for the inline warning and before saving. A staff member already on this night's roster is recognised by either the roster name or their known display name, including when a colleague records their absence. Distinct names and a previous night's overtime remain allowed. Synthetic browser checks only; no backend changes.

@@ -628,6 +628,7 @@ const staffingRuntime = window as Window & {
   clearStaffingShortcutProgress?: () => void;
   sharedSyncState?: string;
   sharedLoadPromise?: Promise<unknown>;
+  canonicalNurseName?: (name: string) => string;
   findSimilarOvertimeName?: (name: string, names: string[]) => string;
 };
 function staffingRecovery(): StaffingRecovery {
@@ -684,8 +685,10 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const unavailableName = mode === 'absence' && !editing && Boolean(name) && !model.forms.names.some(option => option.value === name);
   const recordedAbsence = unavailableName && model.absences.some(record => record.name === absenceLabel);
   const nameKey = name.trim().replace(/\s+/g, ' ').toLowerCase();
-  const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => record.name.toLowerCase() === nameKey);
-  const rosteredOvertime = mode === 'overtime' && !dateChanged && model.forms.overtimeRostered?.find(record => record.value.toLowerCase() === nameKey);
+  const canonicalName = staffingRuntime.canonicalNurseName ?? ((value: string) => value.toLowerCase());
+  const overtimeKey = mode === 'overtime' ? canonicalName(nameKey) : '';
+  const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => canonicalName(record.name) === overtimeKey);
+  const rosteredOvertime = mode === 'overtime' && !dateChanged && model.forms.overtimeRostered?.find(record => canonicalName(record.value) === overtimeKey);
   const blockedOvertime = Boolean(rosteredOvertime || duplicateOvertime);
   const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime
     ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))

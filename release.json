@@ -1,9 +1,9 @@
 {
-  "version": "88.374",
+  "version": "88.375",
   "date": "19 December 2026",
-  "title": "Shift alerts",
+  "title": "Overtime names",
   "changes": [
-    "Check for new nights."
+    "Recognise roster names."
   ],
   "update_policy": "quiet"
 }
