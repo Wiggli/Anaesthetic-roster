@@ -375,7 +375,7 @@ function pushOpenRosterNight(date,restoreFocus){
   if(!date)return;
   var input=pushEl('datePick');
   if(!input||typeof chooseDate!=='function'||!R.some(function(night){return night.date===date})){
-    if(typeof toast==='function')toast('The night in this alert is not available. Your selected night has not changed.');
+    if(typeof toast==='function')toast('The night in this alert is not available. Your selected night has not changed.',{preserveUndo:true});
     return;
   }
   input.value=date;chooseDate('datePick');
@@ -387,9 +387,28 @@ function pushOpenRosterNight(date,restoreFocus){
     }
   }
 }
+function pushRefreshAlertNight(alert,input){
+  if(typeof show==='function')show('today');
+  var selected=input.value,owner=pushUser(),moved=false;
+  alert.checking=true;
+  function changedView(event){if(event.detail?.view!=='today')moved=true}
+  function changedNight(){if(input.value!==selected)moved=true}
+  function finish(ok){
+    window.removeEventListener('roster:viewchange',changedView);
+    window.removeEventListener('roster:night',changedNight);
+    if(pushState.pendingRosterAlert!==alert)return;
+    pushState.pendingRosterAlert=null;
+    if(moved||pushUser()!==owner||!pushRosterReady()||input.value!==selected||document.querySelector('dialog[open]'))return;
+    if(ok&&navigator.onLine&&(typeof forcedOfflineSession==='undefined'||!forcedOfflineSession))pushOpenRosterNight(alert.date,true);
+    else if(typeof toast==='function')toast('Couldn’t refresh the roster. Your selected night has not changed.',{preserveUndo:true});
+  }
+  window.addEventListener('roster:viewchange',changedView);
+  window.addEventListener('roster:night',changedNight);
+  loadSharedData({background:true}).then(finish,function(){finish(false)});
+}
 function pushDrainRosterAlert(){
   var alert=pushState.pendingRosterAlert,user=pushUser(),profile=pushProfile();
-  if(!alert)return;
+  if(!alert||alert.checking)return;
   if(!user||user.id!==alert.userId||(profile&&profile.active===false)){pushState.pendingRosterAlert=null;return}
   if(!pushRosterReady()){pushScheduleStart();return}
   var dialog=document.querySelector('dialog[open]');
@@ -402,6 +421,10 @@ function pushDrainRosterAlert(){
       requestAnimationFrame(pushDrainRosterAlert);
     },{once:true});
     return;
+  }
+  var input=pushEl('datePick');
+  if(alert.date&&input&&typeof loadSharedData==='function'&&!R.some(function(night){return night.date===alert.date})){
+    pushRefreshAlertNight(alert,input);return;
   }
   pushState.pendingRosterAlert=null;
   pushOpenRosterNight(alert.date,true);
