@@ -1,9 +1,9 @@
 {
-  "version": "88.366",
+  "version": "88.367",
   "date": "19 December 2026",
-  "title": "One roster reset",
+  "title": "Fit roster filter labels",
   "changes": [
-    "Show one Clear filters button when no nights match across all months."
+    "Keep staffing filters readable at larger text sizes."
   ],
   "update_policy": "quiet"
 }
