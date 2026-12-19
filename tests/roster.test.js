@@ -645,7 +645,7 @@ assert.match(html, /id="accountHomeHub"[\s\S]*Edit profile[\s\S]*Appearance[\s\S
 assert.match(html, /id="quickActionsSheet"[\s\S]*data-quick-action="review"[\s\S]*data-quick-action="absence"[\s\S]*data-quick-action="overtime"[\s\S]*data-quick-action="night-plan"/, 'Quick Actions must retain a usable HTML fallback for the core night actions');
 assert.match(navigation, /data-quick-rudder[\s\S]*Quick actions[\s\S]*window\.showQuickActions/, 'the React navigation must expose one central Quick Actions launcher, not a destination');
 assert.match(navigation, /target\.closest\('\[data-quick-rudder\]'\)\) return/, 'the rudder must not accidentally start a destination drag gesture');
-assert.match(ui, /function showQuickActions\(\)[\s\S]*roster:quick-actions/, 'Quick Actions must build its context from the live selected night before opening');
+assert.match(ui, /function showQuickActions\([^)]*\)[\s\S]*roster:quick-actions/, 'Quick Actions must build its context from the live selected night before opening');
 assert.match(ui, /function performQuickAction\(action\)[\s\S]*show\('changes'\)[\s\S]*setChangesStep/, 'staffing Quick Actions must route into the existing Changes workflow instead of creating a mutation shortcut');
 assert.match(quickActionsExperience, /Add absence[\s\S]*Add overtime[\s\S]*View breaks[\s\S]*Share night plan[\s\S]*Full roster[\s\S]*New private message[\s\S]*Share the app/, 'the typed Quick Actions sheet must keep the compact operational action set');
 assert.match(ui, /type:item\.type,title:item\.title/, 'recent activity must expose its semantic type to the typed interface');
