@@ -2517,3 +2517,7 @@ When the clock-change help was requested on Night or Breaks and a nurse switched
 ### 88.373 · Keep Undo while browsing dates
 
 Picking an unrostered date still opens the next published shift across Night, Changes and Breaks. Its shorter notice retains the full date and no longer replaces a visible dated Undo. Verified with synthetic mobile browser fixtures and enlarged text, without live roster writes.
+
+### 88.374 · Warm roster alerts for newly published nights
+
+A warm notification for a date outside the locally loaded roster now checks the refreshed roster before declaring it unavailable. A result cannot open the alert's night after the user browses away, opens a sheet, or signs out. Existing published dates still open immediately. Tested using in-browser notification messages, mocked read results, and blocked live writes.

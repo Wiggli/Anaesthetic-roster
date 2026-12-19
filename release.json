@@ -1,9 +1,9 @@
 {
-  "version": "88.373",
+  "version": "88.374",
   "date": "19 December 2026",
-  "title": "Date picker",
+  "title": "Shift alerts",
   "changes": [
-    "Date picker keeps Undo."
+    "Check for new nights."
   ],
   "update_policy": "quiet"
 }
