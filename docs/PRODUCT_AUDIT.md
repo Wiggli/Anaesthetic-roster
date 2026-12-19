@@ -2513,3 +2513,7 @@ When the clock-change help was requested on Night or Breaks and a nurse switched
 
 - The personal break card on an unlisted night now leads with the status instead of repeating it under a generic label. The section keeps its accessible name and date, and working, absent and provisional states are unchanged.
 - Checked browsing between assigned and off-duty nights in synthetic narrow dark and landscape mobile views, including Jump to me on an assigned night.
+
+### 88.373 · Keep Undo while browsing dates
+
+Picking an unrostered date still opens the next published shift across Night, Changes and Breaks. Its shorter notice retains the full date and no longer replaces a visible dated Undo. Verified with synthetic mobile browser fixtures and enlarged text, without live roster writes.

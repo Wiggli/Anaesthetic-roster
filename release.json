@@ -1,9 +1,9 @@
 {
-  "version": "88.372",
+  "version": "88.373",
   "date": "19 December 2026",
-  "title": "Live Actions",
+  "title": "Date picker",
   "changes": [
-    "Actions shows current staffing."
+    "Date picker keeps Undo."
   ],
   "update_policy": "quiet"
 }

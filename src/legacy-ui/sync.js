@@ -359,7 +359,7 @@ function chooseDate(inputId){
   var value=byId(inputId).value,previous=idx;if(!value){render();return}cancelQuickStaffing?.();nightSelectionMode='manual';if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set('manual');
   if(value<R[0].date){idx=0;toast('The published roster begins on '+fmt(R[0].date));render();return}
   if(value>R[R.length-1].date){idx=R.length-1;toast('The roster is currently published only until '+fmt(R[R.length-1].date));render();return}
-  var i=R.findIndex(function(r){return r.date>=value});idx=i<0?R.length-1:i;if(idx!==previous)document.body.setAttribute('data-date-direction',idx>previous?'next':'previous');if(R[idx].date!==value)toast('Next rostered night: '+fmt(R[idx].date));render();setTimeout(function(){document.body.removeAttribute('data-date-direction')},360);
+  var i=R.findIndex(function(r){return r.date>=value});idx=i<0?R.length-1:i;if(idx!==previous)document.body.setAttribute('data-date-direction',idx>previous?'next':'previous');if(R[idx].date!==value)toast('Next night: '+fmt(R[idx].date),{preserveUndo:true});render();setTimeout(function(){document.body.removeAttribute('data-date-direction')},360);
 }
 
 function csvCell(value){return '"'+String(value==null?'':value).replaceAll('"','""')+'"'}
