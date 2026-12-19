@@ -37,6 +37,7 @@ const latestRelease = 'var RELEASE_HISTORY=' + JSON.stringify(entries.slice(0, 1
 // template strings or continued string literals untouched.
 function compactUI(name) {
   const source = read(name);
+  if (name !== 'src/legacy-ui/clinical.js') return source;
   if (source.includes('`') || /\\$/m.test(source)) return source;
   return source.replace(/^(?:  )+/gm, spaces => '\t'.repeat(spaces.length / 2));
 }
