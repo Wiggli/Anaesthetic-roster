@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.367","19 December 2026","Fit roster filter labels",["Keep staffing filters readable at larger text sizes."],"quiet"],
   ["88.366","19 December 2026","One roster reset",["Show one Clear filters button when no nights match across all months."],"quiet"],
   ["88.365","18 December 2026","Keep timing help on its tab",["Clock-change help stays closed if you switch tabs."],"quiet"],
   ["88.364","18 December 2026","Return to roster results",["Return to filtered results if a night no longer matches."],"quiet"],
