@@ -221,20 +221,6 @@ function threeWayPagerNames(r){
 
 var THREE_WAY_PAGER_GUIDANCE='Coordinate breaks with Pager cover';
 
-function threeWayPagerPeriods(date,midnight){
-  var timing=nightDutyTiming(date);
-  function label(timestamp){
-    var clock=maltaTimePartsAt(timestamp),time=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');
-    if(timing.direction==='back'){
-      var repeated=(timing.startOffset-timing.endOffset)*60000,elapsed=timestamp-timing.transitionUtc;
-      if(elapsed>=-repeated&&elapsed<repeated)time+=elapsed<0?' (before clock change)':' (after clock change)';
-    }
-    return time;
-  }
-  var bounds=threeWayPagerBounds(date,midnight).map(label);
-  return THREE_WAY_PAGER_KEYS.map(function(_,index){return bounds[index]+'–'+bounds[index+1]});
-}
-
 function threeWayPagerLines(r){
   var periods=threeWayPagerPeriods(r.date);
   return threeWayPagerNames(r).map(function(name,index){return professionalName(name)+' · '+periods[index]});

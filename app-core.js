@@ -200,6 +200,20 @@ function threeWayPagerBounds(date,midnight){
   var timing=nightDutyTiming(date),end=timing.endUtc,start=midnight?timing.startUtc:maltaLocalTimestamp(date,23,30),third=(end-start)/3;
   return[start,start+third,start+2*third,end];
 }
+function threeWayPagerPeriods(date,midnight){
+  var timing=nightDutyTiming(date);
+  function label(timestamp){
+    var clock=maltaTimePartsAt(timestamp),time=String(clock.hour).padStart(2,'0')+':'+String(clock.minute).padStart(2,'0');
+    if(timing.direction==='back'){
+      var repeated=(timing.startOffset-timing.endOffset)*60000,elapsed=timestamp-timing.transitionUtc;
+      if(elapsed>=-repeated&&elapsed<repeated)time+=elapsed<0?' (before clock change)':' (after clock change)';
+    }
+    return time;
+  }
+  var bounds=threeWayPagerBounds(date,midnight).map(label);
+  return THREE_WAY_PAGER_KEYS.map(function(_,index){return bounds[index]+'–'+bounds[index+1]});
+}
+
 function renderAssignmentConnection(state){
   syncChangesWorkflowCopy();
   var notice=byId('assignmentConnection');if(!notice||typeof writeHelp!=='function')return;
