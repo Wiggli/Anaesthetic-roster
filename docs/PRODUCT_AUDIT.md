@@ -2498,3 +2498,8 @@ When a night no longer matches an active staffing filter, Back to Full roster co
 ### 88.365 · Keep manual clock-change help on the tab that requested it
 
 When the clock-change help was requested on Night or Breaks and a nurse switched to Changes before the sheet opened, the modal could interrupt Changes because the date had stayed the same. Check the original tab as well as the date before opening manual timing help. Normal opening on the original tab and the automatic clock notice are unchanged. Verify spring and autumn examples, same-date tab switches, and a fresh open and close on the original tab without any roster writes.
+
+### 88.369: Full roster return after a result disappears
+
+- Returning from Night to a filter with no matching nights retains focus on the live count and keeps the empty-result explanation visible below the sticky header where both fit. An existing match still restores focus to its original card.
+- Covered the loss of a relief shift under My nights while the nurse views Changes, retaining date search and month scope. Synthetic mobile browser check only; no staffing or data changes.
