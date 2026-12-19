@@ -79,7 +79,15 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
     const card = Array.from(host.querySelectorAll<HTMLDetailsElement>('[data-roster-date]')).find(row => row.dataset.rosterDate === date);
     const target = card?.querySelector('summary') ?? resultsStatus.current;
     target?.focus({ preventScroll: true });
-    target?.scrollIntoView({ block: card ? 'nearest' : 'center' });
+    target?.scrollIntoView({ block: card ? 'nearest' : 'center', behavior: 'instant' });
+    if (card || !target) return;
+    const heading = host.querySelector('.rosterEmpty strong');
+    if (!heading) return;
+    const clearTop = parseFloat(getComputedStyle(heading).scrollMarginTop) || 0;
+    const dock = document.querySelector('.bottom')?.getBoundingClientRect();
+    const above = Math.ceil(clearTop - heading.getBoundingClientRect().top);
+    const below = Math.min(window.innerHeight, dock?.top || window.innerHeight) - target.getBoundingClientRect().bottom - 8;
+    if (above > 0) window.scrollBy({ top: -Math.max(0, Math.min(above, below)), behavior: 'instant' });
   }, [cards]);
   useLayoutEffect(() => {
     if (!allMonths || !focusResultsAfterExpand.current) return;

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.369","19 December 2026","Keep empty roster results visible",["See why a night no longer matches when you return to Full roster."],"quiet"],
   ["88.368","19 December 2026","Show why staffing saves pause",["Keep the pause message in view when a focused staffing save becomes unavailable."],"quiet"],
   ["88.367","19 December 2026","Fit roster filter labels",["Keep staffing filters readable at larger text sizes."],"quiet"],
   ["88.366","19 December 2026","One roster reset",["Show one Clear filters button when no nights match across all months."],"quiet"],

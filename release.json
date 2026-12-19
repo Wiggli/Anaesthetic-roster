@@ -1,9 +1,9 @@
 {
-  "version": "88.368",
+  "version": "88.369",
   "date": "19 December 2026",
-  "title": "Show why staffing saves pause",
+  "title": "Keep empty roster results visible",
   "changes": [
-    "Keep the pause message in view when a focused staffing save becomes unavailable."
+    "See why a night no longer matches when you return to Full roster."
   ],
   "update_policy": "quiet"
 }
