@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.377","20 December 2026","Pager start time",["Choose 23:30 or midnight for three Pager turns ending at 07:00. You can change the start for one night and keep the saved order."],"quiet"],
   ["88.376","19 December 2026","Plan review",["Keep Review plan on screen."],"quiet"],
   ["88.375","19 December 2026","Overtime names",["Recognise roster names."],"quiet"],
   ["88.374","19 December 2026","Shift alerts",["Check for new nights."],"quiet"],

@@ -69,6 +69,26 @@ for (const file of ['app-core.js', 'app-ui.js']) {
   vm.runInContext(source, context, { filename: file });
 }
 
+{
+  const night = '2026-12-19';
+  const periods = () => Array.from(context.threeWayPagerPeriods(night));
+  const early = ['23:30–02:00', '02:00–04:30', '04:30–07:00'];
+  assert.deepEqual(periods(), early);
+  for (const reason of ['Pager tombola draw', 'Agreed Pager turns']) {
+    context.nightRoleOverrides[night] = {assignments:{mode:'7'}, reason};
+    assert.deepEqual(periods(), early);
+    context.nightRoleOverrides[night].reason += ' (00:00)';
+    assert.deepEqual(periods(), ['00:00–02:20', '02:20–04:40', '04:40–07:00']);
+    assert.deepEqual(Array.from(context.threeWayPagerPeriods('2026-12-23')), early);
+  }
+  delete context.nightRoleOverrides[night];
+  for (const date of ['2027-03-27','2027-10-30']) {
+    const [a,b,c,d] = context.threeWayPagerBounds(date,true);
+    assert.equal(a,context.nightDutyTiming(date).startUtc);
+    assert.equal(b-a,c-b);
+    assert.equal(c-b,d-c);
+  }
+}
 context.rebuildCalculatedRoster();
 assert.equal(context.verifyReference().mismatches, 0, 'verified reference rotation changed');
 assert.equal(context.R.length, 138, 'published reference must contain 138 nights');

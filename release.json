@@ -1,9 +1,9 @@
 {
-  "version": "88.376",
-  "date": "19 December 2026",
-  "title": "Plan review",
+  "version": "88.377",
+  "date": "20 December 2026",
+  "title": "Pager start time",
   "changes": [
-    "Keep Review plan on screen."
+    "Choose 23:30 or midnight for three Pager turns ending at 07:00. You can change the start for one night and keep the saved order."
   ],
   "update_policy": "quiet"
 }
