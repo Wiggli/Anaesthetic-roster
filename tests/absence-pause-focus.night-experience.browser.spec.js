@@ -1,0 +1,94 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.describe('Correcting a dated absence',()=>{
+ test.use({serviceWorkers:'block'});
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[440,620,'light','touch'],[620,390,'dark','keyboard']])test(`A write pause reveals the reason if the update action had focus ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const expected=await page.evaluate(theme=>{
+  const newer=cur().date,older=R[idx-1].date,name=activeNames(cur()).find(n=>activeNames(R[idx-1]).includes(n));
+  setThemePreference(theme);currentPrivateProfile={...currentPrivateProfile,text_scale:'xlarge'};applyPersonalProfilePreferences();
+  document.documentElement.setAttribute('data-ios-standalone','');
+  document.documentElement.style.setProperty('--app-safe-top','47px');document.documentElement.style.setProperty('--app-safe-bottom','34px');
+  initialNightChosen=true;nightSelectionMode='manual';currentUser={id:'fixture-older-edit',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  nightChanges={
+   [newer]:[{id:'same-nurse-newer',absent_name:name,reason:'Other absence',updated_at:newer+'T19:00:00Z'}],
+   [older]:[{id:'same-nurse-older',absent_name:name,reason:'Leave',updated_at:older+'T19:00:00Z'}],
+  };nightOvertime={};nightRoleOverrides={};nightPlanStatuses={};
+  window.fixtureAbsenceWrites=[];window.fixtureAbsenceStage=0;
+  runRosterMutation=(_key,work)=>work('fixture-operation',5);
+  loadSharedData=async()=>{render();setSharedSyncState('live','');return true};
+  supa.rpc=async(name,args)=>{
+   if(name!=='record_night_absence_v49')return {data:[],error:null};
+   fixtureAbsenceWrites.push([args.p_roster_date,args.p_absent_name,args.p_reason]);
+   fixtureAbsenceStage++;
+   const row=nightChanges[args.p_roster_date].find(r=>r.absent_name===args.p_absent_name);
+   row.reason=args.p_reason;row.updated_at=args.p_roster_date+'T20:00:00Z';
+   return {data:{},error:null};
+  };
+  notifyRosterUpdate=()=>{};render();setSharedSyncState('live','');show('today');
+  return {newer,older,name,professional:professionalName(name)};
+ },theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const act=locator=>mode==='touch'?locator.tap():locator.press('Enter');
+ const dock=page.locator('.bottom');
+ await expect(page.locator('#datePick')).toHaveValue(expected.newer);
+ await act(page.locator('#prevNightBtn'));
+ await expect(page.locator('#datePick')).toHaveValue(expected.older);
+ await act(dock.locator('[data-v=changes]'));
+ const selected=page.locator('#changesDatePick');
+ await expect(selected).toHaveValue(expected.older);
+ const row=page.locator('#changeList .recordMoreButton');
+ await expect(row).toContainText('Leave');
+ await act(row);
+ const action=page.locator('#recordActionSheet').getByRole('button',{name:'Edit absence',exact:true});
+ await act(action);
+ const editor=page.getByRole('dialog',{name:'Edit absence',exact:true}),reason=editor.getByLabel('Reason');
+ await expect(editor).toHaveAttribute('data-roster-night',expected.older);
+ await expect(reason).toHaveValue('Leave');
+ await expect(editor.locator('#absentName')).toHaveValue(expected.name);
+ const save=editor.getByRole('button',{name:'Update absence',exact:true});
+ await expect(save).toBeDisabled();
+ await expect(save).toHaveAccessibleDescription(/Choose a different reason to update/);
+ await expect(reason).toHaveAccessibleDescription(/Choose a different reason to update/);
+ await reason.selectOption('Sick leave');
+ await expect(save).toBeEnabled();
+ await save.focus();await expect(save).toBeFocused();
+ await page.evaluate(()=>setAppCompatibility({write_allowed:false,write_status:'maintenance',maintenance_message:'Shared editing is paused for this fixture.'}));
+ await expect(editor).toBeVisible();
+ await expect(editor).toHaveAttribute('data-roster-night',expected.older);
+ await expect(reason).toHaveValue('Sick leave');
+ await expect(save).toBeDisabled();
+ await expect(editor).toContainText('Shared editing is paused for this fixture.');
+ await expect(editor.locator('#absenceConnection')).toBeFocused({timeout:1800});
+ await expect.poll(()=>editor.locator('#absenceConnection').evaluate(notice=>{
+  const r=notice.getBoundingClientRect(),body=notice.closest('.staffingSheetBody').getBoundingClientRect();
+  return r.top>=body.top-1&&r.bottom<=Math.min(body.bottom,innerHeight)+1&&notice.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+ })).toBe(true);
+ await save.evaluate(button=>button.click());
+ expect(await page.evaluate(()=>fixtureAbsenceWrites)).toEqual([]);
+ await page.screenshot({path:info.outputPath('paused-older-absence-edit.png')});
+ const close=editor.getByRole('button',{name:'Close Edit absence',exact:true});
+ if(mode==='touch')await close.focus();
+ await page.evaluate(()=>setAppCompatibility({write_allowed:true,write_status:'allowed'}));
+ await expect(reason).toHaveValue('Sick leave');
+ await expect(save).toBeEnabled();
+ await expect(mode==='touch'?close:save).toBeFocused();
+ expect(await page.evaluate(()=>fixtureAbsenceWrites)).toEqual([]);
+ await act(save);
+ await expect(editor).toBeHidden();
+ await expect(selected).toHaveValue(expected.older);
+ await expect(row).toContainText('Sick leave');
+ await expect(page.locator('#toast')).toContainText('Absence saved');
+ await act(dock.locator('[data-v=today]'));
+ await act(page.locator('#nextNightBtn'));
+ await expect(page.locator('#datePick')).toHaveValue(expected.newer);
+ await act(dock.locator('[data-v=changes]'));
+ await expect(selected).toHaveValue(expected.newer);
+ await expect(row).toContainText('Other absence');
+ await expect(row).not.toContainText('Sick leave');
+ const writes=await page.evaluate(()=>fixtureAbsenceWrites);
+ expect(writes).toEqual([[expected.older,expected.name,'Sick leave']]);
+});
+});

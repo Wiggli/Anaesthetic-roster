@@ -1375,10 +1375,12 @@ function renderChanges(base,nightPlan){
 var staffingSaveInFlight=false;
 function updateStaffingActionAvailability(){
   var absence=byId('saveChangeBtn'),absenceName=byId('absentName'),overtime=byId('addOvertimeBtn'),overtimeName=byId('overtimeName'),offline=!navigator.onLine||forcedOfflineSession,writeBlocked=sharedWritesBlocked();
+  var active=document.activeElement;
   refreshPagerOrderAvailability();
   if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked||absence.dataset.unchanged;
   if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true';
   updateStaffingStatusCopy();
+  window.staffingAvailabilityFocus?.(active,(offline||writeBlocked)&&!staffingSaveInFlight);
 }
 function editNightChange(id){
   if(staffingSaveInFlight||!changesFor(cur().date).some(function(item){return item.id===id}))return;

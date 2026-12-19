@@ -1,9 +1,9 @@
 {
-  "version": "88.367",
+  "version": "88.368",
   "date": "19 December 2026",
-  "title": "Fit roster filter labels",
+  "title": "Show why staffing saves pause",
   "changes": [
-    "Keep staffing filters readable at larger text sizes."
+    "Keep the pause message in view when a focused staffing save becomes unavailable."
   ],
   "update_policy": "quiet"
 }
