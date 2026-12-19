@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.369","date":"19 December 2026","title":"Keep empty roster results visible","changes":["See why a night no longer matches when you return to Full roster."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V88.369 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.370","date":"19 December 2026","title":"Clear stale night notices","changes":["Old date notices clear without hiding Undo."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V88.370 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -497,7 +497,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.369" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.370" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1106,6 +1106,11 @@ function openScreenInfo(kind){
 }
 
 function syncDateInputs(date){
+  if(nightNotice&&nightNotice[0]!==date){
+    var el=byId('toast');
+    if(el.firstChild===nightNotice[1]){el.style.display='none';el.classList.remove('presenting')}
+    nightNotice=null;
+  }
   ['datePick','changesDatePick','breakDatePick'].forEach(function(id){var el=byId(id);if(!el)return;el.min=R[0].date;el.max=R[R.length-1].date;el.value=date;updatePrettyDate(el)});
   var compactDateLabel=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});Array.prototype.forEach.call(document.querySelectorAll('#today .rosterDateControl,#changes .rosterDateControl,#breaks .rosterDateControl'),function(control){control.setAttribute('data-date-label',compactDateLabel)});
   ['nightSelectedDateControl','changesSelectedDateControl','breaksSelectedNightControl'].forEach(function(id){var control=byId(id);if(control)control.setAttribute('aria-label','Selected night: '+fmt(date))});
@@ -1436,15 +1441,25 @@ function updateSmartNightButtons(state){
   });
 }
 
+var nightNotice;
+function announceNight(context,explicit){
+  var el=byId('toast'),before=el.firstChild;
+  toast(context.isCurrent?(explicit?'Current working night opened':'Current night opened'):lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});
+  if(el.firstChild!==before)nightNotice=[cur().date,el.firstChild];
+}
+
+function openAutomaticNight(context,explicit){
+  idx=context.index;automaticSelectedDate=cur().date;appStorage.setItem('anaes_selected_date',automaticSelectedDate);render();announceNight(context,explicit);
+}
 function goToAutomaticNight(){
-  cancelQuickStaffing?.();nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});
+  cancelQuickStaffing?.();nightSelectionMode='automatic';openAutomaticNight(resolveNightContext(),true);
 }
 
 function refreshAutomaticNightOnReturn(){
   if(document.visibilityState!=='visible'||!initialNightChosen||!currentUserProfile||!R.length)return;
   if(nightSelectionMode==='automatic'){
     var context=resolveNightContext(),nextDate=R[context.index].date;if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');
-    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Current night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});return}
+    if(nextDate!==automaticSelectedDate){openAutomaticNight(context);return}
   }
   var base=cur(),host=byId('personalNightCard');
   if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label)renderPersonalNight(base,applyChanges(base));
