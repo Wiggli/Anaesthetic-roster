@@ -74,6 +74,11 @@ function openScreenInfo(kind){
 }
 
 function syncDateInputs(date){
+  if(nightNotice&&nightNotice[0]!==date){
+    var el=byId('toast');
+    if(el.firstChild===nightNotice[1]){el.style.display='none';el.classList.remove('presenting')}
+    nightNotice=null;
+  }
   ['datePick','changesDatePick','breakDatePick'].forEach(function(id){var el=byId(id);if(!el)return;el.min=R[0].date;el.max=R[R.length-1].date;el.value=date;updatePrettyDate(el)});
   var compactDateLabel=new Date(date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});Array.prototype.forEach.call(document.querySelectorAll('#today .rosterDateControl,#changes .rosterDateControl,#breaks .rosterDateControl'),function(control){control.setAttribute('data-date-label',compactDateLabel)});
   ['nightSelectedDateControl','changesSelectedDateControl','breaksSelectedNightControl'].forEach(function(id){var control=byId(id);if(control)control.setAttribute('aria-label','Selected night: '+fmt(date))});
@@ -404,15 +409,25 @@ function updateSmartNightButtons(state){
   });
 }
 
+var nightNotice;
+function announceNight(context,explicit){
+  var el=byId('toast'),before=el.firstChild;
+  toast(context.isCurrent?(explicit?'Current working night opened':'Current night opened'):lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});
+  if(el.firstChild!==before)nightNotice=[cur().date,el.firstChild];
+}
+
+function openAutomaticNight(context,explicit){
+  idx=context.index;automaticSelectedDate=cur().date;appStorage.setItem('anaes_selected_date',automaticSelectedDate);render();announceNight(context,explicit);
+}
 function goToAutomaticNight(){
-  cancelQuickStaffing?.();nightSelectionMode='automatic';var context=resolveNightContext();if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');idx=context.index;automaticSelectedDate=R[idx].date;appStorage.setItem('anaes_selected_date',R[idx].date);render();toast(context.isCurrent?'Current working night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});
+  cancelQuickStaffing?.();nightSelectionMode='automatic';openAutomaticNight(resolveNightContext(),true);
 }
 
 function refreshAutomaticNightOnReturn(){
   if(document.visibilityState!=='visible'||!initialNightChosen||!currentUserProfile||!R.length)return;
   if(nightSelectionMode==='automatic'){
     var context=resolveNightContext(),nextDate=R[context.index].date;if(window.AnaestheticRuntime&&window.AnaestheticRuntime.state)window.AnaestheticRuntime.state.night.set(context.isCurrent?'automatic-current':'automatic-next');
-    if(nextDate!==automaticSelectedDate){idx=context.index;automaticSelectedDate=nextDate;appStorage.setItem('anaes_selected_date',nextDate);render();toast(context.isCurrent?'Current night opened':lastPublishedNightOnly(context)?'Latest published night opened':'Next night opened',{preserveUndo:true});return}
+    if(nextDate!==automaticSelectedDate){openAutomaticNight(context);return}
   }
   var base=cur(),host=byId('personalNightCard');
   if(host&&host.dataset.nightContext!==selectedNightCopy(base.date).label)renderPersonalNight(base,applyChanges(base));

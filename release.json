@@ -1,9 +1,9 @@
 {
-  "version": "88.369",
+  "version": "88.370",
   "date": "19 December 2026",
-  "title": "Keep empty roster results visible",
+  "title": "Clear stale night notices",
   "changes": [
-    "See why a night no longer matches when you return to Full roster."
+    "Old date notices clear without hiding Undo."
   ],
   "update_policy": "quiet"
 }

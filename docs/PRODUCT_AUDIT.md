@@ -2503,3 +2503,8 @@ When the clock-change help was requested on Night or Breaks and a nurse switched
 
 - Returning from Night to a filter with no matching nights retains focus on the live count and keeps the empty-result explanation visible below the sticky header where both fit. An existing match still restores focus to its original card.
 - Covered the loss of a relief shift under My nights while the nurse views Changes, retaining date search and month scope. Synthetic mobile browser check only; no staffing or data changes.
+
+### 88.370: Clear stale Night navigation feedback
+
+- Returning to the current night and immediately browsing away could leave “Current working night opened” over the next night's assignment. Dismiss only an obsolete navigation notice; a later warning or dated Undo is not that notice.
+- Browser coverage uses synthetic nights, compact dark and landscape layouts, and emulated touch or keyboard. No staffing policy, backend, or clinical records changed.
