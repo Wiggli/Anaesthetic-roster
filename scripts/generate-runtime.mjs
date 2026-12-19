@@ -33,10 +33,17 @@ const generatedHeader = '/* GENERATED FILE. Edit the source modules under src/, 
 const entries = runInNewContext(read('src/legacy-ui/release-history.js') + '\nRELEASE_HISTORY', {}, { timeout: 1000 });
 if (!Array.isArray(entries) || !entries[0]?.version) throw new Error('Release history is empty or invalid.');
 const latestRelease = 'var RELEASE_HISTORY=' + JSON.stringify(entries.slice(0, 1)) + ';\n';
+// Compact indentation in generated classic scripts only. Leave modules with
+// template strings or continued string literals untouched.
+function compactUI(name) {
+  const source = read(name);
+  if (source.includes('`') || /\\$/m.test(source)) return source;
+  return source.replace(/^(?:  )+/gm, spaces => '\t'.repeat(spaces.length / 2));
+}
 const expected = {
   'domain-logic.js': generatedHeader + classicFromTypedSource('src/domain-logic.ts'),
   'runtime-foundation.js': generatedHeader + classicFromTypedSource('src/runtime-foundation.ts'),
-  'app-ui.js': generatedHeader + latestRelease + uiSources.map(read).join('\n'),
+  'app-ui.js': generatedHeader + latestRelease + uiSources.map(compactUI).join('\n'),
   'release-history.json': JSON.stringify(entries) + '\n'
 };
 
