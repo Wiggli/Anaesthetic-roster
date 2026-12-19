@@ -1227,9 +1227,8 @@ function recentOvertimeNames(){
 function rememberOvertimeName(name){var names=recentOvertimeNames().filter(function(item){return item.toLowerCase()!==name.toLowerCase()});names.unshift(name);try{appStorage.setItem('anaes_recent_overtime_names',JSON.stringify(names.slice(0,30)))}catch(error){}}
 
 function overtimeNameConflict(base,name){
-  var key=name.toLowerCase();
-  if(activeNames(base).some(function(n){return n.toLowerCase()===key}))return 'rostered';
-  if(overtimeFor(base.date).some(function(o){return o.nurse_name.toLowerCase()===key}))return 'overtime';
+  if(activeNames(base).some(n=>sameNurse(n,name)))return 'rostered';
+  if(overtimeFor(base.date).some(o=>sameNurse(o.nurse_name,name)))return 'overtime';
   return '';
 }
 
