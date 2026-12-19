@@ -143,11 +143,12 @@ function renderQuickActionsFallback(model){
   var attention=byId('quickActionAttention');if(attention)attention.classList.toggle('hidden',!model.attentionCount);
 }
 var quickActionDate='',cancelQuickStaffing=null;
-function showQuickActions(){
-  var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending'))return;quickActionDate=cur().date;var model=quickActionsModel();renderQuickActionsFallback(model);
-  noteQuickActionNight('');
-  if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
-  if(dialog.showModal&&!dialog.open){dialog.showModal();dialog.scrollTop=0}
+function showQuickActions(refresh=false){
+  var dialog=byId('quickActionsSheet');if(!dialog||document.body.classList.contains('authPending')||refresh===true&&quickActionDate!==cur().date)return;
+  quickActionDate=cur().date;
+  var model=quickActionsModel();renderQuickActionsFallback(model);
+  window.dispatchEvent(new CustomEvent('roster:quick-actions',{detail:model}));
+  if(!dialog.open){noteQuickActionNight('');dialog.showModal();dialog.scrollTop=0}
 }
 function openQuickStaffing(action,date){
   var owner=currentUser,session=startupAttempt,observer,timeout,finish=trackStaffingShortcut(action);
@@ -1186,7 +1187,7 @@ function render(){
   }
   if(rosterReturnDate!==base.date)rosterReturnDate='';
   var returnButton=byId('returnToRosterBtn');if(returnButton)returnButton.classList.toggle('hidden',!rosterReturnDate);
-  syncDateInputs(base.date);noteQuickActionNight(base.date);renderNightTeamIdentityContext(base.date);renderMyName();var personal=renderPersonalNight(base,r);renderRecentActivity(base.date);updateSmartNightButtons();
+  syncDateInputs(base.date);noteQuickActionNight(base.date);if(byId('quickActionsSheet').open)showQuickActions(true);renderNightTeamIdentityContext(base.date);renderMyName();var personal=renderPersonalNight(base,r);renderRecentActivity(base.date);updateSmartNightButtons();
   byId('modeStatus').textContent=count+' nurse'+(count===1?'':'s');
   if(byId('changesModeStatus'))byId('changesModeStatus').textContent=count+' nurse'+(count===1?'':'s');
   byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
