@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.376","19 December 2026","Plan review",["Keep Review plan on screen."],"quiet"],
   ["88.375","19 December 2026","Overtime names",["Recognise roster names."],"quiet"],
   ["88.374","19 December 2026","Shift alerts",["Check for new nights."],"quiet"],
   ["88.373","19 December 2026","Date picker",["Date picker keeps Undo."],"quiet"],

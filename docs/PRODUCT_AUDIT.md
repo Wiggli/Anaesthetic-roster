@@ -2525,3 +2525,7 @@ A warm notification for a date outside the locally loaded roster now checks the 
 ### 88.375 · Recognise roster aliases in Add overtime
 
 Use the existing roster identity comparison for the inline warning and before saving. A staff member already on this night's roster is recognised by either the roster name or their known display name, including when a colleague records their absence. Distinct names and a previous night's overtime remain allowed. Synthetic browser checks only; no backend changes.
+
+### 88.376 · Keep Review plan on screen
+
+The assignment and review sheet follows the visible phone viewport even when no text field has focus. A reduced or offset viewport previously left the modal below the browsable area with only the backdrop visible. The same-night preview, read-only safeguard and Close remain available; the app does not confirm merely by opening the sheet. Verified in emulated Chromium and WebKit with reduced, shifted and restored viewports. No physical iPhone verification or staffing and Pager rules changed.
