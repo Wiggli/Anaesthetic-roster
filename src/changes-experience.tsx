@@ -578,6 +578,31 @@ window.addEventListener('roster:role-feedback', event => focusAssignmentRetry(ev
 window.addEventListener('roster:confirmation-retry', event => focusAssignmentRetry(event, '#confirmationRetryArea'));
 window.addEventListener('roster:cover-retry', event => focusAssignmentRetry(event, '#coverRetryArea'));
 
+// A live pause disables a focused save control without taking the nurse out of the form.
+(window as Window & { staffingAvailabilityFocus?: (before: Element | null, paused: boolean) => void })
+  .staffingAvailabilityFocus = (before, paused) => {
+  const dialog = before?.closest<HTMLDialogElement>('#absenceStaffingDialog[open], #overtimeStaffingDialog[open]');
+  if (!dialog || dialog.dataset.rosterNight !== currentChangesModel?.date) return;
+  const notice = dialog.querySelector<HTMLElement>('.staffingRetryArea [id$="Connection"]');
+  const save = dialog.querySelector<HTMLButtonElement>('#saveChangeBtn, #addOvertimeBtn');
+  const scroller = notice?.closest<HTMLElement>('.staffingSheetBody');
+  if (!notice || !save || !scroller) return;
+  const active = document.activeElement;
+  const target = paused && before === save && save.disabled && notice.textContent?.trim() &&
+    (active === save || active === document.body || active === dialog) ? notice
+    : !paused && before === notice && active === notice && !notice.textContent?.trim() && !save.disabled ? save
+    : null;
+  if (!target) return;
+  if (target === notice) notice.tabIndex = -1;
+  target.focus({preventScroll: true});
+  const box = target.getBoundingClientRect(), bounds = scroller.getBoundingClientRect();
+  const top = Math.max(bounds.top, window.visualViewport?.offsetTop ?? 0);
+  const bottom = Math.min(bounds.bottom, (window.visualViewport?.offsetTop ?? 0) +
+    (window.visualViewport?.height ?? innerHeight));
+  if (box.bottom > bottom - 6) scroller.scrollTop += box.bottom - bottom + 6;
+  else if (box.top < top + 6) scroller.scrollTop += box.top - top - 6;
+};
+
 function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string) {
   if (!dialog?.open || dialog.dataset.rosterNight !== currentChangesModel?.date ||
       !document.body.classList.contains('keyboardVisible')) return;

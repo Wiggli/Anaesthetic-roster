@@ -11,6 +11,8 @@ Standing brief: `AGENTS.md`, accepted 20 October 2026. This ledger records evide
 
 ## Review ledger
 
+- 88.368: If a staffing save loses availability while focused, the reason moves into view without discarding the dated draft. Recovery keeps another focused control untouched. Verified in emulated Chromium and WebKit; physical devices not verified.
+
 - 88.367: Full Roster gives the staffing picker a full row on phones, without adding a third toolbar row. The largest filter labels fit with enlarged text in emulated Chromium and WebKit.
 
 - 88.366: All months with no matches now has one filter reset; the month-only view keeps its separate options. Checked in emulated touch and keyboard use; physical iPhone not verified.
