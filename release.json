@@ -1,9 +1,9 @@
 {
-  "version": "88.381",
+  "version": "88.382",
   "date": "20 December 2026",
-  "title": "Chat unread counts",
+  "title": "Keep staffing retry visible",
   "changes": [
-    "Keep unread counts correct when older read confirmations arrive late."
+    "Keep the focused staffing save button visible after a failed save when the phone layout changes."
   ],
   "update_policy": "quiet"
 }
