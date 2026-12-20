@@ -9966,3 +9966,47 @@ for(const [width,height,theme,mode] of [[320,420,'dark','absence'],[812,375,'lig
   return [fixtureUndoCalls,fixtureUndoReads,mockUndoNotices,rows[date].some(row=>row.id==='restored-fixture'),(rows[next]??[]).some(row=>row.id==='restored-fixture')];
  },{...source,mode})).toEqual([[[expected[0],source.id],[expected[1],source.date]],2,[['staffing',source.date],['staffing',source.date]],true,false]);
 });
+
+for(const [width,height,theme,mode,interaction] of [[320,490,'dark','absence','key'],[375,550,'dark','overtime','touch'],[440,620,'light','absence','touch'],[812,390,'dark','overtime','key']])test(`Cancelling removal in Changes retains the exact staffing record ${mode} ${width} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
+ await sevenAssignmentFixture(page,{absence:true});
+ const state=await page.evaluate(({theme,mode})=>{
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const date=cur().date,rows=mode==='absence'?changesFor(date):overtimeFor(date),row=mode==='absence'?rows[0]:rows[1],name=mode==='absence'?row.absent_name:row.nurse_name;
+  window.removalAttempts=0;runRosterMutation=async()=>{removalAttempts++;return{error:{message:'Unexpected write in fixture'}}};
+  render();show('today');return {date,name,formatted:fmt(date),rows:JSON.stringify(rows)};
+ },{theme,mode});
+ const use=async button=>interaction==='key'?button.press('Enter'):button.tap();
+ await use(page.locator('.bottom [data-v=changes]'));
+ const selected=page.locator('#changesDatePick');
+ const opener=mode==='absence'?page.locator('#changeList .recordMoreButton').first():page.locator('#overtimeList').getByRole('button',{name:`More actions for ${state.name}`,exact:true});
+ const sheet=page.locator('#recordActionSheet');
+ await use(opener);
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',state.date);
+ if(interaction==='key')await page.keyboard.press('Escape');
+ else await use(sheet.getByRole('button',{name:'Cancel',exact:true}));
+ await expect(sheet).toBeHidden();
+ if(interaction==='key')await expect(opener).toBeFocused();
+ await use(opener);
+ const confirmed=page.waitForEvent('dialog').then(async alert=>{const message=alert.message();await alert.dismiss();return message});
+ await use(sheet.getByRole('button',{name:mode==='absence'?'Remove absence':'Remove overtime nurse',exact:true}));
+ expect(await confirmed).toContain(state.name);
+ await expect(sheet).toBeHidden();
+ await expect(selected).toHaveValue(state.date);
+ await expect(opener).toBeVisible();
+ if(interaction==='key'){
+  await expect(opener).toBeFocused();
+  const clearance=await opener.evaluate(el=>{
+   const style=getComputedStyle(el),b=el.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(el.querySelector('strong'));
+   return Math.min(...Array.from(range.getClientRects(),r=>r.left))-b.left-Math.max(0,-parseFloat(style.outlineOffset));
+  });
+  expect(clearance,'space between staffing name and inset focus outline').toBeGreaterThanOrEqual(3);
+ }
+ await expect(page.locator('#toast').getByRole('button',{name:'Undo',exact:true})).toBeHidden();
+ expect(await page.evaluate(({date,mode})=>[removalAttempts,JSON.stringify(mode==='absence'?changesFor(date):overtimeFor(date))],{date:state.date,mode})).toEqual([0,state.rows]);
+ await page.screenshot({path:info.outputPath('changes-after-cancelled-removal.png')});
+ await use(opener);
+ await expect(sheet.locator('time')).toHaveText(state.formatted);
+ await expect(sheet.getByRole('button',{name:'Cancel',exact:true})).toBeVisible();
+});

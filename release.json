@@ -1,9 +1,9 @@
 {
-  "version": "88.386",
-  "date": "20 December 2026",
-  "title": "Keep the new absence in view on Night",
+  "version": "88.387",
+  "date": "21 December 2026",
+  "title": "Keep staffing names clear when focused",
   "changes": [
-    "If a colleague records your absence while your break or colleague shortcut has focus, Night moves focus to the absence for that shift."
+    "The keyboard focus outline in Changes no longer overlaps absence or overtime names."
   ],
   "update_policy": "quiet"
 }

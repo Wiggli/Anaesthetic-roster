@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.387","21 December 2026","Keep staffing names clear when focused",["The keyboard focus outline in Changes no longer overlaps absence or overtime names."],"quiet"],
   ["88.386","20 December 2026","Keep the new absence in view on Night",["If a colleague records your absence while your break or colleague shortcut has focus, Night moves focus to the absence for that shift."],"quiet"],
   ["88.385","20 December 2026","Keep the share preview readable after rotation",["Keep the first line in view for manual copying if Copy fails after the phone rotates."],"quiet"],
   ["88.384","20 December 2026","More room for screen help",["Give Changes and Breaks help more room to read on narrow phones."],"quiet"],
