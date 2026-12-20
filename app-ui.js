@@ -636,9 +636,13 @@ function showRecordActions(kind,id,name,date){
       notice.hidden=false;choices.hidden=true;cancel.textContent='Close';notice.focus();
       if(moved||!current)dialog.addEventListener('close',function(){
         if(document.body.dataset.view!=='changes'||currentUser!==owner||startupAttempt!==session||document.querySelector('dialog[open]'))return;
-        var target=cur().date===date?byId(absence?'staffingAbsencesTitle':'staffingOvertimeTitle'):null;
+        var target=null;
+        if(cur().date===date){
+          target=byId(absence?'staffingAbsencesTitle':'staffingOvertimeTitle');
+          if(!target||!target.getClientRects().length)target=document.querySelector('#changes [data-staffing-open="'+kind+'"]:not(:disabled)');
+        }
         if(!target||!target.getClientRects().length)target=byId('changesSelectedDateControl');
-        if(target){target.tabIndex=-1;target.focus()}
+        if(target){if(target.tagName!=='BUTTON')target.tabIndex=-1;target.focus()}
       },{once:true});
       return;
     }

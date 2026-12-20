@@ -46,7 +46,7 @@ for(const [width,height,theme,kind,mode] of [[320,490,'dark','absence','edited']
    await menu.getByRole('button',{name:'Close',exact:true}).press('Enter');
    await expect(menu).toBeHidden();
    if(mode==='moved')await expect(page.locator('#changesSelectedDateControl')).toBeFocused();
-   if(mode==='removed')await expect(page.locator('#staffingOvertimeTitle')).toBeFocused({timeout:1200});
+   if(mode==='removed')await expect(page.getByRole('button',{name:'Add overtime',exact:true})).toBeFocused({timeout:1200});
  }
  await expect(page.locator('#changesDatePick')).toHaveValue(target);
  expect(await page.evaluate(()=>recordTapWrites)).toBe(0);
