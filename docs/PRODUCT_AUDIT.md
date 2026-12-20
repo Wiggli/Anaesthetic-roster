@@ -2529,3 +2529,7 @@ Use the existing roster identity comparison for the inline warning and before sa
 ### 88.376 · Keep Review plan on screen
 
 The assignment and review sheet follows the visible phone viewport even when no text field has focus. A reduced or offset viewport previously left the modal below the browsable area with only the backdrop visible. The same-night preview, read-only safeguard and Close remain available; the app does not confirm merely by opening the sheet. Verified in emulated Chromium and WebKit with reduced, shifted and restored viewports. No physical iPhone verification or staffing and Pager rules changed.
+
+### 88.384 · Keep contextual guidance readable on narrow phones
+
+Give the introductory text the full sheet width below the title and Close. This brings more instructions into view in Changes and Breaks without reducing text size, changing guidance, or changing the selected night or any staffing logic. Verified against synthetic mobile Chromium and WebKit fixtures only.

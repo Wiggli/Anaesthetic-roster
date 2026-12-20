@@ -1,9 +1,9 @@
 {
-  "version": "88.383",
+  "version": "88.384",
   "date": "20 December 2026",
-  "title": "Clearer blocked notification settings",
+  "title": "More room for screen help",
   "changes": [
-    "Show how to unblock alerts in phone settings instead of a disabled button."
+    "Give Changes and Breaks help more room to read on narrow phones."
   ],
   "update_policy": "quiet"
 }
