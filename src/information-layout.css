@@ -614,6 +614,7 @@
 #changes :is(.changeItem,.overtimeItem) { min-height: 52px; padding-inline: 0; }
 #changes :is(.changeItem,.overtimeItem) > span:first-child { overflow-wrap: anywhere; }
 #changes .changesRecordGroup > .recordMoreButton { align-items: center; color: var(--text-primary); white-space: normal; font-weight: 400; }
+#changes .changesRecordGroup > .recordMoreButton > span:first-child { padding-inline-start: 8px; }
 #changes .staffingRecordCue { display: grid; flex: 0 0 44px; place-content: center; color: var(--accent-primary); }
 @media (hover: hover) {
   #changes .changesRecordGroup > .recordMoreButton:hover { background: var(--surface-secondary); }
