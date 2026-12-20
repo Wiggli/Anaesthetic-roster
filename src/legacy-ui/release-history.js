@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.379","20 December 2026","Clearer sign-in errors",["Tell connection errors and retry limits apart from a wrong password."],"quiet"],
   ["88.378","20 December 2026","Midnight Pager reminder",["Remind the team to update before using midnight Pager times."],"quiet"],
   ["88.377","20 December 2026","Pager start time",["Choose 23:30 or midnight for three Pager turns ending at 07:00. You can change the start for one night and keep the saved order."],"quiet"],
   ["88.376","19 December 2026","Plan review",["Keep Review plan on screen."],"quiet"],
