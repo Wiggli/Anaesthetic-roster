@@ -158,13 +158,15 @@ function pushRender(){
   var card=pushEl('pushNotificationCard'),button=pushEl('pushEnableBtn'),settings=pushEl('pushPreferenceRows'),team=pushEl('pushTeamToggle'),priv=pushEl('pushPrivateToggle'),mention=pushEl('pushMentionToggle'),roster=pushEl('pushRosterToggle'),access=pushEl('pushAccessRequestToggle'),accessRow=pushEl('pushAccessRequestToggleRow'),stateBadge=pushEl('pushStateBadge'),muteStatus=pushEl('pushMuteStatus'),blockedHelp=pushEl('pushBlockedHelp');
   if(!card||!button)return;
   if(accessRow)accessRow.classList.toggle('hidden',!(pushProfile()&&pushProfile().user_role==='admin'));
+  var statusText=pushEl('pushStatusText');
+  if(statusText)statusText.removeAttribute('aria-describedby');
   if(blockedHelp)blockedHelp.classList.add('hidden');
   if(!pushSupported()){
     button.classList.add('hidden');if(settings)settings.classList.add('hidden');if(stateBadge)stateBadge.textContent='Unavailable';
     pushSetStatus(pushIsIos()&&!pushIsStandalone()?'Add Night Roster to your Home Screen to use notifications.':'Notifications are not supported on this device.',false);return;
   }
   var permission=Notification.permission,enabled=permission==='granted'&&!!pushState.subscription;
-  button.classList.toggle('hidden',enabled);button.textContent='Enable';button.classList.remove('enabled');button.disabled=pushState.busy||permission==='denied';
+  button.classList.toggle('hidden',enabled||permission==='denied');button.textContent='Enable';button.classList.remove('enabled');button.disabled=pushState.busy||permission==='denied';
   if(stateBadge){stateBadge.textContent=enabled?'On':permission==='denied'?'Blocked':'Off';stateBadge.className='pushStateBadge '+(enabled?'active':permission==='denied'?'blocked':'off')}
   if(settings)settings.classList.toggle('hidden',!enabled);
   if(enabled){
@@ -188,8 +190,11 @@ function pushRender(){
     var muteLabel=document.querySelector('.pushMuteLabel');if(muteLabel)muteLabel.textContent=teamMuted?'Team chat is muted':'Mute Team chat';
     pushRenderDevices();
   }else if(permission==='denied'){
-    pushSetStatus('Notifications are blocked in your phone or browser settings.',true);button.textContent='Blocked';
-    if(blockedHelp){blockedHelp.textContent=pushBlockedInstructions();blockedHelp.classList.remove('hidden')}
+    pushSetStatus('Notifications are blocked in your phone or browser settings.',true);
+    if(blockedHelp){
+      blockedHelp.textContent=pushBlockedInstructions();blockedHelp.classList.remove('hidden');
+      if(statusText)statusText.setAttribute('aria-describedby','pushBlockedHelp');
+    }
   }else{
     pushSetStatus('Enable optional alerts for chat, mentions and roster updates.',false);
   }
@@ -249,7 +254,7 @@ async function pushEnable(){
   pushSetBusy(true);pushSetDeviceFeedback('enable','Turning on notifications…');
   try{
     var permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();
-    if(permission!=='granted'){pushSetDeviceFeedback('enable','Notifications were not turned on.');return}
+    if(permission!=='granted'){pushSetDeviceFeedback('enable',permission==='denied'?'':'Notifications were not turned on.');return}
     var registration=await navigator.serviceWorker.ready,subscription=await registration.pushManager.getSubscription();
     if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushBase64ToUint8(VAPID_PUBLIC_KEY)});
     if(!await pushRegister(subscription))throw new Error('registration failed');
@@ -257,7 +262,7 @@ async function pushEnable(){
     try{await Promise.all([pushLoadPreferences(),pushLoadDevices()])}catch(error){}
     enabled=true;pushSetDeviceFeedback('enable','Notifications turned on for this device.');
   }catch(error){pushSetDeviceFeedback('enable','Could not turn on notifications. Try again.')}
-  finally{pushSetBusy(false);pushRender();pushRestoreDeviceFocus(previous,enabled?'pushStatusText':'pushEnableBtn')}
+  finally{pushSetBusy(false);pushRender();pushRestoreDeviceFocus(previous,enabled||Notification.permission==='denied'?'pushStatusText':'pushEnableBtn')}
 }
 async function pushDisable(){
   var subscription=pushState.subscription;if(!subscription||pushState.busy)return;

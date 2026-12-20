@@ -1,9 +1,9 @@
 {
-  "version": "88.382",
+  "version": "88.383",
   "date": "20 December 2026",
-  "title": "Keep staffing retry visible",
+  "title": "Clearer blocked notification settings",
   "changes": [
-    "Keep the focused staffing save button visible after a failed save when the phone layout changes."
+    "Show how to unblock alerts in phone settings instead of a disabled button."
   ],
   "update_policy": "quiet"
 }
