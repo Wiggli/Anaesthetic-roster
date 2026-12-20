@@ -146,6 +146,7 @@ for (const fallback of [false, true]) test(`short unread threads clear after ope
  await ready(page);
  await page.evaluate(()=>{
    const r=window.receiptReview,s=r.state;
+   currentUser={id:'synthetic-reader',email:'review@example.test'};
    window.readCalls=[];window.badgeCalls=[];
    Object.defineProperty(navigator,'setAppBadge',{configurable:true,value:async n=>window.badgeCalls.push(n)});
    Object.defineProperty(navigator,'clearAppBadge',{configurable:true,value:async()=>window.badgeCalls.push(0)});
