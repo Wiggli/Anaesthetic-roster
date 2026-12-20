@@ -63,6 +63,21 @@ for(const [width,height,theme] of [[320,490,'dark'],[430,680,'light']])test(`Rel
  await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
  await expect(page.locator('#today')).toContainText(midnight[0]);
  expect(await page.evaluate(()=>selectedNightSummary(cur().date))).toContain(midnight[0]);
+ const {guidance,help,keys,period}=await page.evaluate(()=>{
+   const {guidance,keys}=nightRoleOverrideModel(cur());
+   // The clock-change guide is only opened for a real transition night.
+   const transition='2027-03-27';
+   onboardingClockChangeDate=transition;
+   const prior=nightRoleOverrides[transition];
+   nightRoleOverrides[transition]=nightRoleOverrides[cur().date];
+   try{return {guidance,keys,help:featureEducationPage('clockchange'),period:threeWayPagerPeriods(transition)[0]};}
+   finally{onboardingClockChangeDate='';if(prior)nightRoleOverrides[transition]=prior;else delete nightRoleOverrides[transition];}
+ });
+ expect(guidance).not.toContain('23:30');
+ expect(keys.find(role=>role.key==='pager')?.label).toContain(midnight[0]);
+ expect(help).toContain('Choose 23:30 or midnight.');
+ expect(period).toMatch(/^00:00–/);
+ expect(help).toContain(period);
  await opener.press('Enter');await expect(choice).toHaveValue('00:00');await expect(turns).toHaveText(midnight);
  await expect(warning).toBeVisible();
 });
