@@ -509,6 +509,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
         <p className="pagerDrawStatus" role="status" id={draftStatusId} data-pager-focus="reviewed-order" tabIndex={reviewedOrder ? -1 : undefined}>
           {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : timeChanged && pool.saved ? 'New times, same order. Save to update everyone.' : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : ''}
         </p>
+        {midnight && <p className="pagerDrawStatus">Everyone should update Night Roster before using midnight times.</p>}
         <ol className="pagerDrawTurns" aria-label="Pager turns">
           {(midnight ? model.midnightPeriods : model.earlyPeriods).map((period, index) => {
             const name = revealed[index];

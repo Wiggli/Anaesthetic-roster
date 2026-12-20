@@ -430,7 +430,7 @@ test('agreed Pager turns and confirmed redraw share the same saved roster', asyn
  await page.locator('#nightPagerAction').getByRole('button',{name:/^Pager times/}).click();
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  await sheet.getByRole('button',{name:'Assign manually'}).click();
- const choices=sheet.getByRole('combobox');
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  const save=sheet.getByRole('button',{name:'Save Pager times'});
  const [first,second,third]=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw));
  await expect(save).toBeDisabled();
@@ -478,7 +478,7 @@ test('agreed Pager turns and confirmed redraw share the same saved roster', asyn
    [assignments.pager,assignments.reliever]=[assignments.reliever,assignments.pager];
    render();
  });
- await expect(sheet.getByRole('status')).toContainText('Close and reopen');
+ await expect(sheet.getByRole('status')).toContainText('The Pager order changed');
  await expect(save).toHaveCount(0);
  expect(await page.evaluate(()=>window.pagerWriteCount)).toBe(3);
 });
@@ -682,7 +682,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  const pager=page.getByRole('dialog',{name:'Pager times'});
  await pager.getByRole('button',{name:'Assign manually'}).click();
  const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of names.slice().reverse().entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of names.slice().reverse().entries())await pager.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pager.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pager.getByRole('status')).toHaveText('Saved');
  await pager.getByRole('button',{name:'Done',exact:true}).click();
@@ -1537,7 +1537,7 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,844,'light']])test(`Pag
  await expect(sheet.locator('time')).toHaveAttribute('datetime','2026-11-21');
  await expect(sheet.locator('time')).toContainText('21 Nov 2026');
  await sheet.getByRole('button',{name:'Assign manually'}).click();
- const choices=sheet.getByRole('combobox'),save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/}),save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
  const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
  for(const [index,name] of names.entries())await choices.nth(index).selectOption(name);
  await expect(save).toBeEnabled();
@@ -1600,7 +1600,7 @@ for(const [width,height,theme] of [[320,475,'dark'],[440,500,'light']])test(`Pag
  expect(layout.close[0]).toBeGreaterThanOrEqual(44);
  expect(layout.close[1]).toBeGreaterThanOrEqual(44);
  await sheet.getByRole('button',{name:'Assign manually'}).click();
- const combos=sheet.getByRole('combobox');
+ const combos=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  const [first,second,third]=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw));
  for(const [index,name] of [third,first,second].entries())await combos.nth(index).selectOption(name);
  const submit=sheet.getByRole('button',{name:'Save Pager times',exact:true});await submit.scrollIntoViewIfNeeded();
@@ -2478,7 +2478,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
  const pager=page.getByRole('dialog',{name:'Pager times'});
  await pager.getByRole('button',{name:'Assign manually'}).click();
  const savedOrder=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).slice().reverse());
- for(const [index,name] of savedOrder.entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of savedOrder.entries())await pager.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pager.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pager.getByRole('status')).toHaveText('Saved');
  await pager.getByRole('button',{name:'Done',exact:true}).click();
@@ -2552,7 +2552,7 @@ for(const [width,theme,returns] of [[320,'dark',false],[440,'light',true]])test(
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).click();
  const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of names.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of names.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  const save=pane.getByRole('button',{name:'Save Pager times'});
  await expect(save).toBeEnabled();
  await save.focus();
@@ -2564,7 +2564,7 @@ for(const [width,theme,returns] of [[320,'dark',false],[440,'light',true]])test(
  const close=pane.getByRole('button',{name:'Close Pager times'});
  await expect(close).toBeFocused();
  await expect(close).toHaveAccessibleDescription(/Staffing changed/);
- await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/})).toHaveCount(0);
  await pane.screenshot({path:info.outputPath('pager-staffing-update.png')});
  if(returns){
   await page.evaluate(()=>{nightOvertime[cur().date].push(window.savedSeventh);render()});
@@ -2580,7 +2580,7 @@ for(const [width,theme,returns] of [[320,'dark',false],[440,'light',true]])test(
   await expect(opener).toBeFocused();
   await opener.press('Enter');
   await pane.getByRole('button',{name:'Assign manually'}).click();
-  await expect(pane.getByRole('combobox').first()).toHaveValue('');
+  await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).first()).toHaveValue('');
   await expect(save).toBeDisabled();
   await pane.getByRole('button',{name:'Close Pager times'}).click();
  }else{
@@ -3100,7 +3100,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  expect(await page.evaluate(()=>({cover:window.assignmentWrites,pager:window.pagerWrites}))).toEqual({cover:0,pager:0});
  await pager.getByRole('button',{name:'Assign manually'}).click();
  const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of names.entries())await pager.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of names.entries())await pager.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pager.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pager.getByRole('status')).toHaveText('Saved');
  await pager.getByRole('button',{name:'Done',exact:true}).click();
@@ -3967,7 +3967,7 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',false],[320
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).click();
  const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).reverse());
- for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of order.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  const names=await page.evaluate(order=>order.map(professionalName),order);
  const pairs=names.map((name,index)=>name+' · '+['23:30–02:00','02:00–04:30','04:30–07:00'][index]);
  // WebKit can trim the space after a permitted line break before a time.
@@ -4178,7 +4178,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Breaks distinguish
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).click();
  const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())).reverse());
- for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of order.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pane.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
@@ -4602,7 +4602,7 @@ for(const [width,height,theme,tab,change,pending] of [[320,420,'dark','today','t
  await expect(pane.locator('time')).toHaveAttribute('datetime',date);
  await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
  const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of order.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  const save=pane.getByRole('button',{name:'Save Pager times',exact:true});
  await expect(save).toBeEnabled();await save.focus();
  if(pending){
@@ -4629,7 +4629,7 @@ for(const [width,height,theme,tab,change,pending] of [[320,420,'dark','today','t
  await expect(pane.locator('time')).toHaveAttribute('datetime',date);
  const close=pane.getByRole('button',{name:'Close Pager times'});
  await expect(pane.getByRole('status')).toContainText(change==='team'?'Staffing changed':'Pager order changed');
- await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/})).toHaveCount(0);
  await expect(pane.getByRole('list',{name:'Pager turns',exact:true})).toHaveCount(0);
  await page.screenshot({path:info.outputPath('pager-after-same-size-update.png')});
  if(pending){
@@ -4643,7 +4643,7 @@ for(const [width,height,theme,tab,change,pending] of [[320,420,'dark','today','t
  await page.evaluate(date=>{
   nightOvertime[date]=pagerCandidateOT.map(item=>({...item}));delete nightRoleOverrides[date];render();
  },date);
- await expect(pane.getByRole('combobox')).toHaveCount(0);
+ await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/})).toHaveCount(0);
  await expect(pane.getByRole('status')).toContainText(change==='team'?'Staffing changed':'Pager order changed');
  await page.keyboard.press('Enter');
  await expect(pane).toBeHidden();
@@ -4651,7 +4651,7 @@ for(const [width,height,theme,tab,change,pending] of [[320,420,'dark','today','t
  await expect(page.locator(tab==='today'?'#datePick':'#breakDatePick')).toHaveValue(date);
  await opener.press('Enter');
  await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
- await expect(pane.getByRole('combobox').first()).toHaveValue('');
+ await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).first()).toHaveValue('');
  await expect(save).toBeDisabled();
  expect(await page.evaluate(()=>changedPagerWrites)).toBe(pending?1:0);
 });
@@ -4663,7 +4663,7 @@ test('A verified Pager save does not retire its own draft while Night is still r
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
  const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
- for(const [index,name] of names.entries())await sheet.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of names.entries())await sheet.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await page.evaluate(()=>{
   const dispatch=window.dispatchEvent;
   window.dispatchEvent=function(event){
@@ -4717,7 +4717,7 @@ for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).press('Enter');
  const names=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of names.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of names.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  const save=pane.getByRole('button',{name:'Save Pager times',exact:true});
  await expect(save).toBeEnabled();await save.focus();
  const liveFill=await save.evaluate(el=>getComputedStyle(el).backgroundColor);
@@ -4740,7 +4740,7 @@ for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[
  })).toBe(true);
  expect(await save.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toBe(liveFill);
  await page.screenshot({path:info.outputPath('pager-writing-protected.png')});
- for(const [i,name] of names.entries())await expect(pane.getByRole('combobox').nth(i)).toHaveValue(name);
+ for(const [i,name] of names.entries())await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(i)).toHaveValue(name);
  await expect(pane.locator('time')).toHaveAttribute('datetime',date);
  const refresh=pane.getByRole('button',{name:'Refresh roster',exact:true});
  if(mode==='offline'){
@@ -4777,7 +4777,7 @@ for(const [width,height,theme,tab,mode] of [[320,420,'dark','today','offline'],[
  expect(await page.evaluate(()=>pagerRecoveryWrites)).toBe(0);
  await expect(save).toBeEnabled();
  await expect(save).toBeFocused();
- for(const [i,name] of names.entries())await expect(pane.getByRole('combobox').nth(i)).toHaveValue(name);
+ for(const [i,name] of names.entries())await expect(pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(i)).toHaveValue(name);
  await expect(pane.locator('time')).toHaveAttribute('datetime',date);
  await save.press('Enter');
  await expect(pane.getByRole('alert')).toContainText('could not confirm');
@@ -5900,7 +5900,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Nig
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
  const order=await page.evaluate(person=>{const names=threeWayPagerNames(applyChanges(cur()));return [...names.filter(n=>!sameNurse(n,person)),person]},infoDate.person);
- for(const [index,name] of order.entries())await sheet.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of order.entries())await sheet.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await sheet.getByRole('button',{name:'Save Pager times'}).press('Enter');
  await expect(sheet.getByRole('status')).toHaveText('Saved');
  await sheet.getByRole('button',{name:'Done',exact:true}).press('Enter');
@@ -7000,7 +7000,7 @@ for(const [width,height,theme,source] of [[320,490,'dark','breaks'],[440,620,'li
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).click();
  const order=await page.evaluate(()=>threeWayPagerNames(applyChanges(cur())));
- for(const [index,name] of order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of order.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pane.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
@@ -7035,7 +7035,7 @@ for(const [width,height,theme,offline] of [[320,490,'dark',false],[440,620,'ligh
  await page.locator('#nightPagerAction .pagerDrawLauncher').click();
  const pane=page.getByRole('dialog',{name:'Pager times'});
  await pane.getByRole('button',{name:'Assign manually'}).click();
- for(const [index,name] of fixture.order.entries())await pane.getByRole('combobox').nth(index).selectOption(name);
+ for(const [index,name] of fixture.order.entries())await pane.getByRole('combobox',{name:/^Pager turn [1-3],/}).nth(index).selectOption(name);
  await pane.getByRole('button',{name:'Save Pager times'}).click();
  await expect(pane.getByRole('status')).toHaveText('Saved');
  await pane.getByRole('button',{name:'Done',exact:true}).click();
@@ -7714,7 +7714,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Sev
  await launcher.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  const manual=sheet.getByRole('button',{name:'Assign manually'});
- const choices=sheet.getByRole('combobox');
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
  const redraw=sheet.getByRole('button',{name:'Redraw',exact:true});
  const confirm=sheet.getByRole('button',{name:'Confirm redraw',exact:true});
@@ -7793,7 +7793,7 @@ for(const [width,height,theme,committed] of [[320,490,'dark',true],[440,620,'lig
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
  const names=await page.evaluate(()=>threeWayPagerNames(window.beforeDraw).reverse());
- const choices=sheet.getByRole('combobox');
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  for(const [index,name] of names.entries())await choices.nth(index).selectOption(name);
  const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
  await save.press('Enter');
@@ -8480,7 +8480,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','offline'],[440,620,'lig
  await opener.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  const manual=sheet.getByRole('button',{name:'Assign manually'});
- const choices=sheet.getByRole('combobox');
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
  const close=sheet.getByRole('button',{name:'Close Pager times'});
  const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
@@ -8545,7 +8545,7 @@ for(const [width,height,theme,view,mode] of [[320,420,'dark','today','receipt'],
  if(mode==='touch')await opener.tap();else await opener.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  await sheet.getByRole('button',{name:'Assign manually'}).press('Enter');
- await sheet.getByRole('combobox').first().selectOption({index:1});
+ await sheet.getByRole('combobox',{name:/^Pager turn [1-3],/}).first().selectOption({index:1});
  if(mode==='receipt'){
   await page.evaluate(date=>{
    window.fixturePagerUndo=0;
