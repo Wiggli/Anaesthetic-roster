@@ -534,6 +534,19 @@ document.addEventListener('touchmove', markPlanCopyScroll, { passive: true });
 document.addEventListener('keydown', event => {
   if (['PageUp', 'PageDown', 'Home', 'End', 'ArrowUp', 'ArrowDown'].includes(event.key)) markPlanCopyScroll(event);
 });
+function revealPlanCopyFallback(preview: HTMLElement, status: Element, body: Element) {
+  const box = body.getBoundingClientRect();
+  const firstText = preview.firstChild;
+  const line = document.createRange();
+  if (firstText?.nodeType === Node.TEXT_NODE && firstText.textContent) {
+    line.setStart(firstText, 0);
+    line.setEnd(firstText, 1);
+  }
+  const firstBottom = line.getBoundingClientRect().bottom;
+  const statusTop = status.getBoundingClientRect().top;
+  // Keep the first line selectable even when landscape leaves a short scroll area.
+  body.scrollBy({top: Math.max(statusTop - box.top - 6, firstBottom - box.bottom + 4), behavior: 'instant'});
+}
 // A browser can scroll the focused preview again after the activation event.
 document.addEventListener('focusin', event => {
   const preview = event.target;
@@ -543,8 +556,7 @@ document.addEventListener('focusin', event => {
   if (!status?.matches('[data-status]') || !body) return;
   requestAnimationFrame(() => {
     if (document.activeElement !== preview || preview.previousElementSibling !== status) return;
-    const offset = status.getBoundingClientRect().top - body.getBoundingClientRect().top;
-    if (offset < 0) body.scrollBy({top: offset - 6, behavior: 'instant'});
+    revealPlanCopyFallback(preview, status, body);
   });
 });
 document.addEventListener('plan-copy-fail', event => {
@@ -559,7 +571,7 @@ document.addEventListener('plan-copy-fail', event => {
   if (!attempt || attempt.scrolled || document.activeElement !== attempt.focus || !preview || !body) return;
   preview.before(status);
   preview.focus({ preventScroll: true });
-  body.scrollBy({ top: status.getBoundingClientRect().top - body.getBoundingClientRect().top - 6, behavior: 'instant' });
+  revealPlanCopyFallback(preview, status, body);
 });
 
 

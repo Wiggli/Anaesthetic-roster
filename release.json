@@ -1,9 +1,9 @@
 {
-  "version": "88.384",
+  "version": "88.385",
   "date": "20 December 2026",
-  "title": "More room for screen help",
+  "title": "Keep the share preview readable after rotation",
   "changes": [
-    "Give Changes and Breaks help more room to read on narrow phones."
+    "Keep the first line in view for manual copying if Copy fails after the phone rotates."
   ],
   "update_policy": "quiet"
 }

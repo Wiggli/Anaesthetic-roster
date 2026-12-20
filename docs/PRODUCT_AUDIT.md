@@ -2533,3 +2533,7 @@ The assignment and review sheet follows the visible phone viewport even when no 
 ### 88.384 · Keep contextual guidance readable on narrow phones
 
 Give the introductory text the full sheet width below the title and Close. This brings more instructions into view in Changes and Breaks without reducing text size, changing guidance, or changing the selected night or any staffing logic. Verified against synthetic mobile Chromium and WebKit fixtures only.
+
+### 88.385 · Reveal the manual share preview after rotation
+
+A clipboard denial after changing to a short landscape viewport could clip the first line of the focused preview. Make space for the first line while retaining the dated preview, original focus and scroll guards, and explicit retry. The roster and clipboard content rules are unchanged. Tested using emulated phone viewports and mocked clipboard results only.

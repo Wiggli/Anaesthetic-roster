@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.385","20 December 2026","Keep the share preview readable after rotation",["Keep the first line in view for manual copying if Copy fails after the phone rotates."],"quiet"],
   ["88.384","20 December 2026","More room for screen help",["Give Changes and Breaks help more room to read on narrow phones."],"quiet"],
   ["88.383","20 December 2026","Clearer blocked notification settings",["Show how to unblock alerts in phone settings instead of a disabled button."],"quiet"],
   ["88.382","20 December 2026","Keep staffing retry visible",["Keep the focused staffing save button visible after a failed save when the phone layout changes."],"quiet"],
