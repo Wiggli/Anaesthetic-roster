@@ -1,4 +1,4 @@
-/* Anaesthetic Night Roster V88.379 interface, staffing, allocation and PWA features. */
+/* Anaesthetic Night Roster V88.380 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -501,7 +501,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.379" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.380" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -628,13 +628,19 @@ function showRecordActions(kind,id,name,date){
   edit.classList.toggle('hidden',!absence);
   function openCurrentAction(action){
     if(currentUser!==owner||startupAttempt!==session||document.body.dataset.view!=='changes'||document.body.classList.contains('authPending')){dialog.close();return}
-    var moved=cur().date!==date;
-    if(moved||signature(findRecord())!==original){
+    var moved=cur().date!==date,current=findRecord();
+    if(moved||signature(current)!==original){
       notice.textContent=moved?'The selected night changed to '+fmt(cur().date)+'. Close this menu and check the staffing list.':'This staffing record changed or was removed. Close this menu and check the staffing list.';
       notice.hidden=false;choices.hidden=true;cancel.textContent='Close';notice.focus();
-      if(moved)dialog.addEventListener('close',function(){
-        var target=byId('changesSelectedDateControl');
-        if(target&&document.body.dataset.view==='changes'&&currentUser===owner&&startupAttempt===session)target.focus();
+      if(moved||!current)dialog.addEventListener('close',function(){
+        if(document.body.dataset.view!=='changes'||currentUser!==owner||startupAttempt!==session||document.querySelector('dialog[open]'))return;
+        var target=null;
+        if(cur().date===date){
+          target=byId(absence?'staffingAbsencesTitle':'staffingOvertimeTitle');
+          if(!target||!target.getClientRects().length)target=document.querySelector('#changes [data-staffing-open="'+kind+'"]:not(:disabled)');
+        }
+        if(!target||!target.getClientRects().length)target=byId('changesSelectedDateControl');
+        if(target){if(target.tagName!=='BUTTON')target.tabIndex=-1;target.focus()}
       },{once:true});
       return;
     }
