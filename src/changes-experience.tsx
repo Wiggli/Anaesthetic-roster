@@ -823,6 +823,27 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     return () => cancelAnimationFrame(frame);
   }, [open, dateChanged, recovery, recordedAbsence]);
 
+  useLayoutEffect(() => {
+    const dialog = sheet.current;
+    const scroller = dialog?.querySelector<HTMLElement>('.staffingSheetBody');
+    const retry = dialog?.querySelector<HTMLButtonElement>('#saveChangeBtn, #addOvertimeBtn');
+    const footer = retry?.closest('.staffingRetryArea');
+    if (!open || dateChanged || !dialog || !scroller || !retry || !footer ||
+        typeof ResizeObserver !== 'function') return;
+    const observer = new ResizeObserver(() => {
+      if (!dialog.open || dialog.dataset.rosterNight !== currentChangesModel?.date ||
+          document.activeElement !== retry || retry.disabled ||
+          !footer.querySelector('.formMessage.error')?.textContent?.trim()) return;
+      const bottom = scroller.getBoundingClientRect().bottom;
+      const overflow = retry.getBoundingClientRect().bottom - bottom;
+      // Preserve keyboard focus through reflow without scrolling a field the nurse was editing.
+      if (overflow > 0) scroller.scrollTop += overflow + 4;
+    });
+    observer.observe(scroller);
+    observer.observe(footer);
+    return () => observer.disconnect();
+  }, [open, dateChanged, editing, mode]);
+
   const refresh = !saving && (recovery === 'saved' || recovery === 'checking') ? (
     <button className="quietAction wide tw:min-h-11" type="button" ref={refreshButton}
       aria-describedby={`${mode}Connection ${mode}RefreshResult`} aria-disabled={recovery === 'checking'} onClick={() => {
