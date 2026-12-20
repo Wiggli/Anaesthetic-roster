@@ -1,9 +1,9 @@
 {
-  "version": "88.385",
+  "version": "88.386",
   "date": "20 December 2026",
-  "title": "Keep the share preview readable after rotation",
+  "title": "Keep the new absence in view on Night",
   "changes": [
-    "Keep the first line in view for manual copying if Copy fails after the phone rotates."
+    "If a colleague records your absence while your break or colleague shortcut has focus, Night moves focus to the absence for that shift."
   ],
   "update_policy": "quiet"
 }
