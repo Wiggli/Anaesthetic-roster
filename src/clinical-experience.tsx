@@ -1055,7 +1055,19 @@ function returnToNightFocus() {
   }
 }
 
-function PersonalNightCard({ model }: { model: PersonalNight }) {
+function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; removedShortcut?: HTMLElement }) {
+  const roleCopy = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const target = roleCopy.current;
+    if (!target || !removedShortcut || removedShortcut.isConnected || document.activeElement !== document.body ||
+        document.body.dataset.view !== 'today' || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]') ||
+        document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date || !target.getClientRects().length) return;
+    target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    highlightProductFocus(target);
+    revealDatedRosterTarget(target, 'today', model.date, target.querySelector('b') ?? undefined);
+  }, [model.date, removedShortcut]);
   const reducedMotion = useProductReducedMotion();
   const pagerBounds = model.pagerTimeline?.bounds;
   const handover = model.handoverUtc;
@@ -1162,6 +1174,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
   };
 
   return <motion.article
+    data-personal-night={model.date}
     className={'personalHeroSurface personalHeroCompact personalRole-' + tone}
     initial={reducedMotion ? false : { opacity: 0.97, y: 4 }}
     animate={{ opacity: 1, y: 0 }}
@@ -1180,7 +1193,7 @@ function PersonalNightCard({ model }: { model: PersonalNight }) {
       </div>}
 
       <div className={'personalAssignmentHero personalAssignmentHeroCompact personalRole-' + tone}>
-        <span className="personalRoleCopy">
+        <span className="personalRoleCopy" ref={roleCopy}>
           <b>{model.title}</b>
           <span>{model.dutyPart ? [model.period, model.detail, model.clockChange && !model.pending ? clockDutyDuration(model) : ''].filter(Boolean).join(' · ') : model.detail}</span>
         </span>
@@ -1281,7 +1294,11 @@ export function renderPersonalNightExperience(model: PersonalNight) {
       if (document.activeElement === dateControl) revealDatedRosterTarget(dateControl, 'today', model.date);
     }
   }
-  rootFor('personalNightCard')?.render(<PersonalNightCard model={model} />);
+  const focused = document.activeElement;
+  const removedShortcut = model.action === 'absence' && focused instanceof HTMLElement &&
+    focused.matches('#personalNightCard .personalFactButton') &&
+    focused.closest<HTMLElement>('[data-personal-night]')?.dataset.personalNight === model.date ? focused : undefined;
+  rootFor('personalNightCard')?.render(<PersonalNightCard model={model} removedShortcut={removedShortcut} />);
   rootFor('personalAllocationNotice')?.render(<PersonalPending model={model} />);
 }
 

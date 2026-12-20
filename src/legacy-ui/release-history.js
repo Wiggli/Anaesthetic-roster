@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.386","20 December 2026","Keep the new absence in view on Night",["If a colleague records your absence while your break or colleague shortcut has focus, Night moves focus to the absence for that shift."],"quiet"],
   ["88.385","20 December 2026","Keep the share preview readable after rotation",["Keep the first line in view for manual copying if Copy fails after the phone rotates."],"quiet"],
   ["88.384","20 December 2026","More room for screen help",["Give Changes and Breaks help more room to read on narrow phones."],"quiet"],
   ["88.383","20 December 2026","Clearer blocked notification settings",["Show how to unblock alerts in phone settings instead of a disabled button."],"quiet"],
