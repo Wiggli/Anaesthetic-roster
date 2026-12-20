@@ -1,9 +1,9 @@
 {
-  "version": "88.380",
+  "version": "88.381",
   "date": "20 December 2026",
-  "title": "Changes after a staffing removal",
+  "title": "Chat unread counts",
   "changes": [
-    "Return to the staffing list after a colleague removes the open record."
+    "Keep unread counts correct when older read confirmations arrive late."
   ],
   "update_policy": "quiet"
 }

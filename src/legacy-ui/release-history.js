@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.381","20 December 2026","Chat unread counts",["Keep unread counts correct when older read confirmations arrive late."],"quiet"],
   ["88.380","20 December 2026","Changes after a staffing removal",["Return to the staffing list after a colleague removes the open record."],"quiet"],
   ["88.379","20 December 2026","Clearer sign-in errors",["Tell connection errors and retry limits apart from a wrong password."],"quiet"],
   ["88.378","20 December 2026","Midnight Pager reminder",["Remind the team to update before using midnight Pager times."],"quiet"],
