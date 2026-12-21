@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.389","21 December 2026","Make Settings save messages readable",["In Settings, save messages now sit above the button so you can read what saved and what still needs saving."],"quiet"],
   ["88.388","21 December 2026","Keep staffing Undo when picking a date",["Picking a date outside the published roster no longer dismisses an active staffing Undo."],"quiet"],
   ["88.387","21 December 2026","Keep staffing names clear when focused",["The keyboard focus outline in Changes no longer overlaps absence or overtime names."],"quiet"],
   ["88.386","20 December 2026","Keep the new absence in view on Night",["If a colleague records your absence while your break or colleague shortcut has focus, Night moves focus to the absence for that shift."],"quiet"],
