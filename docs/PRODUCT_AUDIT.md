@@ -11,6 +11,8 @@ Standing brief: `AGENTS.md`, accepted 20 October 2026. This ledger records evide
 
 ## Review ledger
 
+- 88.388: Picking a date before or after the published roster keeps an active staffing Undo tied to its original shift, like picking a gap date. Checked in emulated Chromium and WebKit; physical devices not verified.
+
 - 88.386: When a shared absence removes a focused personal shortcut on Night, focus reveals the absence on that night. Verified in emulated Chromium and WebKit; physical devices not verified.
 
 - 88.368: If a staffing save loses availability while focused, the reason moves into view without discarding the dated draft. Recovery keeps another focused control untouched. Verified in emulated Chromium and WebKit; physical devices not verified.
