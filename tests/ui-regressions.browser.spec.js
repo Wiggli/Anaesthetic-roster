@@ -1500,7 +1500,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
  });
 }
 
-for(const [width,height,dark,fallback] of [[320,740,true,false],[440,920,false,true]]){
+for(const [width,height,dark,fallback] of [[320,740,true,false],[320,740,true,true],[375,800,false,false],[430,870,true,true],[440,920,false,true]]){
  test(`Unread only finds private chats without changing Team chat, drafts or read state (${width}px${fallback?', fallback':''}) @iphone`,async({page},testInfo)=>{
   await page.setViewportSize({width,height});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -1542,6 +1542,25 @@ for(const [width,height,dark,fallback] of [[320,740,true,false],[440,920,false,t
   console.log('Unread inbox geometry:',width,geometry);
   expect(geometry.first).toBeLessThan(geometry.dock);
   await page.screenshot({path:testInfo.outputPath('unread-only-inbox.png')});
+  if(width<=375&&dark){
+   const layout=await firstUnread.evaluate(el=>{
+    const title=el.querySelector('.chatInboxRowCopy strong,.chatConversationTop b');
+    const time=el.querySelector('.chatInboxMeta time,.chatConversationTop small');
+    const badge=el.querySelector('.chatInboxUnread,.chatConversationBadge');
+    const node=title.firstChild;
+    const start=node.textContent.indexOf('Colleague');
+    const word=document.createRange();word.setStart(node,start);word.setEnd(node,start+9);
+    return {
+     wordLines:new Set([...word.getClientRects()].filter(r=>r.width>0).map(r=>Math.round(r.top))).size,
+     timeBelow:time.getBoundingClientRect().top>=title.getBoundingClientRect().bottom-1,
+     timeText:time.textContent,
+     badgeText:badge.textContent,
+     allInside:[title,time,badge].every(item=>item.getBoundingClientRect().right<=el.getBoundingClientRect().right+1)
+    };
+   });
+   expect(layout).toEqual({wordLines:1,timeBelow:true,timeText:expect.stringMatching(/20:04/),badgeText:'2',allInside:true});
+  }
+
   await firstUnread.press('Enter');
   await expect(page.locator('#chatThreadTitle')).toHaveText('Fixture Colleague 05');
   const composer=page.locator('#chatMessageInput');
@@ -1568,6 +1587,7 @@ for(const [width,height,dark,fallback] of [[320,740,true,false],[440,920,false,t
   await expect(list.getByRole('button')).toHaveCount(16);
   await list.getByRole('button',{name:'Open conversation with Fixture Colleague 05'}).press('Enter');
   await expect(composer).toHaveValue('Draft stays in this conversation');
+  expect(await page.evaluate(()=>window.inboxReviewCalls.filter(call=>/send|post|delete/.test(call.name)))).toEqual([]);
  });
 }
 
