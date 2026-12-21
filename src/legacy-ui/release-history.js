@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.390","21 December 2026","Make roster opening recovery clearer",["When no roster is saved on this device, the recovery screen shows only Try again and no longer suggests saved information is available."],"quiet"],
   ["88.389","21 December 2026","Make Settings save messages readable",["In Settings, save messages now sit above the button so you can read what saved and what still needs saving."],"quiet"],
   ["88.388","21 December 2026","Keep staffing Undo when picking a date",["Picking a date outside the published roster no longer dismisses an active staffing Undo."],"quiet"],
   ["88.387","21 December 2026","Keep staffing names clear when focused",["The keyboard focus outline in Changes no longer overlaps absence or overtime names."],"quiet"],

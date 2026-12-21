@@ -1,9 +1,9 @@
 {
-  "version": "88.389",
+  "version": "88.390",
   "date": "21 December 2026",
-  "title": "Make Settings save messages readable",
+  "title": "Make roster opening recovery clearer",
   "changes": [
-    "In Settings, save messages now sit above the button so you can read what saved and what still needs saving."
+    "When no roster is saved on this device, the recovery screen shows only Try again and no longer suggests saved information is available."
   ],
   "update_policy": "quiet"
 }
