@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.394","21 December 2026","Keep focus when a break changes",["Breaks keeps keyboard focus on your row when a colleague moves your break."],"quiet"],
   ["88.393","21 December 2026","Give chat names room on narrow phones",["With extra-large text on narrow phones, direct messages make more room for colleagues’ names without hiding message times or unread counts."],"quiet"],
   ["88.392","21 December 2026","Keep absence reasons readable in landscape",["With extra-large text, the absence form has room for the full reason when you turn your phone sideways."],"quiet"],
   ["88.391","21 December 2026","Show when restoring rostered roles fails",["If the connection drops while restoring rostered roles, Assignments now shows the error instead of leaving you waiting."],"quiet"],

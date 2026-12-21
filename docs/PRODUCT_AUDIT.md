@@ -2557,3 +2557,9 @@ Route a rejected restore command through the existing assignment error feedback,
 ### 88.393 · Make direct-message names easier to scan
 
 On a 320px phone with extra-large text, the inbox timestamp narrowed a colleague's name enough to split a word. Put the timestamp under the name on narrow screens in both inbox renderers. Keep the unread count, timestamp, keyboard focus, filtering and per-thread draft intact. Coverage uses synthetic conversations and does not send messages.
+
+### 88.394 · Preserve keyboard position after break-group updates
+
+A same-night theatre role swap could move a nurse to the other break group and leave keyboard focus on the page body. Keep the pending focus return through a subsequent render, targeting only the focused nurse’s original night and never overriding a newer focus choice. The change does not alter duty, staffing, break periods or shared writes.
+
+The Night-to-Breaks shortcut now cancels its pending focus handoff once another control receives focus, even if a refresh subsequently removes that control. This stops delayed navigation focus from overwriting the newer Jump to me action.
