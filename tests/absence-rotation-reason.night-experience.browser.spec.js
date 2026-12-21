@@ -1,0 +1,51 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'dark','touch'],[440,690,'light','touch'],[430,650,'dark','keyboard']])test(`An unsaved Add absence stays on its night through rotation and remains cancellable ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date('2026-11-25T21:59:00Z'));
+ await openReview(page);
+ const f=await page.evaluate(({theme,periods})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  idx=R.findIndex(n=>n.date==='2026-11-25');const date=cur().date,name=cur().first1;
+  nightSelectionMode='manual';initialNightChosen=true;nightChanges={};nightOvertime={};labourOrders={};nightPlanStatuses={};nightRoleOverrides={};
+  currentUser={id:'fixture-rotate-absence',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const root=document.documentElement;root.setAttribute('data-ios-standalone','');
+  root.style.setProperty('--app-safe-top','47px');root.style.setProperty('--app-safe-bottom','34px');
+  window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};
+  setSharedSyncState('live','');render();show('today');
+  return {date,name};
+ },{theme,periods});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await act(page.locator('.bottom [data-v=changes]'));
+ const selected=page.locator('#changesDatePick');
+ const add=page.getByRole('button',{name:'Add absence',exact:true});
+ const sheet=page.getByRole('dialog',{name:'Add absence',exact:true});
+ const nurse=sheet.locator('#absentName'),reason=sheet.locator('#changeReason');
+ const save=sheet.getByRole('button',{name:'Save absence',exact:true}),close=sheet.getByRole('button',{name:'Close Add absence',exact:true});
+ await act(add);
+ await nurse.selectOption(f.name);await reason.selectOption('Reassigned elsewhere');await expect(save).toBeEnabled();
+ if(mode==='keyboard')await reason.focus();
+ await page.setViewportSize({width:812,height:390});
+ await page.evaluate(()=>{const root=document.documentElement;root.style.setProperty('--app-safe-top','0px');for(const edge of ['left','right'])root.style.setProperty('--app-safe-'+edge,'59px');window.dispatchEvent(new Event('orientationchange'))});
+ await expect(sheet).toHaveAttribute('data-roster-night',f.date);
+ await expect(nurse).toHaveValue(f.name);await expect(reason).toHaveValue('Reassigned elsewhere');
+ await expect(save).toBeEnabled();if(mode==='keyboard')await expect(reason).toBeFocused();
+ const hit=el=>el.evaluate(n=>{const r=n.getBoundingClientRect();return r.height>=40&&n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))});
+ await close.scrollIntoViewIfNeeded();await expect.poll(()=>hit(close)).toBe(true);
+ await page.screenshot({path:info.outputPath('absence-draft-rotated.png')});
+ const room=await reason.evaluate(el=>{
+  const style=getComputedStyle(el),canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  ctx.font=[style.fontStyle,style.fontWeight,style.fontSize,style.fontFamily].join(' ');
+  return el.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-ctx.measureText(el.selectedOptions[0].textContent).width;
+ });
+ expect(room,'room for the full selected absence reason and native control').toBeGreaterThanOrEqual(12);
+ const safe=await sheet.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=59&&r.right<=innerWidth-59});
+ expect(safe).toBe(true);
+ await act(close);await expect(sheet).toBeHidden();
+ await expect(selected).toHaveValue(f.date);
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});

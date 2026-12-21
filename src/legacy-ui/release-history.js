@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.392","21 December 2026","Keep absence reasons readable in landscape",["With extra-large text, the absence form has room for the full reason when you turn your phone sideways."],"quiet"],
   ["88.391","21 December 2026","Show when restoring rostered roles fails",["If the connection drops while restoring rostered roles, Assignments now shows the error instead of leaving you waiting."],"quiet"],
   ["88.390","21 December 2026","Make roster opening recovery clearer",["When no roster is saved on this device, the recovery screen shows only Try again and no longer suggests saved information is available."],"quiet"],
   ["88.389","21 December 2026","Make Settings save messages readable",["In Settings, save messages now sit above the button so you can read what saved and what still needs saving."],"quiet"],
