@@ -1,9 +1,9 @@
 {
-  "version": "88.391",
+  "version": "88.392",
   "date": "21 December 2026",
-  "title": "Show when restoring rostered roles fails",
+  "title": "Keep absence reasons readable in landscape",
   "changes": [
-    "If the connection drops while restoring rostered roles, Assignments now shows the error instead of leaving you waiting."
+    "With extra-large text, the absence form has room for the full reason when you turn your phone sideways."
   ],
   "update_policy": "quiet"
 }

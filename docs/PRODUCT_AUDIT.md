@@ -2551,3 +2551,5 @@ An uncached phone no longer sees the read-only saved-information note after a co
 ### 88.391 · Handle a lost response when restoring rostered roles
 
 Route a rejected restore command through the existing assignment error feedback, and ignore the result after the account session changes. The command still uses the existing fresh-roster and uncertainty checks. No optimistic change or success message is shown when the request cannot be confirmed. Tested with mocked reconnect and explicit retry on mobile browsers.
+
+- 21 Dec 2026: Check larger-text landscape absence controls after rotation. Baseline mobile WebKit clipped Reassigned elsewhere; wider absence-only sheet keeps both fields together and preserves the unsaved date, nurse and reason. Synthetic browsers only.
