@@ -2543,3 +2543,7 @@ Give the introductory text the full sheet width below the title and Close. This 
 ### 88.385 · Reveal the manual share preview after rotation
 
 A clipboard denial after changing to a short landscape viewport could clip the first line of the focused preview. Make space for the first line while retaining the dated preview, original focus and scroll guards, and explicit retry. The roster and clipboard content rules are unchanged. Tested using emulated phone viewports and mocked clipboard results only.
+
+### 88.390 · Clarify startup recovery without a saved roster
+
+An uncached phone no longer sees the read-only saved-information note after a connection failure. The only available recovery action, Try again, uses the full width. Cached roster handling, access checks and the retry itself are unchanged. Verified with synthetic mobile browser fixtures, not a physical iPhone.
