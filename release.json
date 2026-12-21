@@ -1,9 +1,9 @@
 {
-  "version": "88.388",
+  "version": "88.389",
   "date": "21 December 2026",
-  "title": "Keep staffing Undo when picking a date",
+  "title": "Make Settings save messages readable",
   "changes": [
-    "Picking a date outside the published roster no longer dismisses an active staffing Undo."
+    "In Settings, save messages now sit above the button so you can read what saved and what still needs saving."
   ],
   "update_policy": "quiet"
 }

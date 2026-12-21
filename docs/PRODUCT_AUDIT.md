@@ -11,6 +11,8 @@ Standing brief: `AGENTS.md`, accepted 20 October 2026. This ledger records evide
 
 ## Review ledger
 
+- 88.389: Settings save feedback uses the width above the action rather than squeezing alongside it. Confirmed delayed Appearance saves keep newer choices unsaved and feedback readable in emulated Chromium and WebKit.
+
 - 88.388: Picking a date before or after the published roster keeps an active staffing Undo tied to its original shift, like picking a gap date. Checked in emulated Chromium and WebKit; physical devices not verified.
 
 - 88.386: When a shared absence removes a focused personal shortcut on Night, focus reveals the absence on that night. Verified in emulated Chromium and WebKit; physical devices not verified.

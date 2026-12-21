@@ -83,6 +83,9 @@
   background: var(--surface-primary); margin: 0;
 }
 #accountSheet .accountSaveRowPro:has(.accountProfileSave.hidden) { padding: 0; }
+#accountSheet .accountSaveRowPro:has(> #profileMessage) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+#accountSheet #profileMessage:not(:empty) { padding-inline: 8px; overflow-wrap: anywhere; }
+#accountSheet .accountSaveRowPro:has(#saveProfileBtn:not(.hidden)) #profileMessage:not(:empty) { margin-bottom: 6px; }
 #accountSheet .accountProfileSave { width: 100%; min-height: 48px; border-radius: 14px; }
 .accountLoginIdentity { padding: 16px; margin: 16px 0; border-radius: 16px; background: var(--surface-secondary); display: grid; gap: 4px; }
 .accountLoginIdentity span { font-size: var(--unified-type-caption); color: var(--text-secondary); }
