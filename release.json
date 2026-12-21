@@ -1,9 +1,9 @@
 {
-  "version": "88.390",
+  "version": "88.391",
   "date": "21 December 2026",
-  "title": "Make roster opening recovery clearer",
+  "title": "Show when restoring rostered roles fails",
   "changes": [
-    "When no roster is saved on this device, the recovery screen shows only Try again and no longer suggests saved information is available."
+    "If the connection drops while restoring rostered roles, Assignments now shows the error instead of leaving you waiting."
   ],
   "update_policy": "quiet"
 }
