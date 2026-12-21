@@ -2553,3 +2553,7 @@ An uncached phone no longer sees the read-only saved-information note after a co
 Route a rejected restore command through the existing assignment error feedback, and ignore the result after the account session changes. The command still uses the existing fresh-roster and uncertainty checks. No optimistic change or success message is shown when the request cannot be confirmed. Tested with mocked reconnect and explicit retry on mobile browsers.
 
 - 21 Dec 2026: Check larger-text landscape absence controls after rotation. Baseline mobile WebKit clipped Reassigned elsewhere; wider absence-only sheet keeps both fields together and preserves the unsaved date, nurse and reason. Synthetic browsers only.
+
+### 88.393 · Make direct-message names easier to scan
+
+On a 320px phone with extra-large text, the inbox timestamp narrowed a colleague's name enough to split a word. Put the timestamp under the name on narrow screens in both inbox renderers. Keep the unread count, timestamp, keyboard focus, filtering and per-thread draft intact. Coverage uses synthetic conversations and does not send messages.
