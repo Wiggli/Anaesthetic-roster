@@ -2547,3 +2547,7 @@ A clipboard denial after changing to a short landscape viewport could clip the f
 ### 88.390 · Clarify startup recovery without a saved roster
 
 An uncached phone no longer sees the read-only saved-information note after a connection failure. The only available recovery action, Try again, uses the full width. Cached roster handling, access checks and the retry itself are unchanged. Verified with synthetic mobile browser fixtures, not a physical iPhone.
+
+### 88.391 · Handle a lost response when restoring rostered roles
+
+Route a rejected restore command through the existing assignment error feedback, and ignore the result after the account session changes. The command still uses the existing fresh-roster and uncertainty checks. No optimistic change or success message is shown when the request cannot be confirmed. Tested with mocked reconnect and explicit retry on mobile browsers.
