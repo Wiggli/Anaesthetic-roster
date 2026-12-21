@@ -515,16 +515,22 @@ function jumpToBreak() {
 }
 
 function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
+  const focusFrame = useRef(0);
+  useLayoutEffect(() => () => cancelAnimationFrame(focusFrame.current), []);
   useLayoutEffect(() => {
     if (!previousRow || previousRow.isConnected) return;
-    // The personal card is updated in its own root. Let that commit before returning focus.
-    const frame = requestAnimationFrame(() => {
+    // A second roster render in the same frame must not drop the pending focus return.
+    cancelAnimationFrame(focusFrame.current);
+    const date = model.date;
+    focusFrame.current = requestAnimationFrame(() => {
+      focusFrame.current = 0;
       if (document.activeElement !== document.body || document.body.dataset.view !== 'breaks' ||
           document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
-          document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== model.date) return;
+          document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== date) return;
       const row = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
       const personal = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
-      const target = row ?? (personal?.dataset.breakNight === model.date ? personal : null);
+      const target = row?.closest('[data-break-night]')?.getAttribute('data-break-night') === date ? row
+        : personal?.dataset.breakNight === date ? personal : null;
       if (!target?.getClientRects().length) return;
       target.focus({preventScroll: true});
       const bounds = target.getBoundingClientRect();
@@ -532,7 +538,6 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
       const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
       if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
     });
-    return () => cancelAnimationFrame(frame);
   }, [model, previousRow]);
   return <>
     <div className="breakGrid breakScheduleBoard">
@@ -1122,31 +1127,40 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
     const dateControl = document.querySelector<HTMLInputElement>('#breakDatePick');
     const date = model.date;
     const deadline = performance.now() + 700;
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener('focusin', stop);
+    };
     const focusBreak = () => {
       const active = document.activeElement;
       const arrivedDate = dateControl?.value;
       if (!date || !arrivedDate || document.body.dataset.view !== 'breaks'
         || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')
-        || (active !== document.body && active !== opener)) return;
+        || (active !== document.body && active !== opener)) { stop(); return; }
       if (arrivedDate !== date) {
+        stop();
         focusArrivedDate('breaks', arrivedDate);
         return;
       }
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
+        stop();
         const assignment = summary.querySelector<HTMLElement>('.personalBreakDecision:has(.personalBreakFreshness)')
           ?? summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
         focusRosterTarget(summary, () => revealDatedRosterTarget(summary, 'breaks', date, assignment));
       } else if (performance.now() < deadline) {
-        window.requestAnimationFrame(focusBreak);
+        frame = window.requestAnimationFrame(focusBreak);
       } else {
+        stop();
         const heading = document.querySelector<HTMLElement>('#breaks .primaryScreenTitleRow h1');
         if (heading) heading.tabIndex = -1;
         if (heading) focusRosterTarget(heading, () => revealDatedRosterTarget(heading, 'breaks', date));
       }
     };
+    document.addEventListener('focusin', stop);
     if (dateControl?.value && dateControl.value !== date) focusBreak();
-    else window.requestAnimationFrame(focusBreak);
+    else frame = window.requestAnimationFrame(focusBreak);
   };
   const openColleague = () => {
     if (reviewColleagueCover) { goToChanges('allocation', model.date); return; }
