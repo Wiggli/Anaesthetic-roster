@@ -1,13 +1,23 @@
 function nightPlanImage(text:string,date:string){
-	var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!,rows:{text:string,font:string,y:number,heading:boolean}[]=[],y=82;
+	var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!,rows:{text:string,font:string,y:number,heading:boolean,warning:boolean}[]=[],y=82;
 	canvas.width=1080;
-	text.split('\n').forEach(function(line,i){
+	const lines=text.split('\n'),coordination='Breaks and handovers require clinical coordination.';
+	const hasCoordination=lines[lines.length-1]===coordination,statusIndex=lines.length-1-(hasCoordination?1:0),status=lines[statusIndex]||'';
+	const recognised=/^PROVISIONAL · \d+ present · Staffing or allocation decisions outstanding$/.test(status)||status==='Changes awaiting review'||status==='All required allocations complete';
+	let statusStart=-1,statusEnd=-1;
+	if(recognised&&statusIndex>1){
+		const end=lines.splice(statusIndex,hasCoordination?2:1);
+		if(lines[lines.length-1]==='')lines.pop();
+		lines.splice(2,0,'',...end);statusStart=3;statusEnd=statusStart+end.length;
+	}
+	lines.forEach(function(line,i){
 		if(!line){y+=25;return}
-		var heading=i<2||/^(First Part|Second Part|Labour Ward|Breaks)/.test(line);
+		const warning=i>=statusStart&&i<statusEnd&&status!=='All required allocations complete';
+		var heading=i<2||i===statusStart||/^(First Part|Second Part|Labour Ward|Breaks)/.test(line);
 		var font=i===0?'bold 52px sans-serif':(heading?'bold ':'')+'38px sans-serif';
 		ctx.font=font;
 		var row='';
-		function flush(){rows.push({text:row,font:font,y:y,heading:heading});y+=55;row=''}
+		function flush(){rows.push({text:row,font:font,y:y,heading:heading,warning:warning});y+=55;row=''}
 		for(var word of line.split(/\s+/)){
 			if(row&&ctx.measureText(row+' '+word).width>952)flush();
 			if(row)row+=' ';
@@ -21,8 +31,10 @@ function nightPlanImage(text:string,date:string){
 	canvas.height=y+34;
 	ctx.fillStyle='#f5f9ff';ctx.fillRect(0,0,1080,canvas.height);
 	ctx.fillStyle='#1164aa';ctx.fillRect(0,0,1080,14);
+	const warnings=rows.filter(row=>row.warning);
+	if(warnings.length){ctx.fillStyle='#fef3c7';ctx.fillRect(40,warnings[0].y-44,1000,warnings[warnings.length-1].y-warnings[0].y+64);}
 	rows.forEach(function(row){
-		ctx.fillStyle=row.heading?'#075794':'#162e46';ctx.font=row.font;
+		ctx.fillStyle=row.warning?'#713f12':row.heading?'#075794':'#162e46';ctx.font=row.font;
 		ctx.fillText(row.text,64,row.y);
 	});
 	return new Promise<File>(function(resolve,reject){

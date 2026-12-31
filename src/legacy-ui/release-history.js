@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.401","31 December 2026","Clear plan status",["Show plan status first in shared images."],"quiet"],
   ["88.400","31 December 2026","Clearer sharing",["Share options are easier to scan."],"quiet"],
   ["88.399","31 December 2026","Avoid double shares",["Wait for sharing before trying again."],"quiet"],
   ["88.398","31 December 2026","Find role swaps",["Find role swaps after saving cover."],"quiet"],
