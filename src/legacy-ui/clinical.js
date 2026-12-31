@@ -649,7 +649,8 @@ function updateChangesWorkflow(base,plan){
 	byId('changesWorkflowExperience').hidden=false;
 	var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?reviewPlanCopy():shared?'Plan confirmed':changesIdleCopy();
 	if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
-	byId('nightRoleOverrideStep').hidden=!four&&!plan.complete&&!draft;
+	var roleLocked=byId('nightRoleOverrideStep').hidden=!four&&!plan.complete&&!draft;
+	byId('roleSwapHelp').hidden=!(roleLocked&&coverPending&&plan.count>=5&&nightRoleOverrideAvailable);
 	var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||pagerRequired||sevenNext?1:0);
 	if(badge.textContent!==String(badgeCount))badge.textContent=String(badgeCount);
 	badge.classList.toggle('hidden',!badgeCount);

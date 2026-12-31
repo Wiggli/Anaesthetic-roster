@@ -84,7 +84,7 @@ const workflowContext={
  navigator:{onLine:true},writeHelp:()=>writesUnavailable?'Read-only':'',changesViewPrepared:true,byId:control,document:{querySelector:control},
  sevenNurseAssignmentReview:()=>null,refreshSevenNurseAssignmentReview(){},canGroupPagerCover:()=>false,staffingCalculation:()=>'',workflowTaskDetails:()=>tasks,workflowNeedsConfirmation:()=>needsShare,workflowHasManualPlan:()=>manual,
  fourNurseTheatreRoles:()=>true,window:{sharedPagerStatus:()=>({saved:pagerSaved})},
- nightPlanStatuses:{},nightRoleOverrideDrafts:{},allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},coverDraftStale:()=>staleDraft,updateConfirmationControls(_confirm,_tasks,_cover,_pager,stale){blockedForReview=stale},
+ nightPlanStatuses:{},nightRoleOverrideDrafts:{},nightRoleOverrideAvailable:true,allocationSaveInFlight:false,formMessage(){},renderConfirmationPreview(){},coverDraftStale:()=>staleDraft,updateConfirmationControls(_confirm,_tasks,_cover,_pager,stale){blockedForReview=stale},
  pagerOrderForm:()=>null,usesAgreedPagerOrder:()=>false,renderPagerOrderForm(){}
 };
 vm.runInNewContext(idleCopy+'\n'+reviewCopy+'\n'+workflow,workflowContext);
@@ -103,8 +103,11 @@ tasks=[];update();
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('changesWorkflowState').textContent,'Cover ready to save');
 assert.equal(control('nightRoleOverrideStep').hidden,true,'pending cover has no competing role matrix');
+assert.equal(control('roleSwapHelp').hidden,false,'pending cover explains how to unlock swaps');
+workflowContext.nightRoleOverrideAvailable=false;update();assert.equal(control('roleSwapHelp').hidden,true,'no promise of swapping when the capability is unavailable');workflowContext.nightRoleOverrideAvailable=true;update();
 plan.unresolved=[];plan.complete=true;update();
 assert.equal(control('nightRoleOverrideStep').hidden,false,'optional editing becomes available for the completed team');
+assert.equal(control('roleSwapHelp').hidden,true,'completed cover removes the prerequisite hint');
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,false);
 assert.equal(control('changesWorkflowState').textContent,'Review and confirm plan');
@@ -132,6 +135,7 @@ assert.equal(changesTabLabel,'Staffing changes, 1 item needs attention');
 workflowContext.pagerOrderForm=()=>null;
 workflowContext.usesAgreedPagerOrder=()=>false;
 plan.count=4;update();
+assert.equal(control('roleSwapHelp').hidden,true,'four nurses retain their distinct provisional flow');
 assert.equal(control('continueToAllocationBtn').hidden,false);
 assert.equal(control('#changesConfirmPane .confirmationCard').hidden,true);
 assert.equal(control('confirmationStatus').classes.has('hidden'),true);
