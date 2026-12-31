@@ -76,8 +76,25 @@
 #accountSheet .personalisationOptionGrid > div > b,
 #accountSheet .personalisationComfort .personalisationToggleRow b { font-size: var(--unified-type-caption); }
 #accountSheet .personalisationChoiceRow button { min-height: 44px; flex: 1 0 auto; max-width: 100%; font-size: var(--unified-type-caption); }
-#accountSheet .personalisationSwatches { gap: 8px; }
+#accountSheet .personalisationSwatches {
+  gap: 8px;
+  container: account-swatches / inline-size;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,max(30%,4.5rem)),1fr));
+}
+#accountSheet .personalisationSwatches button span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #accountSheet .personalisationSwatches button { min-height: 50px; }
+@container account-swatches (width < calc(9rem + 8px)) {
+  #accountSheet .personalisationSwatches button {
+    grid-template-columns: 29px minmax(0,1fr); align-items: center; justify-items: start;
+    gap: 0.6rem; padding: 8px 12px; text-align: start;
+  }
+}
+@media (max-width: 360px) {
+  body[data-text-scale="xlarge"] #accountSheet .accountSheetHeader {
+    gap: 4px; padding-inline: max(12px,var(--app-safe-left)) max(12px,var(--app-safe-right));
+  }
+  body[data-text-scale="xlarge"] #accountSheet #closeAccountSheet { padding-inline: 5px; }
+}
 #accountSheet .accountSaveRowPro {
   position: sticky; bottom: 0; z-index: 2; padding: 12px 0 4px;
   background: var(--surface-primary); margin: 0;
