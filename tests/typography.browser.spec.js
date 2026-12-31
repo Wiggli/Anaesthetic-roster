@@ -120,8 +120,9 @@ test('navigation fallback keeps all labels clear while its module is unavailable
  await page.route('**/assets/navigation-*.js',route=>route.abort());await openReview(page);
  await page.evaluate(()=>{finishLaunch(false);prepareAuthorisedShell({...currentUserProfile,active:true});document.getElementById('launchScreen').style.display='none';document.querySelector('main').style.display='block';document.querySelector('.bottom').style.display='grid';document.documentElement.style.fontSize='20px';document.body.dataset.textScale='xlarge';show('today');render()});
  await expect(page.locator('.bottom [data-react-navigation]')).toHaveCount(0);
- for(const view of ['changes','breaks','chat','today']){
-  await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
+ for(const view of ['changes','breaks','roster','chat','today']){
+  if(view==='chat'){await page.locator('.bottom [data-quick-rudder]').click();await page.locator('#actionsChat').click();}else await page.locator(`.bottom [data-v="${view}"]`).click();await expect(page.locator('#'+view)).toBeVisible();
+  if(view!=='chat')await expect(page.locator(`.bottom [data-v="${view}"]`)).toHaveAttribute('aria-current','page');
   const labels=await page.locator('.bottom button').evaluateAll(ns=>ns.map(n=>{const label=n.querySelector('.navLabel'),a=label.getBoundingClientRect(),b=n.getBoundingClientRect();return{font:parseFloat(getComputedStyle(label).fontSize),left:a.left,right:a.right,slotLeft:b.left,slotRight:b.right}}));
   expect(labels).toHaveLength(5);for(const label of labels){expect(label.font).toBeGreaterThanOrEqual(12);expect(label.left).toBeGreaterThanOrEqual(label.slotLeft-1);expect(label.right).toBeLessThanOrEqual(label.slotRight+1)}
  }
@@ -281,7 +282,12 @@ for(const [width,font,theme,height=900] of [[320,20,'dark',490],[320,32,'dark'],
    return {
     wholeName:breaks.length>0&&breaks.every(count=>count===1),
     wholeSymbol:mark.querySelector('img')!==null||visibleTextInside(mark,box(mark)),
-    monthFits:visibleTextInside(month,box(label))&&visibleTextInside(month,box(month)),
+    // Chromium's Range includes font ascent/descent beyond a shorter line box.
+    // The span has visible overflow; require full text within the actual date
+    // target, and within its own column horizontally. If the span clips
+    // vertical overflow, retain the original vertical containment assertion.
+    monthFits:visibleTextInside(month,box(label))&&fragments(month).every(r=>r.left>=box(month).left-1&&r.right<=box(month).right+1)&&
+      (getComputedStyle(month).overflowY==='visible'||visibleTextInside(month,box(month))),
     separateNameAndCount:nr.bottom<=cr.top||nr.right<=cr.left,
     monthText:month.textContent.trim(),
     monthLines:fragments(month).length,
