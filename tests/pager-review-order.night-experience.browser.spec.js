@@ -29,7 +29,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[812,390,'li
  await act(opener);
  const sheet=page.getByRole('dialog',{name:'Pager times'});
  const manual=sheet.getByRole('button',{name:'Assign manually'});
- const choices=sheet.getByRole('combobox');
+ const choices=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});
  const save=sheet.getByRole('button',{name:'Save Pager times',exact:true});
  const close=sheet.getByRole('button',{name:'Close Pager times'});
  const status=sheet.getByRole('status');

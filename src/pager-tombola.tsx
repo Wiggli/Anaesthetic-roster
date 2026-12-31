@@ -117,7 +117,8 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const drawing = phase === 'shuffling' || phase === 'revealing';
   const busy = drawing || phase === 'saving';
   const teamChanged = model.names.length !== pool.names.length || model.names.some(name => !pool.names.includes(name));
-  const rosterChanged = teamChanged || model.midnight !== pool.midnight || model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
+  const orderChanged = model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
+  const rosterChanged = teamChanged || model.midnight !== pool.midnight || orderChanged;
   const awaitingRender = !!preSaveModel && model.midnight === preSaveModel.midnight && model.saved === preSaveModel.saved &&
     model.names.length === preSaveModel.names.length && model.names.every((name, index) => name === preSaveModel.names[index]);
   // A save can reorder this team but cannot replace a nurse. Retire a
@@ -471,12 +472,12 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       <div ref={scrollArea} className="pagerDrawContent">
         {blocked ? <>
           <p id={staffingChangeId} className="pagerDrawStatus" role="status">
-            {blocked === 'staffing' ? 'Staffing changed.' : 'The Pager order changed.'}{' '}
-            {busy ? 'Checking the last save…' : blocked === 'order' && !canReviewOrder ? 'Close and reopen to review the current order.' : manualChanged && canReviewOrder ? 'Your draft was not saved.' : ''}
+            {blocked === 'staffing' ? 'Staffing changed.' : orderChanged ? 'The Pager order changed.' : model.midnight !== pool.midnight ? 'The Pager start time changed.' : 'The Pager plan changed.'}{' '}
+            {busy ? 'Checking the last save…' : blocked === 'order' && !canReviewOrder ? 'Close and reopen to review the current order.' : (manualChanged || timeChanged) && canReviewOrder ? 'Your draft was not saved.' : ''}
           </p>
           {canReviewOrder && <div className="pagerDrawChoices">
             <Pressable type="button" className="primary" aria-describedby={staffingChangeId} onClick={reviewSavedOrder}>
-              {manualChanged ? 'Discard draft and review order' : 'Review saved order'}
+              {manualChanged || timeChanged ? 'Discard draft and review order' : 'Review saved order'}
             </Pressable>
           </div>}
           {blocked === 'staffing' && !busy && <div className="pagerDrawChoices">
@@ -557,12 +558,12 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
           </div> : <>
             <div className="pagerDrawChoices">
               {phase === 'complete' && timeChanged
-                ? <Pressable type="button" className="primary" disabled={!canEdit || busy} onClick={() => void save([...pool.names])}>Save times</Pressable>
+                ? <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={!canEdit || busy} onClick={() => void save([...pool.names])}>Save times</Pressable>
                 : phase === 'complete'
                 ? <Pressable type="button" className="primary" data-pager-focus="done" onClick={() => dialog.current?.close()}>Done</Pressable>
                 : <Pressable ref={retry} aria-describedby={writeNotice ? writeNoticeId : feedbackText ? feedbackId : undefined} type="button" className="primary" disabled={busy || !canEdit} onClick={() => void save()}>Random draw</Pressable>}
               {!busy && <Pressable type="button" data-pager-focus="manual" disabled={!canEdit} onClick={event => { nextFocus.current = event.detail ? 'top' : 'choice'; setManualOrder(pool.saved ? [...pool.names] : model.periods.map(() => '')); setError(''); }}>Assign manually</Pressable>}
-              {!busy && pool.saved && <Pressable ref={retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'cancel-redraw'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
+              {!busy && pool.saved && <Pressable ref={phase === 'complete' && timeChanged ? undefined : retry} aria-describedby={feedbackText ? feedbackId : undefined} type="button" className="pagerDrawQuiet" data-pager-focus="redraw" disabled={!canEdit} onClick={() => { nextFocus.current = 'cancel-redraw'; setConfirmRedraw(true); setError(''); }}>Redraw</Pressable>}
             </div>
             {writeNotice === null && !model.canDraw && <p>Connect to the shared roster to set Pager times.</p>}
             {phase !== 'complete' && <Pressable type="button" className="pagerDrawQuiet" aria-pressed={sound} disabled={busy} onClick={() => setSound(!sound)}>Sound {sound ? 'on' : 'off'}</Pressable>}

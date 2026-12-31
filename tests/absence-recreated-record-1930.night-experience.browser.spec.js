@@ -1,0 +1,36 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,mode,recreatedReason] of [[320,490,'dark','keyboard','Leave'],[375,590,'dark','touch','Reassigned elsewhere'],[440,620,'light','touch','Leave'],[812,390,'dark','keyboard','Reassigned elsewhere']])test(`An absence recreated for the same nurse cannot inherit an old edit ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({theme,periods,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');const base=cur(),date=base.date,next=R[idx+1].date,name=base.first1;
+  nightSelectionMode='manual';initialNightChosen=true;nightChanges={[date]:[{id:'old-absence',absent_name:name,reason:'Leave',updated_at:date+'T20:01:00Z'}],[next]:[{id:'next-absence',absent_name:name,reason:'Other absence',updated_at:next+'T20:01:00Z'}]};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'fixture-absence-record-replaced',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top',width<=440?'47px':'0px');root.style.setProperty('--app-safe-bottom',width<=440?'34px':'21px');
+  window.fixtureWrites=[];window.fixtureNotices=0;
+  runRosterMutation=(_key,submit)=>submit('fixture-edit-recreated-absence',41);
+  supa.rpc=async (rpc,args)=>{if(rpc!=='record_night_absence_v49')throw Error('Unexpected mocked RPC '+rpc);fixtureWrites.push(args);nightChanges[args.p_roster_date]=nightChanges[args.p_roster_date].map(row=>row.absent_name===args.p_absent_name?{...row,reason:args.p_reason,updated_at:date+'T20:09:00Z'}:row);return {data:{},error:null};};
+  notifyRosterUpdate=()=>{fixtureNotices++};loadSharedData=async()=>{render();setSharedSyncState('live','');return true};
+  window.fixtureRecreate=(when,reason)=>{nightChanges[when]=[{id:when===date?'new-absence':'new-next',absent_name:name,reason,updated_at:when+'T20:05:00Z'}];render();};
+  setSharedSyncState('live','');render();show('today');return {date,next,name,professional:professionalName(name)};
+ },{theme,periods,width});
+ const dock=page.locator('.bottom'),act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await act(dock.locator('[data-v=changes]'));const selected=page.locator('#changesDatePick');await expect(selected).toHaveValue(fixture.date);
+ const menu=page.locator('#recordActionSheet'),edit=menu.getByRole('button',{name:'Edit absence',exact:true});
+ await act(page.locator('[data-absence-record=old-absence]'));await expect(menu.locator('time')).toHaveAttribute('datetime',fixture.date);await act(edit);
+ const editor=page.getByRole('dialog',{name:'Edit absence',exact:true}),reason=editor.getByLabel('Reason'),save=editor.getByRole('button',{name:'Update absence'});
+ await expect(editor).toHaveAttribute('data-roster-night',fixture.date);await expect(editor.locator('#absentName')).toHaveValue(fixture.name);await expect(reason).toHaveValue('Leave');
+ await reason.selectOption('Sick leave');await expect(save).toBeEnabled();await reason.focus();
+ await page.evaluate(({next})=>fixtureRecreate(next,'Reassigned elsewhere'),fixture);await expect(reason).toHaveValue('Sick leave');await expect(save).toBeEnabled();await expect(reason).toBeFocused();
+ await page.evaluate(({date,recreatedReason})=>fixtureRecreate(date,recreatedReason),{date:fixture.date,recreatedReason});
+ const conflict=editor.getByRole('status').filter({hasText:'This absence was removed while you were editing'});await expect(conflict).toBeVisible();await expect(conflict).toContainText('Your draft was not saved');await expect(conflict).toBeFocused();await expect(save).toHaveCount(0);
+ await expect(editor.getByRole('button',{name:'Load latest absence'})).toHaveCount(0);await expect(editor).toHaveAttribute('data-roster-night',fixture.date);await page.keyboard.press('Enter');expect(await page.evaluate(()=>fixtureWrites)).toEqual([]);
+ await page.screenshot({path:info.outputPath('old-record-replaced-warning.png')});await act(editor.getByRole('button',{name:'Discard draft'}));await expect(editor).toBeHidden();await expect(selected).toHaveValue(fixture.date);
+ const replacement=page.locator('[data-absence-record=new-absence]');await expect(replacement).toContainText(recreatedReason);await expect(page.locator('[data-absence-record=old-absence]')).toHaveCount(0);await act(replacement);await expect(menu.locator('time')).toHaveAttribute('datetime',fixture.date);await act(edit);
+ await expect(editor).toHaveAttribute('data-roster-night',fixture.date);await expect(editor).toHaveAttribute('data-absence-edit-id','new-absence');await expect(reason).toHaveValue(recreatedReason);await expect(save).toBeDisabled();
+ await reason.selectOption('Other absence');await expect(save).toBeEnabled();await act(save);await expect(editor).toBeHidden();await expect(replacement).toContainText('Other absence');await expect(selected).toHaveValue(fixture.date);
+ expect(await page.evaluate(({date,next})=>[fixtureWrites.map(a=>[a.p_roster_date,a.p_absent_name,a.p_reason,a.p_expected_sync_revision]),nightChanges[date].map(r=>[r.id,r.reason]),nightChanges[next].map(r=>[r.id,r.reason]),fixtureNotices],fixture)).toEqual([[[fixture.date,fixture.name,'Other absence',41]],[['new-absence','Other absence']],[['new-next','Reassigned elsewhere']],1]);
+ await page.evaluate(()=>window.scrollTo(0,0));await act(dock.locator('[data-v=today]'));await expect(page.locator('#datePick')).toHaveValue(fixture.date);await expect(page.locator('#modeStatus')).toContainText('4 nurses');
+});

@@ -2567,3 +2567,7 @@ The Night-to-Breaks shortcut now cancels its pending focus handoff once another 
 ### 88.396 · Focus on your new allocation
 
 Rebase the selected-night focus fix onto the published assignment-sharing release. When live cover removes the Review assignments shortcut or the team timeline, return keyboard focus to the new personal role only on that date. Preserve focus the nurse has moved elsewhere. Synthetic mobile Chromium and WebKit checks cover nearby Night and Share flows without roster writes or external sends.
+
+### 88.397 · Pager, assignment and workflow recovery
+
+Reconcile the remaining eighteen locally verified front-end fixes onto 88.396, preserving the new native night-plan share and authenticated live links. Coverage includes unverified Pager saves, keeping the reviewed order, visible Pager timing, draft invalidation on later saved orders or staffing changes, narrow-phone workload labels, Actions loading and reconnect, confirmation refresh and cancel focus, private Chat error contrast, deferred navigation focus, and narrow role labels. No changes to staffing rules, shift calculations, permissions, production records, or notification sending. Node 22 verify:ci and 296 synthetic Chromium/WebKit mobile regression cases passed, including the new share flow. Browser emulation only; no real phone verification.

@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+test.beforeEach(async({page})=>{await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort())});
 const {openReview}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 

@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { readRosterWriteNotice, subscribeRosterWriteNotice } from './product-interactions';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { Pressable } from './ui-system';
 
 export type QuickActionsModel = {
@@ -115,9 +116,14 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
 export function renderQuickActions(model: QuickActionsModel) {
   const host = document.getElementById('quickActionsExperience');
   if (!host) return;
+  const firstRender = !root;
   host.dataset.reactReady = 'true';
   if (!root) root = createRoot(host);
   const unread = document.getElementById('chatUnreadBadge');
   const badge = { text: unread?.textContent || '0', label: unread?.closest('button')?.getAttribute('aria-label') || 'Chat', hidden: !unread || unread.classList.contains('hidden') };
-  root.render(<QuickActions model={model} badge={badge} />);
+  const render = () => root?.render(<QuickActions model={model} badge={badge} />);
+  // The legacy event bridge has already checked that fallback controls aren't
+  // in use. Commit the initial replacement before a new input event can run.
+  if (firstRender) flushSync(render);
+  else render();
 }

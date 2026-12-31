@@ -9259,7 +9259,27 @@ html[data-theme="dark"] #today .nightOverviewBoard{
 }
 #chat .chatMessageRow.own .chatBubble{
   border-radius:17px 17px 6px 17px;
+  background:var(--chat-outgoing);
+  color:var(--chat-outgoing-text);
 }
+#chat :is(.chatMessageRow,.chatTeamLine).failed{opacity:1}
+#chat .chatMessageRow.failed .chatMessageMeta span,
+#chat .chatTeamLine.failed .chatTeamLineTime{
+  color:var(--status-danger);
+  opacity:1;
+}
+#chat .chatComposerStatus.error{color:var(--status-danger)}
+#chat .chatRetryBtn{
+  min-height:44px;
+  background:var(--surface-secondary);
+  color:var(--status-danger);
+  border:1px solid var(--border-subtle);
+}
+#chat .chatMessageRow.own .chatReplyQuote{
+  border-left-color:var(--chat-outgoing-text);
+  background:color-mix(in srgb,var(--chat-outgoing-text) 8%,transparent);
+}
+#chat .chatMessageRow.own .chatReplyQuote :is(b,span){color:var(--chat-outgoing-text)}
 #chat .chatMessageBody{
   font-size:14px;
   line-height:1.38;

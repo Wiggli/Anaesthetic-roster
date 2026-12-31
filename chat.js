@@ -755,8 +755,10 @@ function chatCloseThread(){
   var root=chatEl('chat');if(root){root.classList.remove('chat-thread-open');root.classList.remove('chat-team-open')}document.body.classList.remove('chatThreadMode')
   var teamThread=chatEl('chatTeamThread'),privateThread=chatEl('chatThread');if(teamThread)teamThread.classList.add('hidden');if(privateThread)privateThread.classList.add('hidden');
   chatState.activeThreadKind=null;chatState.activeConversationId=null;chatRenderHome();
+  var token=chatState.threadToken;
   requestAnimationFrame(function(){
-    if(!chatVisible()||chatState.activeThreadKind)return;
+    if(!chatVisible()||chatState.activeThreadKind||token!==chatState.threadToken)return;
+    var active=document.activeElement;if(active&&active!==document.body&&active!==document.documentElement&&active.getClientRects().length)return;
     var row=conversation&&Array.from(document.querySelectorAll('#chatConversationList [data-chat-conversation]')).find(function(button){return button.dataset.chatConversation===conversation});
     var target=row||(conversation&&chatState.unreadOnly?chatEl('chatUnreadFilter'):chatEl('chatTeamEntry'));if(target)target.focus();
   });

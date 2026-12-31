@@ -485,6 +485,8 @@ html.nightCalmMode #today[data-focus-team-peek] .nightFocusTeamReturn { display:
 .chatInboxSectionLabel small { font-size: var(--unified-type-caption); font-weight: 450; color: var(--liquid-secondary); }
 .chatConversationList, .reactConversationGroup { padding: 0; border: 0; border-radius: 16px; background: var(--unified-surface); overflow: hidden; box-shadow: none; }
 .chatInboxRow { border-radius: 0; }
+#chat #chatConversationList [data-chat-conversation]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; border-radius: 10px; }
+#chat #chatConversationList [data-chat-conversation] { scroll-margin-block: calc(var(--app-header-top) + var(--compact-header-height) + 10px) calc(var(--app-dock-height) + var(--app-safe-bottom) + 10px); }
 .chatInboxListItem + .chatInboxListItem { border-top: 1px solid var(--unified-border); }
 .chatInboxMeta { display: grid; justify-items: end; gap: 8px; }
 .chatInboxUnread, .chatConversationBadge { display: grid; place-items: center; min-width: 22px; height: 22px; margin: 0; padding: 0 6px; border: 0; border-radius: 11px; background: var(--liquid-accent); color: white; font-size: var(--unified-type-caption); font-style: normal; }
@@ -924,6 +926,7 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 .rosterWorkloadTable :is(th,td):not(:first-child) { text-align:center; font-variant-numeric:tabular-nums; }
 .rosterWorkloadTable th:nth-child(2) { width:22%; }
 .rosterWorkloadTable th:nth-child(3) { width:36%; }
+@media (max-width:375px) { .rosterWorkloadTable th:nth-child(2) { width:26%; } }
 .rosterWorkloadHelp { border-top:1px solid var(--border-subtle); }
 .rosterWorkloadHelp summary { color:var(--accent-strong); }
 .rosterStaffingBadge { max-width:44%; flex-shrink:0; padding:6px 9px; border-radius:10px; background:var(--surface); color:var(--accent-strong); font-size:12px; font-weight:650; }
@@ -1005,6 +1008,7 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #changes .nightRoleEditorBody{padding:14px}
 #changes .nightRoleEditorBody>.time{margin-block:8px 14px;font-size:var(--unified-type-caption);line-height:1.5}
 #changes .nightRoleEditor .editGrid{gap:12px}
+#changes .nightRoleEditorBody .editGrid label>span:first-child{color:var(--text-secondary);font-size:var(--unified-type-caption);font-weight:650;line-height:1.35;text-transform:none;letter-spacing:normal;overflow-wrap:anywhere}
 #changes .nightRoleEditor select{min-height:48px}
 #changes .confirmationCard{padding:16px}
 #changes .confirmationChangeRow{padding:12px 0}

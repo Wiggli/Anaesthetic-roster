@@ -11,6 +11,7 @@ const g = window as unknown as GlobalRoster;
 const orderCache = new Map<string, SharedPagerRow | null>();
 const fetches = new Map<string, Promise<SharedPagerRow | null>>();
 const drafts = new Map<string, string[]>();
+const draftBases = new Map<string, { nurses: string[]; order: string[] }>();
 let realtimeStarted = false;
 let channel: any = null;
 let generation = 0;
@@ -87,6 +88,14 @@ function validOrder(date: string) {
   const state = sharedPagerState(date), row = orderCache.get(date);
   return state.ready && Array.isArray(row?.nurse_order) && row.nurse_order.length === 4 && new Set(row.nurse_order.map(canonical)).size === 4 && sameSet(row.nurse_order, state.nurses) ? row : null;
 }
+function draftConflict(date: string): string {
+  const basis = draftBases.get(date);
+  if (!drafts.has(date) || !basis) return '';
+  const state = sharedPagerState(date), order = validOrder(date)?.nurse_order ?? [];
+  if (!state.ready || !sameSet(basis.nurses, state.nurses)) return 'Staffing changed. Your draft was not saved.';
+  return sameOrder(basis.order, order) ? '' : 'The Pager order changed. Your draft was not saved.';
+}
+function clearPagerDraft(date: string) { drafts.delete(date); draftBases.delete(date); }
 async function fetchOrder(date: string, refresh = false) {
   if (!refresh && orderCache.has(date)) return orderCache.get(date) ?? null;
   if (fetches.has(date)) return fetches.get(date)!;
@@ -140,15 +149,28 @@ function theatreRows(state: SharedPagerState) {
   return `<dl class="sharedPagerTheatre">${row('First Part', roles.first1, roles.first2)}${row('Second Part', roles.second1, roles.second2)}</dl>`;
 }
 function toast(message: string) { if (typeof g.toast === 'function') g.toast(message); }
+function showPagerSaveNotice(date: string, message: string) {
+  const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+  const header = sheet?.querySelector('.assignmentSheetHeader > div');
+  if (!header || sheet?.dataset.rosterNight !== date) { toast(message); return; }
+  document.getElementById('sharedPagerSaveNotice')?.remove();
+  const notice = document.createElement('p');
+  notice.id = 'sharedPagerSaveNotice';
+  notice.setAttribute('role', 'status');
+  header.append(notice);
+  notice.textContent = message;
+  sheet.addEventListener('close', () => notice.remove(), { once: true });
+}
 async function saveOrder(date: string, order: string[]) {
   const state = sharedPagerState(date); if (!state.ready || order.length !== 4 || new Set(order.map(canonical)).size !== 4 || !sameSet(order, state.nurses)) { toast('Select all four working nurses, using each nurse once'); return; }
-  if (saving.has(date)) return;
+  if (saving.has(date) || draftConflict(date)) return;
   if (typeof g.requireOnline === 'function' && !g.requireOnline()) return;
   if (!g.supa || !navigator.onLine) { toast('Reconnect to save the shared Pager order'); return; }
   const request = Symbol();
   const submit = document.querySelector<HTMLButtonElement>('#sharedPagerEditor [data-shared-pager-save]');
   const restoreFocus = document.activeElement === submit;
   saving.set(date, request);
+  document.getElementById('sharedPagerSaveNotice')?.remove();
   saveErrors.delete(date);
   renderEditor(date);
   let saved = false;
@@ -163,8 +185,10 @@ async function saveOrder(date: string, order: string[]) {
       saveErrors.set(date, 'Could not confirm the Pager order. Your choices are still here.');
       return;
     }
-    orderCache.set(date, row);
-    drafts.delete(date);
+    // A newer refresh/realtime result can arrive before this save response.
+    const latest = orderCache.get(date);
+    if (!latest?.updated_at || !row.updated_at || Date.parse(latest.updated_at) <= Date.parse(row.updated_at)) orderCache.set(date, row);
+    clearPagerDraft(date);
     saved = true;
   } catch (error: any) {
     if (saving.get(date) !== request || document.body.classList.contains('authPending')) return;
@@ -177,7 +201,11 @@ async function saveOrder(date: string, order: string[]) {
       if (!document.body.classList.contains('authPending')) {
         const onSameNight = sharedPagerState().date === date;
         if (saved) {
-          if (onSameNight) toast('Shared Pager order saved for everyone');
+          if (onSameNight) {
+            const current = validOrder(date);
+            if (current && sameOrder(current.nurse_order, order)) toast('Shared Pager order saved for everyone');
+            else showPagerSaveNotice(date, current ? 'Pager order changed. Review the latest order.' : 'Staffing changed. Review this night’s plan.');
+          }
           renderAll(date);
           window.dispatchEvent(new CustomEvent('roster:pager-updated'));
           window.dispatchEvent(new CustomEvent('roster:pager-saved', { detail: { date } }));
@@ -230,17 +258,37 @@ function renderEditor(date?: string) {
   const pending = saving.has(state.date);
   const refreshing = fetches.has(state.date) && loadErrors.has(state.date);
   const saveError = saveErrors.get(state.date);
-  const hasDraft = drafts.has(state.date);
+  const hasDraft = drafts.has(state.date), conflict = draftConflict(state.date);
+  const conflictHadFocus = !!conflict && host.contains(document.activeElement);
   const canShare = Boolean(stored && !hasDraft && !pending && !loadErrors.has(state.date));
-  if (!state.ready) { updateEditorContent(host, state.date, `<div class="sharedPagerHeading"><h3>Shared Pager · 00:00–07:00</h3></div><p>Save the four theatre positions above, then choose one nurse for each Pager turn.</p>`); return; }
+  const waitingHadFocus = host.querySelector('#sharedPagerPendingTheatre') === document.activeElement;
+  if (!state.ready) {
+    const warning = conflict && !pending ? `<p id="sharedPagerPendingTheatre" class="sharedPagerEditorStatus formMessage error" role="status" tabindex="-1">${escapeHtml(conflict)}</p>` : '';
+    const changed = updateEditorContent(host, state.date, `<div class="sharedPagerHeading"><h3>Shared Pager · 00:00–07:00</h3></div><p>Save the four theatre positions above, then choose one nurse for each Pager turn.</p>${warning}`);
+    if (changed && conflictHadFocus) host.querySelector<HTMLElement>('#sharedPagerPendingTheatre')?.focus();
+    return;
+  }
   if (checkingOrder(state)) {
     updateEditorContent(host, state.date, '<div class="sharedPagerHeading"><h3>Shared Pager order</h3></div><p role="status">Checking Pager order…</p>');
     return;
   }
-  const markup = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager order</h3></div><span class="sharedPagerDuration">${formatHours(each)} each${timing?.isClockChange ? ' · clock change' : ''}</span></div><p class="sharedPagerIntro">${escapeHtml(theatreSummary(state))}. Choose the agreed Pager order for 00:00–07:00. There is no automatic rotation.</p><p id="provisionalPagerEditHint">To reorder, choose “Clear turn” to free a nurse. Save to update everyone.</p><div class="sharedPagerOrderEditor">${current.map((name, index) => `<label><span>Pager turn ${index + 1}</span><select data-shared-pager-index="${index}" aria-label="Shared Pager turn ${index + 1}" ${index === 0 ? 'aria-describedby="provisionalPagerEditHint"' : ''} ${pending ? 'disabled' : ''}><option value="" ${name ? '' : 'disabled selected'}>${name ? 'Clear turn' : 'Select nurse'}</option>${state.nurses.map(option => { const usedElsewhere = current.some((chosen, chosenIndex) => chosenIndex !== index && chosen && sameNurse(chosen, option)); return `<option value="${escapeHtml(option)}" ${sameNurse(option, name) ? 'selected' : ''} ${usedElsewhere ? 'disabled' : ''}>${escapeHtml(professional(option))}</option>`; }).join('')}</select><span class="assignmentSelectedName" hidden aria-hidden="true"></span><small>${escapeHtml(slotSegments[index]?.label || '')}</small></label>`).join('')}</div><div class="sharedPagerEditorStatus${saveError && !pending ? ' formMessage error' : ''}" role="status">${pending ? 'Saving shared Pager order…' : refreshing ? 'Checking the shared Pager order…' : loadErrors.has(state.date) ? 'Pager order could not be refreshed. Retry before changing it.' : saveError ? escapeHtml(saveError) : hasDraft ? 'Unsaved Pager changes. Save before copying or emailing the new order.' : stored ? `Saved by ${escapeHtml(stored.updated_by || 'the team')}${stored.updated_at ? ` · ${escapeHtml(new Date(stored.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}` : 'Not saved yet. Select one nurse for each Pager part in the order agreed by the four nurses.'}</div><p id="sharedPagerWriteHelp" class="sharedPagerIntro" aria-live="polite" hidden></p><div class="sharedPagerActions"><button type="button" class="primary" data-shared-pager-save data-pager-save-ready="${complete && !loadErrors.has(state.date) && !pending}" aria-describedby="sharedPagerWriteHelp" disabled>${pending ? 'Saving…' : 'Save shared Pager order'}</button><button type="button" class="soft" data-shared-pager-copy ${canShare ? '' : 'disabled'}>Copy plan</button><button type="button" class="soft" data-shared-pager-email ${canShare ? '' : 'disabled'}>Email plan</button>${loadErrors.has(state.date) ? `<button type="button" data-pager-retry aria-disabled="${refreshing}">${refreshing ? 'Refreshing Pager order' : 'Retry refresh'}</button>` : ''}</div>`;
+  const markup = `<div class="sharedPagerHeading"><div><span class="sharedPagerEyebrow">4-nurse exception</span><h3>Shared Pager order</h3></div><span class="sharedPagerDuration">${formatHours(each)} each${timing?.isClockChange ? ' · clock change' : ''}</span></div><p class="sharedPagerIntro">${escapeHtml(theatreSummary(state))}. Choose the agreed Pager order for 00:00–07:00. There is no automatic rotation.</p><p id="provisionalPagerEditHint">To reorder, choose “Clear turn” to free a nurse. Save to update everyone.</p><div class="sharedPagerOrderEditor">${current.map((name, index) => `<label><span>Pager turn ${index + 1}</span><select data-shared-pager-index="${index}" aria-label="Shared Pager turn ${index + 1}" ${index === 0 ? 'aria-describedby="provisionalPagerEditHint"' : ''} ${pending || conflict ? 'disabled' : ''}><option value="" ${name ? '' : 'disabled selected'}>${name ? 'Clear turn' : 'Select nurse'}</option>${state.nurses.map(option => { const usedElsewhere = current.some((chosen, chosenIndex) => chosenIndex !== index && chosen && sameNurse(chosen, option)); return `<option value="${escapeHtml(option)}" ${sameNurse(option, name) ? 'selected' : ''} ${usedElsewhere ? 'disabled' : ''}>${escapeHtml(professional(option))}</option>`; }).join('')}</select><span class="assignmentSelectedName" hidden aria-hidden="true"></span><small>${escapeHtml(slotSegments[index]?.label || '')}</small></label>`).join('')}</div><div id="sharedPagerEditorStatus" class="sharedPagerEditorStatus${(saveError || conflict) && !pending ? ' formMessage error' : ''}" role="status">${pending ? 'Saving shared Pager order…' : refreshing ? 'Checking the shared Pager order…' : conflict ? escapeHtml(conflict) : loadErrors.has(state.date) ? 'Pager order could not be refreshed. Retry before changing it.' : saveError ? escapeHtml(saveError) : hasDraft ? 'Unsaved Pager changes. Save before copying or emailing the new order.' : stored ? `Saved by ${escapeHtml(stored.updated_by || 'the team')}${stored.updated_at ? ` · ${escapeHtml(new Date(stored.updated_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}` : ''}` : 'Not saved yet. Select one nurse for each Pager part in the order agreed by the four nurses.'}</div><p id="sharedPagerWriteHelp" class="sharedPagerIntro" aria-live="polite" hidden></p><div class="sharedPagerActions">${conflict && !pending ? '<button type="button" class="primary" data-pager-review aria-describedby="sharedPagerEditorStatus">Discard draft and review order</button>' : ''}<button type="button" class="primary" data-shared-pager-save ${conflict && !pending ? 'hidden' : ''} data-pager-save-ready="${complete && !loadErrors.has(state.date) && !pending && !conflict}" aria-describedby="sharedPagerWriteHelp" disabled>${pending ? 'Saving…' : 'Save shared Pager order'}</button><button type="button" class="soft" data-shared-pager-copy ${conflict && !pending ? 'hidden' : ''} ${canShare ? '' : 'disabled'}>Copy plan</button><button type="button" class="soft" data-shared-pager-email ${conflict && !pending ? 'hidden' : ''} ${canShare ? '' : 'disabled'}>Email plan</button>${loadErrors.has(state.date) ? `<button type="button" data-pager-retry aria-disabled="${refreshing}">${refreshing ? 'Refreshing Pager order' : 'Retry refresh'}</button>` : ''}</div>`;
   const changed = updateEditorContent(host, state.date, markup);
   updateEditorWriteGuard(host);
   if (!changed) return;
+  const review = host.querySelector<HTMLButtonElement>('[data-pager-review]');
+  if (conflictHadFocus && review) review.focus();
+  else if (waitingHadFocus) {
+    const feedback = host.querySelector<HTMLElement>('#sharedPagerEditorStatus');
+    if (feedback) { feedback.tabIndex = -1; feedback.focus(); }
+  }
+  review?.addEventListener('click', () => {
+    if (sharedPagerState().date !== state.date || saving.has(state.date)) return;
+    clearPagerDraft(state.date);
+    saveErrors.delete(state.date);
+    renderEditor(state.date);
+    host.querySelector<HTMLSelectElement>('[data-shared-pager-index]')?.focus();
+  });
   const retry = host.querySelector<HTMLButtonElement>('[data-pager-retry]');
   retry?.addEventListener('click', () => {
     if (retry.getAttribute('aria-disabled') === 'true') return;
@@ -291,11 +339,15 @@ function renderEditor(date?: string) {
     });
   });
   turns.forEach((select, index) => select.addEventListener('change', () => {
+    if (draftConflict(state.date)) return;
     const restoreFocus = document.activeElement === select;
     saveErrors.delete(state.date);
     const edited = turns.map(item => item.value);
-    if (savedOrder ? sameOrder(edited, savedOrder) : !edited.some(Boolean)) drafts.delete(state.date);
-    else drafts.set(state.date, edited);
+    if (savedOrder ? sameOrder(edited, savedOrder) : !edited.some(Boolean)) clearPagerDraft(state.date);
+    else {
+      if (!drafts.has(state.date)) draftBases.set(state.date, { nurses: [...state.nurses], order: [...(savedOrder || [])] });
+      drafts.set(state.date, edited);
+    }
     renderEditor(state.date);
     if (restoreFocus) host.querySelector<HTMLSelectElement>(`[data-shared-pager-index="${index}"]`)?.focus({ preventScroll: true });
   }));
@@ -409,7 +461,7 @@ function enhanceRosterCards(targetDate?: string) {
     }
   });
 }
-function renderAll(date?: string) { const target = String(baseForDate()?.date || ''); if (date && date !== target) { window.setTimeout(enhanceRosterCards, 40); return; } renderEditor(target); renderHero(target); renderBreaks(target); window.setTimeout(enhanceRosterCards, 40); }
+function renderAll(date?: string) { const target = String(baseForDate()?.date || ''); if (document.querySelector<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight !== target) document.getElementById('sharedPagerSaveNotice')?.remove(); if (date && date !== target) { window.setTimeout(enhanceRosterCards, 40); return; } renderEditor(target); renderHero(target); renderBreaks(target); window.setTimeout(enhanceRosterCards, 40); }
 async function prepare(date?: string) {
   const state = sharedPagerState(date);
   // Replace only out-of-date surfaces before waiting. A slow read must never
@@ -439,7 +491,7 @@ function startRealtime() {
   }).subscribe((result: string) => { if (result === 'SUBSCRIBED') { const date = String(baseForDate()?.date || ''); if (sharedPagerState(date).eligible) void fetchOrder(date, true).then(() => renderAll(date)); } });
 }
 function resetPrivateState() {
-  generation++; workflowSignatures.clear(); orderCache.clear(); fetches.clear(); drafts.clear(); loadErrors.clear(); saving.clear(); saveErrors.clear(); realtimeStarted = false;
+  generation++; workflowSignatures.clear(); orderCache.clear(); fetches.clear(); drafts.clear(); draftBases.clear(); loadErrors.clear(); saving.clear(); saveErrors.clear(); realtimeStarted = false;
   if (channel && g.supa?.removeChannel) void g.supa.removeChannel(channel); channel = null;
   clearEditorNameObservers();
   ['sharedPagerHero', 'sharedPagerEditor', 'sharedPagerBreaks'].forEach(id => document.getElementById(id)?.remove());
