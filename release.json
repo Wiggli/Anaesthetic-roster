@@ -1,9 +1,9 @@
 {
-  "version": "88.398",
+  "version": "88.399",
   "date": "31 December 2026",
-  "title": "Find role swaps",
+  "title": "Avoid double shares",
   "changes": [
-    "Find role swaps after saving cover."
+    "Wait for sharing before trying again."
   ],
   "update_policy": "quiet"
 }
