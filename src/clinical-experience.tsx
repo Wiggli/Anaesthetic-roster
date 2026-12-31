@@ -628,16 +628,16 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   }
   return <section ref={personal} className={offDuty ? "personalBreakSummary isOffDuty" : "personalBreakSummary"} aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     {selectedNight}
-    {!offDuty && <span className="personalBreakEyebrow">Your break</span>}
+    {!offDuty && !regularGroup && <span className="personalBreakEyebrow">Your break</span>}
     <div className="personalBreakMain">
       <div>
         <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}</div>
+        {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
         {!offDuty && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {hasGroup && <div className="personalBreakActions">
-      {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
       <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={jumpToBreak}>Jump to me <span aria-hidden="true">↓</span></Pressable>
     </div>}
     {!notice && !model.pending && !first && !second && <small>{coordinated ? model.breakLabel : 'No fixed break is listed for this assignment.'}</small>}
