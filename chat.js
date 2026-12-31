@@ -239,6 +239,31 @@ function chatScrollToUnread(host){
 }
 function chatNearBottom(host){return !host||host.scrollHeight-host.scrollTop-host.clientHeight<72}
 function chatScrollToBottom(host){if(host)requestAnimationFrame(function(){host.scrollTop=host.scrollHeight;chatScheduleReadCheck()})}
+// A deliberate jump must survive the keyboard closing or a viewport resize.
+// Stop following immediately if the nurse interacts again or leaves this thread.
+function chatJumpToLatest(kind,host){
+  if(!host||chatState.activeThreadKind!==kind||!chatVisible())return;
+  var owner=chatUser(),token=chatState.threadToken,finished=false,observer,frame=0,retry=0,deadline=0;
+  var events=['pointerdown','touchstart','wheel','keydown'];
+  function stop(){
+    if(finished)return;finished=true;
+    if(observer)observer.disconnect();cancelAnimationFrame(frame);clearTimeout(retry);clearTimeout(deadline);
+    events.forEach(function(event){document.removeEventListener(event,stop,true)});
+    window.removeEventListener('roster:viewchange',stop);
+  }
+  function follow(){
+    frame=0;if(finished)return;
+    if(owner!==chatUser()||token!==chatState.threadToken||chatState.activeThreadKind!==kind||!chatVisible()||document.visibilityState==='hidden'||!host.isConnected){stop();return}
+    if(host.scrollHeight-host.scrollTop-host.clientHeight>2)host.scrollTop=host.scrollHeight;
+    chatScheduleReadCheck();
+  }
+  function schedule(){if(!finished&&!frame)frame=requestAnimationFrame(follow)}
+  events.forEach(function(event){document.addEventListener(event,stop,{capture:true,passive:true})});
+  window.addEventListener('roster:viewchange',stop);
+  if(typeof ResizeObserver!=='undefined'){observer=new ResizeObserver(schedule);observer.observe(host)}
+  // WebKit can recalculate the scroll range after the initial frame without another scroll event.
+  schedule();retry=setTimeout(schedule,320);deadline=setTimeout(stop,650);
+}
 function chatScheduleReadCheck(){requestAnimationFrame(function(){requestAnimationFrame(function(){chatReadTeamIfAtBottom();chatReadPrivateIfAtBottom()})})}
 function chatBindMessageActions(node,message,kind){
   if(!node||!message||message.failed)return;
@@ -903,8 +928,8 @@ function chatBindUi(){
   chatBindComposerUi();
   var teamHost=chatEl('chatTeamMessages');if(teamHost)teamHost.addEventListener('scroll',function(){chatUpdateJump('team',teamHost);if(chatNearBottom(teamHost))chatReadTeamIfAtBottom()},{passive:true});
   var privateHost=chatEl('chatMessages');if(privateHost)privateHost.addEventListener('scroll',function(){chatUpdateJump('private',privateHost);if(chatNearBottom(privateHost))chatReadPrivateIfAtBottom()},{passive:true});
-  var teamNew=chatEl('chatTeamNewMessages');if(teamNew)teamNew.onclick=function(){chatScrollToBottom(teamHost);chatReadTeamIfAtBottom()};
-  var privateNew=chatEl('chatPrivateNewMessages');if(privateNew)privateNew.onclick=function(){chatScrollToBottom(privateHost);chatReadPrivateIfAtBottom()};
+  var teamNew=chatEl('chatTeamNewMessages');if(teamNew)teamNew.onclick=function(){chatJumpToLatest('team',teamHost)};
+  var privateNew=chatEl('chatPrivateNewMessages');if(privateNew)privateNew.onclick=function(){chatJumpToLatest('private',privateHost)};
   var replyAction=chatEl('chatMessageReplyBtn');if(replyAction)replyAction.onclick=chatReplyActionMessage;
   var teamCancel=chatEl('chatTeamReplyCancel');if(teamCancel)teamCancel.onclick=function(){chatClearReply('team')};var privateCancel=chatEl('chatPrivateReplyCancel');if(privateCancel)privateCancel.onclick=function(){chatClearReply('private')};
   var copy=chatEl('chatMessageCopyBtn');if(copy)copy.onclick=chatCopyActionMessage;

@@ -1,9 +1,9 @@
 {
-  "version": "88.406",
+  "version": "88.407",
   "date": "31 December 2026",
-  "title": "Break times first",
+  "title": "Reliable chat jump",
   "changes": [
-    "Show personal break times first."
+    "Reach new messages after keyboard dismissal."
   ],
   "update_policy": "quiet"
 }
