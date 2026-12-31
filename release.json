@@ -1,9 +1,9 @@
 {
-  "version": "88.409",
+  "version": "88.410",
   "date": "31 December 2026",
-  "title": "Night brief date",
+  "title": "Pager draft clarity",
   "changes": [
-    "Show the selected date and clear old briefs."
+    "Identify unavailable nurses in stale Pager drafts."
   ],
   "update_policy": "quiet"
 }
