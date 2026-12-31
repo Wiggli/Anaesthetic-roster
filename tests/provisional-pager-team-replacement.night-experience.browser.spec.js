@@ -53,6 +53,16 @@ for(const [width,height,theme,mode,newOrderSaved] of [[320,490,'dark','keyboard'
  const copy=editor.locator('[data-shared-pager-copy]'),email=editor.locator('[data-shared-pager-email]');
  await expect(save).toBeDisabled();await expect(save).toBeHidden();await expect(copy).toBeDisabled();await expect(copy).toBeHidden();await expect(email).toBeHidden();
  await expect(editor.getByRole('status')).toContainText('Staffing changed. Your draft was not saved.');
+ // The invalidated draft is read-only: identify the actual old nurse,
+ // rather than displaying the ordinary action 'Clear turn'.
+ const departed=await page.evaluate(n=>professionalName(n),f.names[3]);
+ await expect(turns.nth(3)).toBeDisabled();
+ await expect(turns.nth(3)).toHaveAccessibleName('Shared Pager turn 4 · unavailable');
+ await expect(turns.nth(3).locator('..').locator('span').first()).toHaveText('Pager turn 4 · unavailable');
+ await expect(turns.nth(3).locator('option:checked')).toHaveText(departed);
+ await expect(turns.nth(3)).toHaveValue(f.names[3]);
+ await expect(turns.nth(3).locator('option:checked')).toBeDisabled();
+
  const review=editor.getByRole('button',{name:'Discard draft and review order'});
  await expect(review).toBeVisible();await expect(review).toBeFocused();
  await expect(review).toHaveAccessibleDescription('Staffing changed. Your draft was not saved.');
