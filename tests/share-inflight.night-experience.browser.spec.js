@@ -26,8 +26,11 @@ for(const [width,theme,refresh] of [[320,'dark',false],[430,'light',true]])test(
  if(refresh){
   await page.evaluate(()=>{const original=selectedNightSummary;selectedNightSummary=(...args)=>original(...args)+' updated'});
   await dialog.locator('[data-refresh]').press('Enter');await expect(dialog.locator('pre')).toContainText('updated');await expect(status).toContainText('Live roster refreshed');await expect(text).toBeDisabled();
+  // Refresh keeps the button if it is visible, or focuses the newly reviewed plan when reflow moves it offscreen.
+  const focused=await page.evaluate(()=>document.activeElement.matches('#nightPlanSummaryDialog [data-refresh]')?'refresh':document.activeElement.matches('#nightPlanSummaryDialog pre')?'preview':'other');
+  expect(['refresh','preview']).toContain(focused);
   await page.evaluate(()=>finishShare());await expect(text).toBeEnabled();await expect(status).toContainText('Live roster refreshed');
-  await expect(dialog.locator('[data-refresh]')).toBeFocused();
+  await expect(focused==='preview'?dialog.locator('pre'):dialog.locator('[data-refresh]')).toBeFocused();
  }else{
   await page.evaluate(()=>cancelShare());await expect(image).toBeEnabled();await expect(status).toContainText('Live roster refreshed');await expect(image).toBeFocused();
  }

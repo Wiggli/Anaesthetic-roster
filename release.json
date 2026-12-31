@@ -1,9 +1,9 @@
 {
-  "version": "88.399",
+  "version": "88.400",
   "date": "31 December 2026",
-  "title": "Avoid double shares",
+  "title": "Clearer sharing",
   "changes": [
-    "Wait for sharing before trying again."
+    "Share options are easier to scan."
   ],
   "update_policy": "quiet"
 }
