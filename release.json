@@ -1,9 +1,9 @@
 {
-  "version": "88.400",
+  "version": "88.401",
   "date": "31 December 2026",
-  "title": "Clearer sharing",
+  "title": "Clear plan status",
   "changes": [
-    "Share options are easier to scan."
+    "Show plan status first in shared images."
   ],
   "update_policy": "quiet"
 }
