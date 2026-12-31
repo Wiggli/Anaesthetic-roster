@@ -1,9 +1,9 @@
 {
-  "version": "88.408",
+  "version": "88.409",
   "date": "31 December 2026",
-  "title": "Reset link context",
+  "title": "Night brief date",
   "changes": [
-    "Keep reset feedback tied to the email."
+    "Show the selected date and clear old briefs."
   ],
   "update_policy": "quiet"
 }
