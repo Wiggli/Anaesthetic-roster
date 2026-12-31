@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.409","31 December 2026","Night brief date",["Show the selected date and clear old briefs."],"quiet"],
   ["88.408","31 December 2026","Reset link context",["Keep reset feedback tied to the email."],"quiet"],
   ["88.407","31 December 2026","Reliable chat jump",["Reach new messages after keyboard dismissal."],"quiet"],
   ["88.406","31 December 2026","Break times first",["Show personal break times first."],"quiet"],
