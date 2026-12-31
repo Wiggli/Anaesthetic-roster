@@ -350,7 +350,8 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`rest
   if(view==='roster'){
    await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
    expect(await page.locator('.rosterExperienceCard').first().evaluate(el=>el.getAnimations().length)).toBe(0);
-   await expect(page.locator('.bottom')).toHaveClass(/dockFeedbackPaused/);
+   await expect(page.locator('.bottom [data-v=roster]')).toHaveAttribute('aria-current','page');
+   await expect(page.locator('.bottom')).not.toHaveClass(/dockFeedbackPaused/);
   }
   await page.screenshot({path:info.outputPath(`restrained-${view}.png`),fullPage:true});
  }
