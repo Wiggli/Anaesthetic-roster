@@ -1,9 +1,9 @@
 {
-  "version": "88.403",
+  "version": "88.404",
   "date": "31 December 2026",
-  "title": "Quicker Actions",
+  "title": "Readable colours",
   "changes": [
-    "Keep common actions close at hand on slow connections."
+    "Keep colour labels readable at larger text sizes."
   ],
   "update_policy": "quiet"
 }

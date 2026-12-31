@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+test.use({serviceWorkers:"block",hasTouch:true});
+for(const [width,height,root,theme] of [[320,490,26,'dark'],[320,600,32,'light'],[440,740,26,'light'],[320,650,16,'light'],[390,740,16,'dark']])test(`Appearance swatch labels fit their touch targets ${width} ${root} ${theme} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(({root,theme})=>{setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();document.documentElement.style.fontSize=root+'px';window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};},{root,theme});
+ const account=page.locator('#accountSheet');await page.locator('#accountBtn').click();await account.locator('[data-account-section=preferences]').click();
+ const heading=account.locator('#accountSheetTitle');
+ expect(await heading.evaluate(el=>{const r=document.createRange();r.selectNodeContents(el);return [...r.getClientRects()].length;})).toBe(1);
+ const accents=account.getByRole('group',{name:'Personal accent colour'}),buttons=accents.getByRole('button');await expect(buttons).toHaveCount(6);
+ await accents.scrollIntoViewIfNeeded();
+ const measure=group=>group.getByRole('button').evaluateAll(nodes=>nodes.map(el=>{const box=el.getBoundingClientRect(),label=el.querySelector('span'),range=document.createRange();range.selectNodeContents(label);return {label:label.textContent,button:[box.width,box.height],fits:[...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)}}));
+ const layout=await measure(accents);
+ await page.screenshot({path:info.outputPath('appearance-swatches.png')});
+ expect(layout,JSON.stringify(layout)).toEqual(layout.map(item=>({...item,fits:true})));
+ expect(layout.every(item=>Math.min(...item.button)>=44)).toBe(true);
+ const graphite=accents.getByRole('button',{name:'Graphite',exact:true});await graphite.press('Enter');await expect(graphite).toHaveAttribute('aria-pressed','true');await expect(account.locator('#saveProfileBtn')).toBeVisible();
+ await account.locator('#accountBackBtn').press('Enter');await account.locator('[data-account-section=shift]').press('Enter');
+ const shared=account.getByRole('group',{name:'Shift accent colour'});await shared.scrollIntoViewIfNeeded();
+ const sharedLayout=await measure(shared);await page.screenshot({path:info.outputPath('shift-swatches.png')});
+ expect(sharedLayout,JSON.stringify(sharedLayout)).toEqual(sharedLayout.map(item=>({...item,fits:true})));
+ expect(sharedLayout.every(item=>Math.min(...item.button)>=44)).toBe(true);
+ const sharedGraphite=shared.getByRole('button',{name:'Graphite',exact:true});await sharedGraphite.tap();await expect(sharedGraphite).toHaveAttribute('aria-pressed','true');expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});

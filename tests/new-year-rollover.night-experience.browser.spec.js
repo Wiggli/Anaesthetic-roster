@@ -1,0 +1,33 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true,timezoneId:'Europe/Malta'});
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[430,680,'light','touch']])test('New Year overnight keeps the selected operational date '+width+' @iphone',async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date('2026-12-31T18:00:00Z'));await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  window.fixtureClock=Date.parse('2026-12-31T17:59:50Z');appNowMs=()=>fixtureClock;appNow=()=>new Date(fixtureClock);
+  currentUser={id:'fixture-newyear',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  initialNightChosen=true;nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  appStorage.setItem('anaes_my_name',R.find(r=>r.date==='2026-12-31').first1);setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};checkSharedRevision=async()=>({changed:false});loadSharedData=async()=>true;
+  window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};
+  supa.rpc=async(name)=>({data:[],error:null});
+  setSharedSyncState('live','');render();show('today');goToAutomaticNight();
+ },{periods,theme});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter'),dock=page.locator('.bottom');
+ const advance=async utc=>page.evaluate(utc=>{fixtureClock=Date.parse(utc);lastSuccessfulSyncAt=appNow().toISOString();window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));},utc);
+ await expect(page.locator('#datePick')).toHaveValue('2026-12-31');
+ await advance('2026-12-31T18:00:10Z');await expect(page.locator('#datePick')).toHaveValue('2026-12-31');
+ await advance('2026-12-31T22:59:50Z');await expect(page.locator('#datePick')).toHaveValue('2026-12-31');
+ await advance('2026-12-31T23:00:10Z');await expect(page.locator('#datePick')).toHaveValue('2026-12-31');
+ await expect(page.locator('#personalNightCard .nightTimelineHead b')).toHaveText('First Part now');
+ await act(dock.locator('[data-v=breaks]'));await expect(page.locator('#breakDatePick')).toHaveValue('2026-12-31');
+ await act(dock.locator('[data-v=changes]'));await expect(page.locator('#changesDatePick')).toHaveValue('2026-12-31');
+ await advance('2027-01-01T05:59:59Z');await expect(page.locator('#changesDatePick')).toHaveValue('2026-12-31');
+ await advance('2027-01-01T06:00:01Z');await expect(page.locator('#changesDatePick')).toHaveValue('2027-01-04');
+ await act(dock.locator('[data-v=today]'));await expect(page.locator('#datePick')).toHaveValue('2027-01-04');
+ await page.screenshot({path:info.outputPath('next-rostered-night-after-year-rollover.png')});
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});
