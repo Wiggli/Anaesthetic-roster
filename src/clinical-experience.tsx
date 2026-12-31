@@ -1309,9 +1309,11 @@ export function renderPersonalNightExperience(model: PersonalNight) {
     }
   }
   const focused = document.activeElement;
-  const removedShortcut = model.action === 'absence' && focused instanceof HTMLElement &&
-    focused.matches('#personalNightCard .personalFactButton') &&
-    focused.closest<HTMLElement>('[data-personal-night]')?.dataset.personalNight === model.date ? focused : undefined;
+  const removedShortcut = focused instanceof HTMLElement &&
+    focused.closest<HTMLElement>('#personalNightCard [data-personal-night]')?.dataset.personalNight === model.date &&
+    ((model.action === 'absence' && focused.matches('.personalFactButton')) ||
+      (model.action === 'role' && focused.matches('.personalContextAction, .personalTeamTimeline > summary')))
+    ? focused : undefined;
   rootFor('personalNightCard')?.render(<PersonalNightCard model={model} removedShortcut={removedShortcut} />);
   rootFor('personalAllocationNotice')?.render(<PersonalPending model={model} />);
 }
