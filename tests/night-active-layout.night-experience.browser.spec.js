@@ -3,9 +3,9 @@ const {openReview}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 
-for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'light','touch']])test(`Current Night shows the full personal assignment above the dock ${mode} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[320,490,'light','touch'],[390,620,'dark','touch'],[440,620,'light','touch']])test(`Current Night shows the full personal assignment above the dock ${width} ${theme} ${mode} @iphone`,async({page},info)=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
- await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await page.clock.setFixedTime(new Date(width===320?'2026-11-21T16:00:00Z':'2026-11-21T19:00:00Z'));await openReview(page);
  const {date,next}=await page.evaluate(({periods,theme})=>{
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
   idx=R.findIndex(r=>r.date==='2026-11-21');
@@ -39,7 +39,13 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'li
  expect(first.focus[1]-first.focus[0]).toBeGreaterThanOrEqual(44);
  expect(first.freshness[1]-first.freshness[0]).toBeGreaterThanOrEqual(44);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
- await expect(page.locator('#nightSectionTitle')).toHaveAccessibleName('Good evening, Andre');
+ await expect(page.locator('#nightSectionTitle')).toHaveAccessibleName(width===320?'Good afternoon, Andre':'Good evening, Andre');
+ const controlGeometry=()=>page.evaluate(()=>{const freshness=document.querySelector('#nightFreshnessSignal'),focus=document.querySelector('#nightCalmToggle'),a=freshness.getBoundingClientRect(),b=focus.getBoundingClientRect(),range=new Range();range.selectNodeContents(freshness);const t=range.getBoundingClientRect();return {width:a.width,height:a.height,focusWidth:b.width,focusHeight:b.height,textFits:t.left>=a.left-1&&t.right<=a.right+1&&t.top>=a.top-1&&t.bottom<=a.bottom+1,noOverlap:a.right<=b.left||a.bottom<=b.top,sameRow:a.top<b.bottom&&b.top<a.bottom};});
+ let live=await controlGeometry();expect(live).toMatchObject({textFits:true,noOverlap:true,sameRow:true});expect(live.width).toBeGreaterThanOrEqual(44);expect(live.focusWidth).toBeGreaterThanOrEqual(44);
+ await page.evaluate(()=>{lastSuccessfulSyncAt=new Date(appNowMs()-185*60000).toISOString();NightIntelligence.refresh(0);});
+ await expect(page.locator('#nightFreshnessSignal')).toContainText('Last refreshed');
+ expect(await controlGeometry()).toMatchObject({textFits:true,noOverlap:true,sameRow:true});
+ await page.evaluate(()=>{lastSuccessfulSyncAt=appNow().toISOString();NightIntelligence.refresh(0);});
  await page.evaluate(()=>{fixtureClock+=20000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});
  await expect(timeline).toHaveText('Second Part now');
  await expect(page.locator('#datePick')).toHaveValue(date);
@@ -47,6 +53,13 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[440,620,'li
  await expect(page.locator('#nightFreshnessSignal')).toBeVisible();
  await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline','Showing the last loaded roster');render();});
  await expect(page.locator('#nightFreshnessSignal')).toContainText('Saved roster');
+ expect(await controlGeometry()).toMatchObject({textFits:true,noOverlap:true});
+ await page.screenshot({path:info.outputPath('current-night-offline-warning.png')});
  await expect(page.locator('#nightCalmToggle')).toBeVisible();
+ const toggle=page.locator('#nightCalmToggle'),freshness=page.locator('#nightFreshnessSignal'),act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await act(toggle);await expect(toggle).toHaveAccessibleName('Full view');
+ await act(freshness);const health=page.getByRole('dialog',{name:'App health'});await expect(health).toBeVisible();await act(health.getByRole('button',{name:'Close',exact:true}));await expect(health).toBeHidden();
+ await act(toggle);await expect(toggle).toHaveAccessibleName('Focus');
+ await expect(page.locator('#datePick')).toHaveValue(date);
  expect(await page.evaluate(()=>fixtureHandoverWrites)).toBe(0);
 });

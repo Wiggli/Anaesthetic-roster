@@ -1,9 +1,9 @@
 {
-  "version": "88.401",
+  "version": "88.402",
   "date": "31 December 2026",
-  "title": "Clear plan status",
+  "title": "More room for your duty",
   "changes": [
-    "Show plan status first in shared images."
+    "Show your assignment more clearly on short phones."
   ],
   "update_policy": "quiet"
 }
