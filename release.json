@@ -1,9 +1,9 @@
 {
-  "version": "88.394",
-  "date": "21 December 2026",
-  "title": "Keep focus when a break changes",
+  "version": "88.395",
+  "date": "31 December 2026",
+  "title": "Share a night assignment",
   "changes": [
-    "Breaks keeps keyboard focus on your row when a colleague moves your break."
+    "Open Quick actions and choose Share night plan to review the selected night. Share an image or text on supported phones, or send a live link that requires authorised access."
   ],
   "update_policy": "quiet"
 }

@@ -1,3 +1,4 @@
+import './plan-sharing';
 import { useProductReducedMotion } from './product-motion';
 import { createRoot } from 'react-dom/client';
 import { motion } from 'motion/react';

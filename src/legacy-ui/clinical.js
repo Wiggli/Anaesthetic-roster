@@ -370,9 +370,9 @@ function showNightPlanSummary(){
 	var breakLabel=breaks.closest('label'),breakNotice=find('breaks-unavailable');
 	nightDate.dateTime=date;nightDate.textContent=fmt(date);
 	function showBreakAvailability(pending){breakLabel.hidden=!!pending;breakNotice.hidden=!pending;breaks.disabled=!ready||pending}
-	function enable(v){ready=v;copy.disabled=!v;syncNightPlanCopy(copy);email.disabled=!v;breaks.disabled=!v||!breakNotice.hidden}
+	function enable(v){ready=v;sharing.enable(v);copy.disabled=!v;syncNightPlanCopy(copy);email.disabled=!v;breaks.disabled=!v||!breakNotice.hidden}
 	function clearPreview(){previewRevision++;enable(false);showBreakAvailability(false);preview='';pre.textContent='';pre.hidden=true}
-	function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked,showBreakAvailability);pre.textContent=preview;pre.hidden=false}
+	function renderPreview(){previewRevision++;preview=selectedNightSummary(date,breaks.checked,showBreakAvailability);pre.textContent=preview;pre.hidden=false;sharing.prepareImage()}
 	function active(){return dialog.open&&dialog.isConnected}
 	function authorised(){return currentUser===session&&startupAttempt===attempt&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
 	function nightExists(){return R.some(function(night){return night.date===date})}
@@ -404,6 +404,8 @@ function showNightPlanSummary(){
 	dialog.onclose=function(){clearPreview();dialog.remove()};
 	breaks.onchange=function(){if(ready&&authorised()){renderPreview();status.textContent='Preview updated. Review before sharing.'}};
 	refresh.onclick=reload;
+	var sharing=window.bindPlanSharing(dialog,APP_URL+'?view=night&date='+encodeURIComponent(date),date,canSend,
+		()=>preview,()=>previewRevision,active);
 	copy.onclick=async function(){
 		if(shareCopyOwner||!canSend())return;
 		var revision=previewRevision,failed;
@@ -414,7 +416,7 @@ function showNightPlanSummary(){
 		status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
 		if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));
 	};
-	email.onclick=function(){if(!canSend())return;previewRevision++;location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
+	email.onclick=function(){if(!canSend())return;previewRevision++;sharing.prepareImage();location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
 	document.body.appendChild(dialog);dialog.showModal();reload();
 }
 
