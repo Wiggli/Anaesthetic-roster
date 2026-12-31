@@ -419,10 +419,15 @@
   line-height: 1.35;
 }
 #nightFreshnessSignal[data-status-tone="warning"] { color: var(--status-warning); }
-/* Give the connection label its own line when enlarged text needs the space. */
+/* Keep routine freshness and Focus together; give warnings priority at large text sizes. */
 @media (max-width: 600px) {
   #today .nightIntelligenceCentre { container: night-controls / inline-size; }
+  #today #nightFreshnessSignal { min-width: 0; max-width: 100%; white-space: normal; }
   @container night-controls (max-width: 15em) {
+    #today .nightIntelligenceCentre:has(#nightFreshnessSignal[data-status-tone="warning"]) .nightIntelligenceSignalRow { grid-column: 1 / -1; }
+    #today .nightIntelligenceCentre:has(#nightFreshnessSignal[data-status-tone="warning"]) #nightCalmToggle { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+  }
+  @container night-controls (max-width: 13em) {
     #today .nightIntelligenceSignalRow { grid-column: 1 / -1; }
     #today #nightCalmToggle { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
   }
