@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.403","31 December 2026","Quicker Actions",["Keep common actions close at hand on slow connections."],"quiet"],
   ["88.402","31 December 2026","More room for your duty",["Show your assignment more clearly on short phones."],"quiet"],
   ["88.401","31 December 2026","Clear plan status",["Show plan status first in shared images."],"quiet"],
   ["88.400","31 December 2026","Clearer sharing",["Share options are easier to scan."],"quiet"],

@@ -1,9 +1,9 @@
 {
-  "version": "88.402",
+  "version": "88.403",
   "date": "31 December 2026",
-  "title": "More room for your duty",
+  "title": "Quicker Actions",
   "changes": [
-    "Show your assignment more clearly on short phones."
+    "Keep common actions close at hand on slow connections."
   ],
   "update_policy": "quiet"
 }
