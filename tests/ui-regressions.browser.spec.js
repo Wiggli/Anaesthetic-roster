@@ -984,6 +984,11 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
  const isTeam=kind==='team',conversation=isTeam?'team-fixture':'one',hostId=isTeam?'chatTeamMessages':'chatMessages';
  await page.setViewportSize({width,height:710});
  await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(()=>{
+  const v=new EventTarget();Object.assign(v,{height:innerHeight,width:innerWidth,offsetTop:0,offsetLeft:0,scale:1});
+  Object.defineProperties(v,{pageTop:{get:()=>scrollY+v.offsetTop},pageLeft:{get:()=>scrollX}});
+  Object.defineProperty(window,'visualViewport',{get:()=>v});
+ });
  await chatThreadReview(page);
  // Keep synthetic rows measurable even in headless Chromium without phone glyph metrics.
  if(browserName==='chromium')await page.addStyleTag({content:'#chat .chatTeamLine,#chat .chatTeamMessage,#chat .chatPrivateBubble,#chat .chatBubble{min-height:44px}'});
@@ -1002,11 +1007,9 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
  else await page.getByRole('button',{name:'Open conversation with First Colleague'}).click();
  const host=page.locator('#'+hostId),jump=page.getByRole('button',{name:`Jump to new ${kind} messages`});
  await expect(host).toContainText('Earlier conversation 43');
- await page.evaluate(()=>{
-  document.body.classList.add('keyboardVisible');
-  const st=document.documentElement.style;
-  st.setProperty('--app-viewport-height','420px');st.setProperty('--app-viewport-offset-top','60px');
- });
+ await page.locator(isTeam?'#chatTeamInput':'#chatMessageInput').focus();
+ await page.evaluate(()=>{visualViewport.height=420;visualViewport.offsetTop=60;visualViewport.dispatchEvent(new Event('resize'))});
+ await expect(page.locator('body')).toHaveClass(/keyboardVisible/);
  await expect.poll(()=>page.locator('#chat .chatConversationPane').evaluate(el=>Math.round(el.getBoundingClientRect().bottom))).toBeLessThanOrEqual(480);
  await host.evaluate(el=>{el.scrollTop=110});
  await expect.poll(()=>host.evaluate(el=>el.scrollTop===110&&el.scrollHeight-el.scrollTop-el.clientHeight>72)).toBe(true);
@@ -1029,6 +1032,13 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
  await jump.focus();
  await expect(jump).toBeFocused();
  await page.keyboard.press('Enter');
+ // A keyboard dismissal can resize the scroll host after the activation frame.
+ await page.evaluate(hostId=>{window.fixtureKeyboardDismissed=false;setTimeout(()=>{
+  visualViewport.height=innerHeight;visualViewport.offsetTop=0;visualViewport.dispatchEvent(new Event('resize'));
+  // Reproduce the 72px scroll-range drift observed on WebKit as the keyboard closes.
+  requestAnimationFrame(()=>{const el=document.getElementById(hostId);el.scrollTop=Math.max(0,el.scrollHeight-el.clientHeight-72);window.fixtureKeyboardDismissed=true});
+ },90)},hostId);
+ await page.waitForFunction(()=>window.fixtureKeyboardDismissed);
  await expect(jump).toBeHidden();
  await expect.poll(()=>host.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)).toBeLessThan(3);
  await expect(page.locator('#chatUnreadBadge')).toBeHidden();
@@ -1044,6 +1054,27 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
   const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   return r.top>=host.top&&r.bottom<=host.bottom+1&&el.contains(hit);
  })).toBe(true);
+ // New deliberate scrolling must cancel any bounded jump correction.
+ await host.evaluate(el=>{el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:-120}));el.scrollTop=110});
+ await expect.poll(()=>host.evaluate(el=>el.scrollTop)).toBe(110);
+ await page.evaluate(()=>window.chatReview.accept({...window.incoming,id:46,body:'Second synthetic arrival'}));
+ await expect(jump).toBeVisible();await jump.focus();await page.keyboard.press('Enter');
+ await host.evaluate(el=>{el.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:-120}));el.scrollTop=110});
+ await page.waitForTimeout(700);
+ expect(await host.evaluate(el=>el.scrollTop)).toBe(110);
+ if(!isTeam){
+  // Programmatic conversation replacement also invalidates the jump token,
+  // without relying on pointer/keyboard cancellation.
+  await page.evaluate(()=>window.chatReview.accept({...window.incoming,id:47,body:'Third synthetic arrival'}));
+  await expect(jump).toBeVisible();await jump.focus();await page.keyboard.press('Enter');
+  await page.evaluate(async()=>{window.longChat=window.longChat.map(m=>({...m,conversation_id:'two',body:'Second conversation only '+m.id}));await window.chatReview.open('two')});
+  await expect(host).toContainText('Second conversation only');
+  await expect(host).not.toContainText('Third synthetic arrival');
+  await expect.poll(()=>host.evaluate(el=>el.scrollHeight-el.scrollTop-el.clientHeight)).toBeLessThan(3);
+  await host.evaluate(el=>{el.scrollTop=110});
+  await page.waitForTimeout(700);
+  expect(await host.evaluate(el=>el.scrollTop)).toBe(110);
+ }
 });
 
 async function openHelpRelease(page,label){
