@@ -1,9 +1,9 @@
 {
-  "version": "88.407",
+  "version": "88.408",
   "date": "31 December 2026",
-  "title": "Reliable chat jump",
+  "title": "Reset link context",
   "changes": [
-    "Reach new messages after keyboard dismissal."
+    "Keep reset feedback tied to the email."
   ],
   "update_policy": "quiet"
 }
