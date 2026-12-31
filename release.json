@@ -1,9 +1,9 @@
 {
-  "version": "88.405",
+  "version": "88.406",
   "date": "31 December 2026",
-  "title": "Readable absence choices",
+  "title": "Break times first",
   "changes": [
-    "Show the full absence selection when text is clipped."
+    "Show personal break times first."
   ],
   "update_policy": "quiet"
 }
