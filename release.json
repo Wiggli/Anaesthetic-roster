@@ -1,9 +1,9 @@
 {
-  "version": "88.410",
-  "date": "31 December 2026",
-  "title": "Pager draft clarity",
+  "version": "88.411",
+  "date": "1 January 2027",
+  "title": "Roster actions first",
   "changes": [
-    "Identify unavailable nurses in stale Pager drafts."
+    "Keep staffing, breaks and sharing above the AI shortcut."
   ],
   "update_policy": "quiet"
 }

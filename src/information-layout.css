@@ -1619,3 +1619,9 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
     overflow-wrap: anywhere;
   }
 }
+
+/* Keep roster work visible first on short, narrow phones. */
+@media(max-width:360px) and (max-height:580px) {
+  #quickActionsSheet .quickActionsFocused { gap:6px; }
+  #quickActionsSheet .quickActionsFocused .quickActionsContextBar { padding-block:6px; }
+}
