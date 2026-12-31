@@ -466,6 +466,9 @@
 #changes #syncStatus:focus-visible, #breaks #breakPlanLive:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 .pagerCoverNote { margin: 3px 0 10px; color: var(--text-secondary); line-height: 1.4; }
+#roleSwapHelp { font-size: var(--unified-type-caption); }
+#changes:not(.fourNurseWorkflow) .nightRoleEditor>summary b { font-size: var(--unified-type-body); line-height:1.35; }
+#changes:not(.fourNurseWorkflow) .nightRoleEditor>summary small { font-size: var(--unified-type-caption); line-height:1.4; color:var(--text-secondary); }
 
 .pagerTheatreTimeline summary { padding-block: 9px; color: var(--text-secondary); cursor: pointer; }
 #today .personalTeamTimeline summary {

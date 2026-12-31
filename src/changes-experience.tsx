@@ -1187,7 +1187,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
 
   return <details className="nightRoleEditor" open={model.mode === '4' || model.open}>
     <summary onClick={event => { if (model.saving) event.preventDefault(); }}>
-      <span><b>{model.mode === '4' ? 'Theatre positions · 4 nurses' : 'Edit assignments'}</b>{(model.stored || model.dirty || model.mode === '4') && <small>{model.summary}</small>}</span>
+      <span><b>{model.mode === '4' ? 'Theatre positions · 4 nurses' : 'Edit assignments'}</b><small>{model.stored || model.dirty || model.mode === '4' ? model.summary : 'Swap roles for this night only'}</small></span>
       <span aria-hidden="true">›</span>
     </summary>
     <div className="nightRoleEditorBody">
