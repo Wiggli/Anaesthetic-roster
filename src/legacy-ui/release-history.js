@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.399","31 December 2026","Avoid double shares",["Wait for sharing before trying again."],"quiet"],
   ["88.398","31 December 2026","Find role swaps",["Find role swaps after saving cover."],"quiet"],
   ["88.397","31 December 2026","Clearer Pager and assignment reviews",["Safer Pager saves and plan review, clearer Chat and staffing screens."],"quiet"],
   ["88.396","31 December 2026","Focus on your new allocation",["Night keeps focus on your role when live cover assigns you."],"quiet"],

@@ -38,6 +38,8 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 	const find=(key:string)=>dialog.querySelector<HTMLButtonElement>('[data-'+key+']')!;
 	const status=dialog.querySelector<HTMLElement>('[data-status]')!;
 	var image=find('image'),text=find('text'),link=find('link'),file:File|null=null;
+	let ready=false,sending=false;
+	const updateControls=()=>{image.disabled=text.disabled=link.disabled=!ready||sending};
 	text.hidden=typeof navigator.share!=='function';
 	function prepareImage(){
 		file=null;image.hidden=true;
@@ -50,19 +52,28 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 		}).catch(function(){/* Text and copy remain available. */});
 	}
 	async function sendPlan(kind:'image'|'text'|'link'){
-		if(!canSend())return;
-		var revision=revisionOf();
+		if(sending||!canSend()||kind==='image'&&!file)return;
+		const trigger=kind==='image'?image:kind==='text'?text:link;
+		const revision=revisionOf(),restoreFocus=document.activeElement===trigger;
+		const copyLink=kind==='link'&&typeof navigator.share!=='function';
+		const pending=copyLink?'Copying live link…':'Opening share options…',previous=status.textContent;
+		sending=true;updateControls();status.textContent=pending;
 		try{
-			if(kind==='link'&&typeof navigator.share!=='function'){
+			if(copyLink){
 				await navigator.clipboard.writeText(url);
 				if(active()&&revision===revisionOf())status.textContent='Live link copied. Sign-in required.';
 				return;
 			}
-			if(kind==='image'&&!file)return;
 			await navigator.share(kind==='image'?{files:[file!]}:kind==='text'?{text:preview()}:{url:url});
 		}catch(error){
-			if(active()&&revision===revisionOf()&&!(error instanceof Error&&error.name==='AbortError'))
-				status.textContent='Sharing unavailable. Try Copy for Messenger or Email plan.';
+			const cancelled=typeof error==='object'&&error!==null&&'name' in error&&error.name==='AbortError';
+			if(active()&&revision===revisionOf()&&!cancelled)status.textContent='Sharing unavailable. Try Copy for Messenger or Email plan.';
+		}finally{
+			sending=false;updateControls();
+			if(active()&&revision===revisionOf()){
+				if(status.textContent===pending)status.textContent=previous;
+				if(restoreFocus&&!trigger.hidden&&!trigger.disabled&&(document.activeElement===document.body||document.activeElement===dialog))trigger.focus({preventScroll:true});
+			}
 		}
 	}
 	image.onclick=function(){sendPlan('image')};
@@ -70,7 +81,7 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 	link.onclick=function(){sendPlan('link')};
 	if(typeof navigator.share!=='function')link.textContent='Copy live link';
 	return {prepareImage,enable(value:boolean){
-		image.disabled=text.disabled=link.disabled=!value;
+		ready=value;updateControls();
 		if(!value)file=null;
 	}};
 }
