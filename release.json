@@ -1,9 +1,9 @@
 {
-  "version": "88.395",
+  "version": "88.396",
   "date": "31 December 2026",
-  "title": "Share a night assignment",
+  "title": "Focus on your new allocation",
   "changes": [
-    "Open Quick actions and choose Share night plan to review the selected night. Share an image or text on supported phones, or send a live link that requires authorised access."
+    "Night keeps focus on your role when live cover assigns you."
   ],
   "update_policy": "quiet"
 }

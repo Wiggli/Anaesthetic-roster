@@ -2563,3 +2563,7 @@ On a 320px phone with extra-large text, the inbox timestamp narrowed a colleague
 A same-night theatre role swap could move a nurse to the other break group and leave keyboard focus on the page body. Keep the pending focus return through a subsequent render, targeting only the focused nurse’s original night and never overriding a newer focus choice. The change does not alter duty, staffing, break periods or shared writes.
 
 The Night-to-Breaks shortcut now cancels its pending focus handoff once another control receives focus, even if a refresh subsequently removes that control. This stops delayed navigation focus from overwriting the newer Jump to me action.
+
+### 88.396 · Focus on your new allocation
+
+Rebase the selected-night focus fix onto the published assignment-sharing release. When live cover removes the Review assignments shortcut or the team timeline, return keyboard focus to the new personal role only on that date. Preserve focus the nurse has moved elsewhere. Synthetic mobile Chromium and WebKit checks cover nearby Night and Share flows without roster writes or external sends.
