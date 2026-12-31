@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.395","31 December 2026","Share a night assignment",["Open Quick actions and choose Share night plan to review the selected night. Share an image or text on supported phones, or send a live link that requires authorised access."],"quiet"],
   ["88.394","21 December 2026","Keep focus when a break changes",["Breaks keeps keyboard focus on your row when a colleague moves your break."],"quiet"],
   ["88.393","21 December 2026","Give chat names room on narrow phones",["With extra-large text on narrow phones, direct messages make more room for colleagues’ names without hiding message times or unread counts."],"quiet"],
   ["88.392","21 December 2026","Keep absence reasons readable in landscape",["With extra-large text, the absence form has room for the full reason when you turn your phone sideways."],"quiet"],
