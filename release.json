@@ -1,9 +1,9 @@
 {
-  "version": "88.396",
+  "version": "88.397",
   "date": "31 December 2026",
-  "title": "Focus on your new allocation",
+  "title": "Clearer Pager and assignment reviews",
   "changes": [
-    "Night keeps focus on your role when live cover assigns you."
+    "Safer Pager saves and plan review, clearer Chat and staffing screens."
   ],
   "update_policy": "quiet"
 }

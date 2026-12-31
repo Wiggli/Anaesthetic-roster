@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.396","date":"31 December 2026","title":"Focus on your new allocation","changes":["Night keeps focus on your role when live cover assigns you."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V88.396 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.397","date":"31 December 2026","title":"Clearer Pager and assignment reviews","changes":["Safer Pager saves and plan review, clearer Chat and staffing screens."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V88.397 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -503,7 +503,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.396" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.397" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1675,7 +1675,7 @@ function workflowNeedsConfirmation(base,decisionTasks){
 
 function updateChangesWorkflow(base,plan){
 	if(!changesViewPrepared)return;
-	var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton&&refreshButton.dataset&&refreshButton.dataset.rosterNight;
+	var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton?.dataset?.rosterNight;
 	if(refreshDate&&refreshDate!==base.date)formMessage('allocationFormMessage','');
 	var four=plan.count===4,taskDetails=workflowTaskDetails(base,plan),tasks=taskDetails.length;
 	var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
@@ -2367,8 +2367,8 @@ async function resetNightRoleOverride(base){
 }
 
 var confirmationRosterRefresh=null;
-function confirmationRefreshPending(){
-	return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt);
+function confirmationRefreshPending(unverified){
+	return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt)||unverified&&byId('refreshConfirmationBtn')?.dataset?.rosterNight===cur().date;
 }
 
 function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked,staleDraft){
@@ -2377,7 +2377,7 @@ function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocke
 	var button=byId('saveAllocationsBtn');
 	if(button){
 		button.classList.toggle('hidden',!confirmNeeded);
-		button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending()||staleDraft?'true':'false';
+		button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending(true)||staleDraft?'true':'false';
 		button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
 		if(!allocationSaveInFlight)button.textContent='Confirm plan';
 	}
@@ -2870,6 +2870,7 @@ async function refreshAfterUnverifiedConfirmation(event){
 	try{fresh=navigator.onLine&&!!(await loadSharedData({background:true}))&&!forcedOfflineSession}catch(error){}
 	finally{if(confirmationRosterRefresh===request)confirmationRosterRefresh=null}
 	if(currentUser!==request.user||startupAttempt!==request.session||!currentUserProfile)return;
+	if(fresh&&button.dataset.rosterNight===date)setConfirmationRefreshAction('');
 	updateAllocationSaveControl(cur());
 	if(!sheet.open||sheet.dataset.rosterNight!==date||cur().date!==date)return;
 	var active=document.activeElement,restoreFocus=active===button||active===document.body||active===sheet;
@@ -2892,7 +2893,7 @@ async function refreshAfterUnverifiedConfirmation(event){
 
 async function saveFinalAllocationsV2510(event){
 	if(event&&event.preventDefault)event.preventDefault();
-	if(allocationSaveInFlight||confirmationRefreshPending()||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
+	if(allocationSaveInFlight||confirmationRefreshPending(true)||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
 	var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
 	var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
 	var review=window.keepCoverReview?.(button);
@@ -3653,7 +3654,7 @@ function featureEducationPage(key){
   if(key==='chat')return'<div class="onboardingProductPreview featureChatPreview" aria-hidden="true"><span>'+interfaceIcon('chat')+'</span><div><i></i><i></i><i></i></div></div><span class="onboardingEyebrow">Team Chat</span><h2 id="onboardingTitle">Team chat, when you need it.</h2><p>Open Actions, then Chat. In Direct messages, tap Unread only to find unread chats. Drafts stay in their chat.</p><div class="onboardingFeatureList"><div><b>Team</b><span>All approved members, across shifts</span></div><div><b>Private</b><span>Message one registered team member</span></div><div><b>Alerts</b><span>Notifications are optional and can be changed in Account</span></div><div><b>Safety</b><span>Roster coordination only, never patient-identifiable or clinical information</span></div></div><p class="onboardingFootnote">Chat never changes the roster. Record an agreed staffing or role change separately in Changes.</p>';
   if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Add an absence or overtime and check the selected date before saving. The return shortcut beneath the date opens the current or next roster night. If the roster moves while you are editing, Return to draft night keeps your entry on its original date. Assignments also stays with its original night if the date moves. The staffing list shows who is working; each more button is for correcting or removing that record.</p><p>The normal calculated roster is automatic. Open Assignments for combined cover and role choices. Fill any vacancies and save the team. Optional night-only changes live under Edit assignments once the required cover is saved, with a reason and a separate save.</p><p>With six nurses and cover in place, choose the agreed First Part nurse in Changes. Check Second Part and tap Save Pager order. With seven nurses, save the team, then use Set Pager times to draw or assign the turns.</p><p>Closing the sheet keeps unsaved choices on this device. If confirmation is unverified, use Refresh roster to check without sending again. Once confirmed, tap View breaks to open the same night’s schedule. Activity records saved changes and is also available on Night.</p>';
 
-  return'<span class="onboardingEyebrow">Breaks</span><h2 id="onboardingTitle">Your break, then the groups.</h2><p>Your card shows your break or why none is listed. Tap Jump to me there to go to your name in the break group. First break and Second break list their times beside the names, using the same saved allocation as Night. If coverage is short, use Review staffing. With seven nurses and no agreed Pager times, Set Pager times opens the order for the selected night. The return shortcut reopens the current or next night.</p><div class="onboardingFeatureList"><div><b>Theatre parts</b><span>First Part takes Second break; Second Part takes First break</span></div><div><b>Labour Ward / Pager</b><span>At five nurses, full-night cover coordinates a break when clinical cover allows. At seven, Pager turns start at 23:30 and the three nurses coordinate their breaks around cover.</span></div><div><b>Clock changes</b><span>Duty and break periods follow the equal real-time handover automatically</span></div></div>'
+  return'<span class="onboardingEyebrow">Breaks</span><h2 id="onboardingTitle">Your break, then the groups.</h2><p>Your card shows your break or why none is listed. Tap Jump to me there to go to your name in the break group. First break and Second break list their times beside the names, using the same saved allocation as Night. If coverage is short, use Review staffing. With seven nurses, open Set Pager times to choose <b>23:30 or midnight</b> for three equal turns ending at 07:00. The return shortcut reopens the current or next night.</p><div class="onboardingFeatureList"><div><b>Theatre parts</b><span>First Part takes Second break; Second Part takes First break</span></div><div><b>Labour Ward / Pager</b><span>At five nurses, full-night cover coordinates a break when clinical cover allows. At seven, coordinate breaks around the agreed Pager turns.</span></div><div><b>Clock changes</b><span>Duty and break periods follow the equal real-time handover automatically</span></div></div>'
 }
 function appGuidePage(){
   return'<span class="onboardingEyebrow">Tutorial & app guide</span><h2 id="onboardingTitle">Learn the whole app or jump to one feature.</h2><p>The complete tutorial and these short lessons are built from the same current feature guide.</p><div class="appGuideList appGuideListExpanded"><button type="button" class="appGuidePrimary" data-guide-action="tutorial"><span class="appGuideIcon">▶</span><span><b>Replay complete tutorial</b><small>All current and recently added features, step by step</small></span><i>›</i></button><button type="button" data-guide-feature="night"><span class="appGuideIcon">'+interfaceIcon('night')+'</span><span><b>Night</b><small>Your assignment, timeline, Team allocation and activity</small></span><i>›</i></button><button type="button" data-guide-feature="changes"><span class="appGuideIcon">'+interfaceIcon('staffing')+'</span><span><b>Changes</b><small>Staffing, cover assignments and activity on one page</small></span><i>›</i></button><button type="button" data-guide-feature="actions"><span class="appGuideIcon">+</span><span><b>Actions</b><small>Absence, overtime, review, messaging and sharing shortcuts</small></span><i>›</i></button><button type="button" data-guide-feature="breaks"><span class="appGuideIcon">'+interfaceIcon('task')+'</span><span><b>Breaks</b><small>Your break and the shared schedule</small></span><i>›</i></button><button type="button" data-guide-feature="chat"><span class="appGuideIcon">'+interfaceIcon('chat')+'</span><span><b>Team Chat</b><small>Shared shift chat, private messages and optional alerts</small></span><i>›</i></button><button type="button" data-guide-feature="roster"><span class="appGuideIcon">☷</span><span><b>Full roster</b><small>The wider published roster and role groups</small></span><i>›</i></button><button type="button" data-guide-feature="account"><span class="appGuideIcon">Aa</span><span><b>Account & Personalise</b><small>Me, Our Shift, appearance, notifications and passkeys</small></span><i>›</i></button><button type="button" data-guide-action="share"><span class="appGuideIcon">↗</span><span><b>Share & install</b><small>QR code, phone sharing and install help</small></span><i>›</i></button><button type="button" data-guide-action="updates"><span class="appGuideIcon">↺</span><span><b>What’s new & version history</b><small>Latest improvements and every previous release</small></span><i>›</i></button></div>'

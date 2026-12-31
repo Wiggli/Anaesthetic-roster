@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import './tailwind.css';
 import './coherent-shell';
 import './product-interactions';
+import './confirmation-focus';
 import { onRosterEvent } from './contracts';
 
 function LaunchMotto() {
@@ -239,12 +240,33 @@ window.addEventListener('roster:admin-accounts', (event: Event) => {
 });
 
 let quickActionsRequest = 0;
+const quickActionsPointerUse = new WeakSet<HTMLElement>();
+window.addEventListener('pointerdown', event => {
+  const target = event.target as Element | null;
+  const host = target?.closest<HTMLElement>('#quickActionsExperience');
+  const sheet = host?.closest('dialog');
+  if (!host || host.dataset.reactReady === 'true' || !sheet?.open || quickActionsPointerUse.has(host)) return;
+  quickActionsPointerUse.add(host);
+  sheet.addEventListener('close', () => quickActionsPointerUse.delete(host), { once: true });
+}, true);
 window.addEventListener('roster:quick-actions', (event: Event) => {
   if (document.body.classList.contains('authPending')) return;
   const model = (event as CustomEvent).detail;
   const request = ++quickActionsRequest;
   import('./quick-actions').then(({ renderQuickActions }) => {
-    if (request === quickActionsRequest) renderQuickActions(model);
+    if (request !== quickActionsRequest || document.body.classList.contains('authPending')) return;
+    const sheet = document.getElementById('quickActionsSheet') as HTMLDialogElement | null;
+    const host = document.getElementById('quickActionsExperience');
+    if (sheet?.open && host && host.dataset.reactReady !== 'true' &&
+      (host.contains(document.activeElement) || quickActionsPointerUse.has(host))) {
+      // Keep the first sheet's buttons stable while a nurse is using them.
+      // Replacing a focused or pressed fallback control can swallow its action.
+      sheet.addEventListener('close', () => {
+        if (request === quickActionsRequest && !sheet.open && !document.body.classList.contains('authPending')) renderQuickActions(model);
+      }, { once: true });
+      return;
+    }
+    renderQuickActions(model);
   }).catch(() => { /* The fallback action rows remain available. */ });
 });
 

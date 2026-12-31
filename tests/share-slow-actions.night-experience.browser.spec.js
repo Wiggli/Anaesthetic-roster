@@ -1,0 +1,67 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+const early=['23:30–02:00','02:00–04:30','04:30–07:00'],midnight=['00:00–02:20','02:20–04:40','04:40–07:00'];
+for(const [width,height,theme,mode,fromMidnight] of [[320,490,'dark','keyboard',false],[375,590,'dark','touch',true],[440,620,'light','touch',false],[812,390,'dark','keyboard',true]])test(`Share action remains usable when the Actions enhancement arrives slowly ${width} @iphone`,async({page},info)=>{
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ let release,seen=false;const held=new Promise(resolve=>release=resolve);await page.route('**/quick-actions-*.js',async route=>{seen=true;await held;await route.continue()});
+ try{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme,fromMidnight,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  const base=cur(),next=R[idx+1],date=base.date;nightSelectionMode='manual';initialNightChosen=true;nightChanges={};labourOrders={};nightRoleOverrides={};nightPlanStatuses={};
+  const cover=(b,suffix)=>[{id:'reliever-'+suffix,nurse_name:'Fixture Relief '+suffix,allocation_key:'reliever'},{id:'seventh-'+suffix,nurse_name:'Fixture Seventh '+suffix,allocation_key:'seventh'}];
+  nightOvertime={[date]:cover(base,'Current'),[next.date]:cover(next,'Next')};
+  const reason=mn=>mn?'Agreed Pager turns (00:00)':PAGER_MANUAL_REASON;
+  const attach=b=>{const r=applyChanges(b),assignments={mode:'7',...Object.fromEntries(SEVEN_NIGHT_ROLE_KEYS.map(key=>[key,r[key]]))};nightRoleOverrides[b.date]={reason:reason(fromMidnight),assignments,updated_at:b.date+'T21:59:00Z'};return {assignments,people:threeWayPagerNames(r).map(professionalName)}};
+  const current=attach(base);attach(next);
+  currentUser={id:'fixture-share-pager-retime',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  checkSharedRevision=async()=>({changed:false});window.fixtureReads=0;loadSharedData=async()=>{fixtureReads++;render();setSharedSyncState('live','');return true};
+  window.fixtureCopies=[];window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>fixtureCopies.push(text)}});
+  window.retimeFixture=night=>{nightRoleOverrides[night]={...nightRoleOverrides[night],reason:reason(!fromMidnight),updated_at:night+'T22:10:00Z'};render()};
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top',width<=440?'47px':'0px');root.style.setProperty('--app-safe-bottom',width<=440?'34px':'21px');
+  setSharedSyncState('live','');render();show('today');return {date,next:next.date,...current};
+ },{periods,theme,fromMidnight,width});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ const before=fromMidnight?midnight:early,after=fromMidnight?early:midnight;
+ await act(page.locator('.bottom').getByRole('button',{name:'Quick actions'}));
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});const share=actions.getByRole('button',{name:/Share night plan/});
+ await expect.poll(()=>seen).toBe(true);
+ if(mode==='touch')await share.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:1,isPrimary:true,bubbles:true});
+ else {await share.focus();await expect(share).toBeFocused()}
+ const response=page.waitForResponse(r=>r.url().includes('/quick-actions-'));release();await response;
+ await page.waitForTimeout(500);
+ await expect(actions.locator('.quickActionsFallback')).toBeVisible({timeout:1500});
+ if(mode==='keyboard')await expect(share).toBeFocused();
+ await page.screenshot({path:info.outputPath('actions-stable-before-share.png')});
+ await act(share);
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'});
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ await expect(copy).toBeEnabled();await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ for(const time of before)await expect(preview).toContainText(time);
+ for(const person of fixture.people)await expect(preview).toContainText(person);
+ await copy.focus();await page.evaluate(next=>retimeFixture(next),fixture.next);
+ await expect(copy).toBeEnabled();await expect(copy).toBeFocused();
+ for(const time of before)await expect(preview).toContainText(time);
+ await page.evaluate(date=>retimeFixture(date),fixture.date);
+ await expect(copy).toBeDisabled();await expect(preview).toBeHidden();await expect(refresh).toBeFocused();
+ await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ expect(await page.evaluate(()=>fixtureCopies)).toEqual([]);
+ await act(refresh);await expect(copy).toBeEnabled();
+ for(const time of after)await expect(preview).toContainText(time);
+ for(const time of before)await expect(preview).not.toContainText(time);
+ for(const person of fixture.people)await expect(preview).toContainText(person);
+ await expect(preview).not.toContainText(/Fixture Relief Next|Fixture Seventh Next/);
+ await page.screenshot({path:info.outputPath('share-refreshed-pager-times.png')});
+ const text=await preview.textContent();await act(copy);await expect(sheet.getByRole('status')).toContainText('Copied.');
+ expect(await page.evaluate(date=>[fixtureCopies,fixtureWrites,nightRoleOverrides[date].assignments],fixture.date)).toEqual([[text],0,fixture.assignments]);
+ await act(close);await expect(sheet).toBeHidden();await expect(page.locator('#datePick')).toHaveValue(fixture.date);
+ await act(page.locator('.bottom').getByRole('button',{name:'Quick actions'}));
+ await expect(actions.locator('.quickActionsFallback')).toHaveCount(0);
+ await expect(actions.getByRole('button',{name:'Share night plan',exact:true})).toBeVisible();
+ await act(actions.getByRole('button',{name:'Done',exact:true}));
+ }finally{release()}
+});

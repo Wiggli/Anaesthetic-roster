@@ -631,7 +631,7 @@ function workflowNeedsConfirmation(base,decisionTasks){
 
 function updateChangesWorkflow(base,plan){
 	if(!changesViewPrepared)return;
-	var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton&&refreshButton.dataset&&refreshButton.dataset.rosterNight;
+	var refreshButton=byId('refreshConfirmationBtn'),refreshDate=refreshButton?.dataset?.rosterNight;
 	if(refreshDate&&refreshDate!==base.date)formMessage('allocationFormMessage','');
 	var four=plan.count===4,taskDetails=workflowTaskDetails(base,plan),tasks=taskDetails.length;
 	var pager=four&&window.sharedPagerStatus&&window.sharedPagerStatus(base.date),fourPending=four&&(!fourNurseTheatreRoles(base)||!pager||!pager.saved);
@@ -1323,8 +1323,8 @@ async function resetNightRoleOverride(base){
 }
 
 var confirmationRosterRefresh=null;
-function confirmationRefreshPending(){
-	return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt);
+function confirmationRefreshPending(unverified){
+	return !!(confirmationRosterRefresh&&confirmationRosterRefresh.user===currentUser&&confirmationRosterRefresh.session===startupAttempt)||unverified&&byId('refreshConfirmationBtn')?.dataset?.rosterNight===cur().date;
 }
 
 function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocked,staleDraft){
@@ -1333,7 +1333,7 @@ function updateConfirmationControls(confirmNeeded,tasks,coverPending,pagerBlocke
 	var button=byId('saveAllocationsBtn');
 	if(button){
 		button.classList.toggle('hidden',!confirmNeeded);
-		button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending()||staleDraft?'true':'false';
+		button.dataset.workflowBlocked=!confirmNeeded||tasks||allocationSaveInFlight||confirmationRefreshPending(true)||staleDraft?'true':'false';
 		button.disabled=button.dataset.workflowBlocked==='true'||!navigator.onLine||forcedOfflineSession||sharedWritesBlocked();
 		if(!allocationSaveInFlight)button.textContent='Confirm plan';
 	}
@@ -1826,6 +1826,7 @@ async function refreshAfterUnverifiedConfirmation(event){
 	try{fresh=navigator.onLine&&!!(await loadSharedData({background:true}))&&!forcedOfflineSession}catch(error){}
 	finally{if(confirmationRosterRefresh===request)confirmationRosterRefresh=null}
 	if(currentUser!==request.user||startupAttempt!==request.session||!currentUserProfile)return;
+	if(fresh&&button.dataset.rosterNight===date)setConfirmationRefreshAction('');
 	updateAllocationSaveControl(cur());
 	if(!sheet.open||sheet.dataset.rosterNight!==date||cur().date!==date)return;
 	var active=document.activeElement,restoreFocus=active===button||active===document.body||active===sheet;
@@ -1848,7 +1849,7 @@ async function refreshAfterUnverifiedConfirmation(event){
 
 async function saveFinalAllocationsV2510(event){
 	if(event&&event.preventDefault)event.preventDefault();
-	if(allocationSaveInFlight||confirmationRefreshPending()||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
+	if(allocationSaveInFlight||confirmationRefreshPending(true)||!assignmentSheetAllows(cur().date)||coverDraftStale(cur()))return false;
 	var button=event&&event.currentTarget||byId('saveAllocationsBtn'),base,chosen={},chosenCount=0,confirmationOnly=false,owner=currentUser,session=startupAttempt;
 	var buttonLabel=button.textContent.trim()||(button.id==='saveCoverAllocationsBtn'?'Save and share cover':'Confirm and share changes');
 	var review=window.keepCoverReview?.(button);

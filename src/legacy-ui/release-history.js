@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.397","31 December 2026","Clearer Pager and assignment reviews",["Safer Pager saves and plan review, clearer Chat and staffing screens."],"quiet"],
   ["88.396","31 December 2026","Focus on your new allocation",["Night keeps focus on your role when live cover assigns you."],"quiet"],
   ["88.395","31 December 2026","Share a night assignment",["Open Quick actions and choose Share night plan to review the selected night. Share an image or text on supported phones, or send a live link that requires authorised access."],"quiet"],
   ["88.394","21 December 2026","Keep focus when a break changes",["Breaks keeps keyboard focus on your row when a colleague moves your break."],"quiet"],
