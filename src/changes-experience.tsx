@@ -1031,11 +1031,13 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
           {editing && <option value={editing.absent_name}>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</option>}
           {!editing && model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
         </select>
+        <SelectedAssignmentName revision={model} />
       </FieldShell>
       <FieldShell label="Reason">
         <select id="changeReason" aria-describedby={unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection'} disabled={saving} value={reason} onChange={event => { setReason(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           {Array.from(new Set(['Leave', 'Sick leave', 'Other absence', 'Reassigned elsewhere', editing?.reason || 'Leave'])).map(reason => <option key={reason}>{reason}</option>)}
         </select>
+        <SelectedAssignmentName revision={model} />
       </FieldShell>
     </div>
     <div className="staffingRetryArea">

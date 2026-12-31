@@ -1,9 +1,9 @@
 {
-  "version": "88.404",
+  "version": "88.405",
   "date": "31 December 2026",
-  "title": "Readable colours",
+  "title": "Readable absence choices",
   "changes": [
-    "Keep colour labels readable at larger text sizes."
+    "Show the full absence selection when text is clipped."
   ],
   "update_policy": "quiet"
 }

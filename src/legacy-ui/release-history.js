@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.405","31 December 2026","Readable absence choices",["Show the full absence selection when text is clipped."],"quiet"],
   ["88.404","31 December 2026","Readable colours",["Keep colour labels readable at larger text sizes."],"quiet"],
   ["88.403","31 December 2026","Quicker Actions",["Keep common actions close at hand on slow connections."],"quiet"],
   ["88.402","31 December 2026","More room for your duty",["Show your assignment more clearly on short phones."],"quiet"],
