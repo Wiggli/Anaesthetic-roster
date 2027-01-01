@@ -777,6 +777,14 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => canonicalName(record.name) === overtimeKey);
   const rosteredOvertime = mode === 'overtime' && !dateChanged && model.forms.overtimeRostered?.find(record => canonicalName(record.value) === overtimeKey);
   const blockedOvertime = Boolean(rosteredOvertime || duplicateOvertime);
+  // The chosen value is still the full previously entered name. Folding accents and
+  // matching tokens is only for finding a suggestion, not for comparing identities.
+  const searchName = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const searchTokens = searchName(nameKey).split(' ').filter(Boolean);
+  const recentOvertimePicks = mode === 'overtime' && !saving && !dateChanged && !blockedOvertime &&
+    !model.forms.overtimeSuggestions.some(suggestion => Boolean(nameKey) && canonicalName(suggestion) === overtimeKey)
+    ? model.forms.overtimeSuggestions.filter(suggestion => searchTokens.every(token => searchName(suggestion).includes(token))).slice(0, 3)
+    : [];
   const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime
     ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))
     : '';
@@ -1171,9 +1179,9 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         {model.forms.overtimeSuggestions.map(name => <option key={name} value={name} />)}
       </datalist>
     </FieldShell>
-    {!name.trim() && !saving && model.forms.overtimeSuggestions.length > 0 && <div className="overtimeRecentPicks" role="group" aria-label="Previously added names">
-      <p>Previously added</p>
-      {model.forms.overtimeSuggestions.slice(0, 3).map(suggestion => <Pressable key={suggestion} type="button" className="overtimeRecentPick" aria-label={`Use ${suggestion}`} onClick={() => {
+    {recentOvertimePicks.length > 0 && <div className="overtimeRecentPicks" role="group" aria-label={nameKey ? 'Matching previously added names' : 'Previously added names'}>
+      <p>{nameKey ? 'Matching names' : 'Previously added'}</p>
+      {recentOvertimePicks.map(suggestion => <Pressable key={suggestion} type="button" className="overtimeRecentPick" aria-label={`Use ${suggestion}`} onClick={() => {
         setName(suggestion);
         dispatchAction({ action: 'staffing-input' });
         requestAnimationFrame(() => {
