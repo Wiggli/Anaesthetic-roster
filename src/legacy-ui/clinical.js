@@ -482,7 +482,7 @@ function assignmentSheetAllows(date){
 function syncAssignmentSheetNight(date){
 	var sheet=byId('assignmentSheet'),label=byId('assignmentSheetDate');
 	var original=sheet&&sheet.open&&sheet.dataset.rosterNight||date,changed=original!==date;
-	if(label)label.textContent=new Date(original+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'long'});
+	if(label){label.dateTime=original;label.textContent=new Date(original+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
 	var notice=byId('assignmentNightNotice'),content=byId('assignmentSheetContent'),message=byId('assignmentNightMessage'),back=byId('assignmentReturnNight');
 	if(!notice||!content||!message||!back)return;
 	var wasHidden=notice.classList.contains('hidden');
@@ -659,7 +659,7 @@ function updateChangesWorkflow(base,plan){
 	var quickAttention=byId('quickActionAttention');if(quickAttention)quickAttention.classList.add('hidden');
 	var allocationSection=document.querySelector('#changes .allocationSection');
 	if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);
-	byId('coverAssignmentsHeading').textContent=sevenReview?'Team assignments':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';
+	var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?'Team assignments':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';
 	if(!allocationSaveInFlight)byId('saveCoverAllocationsBtn').textContent='Save assignments';
 	byId('allocationSummary').hidden=four;
 	var reason=byId('continueToConfirmReason');

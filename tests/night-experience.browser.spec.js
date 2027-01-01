@@ -791,7 +791,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  }),{timeout:2500}).toBe(true);
  await expect(refresh).toBeFocused();
  await sheet.locator('#delayed-refresh-layout-fixture').evaluate(el=>el.remove());
- await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 November');
+ await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 Nov 2026');
  await page.evaluate(saved=>{window.recoverSavedConfirmation=saved;window.finishConfirmationRefresh=null},refreshFindsSaved);
  await refresh.press('Enter');
  await expect.poll(()=>page.evaluate(()=>Boolean(window.finishConfirmationRefresh))).toBe(true);
@@ -1453,7 +1453,7 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   await page.locator('#continueToAllocationBtn').press('Enter');
   await expect(sheet).toBeVisible();
   const date=sheet.locator('#assignmentSheetDate');
-  await expect(date).toContainText('24 October');
+  await expect(date).toContainText('24 Oct 2026');
   const selected=await date.textContent();
   await sheet.locator('[data-night-role="first1"]').selectOption('Shaun');
   const reason=sheet.locator('#nightRoleReason');
@@ -1724,7 +1724,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`compact Assignment
  const sheet=page.locator('#assignmentSheet'),close=sheet.getByRole('button',{name:'Close assignments',exact:true});
  const title=sheet.getByRole('heading',{name:'Assignments',exact:true}),date=sheet.locator('#assignmentSheetDate');
  await expect(sheet).toBeVisible();
- await expect(date).toContainText('25 November');
+ await expect(date).toContainText('25 Nov 2026');
  await expect.poll(()=>page.evaluate(()=>getComputedStyle(document.body).backgroundColor)).toBe(theme==='dark'?'rgb(17, 17, 19)':'rgb(242, 242, 247)');
  await page.addStyleTag({content:'#assignmentSheet{--unified-type-title:32px;--unified-type-body:24px;--unified-type-caption:20px}'});
  const geometry=()=>sheet.evaluate(d=>{
@@ -2628,7 +2628,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Changes leads to t
   return notice.top>=body.top-1&&button.bottom<=body.bottom+1;
  })).toBe(true);
  await expect(sheet.locator('#twoNursePagerFirst')).toBeDisabled();
- await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 November');
+ await expect(sheet.locator('#assignmentSheetDate')).toContainText('25 Nov 2026');
  await sheet.screenshot({path:info.outputPath('changed-staffing-review.png')});
  await review.press('Enter');
  const select=sheet.locator('#twoNursePagerFirst');

@@ -1335,6 +1335,6 @@ export function renderChangesExperience(model: ChangesExperience) {
     active.closest<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight === model.date &&
     !model.allocations.some(row => row.key === active.dataset.finalAllocation) ? active : undefined;
   rootFor('allocationList')?.render(<AllocationList model={model} replacedFocus={replacedFocus} />);
-  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.value}</dd></div>)}</dl></section> : null);
+  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.label.endsWith("part theatre") ? row.value.split(" + ").map(name => <span key={name}>{name}</span>) : row.value}</dd></div>)}</dl></section> : null);
   if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }
