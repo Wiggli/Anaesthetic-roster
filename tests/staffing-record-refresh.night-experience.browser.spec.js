@@ -28,11 +28,12 @@ for(const [width,height,theme,kind,mode] of [[320,490,'dark','absence','edited']
    if(mode==='removed')records[date]=[];
    if(mode==='other night')records[other]=[{...records[date][0],id:'neighbour-record',reason:'Sick leave'}];
    if(mode==='moved')idx++;
-   render();
+   // Exercise the guard in the gap before an incoming record reaches the render event.
+   if(mode!=='edited')render();
    return cur().date;
  },{kind,mode});
  const action=menu.getByRole('button',{name:kind==='absence'?'Edit absence':'Remove overtime nurse',exact:true});
- await action.press('Enter');
+ if(mode==='edited'||mode==='other night')await action.press('Enter');
  if(mode==='other night'){
    await expect(menu).toBeHidden();
    expect(await page.evaluate(()=>editingAbsenceId)).toBe('test-leave');
@@ -42,6 +43,7 @@ for(const [width,height,theme,kind,mode] of [[320,490,'dark','absence','edited']
    await expect(notice).toBeFocused();
    await expect(notice).toBeInViewport({ratio:0.98});
    await expect(action).toBeHidden();
+   if(mode==='edited')await page.evaluate(()=>render());
    await page.screenshot({path:info.outputPath('staffing-action-safety.png')});
    await menu.getByRole('button',{name:'Close',exact:true}).press('Enter');
    await expect(menu).toBeHidden();

@@ -29,8 +29,8 @@ for(const [width,height,theme,mode,exit] of [[320,490,'dark','absence','close'],
   },date);
   await page.keyboard.press('Escape');
  }else{
-  await action.press('Enter');
   const status=menu.getByRole('status');
+  await expect(action).toBeHidden();
   await expect(status).toContainText('This staffing record changed or was removed');
   await expect(status).toBeFocused();
   if(exit==='offline')await page.evaluate(()=>{

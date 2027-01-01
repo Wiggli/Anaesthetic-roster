@@ -43,7 +43,6 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'da
  expect(prompts).toHaveLength(1);expect(prompts[0]).toContain(fixture.label);expect(prompts[0]).toContain(staff);
  await act(row);await expect(menu.locator('time')).toHaveAttribute('datetime',fixture.date);
  await receive(fixture.date);
- await act(remove);
  const warning=menu.getByRole('status');
  await expect(warning).toContainText('This staffing record changed or was removed.');
  await expect(warning).toBeFocused();
