@@ -851,7 +851,8 @@
 }
 .sevenPagerTurn small { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw { padding-top: 14px; border-top: 1px solid var(--border-subtle); }
-.sevenAssignmentDraw > button { min-height: 44px; scroll-margin-block: 8px; }
+.sevenAssignmentNext { margin: 12px 0; }
+:is(.sevenAssignmentDraw,.sevenAssignmentNext) > button { min-height: 44px; scroll-margin-block: 8px; }
 .sevenAssignmentDraw h4 { margin: 0; font-size: var(--unified-type-body); }
 .sevenAssignmentDraw ol { margin: 10px 0; padding-inline-start: 0; list-style-position: inside; color: var(--text-secondary); font-size: var(--unified-type-caption); font-variant-numeric: tabular-nums; }
 .sevenAssignmentDraw li { padding: 4px 0; }
@@ -860,7 +861,7 @@
 
 /* Let enlarged role details use the full sheet before they get cramped. */
 @media (max-width: 410px) {
-  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #currentNightAssignments .sevenAssignmentGroups > div {
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) :is(#currentNightAssignments,#sevenNurseAssignmentReview) .sevenAssignmentGroups > div {
     grid-template-columns: minmax(0,1fr);
     gap: 6px;
   }

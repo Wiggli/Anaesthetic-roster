@@ -448,9 +448,11 @@ function AllocationList({ model, replacedFocus }: { model: ChangesExperience; re
 
 function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | null }) {
   if (!review) return null;
+  const pagerAction = <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>;
   return <section className="sevenAssignmentReview" aria-label="Seven-nurse assignments">
     <p className="sevenAssignmentState">{review.saved ? 'Assignments saved for this night' : 'Proposed assignments · not saved yet'}</p>
     <p>Four nurses cover theatre and three share Labour Ward / Pager.</p>
+    {review.saved && !review.drawSaved && <div className="sevenAssignmentNext">{pagerAction}</div>}
     <dl className="sevenAssignmentGroups">
       {['first','second'].map(part => {
         const rows = review.theatre.filter(row => row.key.startsWith(part));
@@ -465,12 +467,10 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
     </dl>
     {!review.saved && <p className="sevenAssignmentHint">Save assignments first. You can set Pager times next.</p>}
     {review.saved && <div className="sevenAssignmentDraw">
-      {!review.drawSaved && <>
-        <h4>Next: set the Pager times</h4>
+      {review.drawSaved ? pagerAction : <>
         <p>Draw the order at random or choose a nurse for each turn.</p>
         <ol>{review.periods.map(period => <li key={period}>{period}</li>)}</ol>
       </>}
-      <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>
     </div>}
   </section>;
 }
