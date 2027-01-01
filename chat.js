@@ -16,6 +16,7 @@ var chatState={
   conversations:[],
   unreadOnly:false,
   latestByConversation:{},
+  receivedIds:new Set(),
   unreadByConversation:{},
   readStateByConversation:{},
   readRevision:0,
@@ -812,21 +813,28 @@ function chatApplyMessageUpdate(message){
   chatRenderTeamMessages();chatRenderPrivateMessages();chatRefreshInbox();
 }
 function chatAcceptIncoming(message){
-  var team=chatTeamConversation(),own=chatOwnMessage(message);
-  chatState.latestByConversation[message.conversation_id]=message;
-  if(team&&message.conversation_id===team.id){
+  var room=message.conversation_id,id=String(message.id),team=chatTeamConversation(),own=chatOwnMessage(message),latest=chatState.latestByConversation[room];
+  var isTeam=!!(team&&room===team.id),activePrivate=chatState.activeThreadKind==='private'&&chatState.activeConversationId===room&&chatVisible()&&document.visibilityState!=='hidden';
+  // Realtime reconnects may replay an INSERT. Remember only recent IDs for this session.
+  if(chatState.receivedIds.has(id))return;
+  chatState.receivedIds.add(id);if(chatState.receivedIds.size>512)chatState.receivedIds.delete(chatState.receivedIds.values().next().value);
+  var knownLatest=latest&&String(latest.id)===id;
+  if((isTeam&&chatIsDuplicate(chatState.teamMessages,id))||(activePrivate&&chatIsDuplicate(chatState.messages,id))||(!isTeam&&!activePrivate&&knownLatest))return;
+  if(!latest||!chatIsNumericId(latest.id)||Number(id)>=Number(latest.id))chatState.latestByConversation[room]=message;
+  var unread=!own&&!knownLatest&&Number(id)>Number(chatState.readStateByConversation[room]||0);
+  if(isTeam){
     var host=chatEl('chatTeamMessages'),near=chatNearBottom(host),active=chatVisible()&&chatState.activeThreadKind==='team'&&document.visibilityState!=='hidden';
-    if(!chatIsDuplicate(chatState.teamMessages,message.id))chatState.teamMessages.push(message);chatRenderTeamMessages();
-    if(active&&near){chatScrollToBottom(host);chatMarkRead(team.id,Number(message.id))}
-    else if(!own){chatState.unreadByConversation[team.id]=Number(chatState.unreadByConversation[team.id]||0)+1;if(active){chatState.teamNewBelow+=1;chatShowNewButton('team',chatState.teamNewBelow)}}
-    chatUpdateNavBadge();chatRenderTeamHeader();return;
+    chatState.teamMessages.push(message);chatRenderTeamMessages();
+    if(active&&near){chatScrollToBottom(host);chatMarkRead(room,Number(id))}
+    else if(unread){chatState.unreadByConversation[room]=Number(chatState.unreadByConversation[room]||0)+1;if(active){chatState.teamNewBelow+=1;chatShowNewButton('team',chatState.teamNewBelow)}}
+    chatUpdateNavBadge();chatRenderTeamHeader();return true;
   }
-  var activePrivate=chatState.activeThreadKind==='private'&&chatState.activeConversationId===message.conversation_id&&chatVisible()&&document.visibilityState!=='hidden',privateHost=chatEl('chatMessages'),nearPrivate=chatNearBottom(privateHost);
-  if(activePrivate){if(!chatIsDuplicate(chatState.messages,message.id))chatState.messages.push(message);chatRenderPrivateMessages();if(nearPrivate){chatScrollToBottom(privateHost);chatMarkRead(message.conversation_id,Number(message.id))}else if(!own){chatState.unreadByConversation[message.conversation_id]=Number(chatState.unreadByConversation[message.conversation_id]||0)+1;chatState.privateNewBelow+=1;chatShowNewButton('private',chatState.privateNewBelow)}}
-  else if(!own)chatState.unreadByConversation[message.conversation_id]=Number(chatState.unreadByConversation[message.conversation_id]||0)+1;
-  chatUpdateNavBadge();chatRefreshInbox();
+  var privateHost=chatEl('chatMessages'),nearPrivate=chatNearBottom(privateHost);
+  if(activePrivate){chatState.messages.push(message);chatRenderPrivateMessages();if(nearPrivate){chatScrollToBottom(privateHost);chatMarkRead(room,Number(id))}else if(unread){chatState.unreadByConversation[room]=Number(chatState.unreadByConversation[room]||0)+1;chatState.privateNewBelow+=1;chatShowNewButton('private',chatState.privateNewBelow)}}
+  else if(unread)chatState.unreadByConversation[room]=Number(chatState.unreadByConversation[room]||0)+1;
+  chatUpdateNavBadge();chatRefreshInbox();return true;
 }
-function chatHandleIncomingMessage(payload){var message=payload&&payload.new;if(message&&message.conversation_id){if(message.reply_to_message_id)chatLoadReplyTargets([message]).then(function(){chatRenderTeamMessages();chatRenderPrivateMessages()});chatAcceptIncoming(message)}}
+function chatHandleIncomingMessage(payload){var message=payload&&payload.new;if(message&&message.conversation_id&&chatAcceptIncoming(message)&&message.reply_to_message_id){var targets=chatState.replyTargets;chatLoadReplyTargets([message]).then(function(){if(targets===chatState.replyTargets){chatRenderTeamMessages();chatRenderPrivateMessages()}})}}
 function chatHandleUpdatedMessage(payload){var message=payload&&payload.new;if(message&&message.id)chatApplyMessageUpdate(message)}
 function chatHandleConversationChange(payload){var conversation=payload&&payload.new;if(conversation&&conversation.id&&!chatState.conversations.some(function(item){return item.id===conversation.id}))chatState.conversations.push(conversation);chatScheduleOverviewRefresh()}
 function chatHandleDirectoryChange(){chatState.overviewLoadedAt=0;chatScheduleOverviewRefresh()}
@@ -837,14 +845,16 @@ function chatSubscribeRealtime(){
   var client=chatClient(),user=chatUser();if(!client||!user||!chatOnline()){chatSetConnection('offline');return}
   clearTimeout(chatState.reconnectTimer);var previous=chatState.channel;chatState.channel=null;if(previous)client.removeChannel(previous);
   chatSetConnection('reconnecting');
-  var channel=client.channel('anaesthetic-chat-v4-'+user.id)
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},chatHandleIncomingMessage)
-    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages'},chatHandleUpdatedMessage)
-    .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_conversations'},chatHandleConversationChange)
-    .on('postgres_changes',{event:'*',schema:'public',table:'chat_members'},chatHandleDirectoryChange)
-    .on('postgres_changes',{event:'*',schema:'public',table:'chat_directory'},chatHandleDirectoryChange);
+  var channel=client.channel('anaesthetic-chat-v4-'+user.id);
+  function activeChannel(){return chatState.channel===channel&&chatClient()===client&&chatUser()?.id===user.id}
+  function guarded(handler){return function(payload){if(activeChannel())handler(payload)}}
+  channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},guarded(chatHandleIncomingMessage))
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_messages'},guarded(chatHandleUpdatedMessage))
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_conversations'},guarded(chatHandleConversationChange))
+    .on('postgres_changes',{event:'*',schema:'public',table:'chat_members'},guarded(chatHandleDirectoryChange))
+    .on('postgres_changes',{event:'*',schema:'public',table:'chat_directory'},guarded(chatHandleDirectoryChange));
   chatState.channel=channel;channel.subscribe(function(status){
-    if(chatState.channel!==channel||!chatUser()||chatUser().id!==user.id)return;
+    if(!activeChannel())return;
     if(!chatOnline()){chatSetConnection('offline');return;}
     if(status==='SUBSCRIBED'){chatState.reconnectAttempt=0;chatSetConnection('live');chatRefreshUnreadCounts();return}
     if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){chatDiagnostic('realtime',status);chatSetConnection(chatOnline()?'reconnecting':'offline');chatScheduleRealtimeReconnect()}
@@ -853,7 +863,7 @@ function chatSubscribeRealtime(){
 function chatTeardownSession(){
   chatState.threadToken++;chatState.unreadRefreshSequence++;chatState.receiptGeneration++;chatState.privateDrafts=new Map();chatState.privateSends=new Set();chatState.privateFailures=new Map();
   ['chatMessageInput','chatTeamInput'].forEach(function(id){var input=chatEl(id);if(input){input.disabled=false;chatClearComposerValue(input)}});
-  var client=chatClient();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&chatState.channel)client.removeChannel(chatState.channel);
+  var client=chatClient(),previous=chatState.channel;chatState.channel=null;chatState.receivedIds.clear();clearTimeout(chatState.reconnectTimer);clearTimeout(chatState.overviewRefreshTimer);if(client&&previous)client.removeChannel(previous);
   chatState.overviewOwner=null;chatState.overviewRequest=null;chatState.overviewApplied=++chatState.overviewSequence;chatState.pickerRequest=null;chatState.pickerFailed=false;
   var picker=chatEl('chatNewConversationSheet');if(picker&&picker.open)picker.close();
   chatState.channel=null;chatState.startedFor=null;chatState.members=[];chatState.membersById={};chatState.directory=[];chatState.directoryByPerson={};chatState.conversations=[];chatState.unreadOnly=false;chatState.latestByConversation={};chatState.unreadByConversation={};chatState.readStateByConversation={};chatState.teamMessages=[];chatState.messages=[];chatState.replyTargets={};chatState.teamReplyMessage=null;chatState.privateReplyMessage=null;chatState.overviewLoadedAt=0;chatState.activeConversationId=null;chatState.activeThreadKind=null;document.body.classList.remove('chatThreadMode');chatUpdateNavBadge();chatRefreshInbox();chatRenderNewConversationMembers();chatDispatchOverview(chatInboxModel());chatRenderReplyComposer('team');chatRenderReplyComposer('private');chatHideMentionMenu();chatSetConnection(chatOnline()?'connecting':'offline');

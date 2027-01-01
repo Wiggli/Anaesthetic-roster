@@ -2139,7 +2139,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night colleague pr
  await page.setViewportSize({width,height:800});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
-  const date='2026-10-04';idx=R.findIndex(r=>r.date===date);render();
+  const date='2026-10-04';idx=R.findIndex(r=>r.date===date);nightSelectionMode='manual';initialNightChosen=true;render();
   document.querySelector('#today .nightTeamDetails').open=true;
   currentUser={id:'review-session',email:'review@example.test'};currentUserProfile.roster_name='Andre';
   window.chatDirectoryFixture={requests:[],writes:[],reads:[],action:[]};

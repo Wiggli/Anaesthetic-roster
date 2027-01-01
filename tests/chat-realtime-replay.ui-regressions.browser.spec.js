@@ -1,0 +1,36 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const fs=require('node:fs'),path=require('node:path');
+test.use({serviceWorkers:'block'});
+for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'light',false],[320,490,'light',true],[812,390,'dark',true]])test(`Chat ignores repeated delivery and callbacks from replaced sessions ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+ if(fallback)await page.route('**/chat-experience-*.js',route=>route.abort());
+ const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.replayReview={state:chatState,render:chatRenderHome,subscribe:chatSubscribeRealtime,setRoster:()=>chatRosterKeys=()=>['Fixture First','Fixture Second']};try{chatInit()}");
+ await page.route('**/chat.js*',route=>route.fulfill({contentType:'application/javascript',body:source}));
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.evaluate(theme=>{
+  const r=replayReview,s=r.state;setThemePreference(theme);document.body.dataset.textScale='xlarge';
+  currentUser={id:'fixture-account-a',email:'review@example.test'};r.setRoster();
+  s.startedFor=currentUser.id;s.conversations=[{id:'one',kind:'direct',user_a:currentUser.id,user_b:'nurse-one'},{id:'two',kind:'direct',user_a:currentUser.id,user_b:'nurse-two'}];
+  s.membersById={'nurse-one':{user_id:'nurse-one',person_key:'Fixture First'},'nurse-two':{user_id:'nurse-two',person_key:'Fixture Second'}};
+  window.replayChannels=[];window.replayWrites=[];
+  supa={channel(name){const channel={name,handlers:[],on(type,filter,handle){this.handlers.push({filter,handle});return this},subscribe(){return this}};replayChannels.push(channel);return channel},removeChannel(){},rpc:async name=>{if(/send|insert|mark_read/.test(name))replayWrites.push(name);return{data:[],error:null}},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{user_id:currentUser.id},error:null})})};
+  runRosterMutation=()=>{replayWrites.push('roster write');throw Error('Unexpected mocked write')};
+  document.body.setAttribute('data-view','chat');document.getElementById('today').classList.add('hidden');document.getElementById('chat').classList.remove('hidden');r.render();
+  r.subscribe();r.subscribe();
+  window.deliverFixture=(index,id,body,room='one',event='INSERT')=>{replayChannels[index].handlers.find(h=>h.filter.table==='chat_messages'&&h.filter.event===event).handle({new:{id,conversation_id:room,sender_id:'nurse-one',sender_display_name:'Fixture First',body,created_at:'2026-10-08T20:00:00Z'}})};
+ },theme);
+ const row=page.locator('#chatConversationList [data-chat-conversation="one"]'),badge=page.locator('#chatUnreadBadge');
+ await expect(row).toContainText('No messages yet');
+ await page.evaluate(()=>deliverFixture(0,100,'Old channel only'));
+ await expect(row).not.toContainText('Old channel only',{timeout:1500});
+ await page.evaluate(()=>{deliverFixture(1,101,'First real fixture');deliverFixture(1,101,'First real fixture');deliverFixture(1,102,'Newest real fixture');deliverFixture(1,101,'First real fixture')});
+ await expect(row).toContainText('Newest real fixture',{timeout:1500});
+ await expect(badge).toHaveText('2',{timeout:1500});
+ await row.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('unique-unread-inbox.png')});
+ await page.evaluate(()=>{currentUser={id:'fixture-account-b',email:'new@example.test'};window.chatTeardownSession();deliverFixture(1,103,'Previous account callback')});
+ expect(await page.evaluate(()=>Object.keys(replayReview.state.latestByConversation))).toEqual([]);
+ await expect(badge).toBeHidden({timeout:1500});
+ expect(await page.evaluate(()=>replayWrites)).toEqual([]);
+});

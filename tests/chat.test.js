@@ -246,3 +246,24 @@ const receiptRepair=fs.readFileSync(path.join(root,'supabase/migrations/20261007
 assert.match(receiptRepair,/insert into public\.chat_read_state\(conversation_id,last_read_message_id\)\s+values\(p_conversation_id,p_message_id\)/,'read receipts must use the existing authenticated column grants and identity default');
 assert.doesNotMatch(receiptRepair,/security definer|grant insert|grant update|disable row level security/i,'receipt repair must not broaden permissions or bypass RLS');
 assert.match(receiptRepair,/security invoker[\s\S]*greatest\(/,'receipt repair retains owner RLS and monotonic read progress');
+
+// A reconnect may deliver an INSERT callback twice or after the old channel was removed.
+// This must not inflate unread, replace the newest preview or revive an old account's data.
+function checkRealtimeReplay(){
+ const channels=[],badge={textContent:'',classList:{toggle(){},contains(){return false}},setAttribute(){}};
+ const context=vm.createContext({navigator:{onLine:true},document:{visibilityState:'visible',body:{getAttribute:()=> 'today'},getElementById:id=>id==='chatUnreadBadge'?badge:null},window:{},currentUser:{id:'fixture-a'},currentUserProfile:{},setTimeout,clearTimeout,requestAnimationFrame:()=>{},supa:{channel(name){const handlers=[];const channel={name,handlers,on(type,filter,handle){handlers.push({filter,handle});return this},subscribe(){return this}};channels.push(channel);return channel},removeChannel(){},rpc:async()=>({data:[],error:null})}});
+ vm.runInContext(chat.replace(/try\{chatInit\(\)\}catch\(error\)\{[^\n]+\}/,`chatSetConnection=function(){};chatRenderTeamHeader=function(){};chatRefreshInbox=function(){};chatRenderTeamMessages=function(){};chatScheduleOverviewRefresh=function(){};window.replay={state:chatState,subscribe:chatSubscribeRealtime};`),context);
+ const { state,subscribe }=context.window.replay;
+ const message=(id,room='direct')=>({id,conversation_id:room,sender_id:'fixture-colleague',sender_display_name:'Fixture colleague',body:'Fixture message '+id,created_at:'2026-10-08T20:00:00Z'});
+ const deliver=(channel,row)=>channel.handlers.find(h=>h.filter.table==='chat_messages'&&h.filter.event==='INSERT').handle({new:row});
+ subscribe();const old=channels[0];subscribe();const fresh=channels[1];
+ deliver(old,message(100));assert.equal(Number(state.unreadByConversation.direct||0),0,'discard callbacks from a removed channel');
+ deliver(fresh,message(101));deliver(fresh,message(101));deliver(fresh,message(102));deliver(fresh,message(101));
+ old.handlers.find(h=>h.filter.table==='chat_messages'&&h.filter.event==='UPDATE').handle({new:{...message(102),body:'Outdated edit'}});
+ assert.equal(state.unreadByConversation.direct,2,'two unique incoming messages count once each');assert.equal(state.latestByConversation.direct.id,102,'older replay never replaces latest preview');assert.equal(badge.textContent,'2');assert.equal(state.latestByConversation.direct.body,'Fixture message 102','removed channels cannot edit the current preview');
+ state.latestByConversation.other=message(104,'other');state.unreadByConversation.other=1;deliver(fresh,message(104,'other'));assert.equal(state.unreadByConversation.other,1,'already counted overview message is not counted twice');
+ state.readStateByConversation.other=104;deliver(fresh,message(99,'other'));assert.equal(state.unreadByConversation.other,1,'an older read message cannot create unread');assert.equal(state.latestByConversation.other.id,104);
+ context.currentUser={id:'fixture-b'};deliver(fresh,message(103));assert.equal(state.unreadByConversation.direct,2,'a former account callback cannot change the active account state');
+ console.log('Realtime channel ownership and duplicate delivery checks passed.');
+}
+checkRealtimeReplay();
