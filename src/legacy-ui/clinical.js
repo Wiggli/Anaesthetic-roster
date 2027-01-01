@@ -1682,13 +1682,31 @@ function undoAddedOvertime(date,item,receipt){return undoStaffing(date,'overtime
 
 function undoRemovedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>overtimeCapReached(date,item.nurse_name)?{error:{code:'LOCAL_STAFF_CAP'}}:supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored',receipt)}
 
+// The preview mirrors the existing staffing count without changing which corrections may be saved.
+function staffingRemovalPreview(mode,date,id){
+	var base=baseForDate(date),plan=staffingPlan(base),absence=mode==='absence',rows=absence?plan.changes:plan.overtime,item=rows.find(row=>String(row.id)===String(id));
+	if(!item)return null;
+	var delta=-1;
+	if(absence){
+		var rostered=nightRoleOverrides[date]?rawBaseForDate(date):base,key=allocationKeyForName(rostered,item.absent_name);
+		if(!key)delta=0;
+		else delta=(rows.some(row=>String(row.id)!==String(id)&&allocationKeyForName(rostered,row.absent_name)===key)?0:1)-(item.replacement_name?1:0);
+	}
+	return{before:plan.count,after:plan.count+delta,overCap:delta>0&&plan.count+delta>7};
+}
+function staffingRemovalWarning(preview){
+	return preview&&preview.overCap?'Maximum seven. Review overtime first.':'';
+}
 async function removeStaffingRecord(mode,id){
 	if(!requireOnline()||pendingRemovals[id])return;
 	var base=cur(),date=base.date,absence=mode==='absence',rows=absence?changesFor:overtimeFor;
 	var item=rows(date).find(function(row){return row.id===id});
 	if(!item)return;
 	var name=absence?item.absent_name:item.nurse_name;
-	if(!confirm('Remove '+name+' from the '+mode+' list for '+fmt(date)+'?'))return;
+	var preview=staffingRemovalPreview(mode,date,id),warning=staffingRemovalWarning(preview);
+	var question='Remove '+name+' from the '+mode+' list for '+fmt(date)+'?';
+	if(warning)question+='\n\n'+preview.before+' → '+preview.after+' nurses. '+warning;
+	if(!confirm(question))return;
 	var user=currentUser,session=startupAttempt,sameSession=()=>user===currentUser&&session===startupAttempt;
 	var gone=()=>!rows(date).some(row=>String(row.id)===String(id));
 	pendingRemovals[id]=true;setSync('saving',(absence?'Removing absence':'Removing overtime')+' · '+fmt(date));
