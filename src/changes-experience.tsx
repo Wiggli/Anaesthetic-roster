@@ -1137,14 +1137,21 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         : 'That nurse is no longer available to mark absent. Choose another nurse.'
       : ''}</div>
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
-      <FieldShell label="Nurse">
-        <select id="absentName" aria-describedby="absenceFormMessage absenceConflict absenceConnection" disabled={saving || Boolean(editing)} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
+      {editing ? <div className="staffingReadOnlyIdentity" role="group" aria-label="Absent nurse">
+        <span aria-hidden="true">Absent nurse</span>
+        <strong>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</strong>
+        {/* Keep the existing canonical form value for the single verified save path. */}
+        <select id="absentName" hidden aria-hidden="true" tabIndex={-1} disabled value={unavailableName ? '' : name}>
+          <option value=""></option>
+          <option value={editing.absent_name}>{editing.absent_name}</option>
+        </select>
+      </div> : <FieldShell label="Nurse">
+        <select id="absentName" aria-describedby="absenceFormMessage absenceConflict absenceConnection" disabled={saving} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           <option value="">{model.forms.names.length ? 'Choose a nurse' : 'Every rostered nurse is already absent'}</option>
-          {editing && <option value={editing.absent_name}>{model.absences.find(record => record.id === editing.id)?.name ?? editing.absent_name}</option>}
-          {!editing && model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
+          {model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
         </select>
         <SelectedAssignmentName revision={model} />
-      </FieldShell>
+      </FieldShell>}
       <FieldShell label="Reason">
         <select id="changeReason" aria-describedby={unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection'} disabled={saving} value={reason} onChange={event => { setReason(event.currentTarget.value); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           {Array.from(new Set(['Leave', 'Sick leave', 'Other absence', 'Reassigned elsewhere', editing?.reason || 'Leave'])).map(reason => <option key={reason}>{reason}</option>)}
