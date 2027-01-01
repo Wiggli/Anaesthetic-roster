@@ -1,9 +1,9 @@
 {
-  "version": "90.1",
+  "version": "91.0",
   "date": "1 January 2027",
-  "title": "Assignment actions first",
+  "title": "Overtime quick picks",
   "changes": [
-    "Find Edit assignments and Set Pager times sooner."
+    "Choose a previously added nurse."
   ],
   "update_policy": "quiet"
 }

@@ -1095,6 +1095,18 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         {model.forms.overtimeSuggestions.map(name => <option key={name} value={name} />)}
       </datalist>
     </FieldShell>
+    {!name.trim() && !saving && model.forms.overtimeSuggestions.length > 0 && <div className="overtimeRecentPicks" role="group" aria-label="Previously added names">
+      <p>Previously added</p>
+      {model.forms.overtimeSuggestions.slice(0, 3).map(suggestion => <Pressable key={suggestion} type="button" className="overtimeRecentPick" aria-label={`Use ${suggestion}`} onClick={() => {
+        setName(suggestion);
+        dispatchAction({ action: 'staffing-input' });
+        requestAnimationFrame(() => {
+          const dialog = sheet.current;
+          if (!dialog?.open || dialog.dataset.rosterNight !== model.date) return;
+          dialog.querySelector<HTMLButtonElement>('#addOvertimeBtn:enabled')?.focus();
+        });
+      }}>{suggestion}</Pressable>)}
+    </div>}
     <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
       {rosteredOvertime ? 'Already on this night’s roster.'
         : duplicateOvertime ? 'Already on this night’s overtime list.'
