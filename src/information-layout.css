@@ -681,6 +681,25 @@
   background: transparent;
 }
 #today #fiveArrangement .fiveNurseLabel { letter-spacing: normal; color: var(--text-primary); font-size: var(--unified-type-caption); }
+#today #fiveArrangement .fiveNurseSurface[data-colleague-names] :is(.fiveNurseLabel, strong) {
+  padding-inline-end: 48px;
+  overflow-wrap: anywhere;
+}
+#today #fiveArrangement .roleShortcutButton {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 0;
+  min-width: 44px;
+  min-height: 44px;
+  line-height: 1;
+}
+#today #fiveArrangement .fiveNurseYou {
+  color: var(--accent-strong);
+  font-size: .78em;
+  font-weight: 700;
+  margin-inline-start: .4em;
+}
+
 
 #today .nightTeamConnection { margin: 4px 0 0; color: var(--status-warning); font-size: var(--unified-type-caption); }
 #today .nightTeamStaffing { font-size: var(--unified-type-caption); line-height: 1.45; }

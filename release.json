@@ -1,10 +1,10 @@
 {
-  "version": "98.17",
+  "version": "98.18",
   "date": "1 January 2027",
-  "title": "Reach seven-nurse role swaps faster",
+  "title": "Reach the full-night Pager from Night",
   "changes": [
-    "Show the existing Edit assignments control before the long saved seven-nurse review.",
-    "Keep the original cover-first workflow when assignments are still pending."
+    "Add the familiar colleague menu to the full-night Labour Ward / Pager on five-nurse nights, with Copy name and available private chat.",
+    "Clearly separate overnight Pager duty from a coordinated break and show You for your own Pager allocation."
   ],
   "update_policy": "quiet"
 }
