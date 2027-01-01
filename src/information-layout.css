@@ -266,6 +266,18 @@
   font-weight: 500;
 }
 #changes #changesStaffingPane .staffingAddButton > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
+#changes #changesStaffingPane .staffingAddButton[data-staffing-open="overtime"]:disabled:has(.staffingCapacityNote) {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 2px;
+}
+#changes #changesStaffingPane .staffingCapacityNote {
+  font-size: var(--unified-type-caption);
+  line-height: 1.2;
+  font-weight: 400;
+  color: inherit;
+}
 #changes #changesStaffingPane .staffingAddButton[data-staffing-open="overtime"]:disabled {
   color: var(--text-secondary);
   background: var(--surface-elevated);
@@ -930,8 +942,9 @@
 .sevenAssignmentGroups { margin: 12px 0; }
 .sevenAssignmentGroups > div { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.3fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--border-subtle); }
 .sevenAssignmentGroups dt { font-weight: 600; font-size: var(--unified-type-body); }
-.sevenAssignmentGroups dt small { display: block; margin-top: 4px; font-weight: 400; color: var(--text-secondary); font-size: var(--unified-type-caption); }
-.sevenAssignmentGroups dd { display: grid; gap: 6px; margin: 0; font-size: var(--unified-type-body); overflow-wrap: anywhere; }
+.sevenAssignmentGroups dt small { display: block; white-space: pre-line; font-variant-numeric: tabular-nums; margin-top: 4px; font-weight: 400; color: var(--text-secondary); font-size: var(--unified-type-caption); }
+.sevenAssignmentGroups .assignmentTimeRange { white-space: nowrap; }
+.sevenAssignmentGroups dd { display: grid; align-content: start; gap: 6px; margin: 0; font-size: var(--unified-type-body); overflow-wrap: anywhere; }
 .sevenAssignmentGroups .assignmentPerson { min-width: 0; overflow-wrap: anywhere; }
 .sevenAssignmentGroups .assignmentMine .assignmentNameText { font-weight: 650; }
 .sevenAssignmentGroups .assignmentYou { vertical-align: baseline; margin-inline-start: .4em; white-space: nowrap; font-size: var(--unified-type-caption); }

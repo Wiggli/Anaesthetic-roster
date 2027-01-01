@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.12","1 January 2027","Clearer assignment timing in Changes",["Distinguish duty and usual break times while reviewing assignments.","Keep the seven-nurse limit visible beneath the overtime action."],"quiet"],
   ["98.11","1 January 2027","Clearer team duty and break times",["Separate overnight theatre duty times from the usual evening breaks on Night."],"quiet"],
   ["98.10","1 January 2027","Staffing removal preview",["See the resulting nurse count before removing an absence or overtime."],"quiet"],
   ["98.9","1 January 2027","Seven nurses maximum",["Prevent adding an eighth nurse."],"quiet"],
