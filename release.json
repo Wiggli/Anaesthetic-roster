@@ -1,9 +1,9 @@
 {
-  "version": "88.425",
+  "version": "88.426",
   "date": "1 January 2027",
-  "title": "Sign-in feedback",
+  "title": "Roster preview",
   "changes": [
-    "Keep errors with their form."
+    "Show verified roster first."
   ],
   "update_policy": "quiet"
 }
