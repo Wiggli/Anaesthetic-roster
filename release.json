@@ -1,9 +1,9 @@
 {
-  "version": "88.439",
+  "version": "88.440",
   "date": "1 January 2027",
-  "title": "Live record review",
+  "title": "Dock navigation",
   "changes": [
-    "Warn immediately."
+    "Easier swipes."
   ],
   "update_policy": "quiet"
 }

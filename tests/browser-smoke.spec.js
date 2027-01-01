@@ -616,7 +616,7 @@ test('page swipes decide the destination without dragging heavy screens behind t
 
 test('interactive controls keep horizontal gestures for themselves', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'real phone gesture regression');
-  await openShell(page);
+  await require('./helpers/product-review').openReview(page);
   await page.evaluate(() => window.show('changes'));
   const workflowButton = page.locator('#changes .staffingAddButton').first();
   await workflowButton.scrollIntoViewIfNeeded();
@@ -629,7 +629,7 @@ test('interactive controls keep horizontal gestures for themselves', async ({ pa
 
 test('main roster tabs reopen at the start of each page', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'mobile scroll-position regression');
-  await openShell(page);
+  await require('./helpers/product-review').openReview(page);
   await page.evaluate(() => window.show('breaks'));
   await page.evaluate(() => {
     const spacer = document.createElement('div');
@@ -639,7 +639,12 @@ test('main roster tabs reopen at the start of each page', async ({ page, isMobil
     window.scrollTo(0, 520);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(250);
-
+  // Real users reveal the auto-hiding dock by scrolling slightly upward.
+  // Keep the old page meaningfully scrolled before switching and reopening it.
+  await expect(page.locator('.bottom')).toHaveClass(/dockScrollHidden/);
+  await page.evaluate(() => window.scrollBy({top:-48,behavior:'instant'}));
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(250);
   await page.locator('.bottom button[data-v="changes"]').click();
   await expect(page.locator('#changes')).toBeVisible();
   await expect(page.locator('main')).not.toHaveClass(/viewSwipeStage|viewSwipeSettling/);

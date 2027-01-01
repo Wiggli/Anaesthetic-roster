@@ -37,9 +37,9 @@ function Navigation({ badges }: { badges: Badges }) {
     let clickSuppressed = false;
     let clickTimer: number | undefined;
 
-    const currentView = () => {
+    const currentView = (): Destination | null => {
       const value = document.body.getAttribute('data-view') as Destination;
-      return destinations.includes(value) ? value : 'today';
+      return destinations.includes(value) ? value : null;
     };
 
     const navigate = (view: Destination) => {
@@ -66,13 +66,34 @@ function Navigation({ badges }: { badges: Badges }) {
       x: number;
       y: number;
       at: number;
-      view: Destination;
+      view: Destination | null;
+      originView: string | null;
+      date: string;
+      invalidated: boolean;
       bar: boolean;
       axis: SwipeAxis;
     };
 
     let start: SwipeStart | null = null;
     const blocked = 'button,a,input,select,textarea,summary,[role="button"],[contenteditable="true"]';
+    const selectedDate = () => document.querySelector<HTMLInputElement>('#datePick')?.value || '';
+    const leftContext = (first: SwipeStart) => first.invalidated ||
+      document.body.getAttribute('data-view') !== first.originView ||
+      selectedDate() !== first.date || document.body.classList.contains('authPending') ||
+      document.visibilityState === 'hidden' || Boolean(document.querySelector('dialog[open]'));
+    // Keep an invalidated touch until it ends, so its compatibility click cannot
+    // select a now-obsolete dock destination. A same-night refresh is harmless.
+    const onContextChange = () => {
+      if (start && leftContext(start)) start.invalidated = true;
+    };
+    const onDialogMutations = (records: MutationRecord[]) => {
+      if (start && records.some(record => record.target instanceof HTMLDialogElement)) start.invalidated = true;
+    };
+    const dialogObserver = new MutationObserver(onDialogMutations);
+    // Observe only the open attribute; ordinary roster/detail rendering does not
+    // interrupt a gesture. Drain old records before a new touch and pending ones
+    // before touchend, including a dialog that opened and closed in one task.
+    dialogObserver.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 
     const lockAxis = (first: SwipeStart, dx: number, dy: number) => {
       if (first.axis !== 'pending') return first.axis;
@@ -85,6 +106,7 @@ function Navigation({ badges }: { badges: Badges }) {
     };
 
     const onStart = (event: TouchEvent) => {
+      dialogObserver.takeRecords();
       start = null;
       // A fresh touch cannot be the compatibility click from the last swipe.
       clickSuppressed = false;
@@ -103,7 +125,10 @@ function Navigation({ badges }: { badges: Badges }) {
             touch.clientX < first.left || touch.clientX >= last.right)) return;
       }
       if (target.closest('[data-quick-rudder]')) return;
-      if (!inBar && (!target.closest('main .view') || target.closest(blocked))) return;
+      const view = currentView();
+      // Chat and the dedicated Activity view are not tabs. Their contents
+      // retain horizontal gestures; a deliberate dock swipe still selects a tab.
+      if (!inBar && (!view || !target.closest('main .view') || target.closest(blocked))) return;
       if (!inBar && window.getSelection()?.type === 'Range') return;
 
       start = {
@@ -111,7 +136,10 @@ function Navigation({ badges }: { badges: Badges }) {
         x: touch.clientX,
         y: touch.clientY,
         at: performance.now(),
-        view: currentView(),
+        view,
+        originView: document.body.getAttribute('data-view'),
+        date: selectedDate(),
+        invalidated: false,
         bar: inBar,
         axis: 'pending'
       };
@@ -121,6 +149,7 @@ function Navigation({ badges }: { badges: Badges }) {
       if (!start) return;
       const touch = Array.from(event.touches).find(item => item.identifier === start!.id);
       if (!touch) return;
+      onContextChange();
       const axis = lockAxis(start, touch.clientX - start.x, touch.clientY - start.y);
       if (axis === 'vertical') {
         start = null;
@@ -136,11 +165,16 @@ function Navigation({ badges }: { badges: Badges }) {
     };
 
     const onEnd = (event: TouchEvent) => {
+      onDialogMutations(dialogObserver.takeRecords());
       const first = start;
       start = null;
       if (!first) return;
       const touch = Array.from(event.changedTouches).find(item => item.identifier === first.id);
       if (!touch) return;
+      if (leftContext(first)) {
+        suppressNextClick(240);
+        return;
+      }
 
       const dx = touch.clientX - first.x;
       const dy = touch.clientY - first.y;
@@ -171,6 +205,7 @@ function Navigation({ badges }: { badges: Badges }) {
       const quickFlick = distance >= 34 && velocity >= 0.52;
       if ((!enoughDistance && !quickFlick) || Math.abs(dx) <= Math.abs(dy) * 1.08) return;
 
+      if (!first.view) return;
       const index = destinations.indexOf(first.view);
       const next = destinations[index - Math.sign(dx)];
       if (!next) return;
@@ -193,6 +228,9 @@ function Navigation({ badges }: { badges: Badges }) {
     document.addEventListener('touchmove', onMove, { passive: false });
     document.addEventListener('touchend', onEnd, { passive: true });
     document.addEventListener('touchcancel', onCancel, { passive: true });
+    window.addEventListener('roster:viewchange', onContextChange);
+    window.addEventListener('roster:night', onContextChange);
+    document.addEventListener('visibilitychange', onContextChange);
     document.addEventListener('click', onClickCapture, true);
 
     return () => {
@@ -203,6 +241,10 @@ function Navigation({ badges }: { badges: Badges }) {
       document.removeEventListener('touchmove', onMove);
       document.removeEventListener('touchend', onEnd);
       document.removeEventListener('touchcancel', onCancel);
+      window.removeEventListener('roster:viewchange', onContextChange);
+      window.removeEventListener('roster:night', onContextChange);
+      document.removeEventListener('visibilitychange', onContextChange);
+      dialogObserver.disconnect();
       document.removeEventListener('click', onClickCapture, true);
       bar.classList.remove('reactTabs', 'liquidTabBar');
     };
