@@ -423,7 +423,7 @@ function showNightPlanSummary(){
 function updateSmartNightButtons(state){
 	state=state||automaticNightState();
 	['smartNightBtn','changesSmartNightBtn','breaksSmartNightBtn'].forEach(function(id){
-		var button=byId(id);if(!button)return;var label=button.querySelector('span');if(label)label.textContent=state.label;else button.textContent=state.label;
+		var button=byId(id);if(!button)return;var label=button.querySelector('span')||button;label.textContent=state.label.replace(/^Return to (.)/,(_,c)=>'↶ '+c.toUpperCase());
 		button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
 		var note=button.parentElement?.querySelector('.publishedNightStatus');if(note)note.hidden=!(state.past&&state.selected);
 	});

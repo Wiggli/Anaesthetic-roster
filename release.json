@@ -1,9 +1,9 @@
 {
-  "version": "89.0",
+  "version": "89.1",
   "date": "1 January 2027",
-  "title": "Next listed night",
+  "title": "Compact mobile controls",
   "changes": [
-    "Find your next listed night in one tap."
+    "Less scrolling in Night and Changes."
   ],
   "update_policy": "quiet"
 }
