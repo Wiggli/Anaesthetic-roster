@@ -1347,7 +1347,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       {model.clockChange && <Pressable type="button" className="personalClockException" onClick={openClockGuide}>
         <span className="personalClockExceptionCopy"><small>Clock-change night · equal duty</small><strong>Theatre handover {model.clockChange.handoverDisplay}</strong><span>{model.clockChange.partHoursLabel} per part · {model.clockChange.totalHoursLabel} from midnight</span></span><i aria-hidden="true">›</i>
       </Pressable>}
-      {model.action === 'role' && <div className="personalHeroFactGrid" aria-label="Your break and colleague">
+      {model.action === 'role' && <div className={'personalHeroFactGrid' + (breakWindow ? ' hasTimedBreak' : '')} aria-label="Your break and colleague">
         <Pressable type="button" className="personalHeroFact personalFactButton" onClick={openBreak}
           aria-label={breakWindow ? `Break ${model.breakLabel}, usual ${breakWindow}, subject to clinical cover` : undefined}
           title={breakWindow ? 'Usual break time, subject to clinical cover' : undefined}>
@@ -1643,10 +1643,37 @@ function FivePersonArrangement({ model }: { model: NightSummary }) {
   </div>;
 }
 
+// A saved, confirmed Pager plan is reference information, not an outstanding
+// decision. Retain the single launcher and its React root, but keep the
+// nurse's own assignment first in the actual reading and keyboard order.
+function syncNightPagerPosition(host: HTMLElement) {
+  const panel = host.parentElement;
+  const personal = panel?.querySelector<HTMLElement>('#personalNight');
+  const clock = panel?.querySelector<HTMLElement>('#nightClockChange');
+  if (!personal || !clock || host.contains(document.activeElement)) return;
+  const anchor = host.dataset.pagerPlacement === 'after-personal' ? personal : clock;
+  if (anchor.nextElementSibling !== host) anchor.after(host);
+}
+
+function placeNightPagerAction(model: NightSummary) {
+  const host = document.getElementById('nightPagerAction');
+  if (!host) return;
+  const savedAndReady = model.nurseCount === 7 && model.pagerTombola?.saved &&
+    model.pagerTombola.date === model.date && model.confirmed && !model.taskCount &&
+    !model.confirmNeeded && !model.labourPending && !model.pagerCoverPending;
+  host.dataset.pagerPlacement = savedAndReady ? 'after-personal' : 'before-personal';
+  if (!host.dataset.pagerPlacementBound) {
+    host.dataset.pagerPlacementBound = 'true';
+    host.addEventListener('focusout', () => requestAnimationFrame(() => syncNightPagerPosition(host)));
+  }
+  syncNightPagerPosition(host);
+}
+
 export function renderNightExperience(model: NightSummary) {
   const notice = model.nextShiftClockChange;
   const coverTask = model.firstTask.replace(/^Choose a nurse for /, 'Assign ');
   rootFor('nightClockChange')?.render(notice ? <ClockChangeNotice info={notice.info} context="night" nextShiftDate={notice.dateLabel} /> : null);
+  placeNightPagerAction(model);
   rootFor('nightPagerAction')?.render(<PagerTombola key={model.date} model={model.pagerTombola ?? null}
     fallback={model.pagerDrawFlow && model.pagerCoverPending
       ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} aria-label={coverTask ? `${coverTask} in Assignments` : undefined} onClick={() => goToChanges('allocation', model.date)}>
