@@ -145,7 +145,6 @@ function renderQuickActionsFallback(model){
 	var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel+(model.overtimeFull?' · Maximum 7':'');
 	['quickAbsenceFallback','quickOvertimeFallback'].forEach(function(id){var button=byId(id);if(button){button.dataset.full=id==='quickOvertimeFallback'&&model.overtimeFull?'1':'';button.disabled=!model.canEdit||!!button.dataset.full;button.setAttribute('aria-disabled',String(button.disabled))}});
 	var review=byId('quickReviewFallback');if(review)review.textContent=model.reviewTitle;
-	var attention=byId('quickActionAttention');if(attention)attention.classList.toggle('hidden',!model.attentionCount);
 }
 var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(refresh=false){
@@ -667,7 +666,6 @@ function updateChangesWorkflow(base,plan){
 	badge.classList.toggle('hidden',!badgeCount);
 	var tab=badge.closest('button'),label='Staffing changes'+(badgeCount?', '+badgeCount+(badgeCount===1?' item needs attention':' items need attention'):'');
 	if(tab&&tab.getAttribute('aria-label')!==label)tab.setAttribute('aria-label',label);
-	var quickAttention=byId('quickActionAttention');if(quickAttention)quickAttention.classList.add('hidden');
 	var allocationSection=document.querySelector('#changes .allocationSection');
 	if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);
 	var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?'Team assignments':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';

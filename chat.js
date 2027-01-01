@@ -203,6 +203,10 @@ function chatUpdateNavBadge(){
   badge.textContent=chatCap(total,99);badge.classList.toggle('hidden',!total);badge.setAttribute('aria-label',countLabel||'No unread chat messages');
   var button=badge.closest?.('#actionsChat');
   if(button)button.setAttribute('aria-label',countLabel?'Chat, '+countLabel:'Chat');
+  // The dock's centre action leads to Chat, but staffing attention belongs to Changes.
+  var dockBadge=chatEl('quickChatUnreadBadge'),dockDescription=chatEl('quickChatUnreadDescription');
+  if(dockBadge){dockBadge.textContent=chatCap(total,99);dockBadge.classList.toggle('hidden',!total)}
+  if(dockDescription)dockDescription.textContent=countLabel;
   if(window.syncAppBadge)window.syncAppBadge();
 }
 function chatUnreadDivider(){

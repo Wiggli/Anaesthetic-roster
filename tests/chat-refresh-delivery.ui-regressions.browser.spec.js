@@ -34,5 +34,6 @@ for(const [width,height,theme,mode,fallback] of [[320,490,'dark','overview',fals
  await row.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('latest-delivery-during-refresh.png')});
  await page.evaluate(()=>{for(let i=1;i<deliveryRequests.length;i++)resolveDelivery(i,true)});
  await expect(row).toContainText(latest,{timeout:1500});if(mode!=='edit')await expect(badge).toHaveText('1',{timeout:1500});
+ if(mode!=='edit'){await expect(page.locator('#quickChatUnreadBadge')).toHaveText('1');await expect(page.locator('#quickChatUnreadBadge')).not.toHaveClass(/hidden/)}else await expect(page.locator('#quickChatUnreadBadge')).toHaveClass(/hidden/);
  expect(await page.evaluate(()=>deliveryWrites)).toEqual([]);
 });
