@@ -1,9 +1,9 @@
 {
-  "version": "98.27",
-  "date": "1 January 2027",
-  "title": "Read the full private Chat recipient",
+  "version": "98.28",
+  "date": "2 January 2027",
+  "title": "Correct absence nurse choices",
   "changes": [
-    "Show the full recipient name in private Chat, even at enlarged text."
+    "Keep overtime cancellations separate from rostered absences."
   ],
   "update_policy": "quiet"
 }

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.28","2 January 2027","Correct absence nurse choices",["Keep overtime cancellations separate from rostered absences."],"quiet"],
   ["98.27","1 January 2027","Read the full private Chat recipient",["Show the full recipient name in private Chat, even at enlarged text."],"quiet"],
   ["98.26","1 January 2027","Open your next night from Breaks",["If you are off duty or absent, open your next listed night directly from Breaks."],"quiet"],
   ["98.25","1 January 2027","Check for app updates in Settings",["Help now shows the running version and lets you check for updates or review a waiting update.","Checking does not install a new version or change your roster. The existing update confirmation and draft protections remain."],"quiet"],

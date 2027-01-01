@@ -1269,7 +1269,7 @@ function recentOvertimeNames(){
 function rememberOvertimeName(name){var names=recentOvertimeNames().filter(function(item){return item.toLowerCase()!==name.toLowerCase()});names.unshift(name);try{appStorage.setItem('anaes_recent_overtime_names',JSON.stringify(names.slice(0,30)))}catch(error){}}
 
 function overtimeNameConflict(base,name){
-	if(activeNames(base).some(n=>sameNurse(n,name)))return 'rostered';
+	if(activeNames(rawBaseForDate(base.date)).some(n=>sameNurse(n,name)))return 'rostered';
 	if(overtimeFor(base.date).some(o=>sameNurse(o.nurse_name,name)))return 'overtime';
 	return '';
 }
@@ -1398,7 +1398,7 @@ function chooseSeventhDecision(base,decision){
 function renderChanges(base,nightPlan){
 	syncAssignmentSheetNight(base.date);
 	var canonical=nightPlan&&nightPlan.date===base.date?nightPlan:buildNightPlan(base);
-	var changes=changesFor(base.date),absentLower=changes.map(function(c){return c.absent_name.toLowerCase()}),rostered=activeNames(base),names=rostered.filter(function(n){return absentLower.indexOf(n.toLowerCase())<0});
+	var changes=changesFor(base.date),rostered=rawBaseForDate(base.date),names=activeNames(rostered).filter(n=>!changes.some(c=>sameNurse(c.absent_name,n)));
 	var overtime=overtimeFor(base.date),plan=canonical.staffing,history=staffingHistoryFor(base.date),expanded=!!historyExpandedDates[base.date];
 	updateStaffingActionAvailability();
 	var extraIds=additionalNurses(plan).map(function(o){return o.id});
@@ -1420,7 +1420,7 @@ function renderChanges(base,nightPlan){
 		date:base.date,dateLabel:fmt(base.date),staffingCount:plan.count,overtimeFull:plan.count>=7,highlightedName:professionalName(nightWorkingNames(base).find(n=>sameNurse(n,myName()))),shortage:plan.count<4,currentAssignments:plan.complete&&!plan.sharedPagerThree?confirmationPlanRows(applyChanges(base),labourOrderFor(applyChanges(base)),regularTeamBreaks(canonical)):[],sevenNurseReview:sevenNurseAssignmentReview(base,plan),groupPager:groupPager,simplifiedCover:!!(plan.sharedPagerThree&&plan.count===7),availableParts:availablePartsModel(base,plan),
 		absences:changes.map(function(c){return{id:c.id,kind:'absence',name:professionalName(c.absent_name),status:'Absent',meta:(c.reason||'Absence')+' · Updated by '+(c.updated_by||'Shift member')+' at '+shortTime(c.updated_at)}}),
 		overtime:overtime.map(function(o){var valid=plan.validAssignments.some(function(item){return item.id===o.id}),extra=extraIds.indexOf(o.id)>=0,added=earliestOvertimeAdd(base.date,o.nurse_name),when=added?added.changed_at:o.updated_at,who=added?added.changed_by:o.updated_by;return{id:o.id,kind:'overtime',name:o.nurse_name,status:extra?'Additional staff · as required':valid?(function(key){var copy=sixNurseAllocationCopy(key,plan,base.date);return copy?copy.label:allocationLabel(key,plan.sharedPagerThree)})(plan.validAssignments.find(function(item){return item.id===o.id}).allocation_key):'Awaiting allocation',needsAllocation:!valid&&!extra,meta:'Added by '+(who||'Shift member')+' at '+shortTime(when)}}),
-		history:visible.map(function(h){return{label:h.label,type:h.type,title:h.comparison?h.comparison.title:h.title,comparison:h.comparison?{before:h.comparison.before,after:h.comparison.after}:null,detail:h.detail||'',meta:(h.changed_by||'Shift member')+' · '+shortTime(h.changed_at,true)}}),historyTotal:history.length,historyStatus:historyLoadingDates[base.date]==='append'?'earlier-loading':historyErrorDates[base.date]==='append'?'earlier-error':historyErrorDates[base.date]?'error':historyLoadingDates[base.date]?'loading':historyLoadedDates[base.date]?'loaded':(!navigator.onLine||forcedOfflineSession)?'offline':'loading',historyExpanded:expanded,historyHasMore:!!(historyPageState[base.date]&&historyPageState[base.date].has_more),coverDraftStale:coverDraftStale(base),allocations:allocationRows,allocationMessage:allocationMessage,forms:{names:names.map(function(n){var key=allocationKeyForName(nightRoleOverrides[base.date]?rawBaseForDate(base.date):base,n);return{value:n,label:professionalName(n),countAfterAbsence:key&&!plan.absentKeys.includes(key)?plan.count-1:undefined}}),overtimeRostered:rostered.map(function(n){return{value:n,label:professionalName(n)}}),editing:(changes.find(function(item){return item.id===editingAbsenceId})||null),overtimeSuggestions:recentOvertimeNames().filter(function(name){return !overtimeNameConflict(base,name)})},roleOverride:nightRoleOverrideModel(base)
+		history:visible.map(function(h){return{label:h.label,type:h.type,title:h.comparison?h.comparison.title:h.title,comparison:h.comparison?{before:h.comparison.before,after:h.comparison.after}:null,detail:h.detail||'',meta:(h.changed_by||'Shift member')+' · '+shortTime(h.changed_at,true)}}),historyTotal:history.length,historyStatus:historyLoadingDates[base.date]==='append'?'earlier-loading':historyErrorDates[base.date]==='append'?'earlier-error':historyErrorDates[base.date]?'error':historyLoadingDates[base.date]?'loading':historyLoadedDates[base.date]?'loaded':(!navigator.onLine||forcedOfflineSession)?'offline':'loading',historyExpanded:expanded,historyHasMore:!!(historyPageState[base.date]&&historyPageState[base.date].has_more),coverDraftStale:coverDraftStale(base),allocations:allocationRows,allocationMessage:allocationMessage,forms:{names:names.map(function(n){var key=allocationKeyForName(rostered,n);return{value:n,label:professionalName(n),countAfterAbsence:key&&!plan.absentKeys.includes(key)?plan.count-1:undefined}}),overtimeRostered:activeNames(rostered).map(function(n){return{value:n,label:professionalName(n)}}),editing:(changes.find(function(item){return item.id===editingAbsenceId})||null),overtimeSuggestions:recentOvertimeNames().filter(function(name){return !overtimeNameConflict(base,name)})},roleOverride:nightRoleOverrideModel(base)
 	};
 	if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:changes',{detail:changeDetail}));
 	Array.prototype.forEach.call(document.querySelectorAll('[data-final-allocation]'),function(select){select.onchange=function(){selectCoverDraft(base,select.getAttribute('data-final-allocation'),select.value)}});
@@ -1664,7 +1664,7 @@ async function saveNightChange(){
 			renderChanges(base);return;
 		}
 	}
-	if(!absent){markInvalid('absentName',true);formMessage('absenceFormMessage','Select the absent nurse before saving.','error');nurse.focus();return}
+	if(!absent||!editing&&!allocationKeyForName(rawBaseForDate(base.date),absent)){markInvalid('absentName',true);formMessage('absenceFormMessage','Select a rostered nurse before saving.','error');nurse.focus();return}
 	markInvalid('absentName',false);
 	return saveStaffingRecord('absence',base,'absence:add:'+base.date+':'+canonicalNurseName(absent)+':'+reason,function(commandId,expectedSyncRevision){
 		return supa.rpc('record_night_absence_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_absent_name:absent,p_reason:reason});
