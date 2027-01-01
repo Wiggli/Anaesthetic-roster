@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
+import { parse } from 'acorn';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const file = name => path.join(root, name);
@@ -28,6 +29,29 @@ function classicFromTypedSource(name) {
     .replace(/\s+as\s+any(?:\[\])?/g, '');
 }
 
+// The classic startup artifact is shipped unminified. Keep source comments and
+// spacing in editable modules; omit standalone developer comments, blank lines
+// and leading indentation in the generated browser copy. AST literal ranges prevent touching template
+// text (including embedded expressions), quoted strings or regex literals.
+function compactClassicUi(source, name) {
+  const parsed = parse(source, { ecmaVersion: 'latest', sourceType: 'script' });
+  const protectedRanges = [];
+  function visit(node) {
+    if (!node || typeof node !== 'object') return;
+    if (node.type === 'TemplateLiteral' || node.type === 'Literal') {
+      protectedRanges.push([node.start, node.end]);
+      return;
+    }
+    for (const value of Object.values(node)) {
+      if (Array.isArray(value)) value.forEach(visit);
+      else if (value && typeof value === 'object') visit(value);
+    }
+  }
+  visit(parsed);
+  return source.replace(/^[ \t]*\/\/[^\r\n]*(?:\r?\n|$)|^[ \t]*\/\*[^*\r\n]*\*\/[ \t]*(?:\r?\n|$)|^[ \t]*\r?\n|^[ \t]+(?=\S)/gm, (trivia, offset) =>
+    /@license|@preserve|\/\*!/.test(trivia) || protectedRanges.some(([start, end]) => offset < end && offset + trivia.length > start) ? trivia : '');
+}
+
 const generatedHeader = '/* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */\n';
 // The archive is data-only. Keep just the installed release in the startup script.
 const entries = runInNewContext(read('src/legacy-ui/release-history.js') + '\nRELEASE_HISTORY', {}, { timeout: 1000 });
@@ -36,7 +60,7 @@ const latestRelease = 'var RELEASE_HISTORY=' + JSON.stringify(entries.slice(0, 1
 const expected = {
   'domain-logic.js': generatedHeader + classicFromTypedSource('src/domain-logic.ts'),
   'runtime-foundation.js': generatedHeader + classicFromTypedSource('src/runtime-foundation.ts'),
-  'app-ui.js': generatedHeader + latestRelease + uiSources.map(read).join('\n'),
+  'app-ui.js': generatedHeader + latestRelease + uiSources.map(name => compactClassicUi(read(name), name)).join('\n'),
   'release-history.json': JSON.stringify(entries) + '\n'
 };
 

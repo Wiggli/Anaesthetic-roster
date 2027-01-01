@@ -71,8 +71,9 @@ function followActionsAvailability() {
       if (status.textContent !== message) status.textContent = message;
       if (status.hidden !== !message) status.hidden = !message;
       for (const button of fallback.querySelectorAll<HTMLButtonElement>(selector)) {
-        if (button.disabled !== !!message) button.disabled = !!message;
-        const ariaDisabled = String(!!message);
+        const disabled = !!message || button.dataset.full === '1';
+        if (button.disabled !== disabled) button.disabled = disabled;
+        const ariaDisabled = String(disabled);
         if (button.getAttribute('aria-disabled') !== ariaDisabled) button.setAttribute('aria-disabled', ariaDisabled);
       }
     }

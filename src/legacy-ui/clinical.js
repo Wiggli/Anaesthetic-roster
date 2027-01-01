@@ -123,8 +123,8 @@ function savedNightReviewLabel(base,plan,r){
 }
 
 function quickReviewRoute(base,plan,r,review){
+	if(plan.count>7||plan.count<4&&!nightRoleOverrideDrafts[base.date])return {target:'staffing',title:'Review staffing'};
 	if(nightRoleOverrideDrafts[base.date])return {target:'allocation',title:'Review unsaved assignments'};
-	if(plan.count<4)return {target:'staffing',title:'Review staffing'};
 	if(review==='Pager times to assign'&&pagerTombolaModel(base,plan,r))return {target:'pager',title:'Set Pager times'};
 	if(review==='Plan to confirm')return {target:'confirm',title:'Review and confirm plan'};
 	if(review==='Pager parts to agree')return {target:'allocation',title:'Agree Pager parts'};
@@ -133,12 +133,12 @@ function quickReviewRoute(base,plan,r,review){
 }
 function quickActionsModel(){
 	var base=cur(),plan=staffingPlan(base),r=applyChanges(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline;
-	var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count<5?'Cover required · provisional':review||(nightRoleOverrideDrafts[base.date]?'Draft on this device':'Plan ready');
-	return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
+	var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count>7?'Above seven-nurse limit':count<5?'Cover required · provisional':review||(nightRoleOverrideDrafts[base.date]?'Draft on this device':'Plan ready');
+	return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),overtimeFull:count>=7,planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(count>7||!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
 }
 function renderQuickActionsFallback(model){
-	var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel;
-	['quickAbsenceFallback','quickOvertimeFallback'].forEach(function(id){var button=byId(id);if(button){button.disabled=!model.canEdit;button.setAttribute('aria-disabled',model.canEdit?'false':'true')}});
+	var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel+(model.overtimeFull?' · Maximum 7':'');
+	['quickAbsenceFallback','quickOvertimeFallback'].forEach(function(id){var button=byId(id);if(button){button.dataset.full=id==='quickOvertimeFallback'&&model.overtimeFull?'1':'';button.disabled=!model.canEdit||!!button.dataset.full;button.setAttribute('aria-disabled',String(button.disabled))}});
 	var review=byId('quickReviewFallback');if(review)review.textContent=model.reviewTitle;
 	var attention=byId('quickActionAttention');if(attention)attention.classList.toggle('hidden',!model.attentionCount);
 }
@@ -331,12 +331,13 @@ function selectedNightSummary(date,includeBreaks,onBreaksPending){
 	var model=buildNightPlan(baseForDate(date),true),r=model.effective,t=model.timing;
 	var draw=model.staffing.count===7&&r.sharedPagerThree?pagerTombolaModel(model.base,model.staffing,r):null;
 	var drawPending=model.staffing.count===7&&r.sharedPagerThree&&!(draw&&draw.saved);
-	var pending=model.provisional||model.labourPending||drawPending,review=workflowNeedsConfirmation(model.base,model.tasks.length);
+	var overCapacity=model.staffing.count>7,pending=model.provisional||model.labourPending||drawPending||overCapacity,review=workflowNeedsConfirmation(model.base,model.tasks.length);
 	if(onBreaksPending)onBreaksPending(pending);
 	function name(n){return n?professionalName(n):'Unassigned'}
 	function role(key){return (r.pendingAllocations||[]).indexOf(key)>=0?'Unassigned':name(r[key])}
 	var lines=['Anaesthetic Night Roster',fmt(date),'',pending?'PROVISIONAL · '+model.staffing.count+' present · Staffing or allocation decisions outstanding':review?'Changes awaiting review':'All required allocations complete'];
 	if(pending)lines.push('Breaks and handovers require clinical coordination.');
+	if(overCapacity)lines.push('Maximum seven nurses; review absences and overtime.');
 	lines.push('','Staff on duty: '+model.staffing.count,'Absent: '+(changesFor(date).map(function(c){return name(c.absent_name)}).join(', ')||'None'),'Overtime: '+(overtimeFor(date).map(function(o){return name(o.nurse_name)}).join(', ')||'None'));
 	['first','second'].forEach(function(part){lines.push('',(part==='first'?'First Part':'Second Part')+' ('+(part==='first'?t.firstPeriodDisplay:t.secondPeriod)+')','• '+role(part+'1'),'• '+role(part+'2'))});
 	lines.push('','Labour Ward / Pager');
@@ -852,7 +853,7 @@ function effective(r){
 	var plan=staffingPlan(baseForDate(r.date)),count=r.understaffedCount||plan.count,alert;
 	if(count<5)alert=count+' nurses are currently recorded. Additional overtime cover is required before allocations and breaks can be finalised.';
 	else if(r.mode==='5')alert='Five-nurse arrangement: '+r.fullLW+' covers Labour Ward / Pager from 00:00 to 07:00.';
-	else if(count>7)alert=count+' nurses are recorded. The core seven-nurse arrangement is shown, with additional staff available as required.';
+	else if(count>7)alert=count+' nurses recorded; maximum seven. Review absences and overtime.';
 	else if(r.sharedPagerThree)alert='Four nurses cover theatre and three share Labour Ward / Pager.';
 	else if(r.mode==='7'&&plan.requiresSeventhDecision)alert='Seven-nurse arrangement: decide whether '+plan.seventhNurse+' moves from '+allocationLabel(plan.seventhVacatedKey)+' into the seventh position.';
 	else if(r.mode==='7'&&plan.seventhChoice&&plan.seventhChoice.source==='permanent'&&plan.seventhDecision==='rotation')alert='Seven-nurse arrangement: '+r.seventh+' moves from '+allocationLabel(plan.seventhVacatedKey)+' into the seventh position. Overtime fills the vacated role.';
@@ -1394,7 +1395,7 @@ function renderChanges(base,nightPlan){
 	updateAllocationSaveControl(base);
 	var visible=expanded?history:history.slice(0,15);
 	var changeDetail={
-		date:base.date,dateLabel:fmt(base.date),highlightedName:professionalName(nightWorkingNames(base).find(n=>sameNurse(n,myName()))),shortage:plan.count<4,currentAssignments:plan.complete&&!plan.sharedPagerThree?confirmationPlanRows(applyChanges(base),labourOrderFor(applyChanges(base))):[],sevenNurseReview:sevenNurseAssignmentReview(base,plan),groupPager:groupPager,simplifiedCover:!!(plan.sharedPagerThree&&plan.count===7),availableParts:availablePartsModel(base,plan),
+		date:base.date,dateLabel:fmt(base.date),overtimeFull:plan.count>=7,highlightedName:professionalName(nightWorkingNames(base).find(n=>sameNurse(n,myName()))),shortage:plan.count<4,currentAssignments:plan.complete&&!plan.sharedPagerThree?confirmationPlanRows(applyChanges(base),labourOrderFor(applyChanges(base))):[],sevenNurseReview:sevenNurseAssignmentReview(base,plan),groupPager:groupPager,simplifiedCover:!!(plan.sharedPagerThree&&plan.count===7),availableParts:availablePartsModel(base,plan),
 		absences:changes.map(function(c){return{id:c.id,kind:'absence',name:professionalName(c.absent_name),status:'Absent',meta:(c.reason||'Absence')+' · Updated by '+(c.updated_by||'Shift member')+' at '+shortTime(c.updated_at)}}),
 		overtime:overtime.map(function(o){var valid=plan.validAssignments.some(function(item){return item.id===o.id}),extra=extraIds.indexOf(o.id)>=0,added=earliestOvertimeAdd(base.date,o.nurse_name),when=added?added.changed_at:o.updated_at,who=added?added.changed_by:o.updated_by;return{id:o.id,kind:'overtime',name:o.nurse_name,status:extra?'Additional staff · as required':valid?(function(key){var copy=sixNurseAllocationCopy(key,plan,base.date);return copy?copy.label:allocationLabel(key,plan.sharedPagerThree)})(plan.validAssignments.find(function(item){return item.id===o.id}).allocation_key):'Awaiting allocation',needsAllocation:!valid&&!extra,meta:'Added by '+(who||'Shift member')+' at '+shortTime(when)}}),
 		history:visible.map(function(h){return{label:h.label,type:h.type,title:h.comparison?h.comparison.title:h.title,comparison:h.comparison?{before:h.comparison.before,after:h.comparison.after}:null,detail:h.detail||'',meta:(h.changed_by||'Shift member')+' · '+shortTime(h.changed_at,true)}}),historyTotal:history.length,historyStatus:historyLoadingDates[base.date]==='append'?'earlier-loading':historyErrorDates[base.date]==='append'?'earlier-error':historyErrorDates[base.date]?'error':historyLoadingDates[base.date]?'loading':historyLoadedDates[base.date]?'loaded':(!navigator.onLine||forcedOfflineSession)?'offline':'loading',historyExpanded:expanded,historyHasMore:!!(historyPageState[base.date]&&historyPageState[base.date].has_more),coverDraftStale:coverDraftStale(base),allocations:allocationRows,allocationMessage:allocationMessage,forms:{names:names.map(function(n){return{value:n,label:professionalName(n)}}),overtimeRostered:rostered.map(function(n){return{value:n,label:professionalName(n)}}),editing:(changes.find(function(item){return item.id===editingAbsenceId})||null),overtimeSuggestions:recentOvertimeNames().filter(function(name){return !overtimeNameConflict(base,name)})},roleOverride:nightRoleOverrideModel(base)
@@ -1413,7 +1414,7 @@ function updateStaffingActionAvailability(){
 	var active=document.activeElement;
 	refreshPagerOrderAvailability();
 	if(absence)absence.disabled=staffingSaveInFlight||offline||!absenceName||!absenceName.value||writeBlocked||absence.dataset.unchanged;
-	if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true';
+	if(overtime)overtime.disabled=staffingSaveInFlight||offline||!overtimeName||!normaliseNurseName(overtimeName.value)||writeBlocked||overtime.dataset.duplicate==='true'||staffingPlan(cur()).count>=7;
 	updateStaffingStatusCopy();
 	window.staffingAvailabilityFocus?.(active,(offline||writeBlocked)&&!staffingSaveInFlight);
 }
@@ -1612,6 +1613,7 @@ function missingRpc(result){
 
 function rpcError(result,messageId){
 	if(!result||!result.error)return false;
+	if(result.error.code==='LOCAL_STAFF_CAP'){setSync(sharedSyncState==='live'?'':sharedSyncState,sharedSyncMessage);overtimeCapNotice(messageId);return true}
 	var message=(result.error.message||'').toLowerCase(),code=rosterErrorCode(result.error);
 	setSync('error','Save failed');
 	var compatibilityError=code==='CLIENT_UPDATE_REQUIRED'||code==='CLIENT_VERSION_BLOCKED'||code==='APP_MAINTENANCE';
@@ -1678,7 +1680,7 @@ function undoRemovedAbsence(date,item,receipt){return undoStaffing(date,'absence
 
 function undoAddedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_overtime_id:item.id}),()=>!overtimeFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing overtime','Overtime addition undone',receipt)}
 
-function undoRemovedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored',receipt)}
+function undoRemovedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>overtimeCapReached(date,item.nurse_name)?{error:{code:'LOCAL_STAFF_CAP'}}:supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored',receipt)}
 
 async function removeStaffingRecord(mode,id){
 	if(!requireOnline()||pendingRemovals[id])return;
@@ -1720,12 +1722,16 @@ async function removeStaffingRecord(mode,id){
 	}finally{delete pendingRemovals[id]}
 }
 
+var overtimeCapCopy='Maximum seven nurses. Record an absence or remove overtime first.';
+function overtimeCapNotice(messageId){if(!messageId)return toast(overtimeCapCopy);var shown=byId('overtimeConflict')?.textContent===overtimeCapCopy;formMessage(messageId,shown?'':overtimeCapCopy,shown?'':'error')}
+function overtimeCapReached(date,name){return staffingPlan(baseForDate(date)).count>=7&&!overtimeFor(date).some(o=>sameNurse(o.nurse_name,name))}
 async function saveOvertime(){
 	var nurse=byId('overtimeName');
 	if(staffingSaveInFlight||!nurse||!requireOnline())return;
 	var base=cur(),name=normaliseNurseName(nurse.value);
 	if(!staffingFormMatchesNight(nurse,base.date))return;
 	var conflict=name&&overtimeNameConflict(base,name);
+	if(!conflict&&staffingPlan(base).count>=7)return overtimeCapNotice('overtimeFormMessage');
 	if(!name||conflict){
 		markInvalid('overtimeName',true);
 		formMessage('overtimeFormMessage',!name?'Type the overtime nurse’s name before adding.':name+(conflict==='rostered'?' is already rostered for this night.':' is already on the overtime list.'),'error');
@@ -1736,6 +1742,7 @@ async function saveOvertime(){
 	if(similar&&!confirm(name+' may be the same person as '+similar+'. Add both names as separate overtime nurses?')){formMessage('overtimeFormMessage','Check the existing entry for '+similar+' before adding another name.','error');return}
 	markInvalid('overtimeName',false);
 	await saveStaffingRecord('overtime',base,'overtime:add:'+base.date+':'+canonicalNurseName(name),function(commandId,expectedSyncRevision){
+		if(overtimeCapReached(base.date,name))return{error:{code:'LOCAL_STAFF_CAP'}};
 		return supa.rpc('add_night_overtime_v49',{p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION,p_roster_date:base.date,p_nurse_name:name});
 	},function(){
 		return overtimeFor(base.date).some(function(entry){return sameNurse(entry.nurse_name,name)});

@@ -14,6 +14,7 @@ export type QuickActionsModel = {
   reviewTitle: string;
   attentionCount: number;
   canEdit: boolean;
+  overtimeFull?: boolean;
   editReason?: string;
 };
 
@@ -98,7 +99,7 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
     <p className="quickEditRestriction" role="status" tabIndex={-1} data-quick-write-notice hidden={!blocked}>{blocked ? editReason : ''}</p>
     <section className="quickPrimaryGrid" aria-label="This night">
       <PrimaryAction action="absence" icon="absence" title="Add absence" disabled={blocked} />
-      <PrimaryAction action="overtime" icon="overtime" title="Add overtime" disabled={blocked} />
+      <PrimaryAction action="overtime" icon="overtime" title={model.overtimeFull ? "Add overtime · Max 7" : "Add overtime"} disabled={blocked || model.overtimeFull} />
       <PrimaryAction action="breaks" icon="breaks" title="View breaks" />
       <CompactAction action="night-plan" icon="share" title="Share night plan" />
     </section>
