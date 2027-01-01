@@ -1,9 +1,9 @@
 {
-  "version": "88.424",
+  "version": "88.425",
   "date": "1 January 2027",
-  "title": "Share status",
+  "title": "Sign-in feedback",
   "changes": [
-    "Show plan status first."
+    "Keep errors with their form."
   ],
   "update_policy": "quiet"
 }
