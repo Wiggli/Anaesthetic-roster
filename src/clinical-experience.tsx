@@ -82,6 +82,7 @@ type NightSummary = {
   firstTask: string;
   labourPending: boolean;
   breakLabel: string;
+  teamBreakBounds?: number[];
   chatUnread: number;
   liveState: string;
   roles: NightRole[];
@@ -1516,18 +1517,24 @@ function goToPagerOrder(date?: string) {
   else window.requestAnimationFrame(focusPager);
 }
 
-function RoleDetail({ role }: { role: NightRole }) {
+function RoleDetail({ role, bounds }: { role: NightRole; bounds?: readonly number[] }) {
   const detail = role.detail.replace(/^Works\s+/i, '');
   const split = detail.lastIndexOf(' • ');
   if (split < 0 || !['first', 'second'].includes(role.tone)) return <span className="rosterRowMeta">{detail}</span>;
+  const period = breakPeriod(bounds, role.tone === 'first' ? 1 : 0);
   return <span className="rosterRowMeta">
-    {detail.slice(0, split)}<span className="dutySeparator"> • </span><span className="dutyBreak">{detail.slice(split + 3)}</span>
+    <span className="dutyPeriod">Duty {detail.slice(0, split)}</span>
+    <span className="dutyBreak" title={period ? 'Usual break time, subject to clinical cover' : undefined}>
+      {period ? <>Usual {detail.slice(split + 3).toLowerCase()} <span className="dutyBreakTime">{period}</span></> : <>{detail.slice(split + 3)} · Coordinate with cover</>}
+    </span>
   </span>;
 }
 
 function NightRoles({ model, previousPagerAction }: { model: NightSummary; previousPagerAction?: HTMLElement }) {
   const pagerRow = useRef<HTMLDivElement>(null);
   const pager = model.pagerTombola;
+  const [breakStart, breakHandover, breakEnd] = model.teamBreakBounds ?? [];
+  const teamBreakBounds = eveningBreakBounds(model.nurseCount, breakStart, breakHandover, breakEnd);
   const saved = Boolean(pager?.saved && pager.date === model.date && model.confirmed &&
     !model.confirmNeeded && !model.pagerCoverPending && !model.labourPending);
   const bounds = useMemo(() => {
@@ -1599,7 +1606,7 @@ function NightRoles({ model, previousPagerAction }: { model: NightSummary; previ
             {role.pagerOrder && pendingPagerRole(model)
               ? <Pressable type="button" className="pagerBriefLink" data-night-pager-order={model.date} onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
               : pagerPending ? <span className="rosterRowMeta">Pager times not set</span>
-              : !people.some(person => person.period) && <RoleDetail role={role} />}
+              : !people.some(person => person.period) && <RoleDetail role={role} bounds={teamBreakBounds} />}
           </span>
           {(role.mine || liveState) && <span className="rosterRowBadges" data-inline-you={mine ? true : undefined}>
             {role.mine && <Badge tone="accent" className="rosterYouBadge">You</Badge>}

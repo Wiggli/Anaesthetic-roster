@@ -1,9 +1,9 @@
 {
-  "version": "98.10",
+  "version": "98.11",
   "date": "1 January 2027",
-  "title": "Staffing removal preview",
+  "title": "Clearer team duty and break times",
   "changes": [
-    "See the resulting nurse count before removing an absence or overtime."
+    "Separate overnight theatre duty times from the usual evening breaks on Night."
   ],
   "update_policy": "quiet"
 }
