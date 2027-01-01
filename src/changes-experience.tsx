@@ -103,6 +103,52 @@ function dispatchAction(detail: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent('roster:changes-action', { detail }));
 }
 
+type RecordedStaffingChange = { date: string; absences: number; overtime: number };
+
+function nextRecordedStaffingChange(date: string): RecordedStaffingChange | undefined {
+  // Read only the published dates and existing authorised staffing snapshot.
+  const runtime = window as Window & {
+    R?: { date: string }[];
+    changesFor?: (date: string) => unknown[];
+    overtimeFor?: (date: string) => unknown[];
+  };
+  if (!runtime.R || !runtime.changesFor || !runtime.overtimeFor) return undefined;
+  for (const night of runtime.R) {
+    if (night.date <= date) continue;
+    const absences = runtime.changesFor(night.date).length;
+    const overtime = runtime.overtimeFor(night.date).length;
+    if (absences || overtime) return { date: night.date, absences, overtime };
+  }
+  return undefined;
+}
+
+function NextStaffingChange({ date }: { date: string }) {
+  const next = nextRecordedStaffingChange(date);
+  if (!next) return null;
+  const summary = [
+    next.absences ? next.absences + (next.absences === 1 ? ' absence' : ' absences') : '',
+    next.overtime ? next.overtime + (next.overtime === 1 ? ' overtime nurse' : ' overtime nurses') : '',
+  ].filter(Boolean).join(' · ');
+  function openNext() {
+    const picker = document.querySelector<HTMLInputElement>('#changesDatePick');
+    if (!next || picker?.value !== date || document.body.dataset.view !== 'changes' ||
+        document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
+        nextRecordedStaffingChange(date)?.date !== next.date) return;
+    picker.value = next.date;
+    picker.dispatchEvent(new Event('change', { bubbles: true }));
+    const target = document.getElementById('changesSelectedDateControl');
+    if (target && picker.value === next.date) {
+      target.focus({ preventScroll: true });
+      revealDatedRosterTarget(target, 'changes', next.date);
+    }
+  }
+  return <Pressable type="button" className="nextStaffingChange" onClick={openNext}>
+    <span><strong>Next recorded change</strong>
+      <small><time dateTime={next.date}>{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.date + 'T12:00:00Z'))}</time> · {summary}</small>
+    </span><i aria-hidden="true">›</i>
+  </Pressable>;
+}
+
 function RecordList({ date, records, empty: _empty, review }: { date: string; records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
   const focusedRow = useRef<{ date: string; index: number; kind: StaffingRecord['kind']; trigger: HTMLButtonElement } | null>(null);
   const descriptionId = useId();
@@ -1318,6 +1364,7 @@ export function renderChangesExperience(model: ChangesExperience) {
   rootFor('absenceFormExperience')?.render(<StaffingForms model={model} mode="absence" />);
   rootFor('overtimeFormExperience')?.render(<StaffingForms model={model} mode="overtime" />);
   rootFor('changeList')?.render(<RecordList date={model.date} records={model.absences} empty="No absences recorded for this night." />);
+  rootFor('nextStaffingChange')?.render(<NextStaffingChange date={model.date} />);
   renderAssignmentReview(model.sevenNurseReview);
   const activityDate = document.querySelector<HTMLTimeElement>('#changesActivityDate');
   if (activityDate) {

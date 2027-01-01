@@ -1,9 +1,9 @@
 {
-  "version": "91.1",
+  "version": "92.0",
   "date": "1 January 2027",
-  "title": "Clearer assignments",
+  "title": "Next staffing change",
   "changes": [
-    "Show the year and separate theatre nurses; remove the repeated heading."
+    "Jump to the next recorded absence or overtime."
   ],
   "update_policy": "quiet"
 }
