@@ -1,11 +1,12 @@
 import { productHaptic } from './product-motion';
 import { useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { setupDockFeedback } from './dock-feedback';
 
 type Destination = 'today' | 'changes' | 'breaks' | 'roster';
 type Badge = { text: string; hidden: boolean; buttonLabel?: string };
-type Badges = { changes: Badge };
+type Badges = { changes: Badge; chat: Badge; chatDescription: string };
 
 const destinations: Destination[] = ['today', 'changes', 'breaks', 'roster'];
 
@@ -272,15 +273,16 @@ function Navigation({ badges }: { badges: Badges }) {
       <span className="navIconWrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h11" /><path d="m13 4 3 3-3 3" /><path d="M19 17H8" /><path d="m11 14-3 3 3 3" /><circle cx="5" cy="17" r="1.5" /><circle cx="19" cy="7" r="1.5" /></svg>{badge('changesTaskBadge', badges.changes)}</span>
       <span className="navLabel">Changes</span>
     </button>
-    <button type="button" className="quickRudder" data-quick-rudder aria-label="Quick actions" aria-haspopup="dialog" aria-expanded="false"
+    <button type="button" className="quickRudder" data-quick-rudder aria-label="Quick actions" aria-describedby="quickChatUnreadDescription" aria-haspopup="dialog" aria-expanded="false"
       onClick={() => { navigationHaptic(); window.showQuickActions?.(); }}>
       <span className="quickRudderDisc">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-        <em id="quickActionAttention" className="quickRudderAttention hidden" aria-hidden="true">
-          {badges.changes.hidden ? '' : badges.changes.text}
+        <em id="quickChatUnreadBadge" className={'quickRudderAttention' + (badges.chat.hidden ? ' hidden' : '')} aria-hidden="true">
+          {badges.chat.text}
         </em>
       </span>
       <span className="quickRudderLabel navLabel">Actions</span>
+      <span className="srOnly" id="quickChatUnreadDescription">{badges.chatDescription}</span>
     </button>
     <button type="button" data-v="breaks" className={document.body.getAttribute('data-view') === 'breaks' ? 'active' : ''}
       aria-current={document.body.getAttribute('data-view') === 'breaks' ? 'page' : undefined}
@@ -298,6 +300,8 @@ function Navigation({ badges }: { badges: Badges }) {
 }
 
 export function mountNavigation(element: HTMLElement) {
-  const badges = { changes: badgeFrom('changesTaskBadge') };
-  createRoot(element).render(<Navigation badges={badges} />);
+  const badges = { changes: badgeFrom('changesTaskBadge'), chat: badgeFrom('quickChatUnreadBadge'), chatDescription: document.getElementById('quickChatUnreadDescription')?.textContent || '' };
+  // Preserve the fallback's current badge state atomically at enhancement.
+  const root = createRoot(element);
+  flushSync(() => root.render(<Navigation badges={badges} />));
 }

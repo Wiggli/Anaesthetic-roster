@@ -164,9 +164,11 @@ for (const fallback of [false, true]) test(`short unread threads clear after ope
  await expect.poll(()=>page.evaluate(()=>window.receiptReview.state.unreadByConversation.team)).toBe(0);
  await expect.poll(()=>page.evaluate(()=>window.readCalls.some(c=>c.p_conversation_id==='team'&&c.p_message_id===4))).toBe(true);
  expect(await page.evaluate(()=>window.receiptReview.state.unreadByConversation.direct)).toBe(4);
+ await expect(page.locator('#quickChatUnreadBadge')).toHaveText('4');
  await page.evaluate(()=>{window.receiptReview.close();return window.receiptReview.direct('direct')});
  await expect.poll(()=>page.evaluate(()=>window.receiptReview.state.unreadByConversation.direct)).toBe(0);
  await expect(page.locator('#chatUnreadBadge')).toHaveClass(/hidden/);
+ await expect(page.locator('#quickChatUnreadBadge')).toHaveClass(/hidden/);
  await expect.poll(()=>page.evaluate(()=>window.badgeCalls.at(-1))).toBe(0);
  if(!fallback)await expect(page.locator('#chatMessages .chatMessageSequence')).toBeVisible();
  await page.screenshot({path:testInfo.outputPath('read-chat.png')});
