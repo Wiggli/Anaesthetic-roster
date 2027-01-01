@@ -1,9 +1,9 @@
 {
-  "version": "98.6",
+  "version": "98.7",
   "date": "1 January 2027",
-  "title": "Share break times",
+  "title": "Break time on Night",
   "changes": [
-    "Include usual evening break times."
+    "See your usual break time on Night."
   ],
   "update_policy": "quiet"
 }

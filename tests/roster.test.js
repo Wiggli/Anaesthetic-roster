@@ -479,7 +479,8 @@ assert.doesNotMatch(ui, /<small>Tonight’s assignment<\/small>/, 'Your night mu
 assert.doesNotMatch(clinicalExperience, /View full night/, 'Your night must not duplicate the Team allocation route with a second full-night CTA');
 assert.match(html, /class="nightTeamDetails" open[\s\S]*Theatre and Pager[\s\S]*id="viewRosterBtn"[\s\S]*View full roster[\s\S]*id="roles"/, 'Team allocation must keep the secondary Full roster shortcut before the growing role list');
 assert.match(clinicalExperience, /model\.action === 'choose'[\s\S]*Choose your name/, 'Your night must keep the account setup action when the user has not chosen a roster identity');
-assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*<small>Break<\/small>[\s\S]*scanContextLabel/, 'Your night must keep break and colleague next to the duty heading');
+assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*<small>\{breakWindow \? model.breakLabel : 'Break'\}<\/small>[\s\S]*<b>\{breakWindow \|\| model.breakLabel[\s\S]*scanContextLabel/, 'Your night must keep the actual usual break window and colleague next to the duty heading');
+assert.match(clinicalExperience, /publishPersonalBreakWindow\(model\)[\s\S]*usePersonalNightBreakWindow\(model\)/, 'Night consumes the authoritative Breaks window without inferring duty periods');
 assert.match(clinicalExperience, /personalClockException[\s\S]*Clock-change night · equal duty[\s\S]*model\.clockChange\.partHoursLabel/, 'clock-change nights must keep their equal-duty exception prominent in the personal hero');
 assert.match(css, /#today \.personalFacts\{[\s\S]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'Your night facts must retain a readable responsive grid');
 assert.match(css, /#today \.personalContextAction\{[\s\S]*min-height:48px/, 'Your night contextual action must retain a large touch target');

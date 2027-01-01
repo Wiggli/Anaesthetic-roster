@@ -26,7 +26,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[390,620,'da
  const act=el=>mode==='touch'?el.tap():el.press('Enter');
  const dock=page.locator('.bottom');
  const shortcut=page.locator('#personalNightCard .personalHeroFactGrid').getByRole('button',{name:/^Break /});
- await act(shortcut);
+ await expect(shortcut.locator('b')).toHaveText('21:00–22:00');await act(shortcut);
  const card=page.getByRole('region',{name:'Your break',exact:true});
  const placed=card.getByRole('heading',{name:'Second break',exact:true}),jump=card.getByRole('button',{name:'Jump to me',exact:true});
  const row=page.locator('#breakList .breakPerson.mine');
@@ -46,7 +46,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[390,620,'da
  await act(dock.locator('[data-v=today]'));await expect(page.locator('#datePick')).toHaveValue(date);
  await expect(shortcut).toHaveCount(0);
  await page.evaluate(date=>fixtureBreakAbsence(date,false),date);
- await act(shortcut);
+ await expect(shortcut.locator('b')).toHaveText('21:00–22:00');await act(shortcut);
  await expect(placed).toBeVisible();await expect(card).toContainText(person);
  await act(jump);await expect(row).toBeFocused();
  await expect(page.locator('#breakDatePick')).toHaveValue(date);
