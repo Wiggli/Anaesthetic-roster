@@ -2143,7 +2143,10 @@ for(const [width,mode,theme] of [[320,'absence','dark'],[440,'overtime','light']
   if(outcome==='offline before Undo'){
     await page.evaluate(()=>{forcedOfflineSession=true;setSharedSyncState('offline','Showing saved roster')});
     await undo.tap();
-    await expect(toast).toContainText('Undo wasn’t sent');
+    await expect(toast).toContainText('Showing saved roster. Refresh before undoing.');
+    await expect(toast).toContainText(target.name);
+    await expect(toast.locator('time')).toHaveAttribute('datetime',target.date);
+    await expect(undo).toBeVisible();
     expect(await page.evaluate(()=>window.undoProbe.calls.length)).toBe(1);
     await expect(record).toHaveCount(0);
     return;

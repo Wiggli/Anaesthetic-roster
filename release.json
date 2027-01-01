@@ -1,9 +1,9 @@
 {
-  "version": "88.421",
+  "version": "88.422",
   "date": "1 January 2027",
-  "title": "Staffing sheet",
+  "title": "Roster notices",
   "changes": [
-    "Keep record warnings clear."
+    "Keep notices clear of taps."
   ],
   "update_policy": "quiet"
 }
