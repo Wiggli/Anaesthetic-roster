@@ -3414,7 +3414,7 @@ for(const [view,event,width,theme,night] of [['today','pageshow',320,'dark','202
   window.fixtureClock=window.fixtureHandover+10000;
   window.dispatchEvent(event==='pageshow'?new PageTransitionEvent('pageshow',{persisted:true}):new Event('focus'));
  },event);
- await expect(label).toHaveText(view==='today'?'Second Part now':/· Now$/,{timeout:1400});
+ if(view==='today')await expect(label).toHaveText('Second Part now',{timeout:1400});else{await expect(label).toHaveText('21:00–22:00');await expect(label).not.toContainText('Now');}
  await expect(page.locator(view==='today'?'#datePick':'#breakDatePick')).toHaveValue(night);
  if(view==='today')await expect.poll(()=>page.evaluate(()=>window.resumePhaseEvents)).toEqual([night]);
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
@@ -8328,7 +8328,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'da
    const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
    return hit&&periodHit&&r.top>=top&&p.bottom<=bottom?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,period:[p.top,p.bottom],hit,periodHit});
   })).toBe('visible');
-  await expect(card.locator('.personalBreakPeriod')).toContainText('03:30–07:00');
+  await expect(card.locator('.personalBreakPeriod')).toContainText('21:00–22:00');
   if(width<=440&&height<=430){
    const header=page.locator('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
    const shownDate=header.locator('.scrollGlassRosterDate');

@@ -117,6 +117,7 @@ test('mobile shell keeps core views navigable', async ({ page }) => {
 });
 
 test('clock-change nights keep the separate equal-duty guidance on Breaks and onboarding', async ({ page }) => {
+  await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());
   await openShell(page);
   const clockChange = {
     direction: 'back',
@@ -142,8 +143,7 @@ test('clock-change nights keep the separate equal-duty guidance on Breaks and on
     window.dispatchEvent(new CustomEvent('roster:breaks', { detail: {
       date: '2026-10-24', formattedDate: '24 Oct 2026', nurseCount: 6, absenceCount: 0,
       pending: false, pendingReason: '', labourPending: false, first: ['Second One'], second: ['First One'],
-      notes: [], highlightedName: 'First One', firstDutyPeriod: model.firstPeriod,
-      secondDutyPeriod: model.secondPeriod, clockChange: model
+      notes: [], highlightedName: 'First One', breakBounds: [20,21,22].map(h=>maltaLocalTimestamp('2026-10-24',h,0)), clockChange: model
     }}));
   }, clockChange);
 
@@ -958,7 +958,7 @@ test('typed clinical cards render Night and Breaks without legacy HTML strings',
   await expect(page.locator('#breakList > .breakGrid')).toHaveCount(1);
   await expect(page.locator('#breakList .breakScheduleSection')).toHaveCount(2);
   await expect(page.locator('#breakList .breakScheduleOrdinal')).toHaveText(['1', '2']);
-  await expect(page.locator('#breakList .breakScheduleHeader').first().locator('small')).toHaveText(/00:00|03:30|03:00|04:00|Awaiting allocation/);
+  await expect(page.locator('#breakList .breakScheduleHeader').first().locator('small')).toHaveText(/20:00–21:00|Awaiting allocation/);
   await expect(page.locator('#breakList .breakPersonYou')).toContainText('You');
   await expect(page.locator('#breakPersonalSummary')).toContainText('Second break');
   await expect(page.locator('#breakPersonalSummary')).toContainText('André Bartolo');

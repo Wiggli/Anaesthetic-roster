@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.1","1 January 2027","Correct evening break times",["First break 20:00–21:00, second 21:00–22:00; overnight duty unchanged."],"quiet"],
   ["98.0","1 January 2027","Break groups now",["Show the scheduled group."],"quiet"],
   ["97.1","1 January 2027","Night cover warning",["Keep provisional warning clear."],"quiet"],
   ["97.0","1 January 2027","Find chat recipients",["Show registered nurses first."],"quiet"],

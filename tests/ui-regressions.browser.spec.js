@@ -2460,8 +2460,9 @@ for(const [width,height,theme] of [[320,550,'dark'],[440,720,'light']])test(`sig
 });
 
 for(const [width,height,theme,mode] of [[320,425,'dark','saved'],[440,650,'light','stale']])test(`Personal break retains the roster warning after the Night shortcut ${width} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});
- await page.clock.setFixedTime(new Date('2026-10-09T00:30:00Z'));await ready(page);
+ await page.clock.setFixedTime(new Date('2026-10-08T18:30:00Z'));await ready(page);
  await page.evaluate(({theme,mode})=>{
   setThemePreference(theme);currentPrivateProfile.text_scale='xlarge';applyPersonalProfilePreferences();
   nightSelectionMode='manual';appStorage.setItem('anaes_my_name','Andre');

@@ -10,7 +10,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'da
   rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
   idx=R.findIndex(r=>r.date==='2026-11-25');
   const base=cur(),date=base.date,next=R[idx+1].date;
-  const now=Date.parse('2026-11-26T02:31:00Z');appNowMs=()=>now;appNow=()=>new Date(now);
+  const now=maltaLocalTimestamp(date,21,1);appNowMs=()=>now;appNow=()=>new Date(now);
   nightSelectionMode='manual';initialNightChosen=true;nightChanges={};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
   currentUser={id:'fixture-five-role-swap',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
   const person=professionalName(base.first1);appStorage.setItem('anaes_my_name',base.first1);
