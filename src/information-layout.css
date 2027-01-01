@@ -1764,3 +1764,25 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   .appDateRail .rosterDateText:has(.datePart-day)::before { content: none; }
   .appDateRail .rosterDateText:has(.datePart-day)::after { flex: 0 0 7px; margin-inline-start: 2px; }
 }
+
+/* Share the displayed team without leaving Night or repeating review controls. */
+#today .nightSharePlan {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--unified-radius-control);
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: var(--unified-type-caption);
+  font-weight: 650;
+  white-space: normal;
+  text-align: start;
+}
+#today .nightSharePlan svg { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#today .nightSharePlan:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
