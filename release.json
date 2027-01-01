@@ -1,9 +1,9 @@
 {
-  "version": "88.419",
+  "version": "88.420",
   "date": "1 January 2027",
-  "title": "Night timeline",
+  "title": "Focus return",
   "changes": [
-    "Clearer timeline focus."
+    "Keep colleague visible."
   ],
   "update_policy": "quiet"
 }
