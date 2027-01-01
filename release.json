@@ -1,9 +1,9 @@
 {
-  "version": "93.0",
+  "version": "93.1",
   "date": "1 January 2027",
-  "title": "Staffing details from Night",
+  "title": "Saved role reasons",
   "changes": [
-    "Tap staffing counts to see recorded changes."
+    "See why a night-only role change was saved."
   ],
   "update_policy": "quiet"
 }
