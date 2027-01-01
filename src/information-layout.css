@@ -711,6 +711,23 @@
 #breaks .breakNotesBlock { padding: 0; border: 0; box-shadow: none; background: transparent; }
 #breaks .coverageBoard { overflow: hidden; border: 0; border-radius: var(--unified-radius-card); background: var(--surface-secondary); }
 #breaks .coverageRow { padding: 12px 14px; }
+#breaks .coverageRow > :is(span,strong,small) { min-inline-size: 0; overflow-wrap: anywhere; }
+#breaks .coverageRow > small { font-variant-numeric: tabular-nums; }
+/* Keep full clinical names readable; turn and time share one scan line. */
+@media (max-width: 440px) {
+  #breaks .coverageRow:not(.coverageMessage) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    align-items: start;
+  }
+  #breaks .coverageRow > span { grid-row: auto; }
+  #breaks .coverageRow.coverageTimed {
+    grid-template-columns: repeat(2, minmax(0,1fr));
+  }
+  #breaks .coverageTimed > span { grid-area: 1 / 1; }
+  #breaks .coverageTimed > small { grid-area: 1 / 2; text-align: end; }
+  #breaks .coverageTimed > strong { grid-area: 2 / 1 / 3 / -1; }
+}
 #breaks .coverageRow.coverageMessage {
   display: block;
   min-height: 0;
