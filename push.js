@@ -11,6 +11,9 @@ var pushState={
   preferenceRevision:0,
   preferenceSaves:{},
   devices:[],
+  devicesOwner:null,
+  devicesStatus:"idle",
+  devicesRevision:0,
   startTimer:null,
   pendingRosterAlert:null,
   promptTimer:null,
@@ -108,6 +111,15 @@ function pushCurrentEndpoint(){
 function pushRenderDevices(){
   var host=pushEl('pushDeviceList');if(!host)return;
   host.textContent='';
+  var user=pushUser(),state=user&&pushState.devicesOwner===user.id?pushState.devicesStatus:'idle';
+  var status=pushEl('pushDevicesStatus'),retry=pushEl('pushDevicesRetry');
+  var message=state==='loading'?'Checking notification devices…':state==='error'?'Could not check notification devices.':state==='idle'?'Notification devices have not been checked yet.':'';
+  if(status){if(status.textContent!==message)status.textContent=message;status.classList.toggle('hidden',!message)}
+  if(retry){
+    retry.classList.toggle('hidden',state==='ready'||(state==='loading'&&retry.classList.contains('hidden')));
+    retry.setAttribute('aria-disabled',state==='loading'?'true':'false');
+  }
+  if(state!=='ready')return;
   var endpoint=pushCurrentEndpoint(),devices=pushState.devices||[];
   if(!devices.length){
     var empty=document.createElement('p');empty.className='pushDeviceEmpty';empty.textContent='No notification devices are registered yet.';host.appendChild(empty);return;
@@ -217,10 +229,34 @@ async function pushLoadPreferences(){
   var result=await client.from('push_preferences').select('chat_enabled,team_enabled,private_enabled,team_muted_until,mentions_enabled,roster_enabled,access_request_enabled').eq('user_id',user.id).maybeSingle();
   if(pushUser()&&pushUser().id===user.id&&pushState.preferenceRevision===revision&&!result.error&&result.data)pushState.preferences=Object.assign(pushPreferenceDefaults(),result.data);
 }
+function pushResetDevices(){
+  pushState.devices=[];pushState.devicesOwner=null;pushState.devicesStatus='idle';pushState.devicesRevision++;
+}
 async function pushLoadDevices(){
-  var client=pushClient(),user=pushUser();if(!client||!user)return;
-  var result=await client.from('push_subscriptions').select('id,endpoint,user_agent,created_at,updated_at,enabled').eq('user_id',user.id).eq('enabled',true).order('updated_at',{ascending:false});
-  if(!result.error)pushState.devices=result.data||[];
+  var client=pushClient(),user=pushUser();if(!client||!user)return false;
+  var revision=++pushState.devicesRevision;
+  pushState.devicesOwner=user.id;pushState.devicesStatus='loading';pushRenderDevices();
+  function current(){return pushUser()&&pushUser().id===user.id&&pushState.devicesRevision===revision}
+  try{
+    var result=await client.from('push_subscriptions').select('id,endpoint,user_agent,created_at,updated_at,enabled').eq('user_id',user.id).eq('enabled',true).order('updated_at',{ascending:false});
+    if(!current())return false;
+    if(result.error)throw result.error;
+    pushState.devices=result.data||[];pushState.devicesStatus='ready';
+  }catch(error){
+    if(!current())return false;
+    pushState.devices=[];pushState.devicesStatus='error';
+  }
+  pushRenderDevices();
+  return pushState.devicesStatus==='ready';
+}
+async function pushRetryDevices(){
+  var retry=pushEl('pushDevicesRetry'),user=pushUser();
+  if(!retry||!user||retry.getAttribute('aria-disabled')==='true')return;
+  var previous=document.activeElement===retry?retry:null;
+  var loaded=await pushLoadDevices();
+  if(!previous||!pushUser()||pushUser().id!==user.id||document.activeElement!==document.body&&document.activeElement!==previous)return;
+  var target=loaded?retry.closest('details').querySelector('summary'):retry;
+  if(target&&target.getClientRects().length)target.focus();
 }
 async function pushRefreshState(){
   if(!pushSupported()){pushRender();return}
@@ -369,7 +405,7 @@ function pushScheduleStart(){
 async function pushStartSession(){
   var user=pushUser();if(!user)return;
   if(pushState.startedFor!==user.id){
-    pushState.startedFor=user.id;pushState.subscription=null;pushState.devices=[];pushResetPreferenceUi();
+    pushState.startedFor=user.id;pushState.subscription=null;pushResetDevices();pushResetPreferenceUi();
   }
   pushOpenFromUrl();
   pushDrainRosterAlert();
@@ -493,6 +529,7 @@ function pushBind(){
   var promptDialog=pushPromptDialog();if(promptDialog&&typeof promptDialog.addEventListener==='function')promptDialog.addEventListener('cancel',function(event){event.preventDefault();pushDismissPrompt()});
   window.addEventListener('roster:viewchange',function(event){var view=event&&event.detail&&event.detail.view;if(view!=='chat')return;pushMarkValueSeen();pushSchedulePrompt()});
   var disable=pushEl('pushDisableBtn');if(disable)disable.onclick=pushDisable;
+  var deviceRetry=pushEl('pushDevicesRetry');if(deviceRetry)deviceRetry.onclick=pushRetryDevices;
   var team=pushEl('pushTeamToggle');if(team)team.onchange=function(){pushMuteTeam(team.checked?'off':'until_on')};
   pushBindPreference('pushPrivateToggle','private_enabled');
   pushBindPreference('pushMentionToggle','mentions_enabled');
@@ -522,7 +559,7 @@ function pushInit(){
   var client=pushClient();
   if(client&&client.auth&&typeof client.auth.onAuthStateChange==='function')client.auth.onAuthStateChange(function(event){
     if(event==='SIGNED_OUT'){
-      clearTimeout(pushState.promptTimer);pushState.pendingRosterAlert=null;pushState.startedFor=null;pushState.subscription=null;pushResetPreferenceUi();pushState.devices=[];pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
+      clearTimeout(pushState.promptTimer);pushState.pendingRosterAlert=null;pushState.startedFor=null;pushState.subscription=null;pushResetPreferenceUi();pushResetDevices();pushState.promptAttempts=0;pushClosePrompt();pushRender();if(window.clearAppBadge)window.clearAppBadge();return;
     }
     if(event==='SIGNED_IN'||event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED')pushScheduleStart();
   });
