@@ -775,6 +775,7 @@
 #breaks .breakScheduleHeadingCopy { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
 #breaks .breakScheduleHeadingCopy h3 { margin: 0; }
 #breaks .breakScheduleHeadingCopy small { font-variant-numeric: tabular-nums; }
+#breaks .breakGroupNow { color: var(--status-success); font-weight: 650; white-space: nowrap; }
 #breaks .breakNotesBlock { padding: 0; border: 0; box-shadow: none; background: transparent; }
 #breaks .coverageBoard { overflow: hidden; border: 0; border-radius: var(--unified-radius-card); background: var(--surface-secondary); }
 #breaks .coverageRow { padding: 12px 14px; }
