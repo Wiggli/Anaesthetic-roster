@@ -124,7 +124,7 @@ for(const [width,height,theme,scenario,fallback] of [[320,420,'dark','moves'],[3
   await expect(sheet).toHaveAttribute('data-roster-night',dates[0]);
  }else{
   await expect(sheet).toHaveAttribute('data-roster-night',dates[0]);
-  await expect(page.locator('#changesWorkflowState')).toHaveText('Four nurses · provisional cover');
+  await expect(page.locator('#changesWorkflowState')).toHaveText('Provisional cover');
   await expect(confirm).toBeHidden();await expect(refresh).toBeHidden();
   await expect(sheet.locator('#changesAllocationPane')).toBeFocused();
  }

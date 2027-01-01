@@ -91,7 +91,7 @@ vm.runInNewContext(idleCopy+'\n'+reviewCopy+'\n'+workflow,workflowContext);
 const update=()=>workflowContext.updateChangesWorkflow(base,plan);
 update();
 assert.equal(control('changesWorkflowExperience').hidden,false);
-assert.equal(control('changesWorkflowState').textContent,'Current team · edit for this night');
+assert.equal(control('changesWorkflowState').textContent,'View or edit this night');
 workflowContext.navigator.onLine=false;update();
 assert.equal(control('changesWorkflowState').textContent,'Review saved assignments');
 workflowContext.navigator.onLine=true;
@@ -141,7 +141,7 @@ assert.equal(control('#changesConfirmPane .confirmationCard').hidden,true);
 assert.equal(control('confirmationStatus').classes.has('hidden'),true);
 pagerSaved=true;update();
 assert.equal(control('continueToAllocationBtn').hidden,false);
-assert.match(control('changesWorkflowState').textContent,/provisional/);
+assert.match(control('changesWorkflowState').textContent,/provisional/i);
 assert.equal(controls.has('changesStaffingPane'),false,'next-action updates must leave the staffing section visible');
 
 // Startup audio is removed from the launch path and Appearance controls.

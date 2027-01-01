@@ -22,7 +22,7 @@ for(const width of [320,440])for(const theme of ['light','dark'])test(`four-nurs
  const slots=page.locator('[data-shared-pager-index]');await expect(slots).toHaveCount(4);
  for(const [i,name] of ['Shaun','Michael G','Andre','Michael D'].entries())await page.locator(`[data-shared-pager-index="${i}"]`).selectOption(name);
  await expect(page.locator('[data-shared-pager-save]')).toBeEnabled();await page.locator('[data-shared-pager-save]').click();
- await expect(page.locator('#changesWorkflowExperience')).toContainText('Four nurses · provisional cover');
+ await expect(page.locator('#changesWorkflowExperience')).toContainText('Provisional cover');
  await page.evaluate(()=>show('today'));
  const hero=page.locator('#sharedPagerHero');await expect(hero).toContainText('André Bartolo');await expect(hero).toContainText('02:00 OLD');await expect(hero).toContainText('Pager starts at 00:00');
  await expect(page.locator('#personalNightCard')).toContainText('Theatre parts start at 00:00');
@@ -928,7 +928,7 @@ for(const [width,height,font,theme,moveFocus] of [[320,568,24,'dark',false],[440
 
 for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seven-person overtime review explains and saves assignments ${theme} ${width}px @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:956});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);await page.evaluate(theme=>setThemePreference(theme),theme);
- await expect(page.locator('#changesWorkflowState')).toHaveText('Review the 7 assignments');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Ready to review');
  await expect(page.locator('#overtimeList')).not.toContainText('Unassigned');
  await expect(page.locator('#overtimeList')).toContainText('Proposed Pager team · not saved');
  await page.getByRole('button',{name:'Assignments'}).click();
@@ -2451,13 +2451,13 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night only shows e
  const date=await page.locator('#changesDatePick').inputValue(),workflow=page.locator('#changesWorkflowState');
  const nightTab=page.locator('.bottom [data-v=today]'),changesTab=page.locator('.bottom [data-v=changes]');
  const team=page.locator('#roles [data-part=pager]'),opener=page.locator('#nightPagerAction .pagerDrawLauncher');
- await expect(workflow).toHaveText('Review the 7 assignments');
+ await expect(workflow).toHaveText('Ready to review');
  await changesTab.focus();
  await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
  await expect(page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Close assignments'}).click();
- await expect(workflow).toHaveText('Assignments saved · Pager times to set');
+ await expect(workflow).toHaveText('Saved · Set Pager times');
  await nightTab.press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(date);
  await expect(page.getByRole('region',{name:'Selected night at a glance'})).toContainText('Set Pager times');
@@ -5499,7 +5499,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','shortcut'],[440,620,'li
  await page.screenshot({path:info.outputPath('seven-nurse-updated-changes.png')});
  await expect(target).toBeFocused({timeout:1800});
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
- await expect(entry).toHaveAccessibleDescription(mode==='draft'?'Review changed staffing':/Pager times to set|Review the 7 assignments/);
+ await expect(entry).toHaveAccessibleDescription(mode==='draft'?'Review changed staffing':/Set Pager times|Ready to review/);
  if(mode!=='moved'){
   expect(await entry.evaluate(node=>{
    const rect=node.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
@@ -8622,7 +8622,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,620,'light']])test(`Cha
  const dock=page.locator('.bottom');
  await dock.locator('[data-v=changes]').press('Enter');
  const entry=page.locator('#continueToAllocationBtn'),sheet=page.getByRole('dialog',{name:'Assignments'});
- await expect(page.locator('#changesWorkflowState')).toHaveText('Four nurses · provisional cover');
+ await expect(page.locator('#changesWorkflowState')).toHaveText('Provisional cover');
  await entry.press('Enter');
  const confirm=sheet.locator('#saveAllocationsBtn');
  await expect(confirm).toBeHidden();

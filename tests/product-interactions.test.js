@@ -85,7 +85,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.match(elements.nightStatusRow.dataset.rosterWarning,/out of date/);
  assert.equal(elements.syncText.textContent,'Roster may be out of date · reconnecting');
- elements.changesWorkflowState={textContent:'Current team · edit for this night'};
+ elements.changesWorkflowState={textContent:'View or edit this night'};
  env.navigator.onLine = false;
  status = 'offline';
  env.setSync('starting','Refreshing roster');
@@ -112,7 +112,7 @@ console.log('Return summary lifecycle, bounded storage, dual-theme text and iden
  env.setSync('reconnecting','Reconnecting live updates…');
  assert.equal(elements.nightStatusRow.dataset.rosterWarning,'');
  assert.equal(elements.syncText.textContent,'Reconnecting live updates…');
- assert.equal(elements.changesWorkflowState.textContent,'Current team · edit for this night');
+ assert.equal(elements.changesWorkflowState.textContent,'View or edit this night');
  elements.changesWorkflowState.textContent='Unsaved Pager changes';
  env.navigator.onLine=false;env.setSync('offline','');
  assert.equal(elements.changesWorkflowState.textContent,'Unsaved Pager changes');

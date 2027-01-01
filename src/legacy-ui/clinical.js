@@ -647,7 +647,7 @@ function updateChangesWorkflow(base,plan){
 	var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
 	calculation.textContent=calculationText;calculation.hidden=!calculationText;
 	byId('changesWorkflowExperience').hidden=false;
-	var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Assignments saved · Pager times to set':sevenReview.ready?'Review the 7 assignments':'Choose theatre cover') :four?'Four nurses · provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?reviewPlanCopy():shared?'Plan confirmed':changesIdleCopy();
+	var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Saved · Set Pager times':sevenReview.ready?'Ready to review':'Choose theatre cover') :four?'Provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?reviewPlanCopy():shared?'Plan confirmed':changesIdleCopy();
 	if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
 	var roleLocked=byId('nightRoleOverrideStep').hidden=!four&&!plan.complete&&!draft;
 	byId('roleSwapHelp').hidden=!(roleLocked&&coverPending&&plan.count>=5&&nightRoleOverrideAvailable);
