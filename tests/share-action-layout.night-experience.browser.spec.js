@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const {openReview}=require('./helpers/product-review');
 const fs=require('node:fs');
 test.use({serviceWorkers:'block',hasTouch:true});
-for(const [width,height,theme,scale,support,single] of [[320,490,'dark','xlarge','image',true],[390,665,'dark','normal','image',false],[430,680,'light','normal','text',false],[440,620,'light','xlarge','copy',true]])test(`Share action layout keeps clear choices ${width} ${support} @iphone`,async({page},info)=>{
+for(const [width,height,theme,scale,support,single] of [[320,490,'dark','xlarge','image',true],[390,665,'dark','normal','image',false],[430,680,'light','normal','text',false],[440,620,'light','xlarge','copy',true],[320,490,'dark','xlarge','copy',true],[320,490,'light','xlarge','text',true]])test(`Share action layout keeps clear choices ${width} ${support} @iphone`,async({page},info)=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  if(scale==='xlarge')await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
  const date=await page.evaluate(({theme,scale,support})=>{
@@ -14,24 +14,32 @@ for(const [width,height,theme,scale,support,single] of [[320,490,'dark','xlarge'
   render();show('today');return cur().date;
  },{theme,scale,support});
  const dock=page.locator('.bottom');await dock.getByRole('button',{name:'Quick actions'}).tap();await page.getByRole('button',{name:'Share night plan',exact:true}).tap();
- const dialog=page.getByRole('dialog',{name:'Share night plan',exact:true}),actions=dialog.locator('.nightPlanSummaryActions'),image=dialog.locator('[data-image]'),text=dialog.locator('[data-text]'),link=dialog.locator('[data-link]'),copy=dialog.locator('[data-copy]'),email=dialog.locator('[data-email]'),refresh=dialog.locator('[data-refresh]');
+ const dialog=page.getByRole('dialog',{name:'Share night plan',exact:true}),actions=dialog.locator('.nightPlanSummaryActions'),primary=dialog.locator('.nightPlanSummaryPrimary'),body=dialog.locator('.nightPlanSummaryBody'),image=dialog.locator('[data-image]'),text=dialog.locator('[data-text]'),link=dialog.locator('[data-link]'),copy=dialog.locator('[data-copy]'),email=dialog.locator('[data-email]'),refresh=dialog.locator('[data-refresh]');
  await expect(dialog.locator('pre')).toBeVisible();await expect(link).toBeEnabled();
  if(support==='image')await expect(image).toBeVisible();else await expect(image).toBeHidden();
  if(support==='copy')await expect(text).toBeHidden();else await expect(text).toBeVisible();
- await actions.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('reviewed-share-actions.png')});
+ const first=support==='image'?image:support==='text'?text:copy;
+ await expect(primary.locator(support==='image'?'[data-image]':support==='text'?'[data-text]':'[data-copy]')).toBeVisible();
+ await expect.poll(()=>first.evaluate(el=>{const r=el.getBoundingClientRect(),body=el.closest('.nightPlanSummaryBody'),b=body.getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+ expect(await body.evaluate(el=>el.scrollTop)).toBe(0);
+ await expect(dialog.getByText('Share only with an authorised recipient.')).toBeVisible();
+ await expect(dialog.locator('[data-breaks]')).toBeVisible();
+ await page.screenshot({path:info.outputPath('share-actions-initial.png')});
+ const initial=await first.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.closest('.nightPlanSummaryBody').getBoundingClientRect();return {distanceBelow:Math.max(0,r.bottom-b.bottom),height:r.height,previewTop:el.closest('.nightPlanSummaryBody').querySelector('pre').getBoundingClientRect().top}});
+ console.log('FIRST SHARE',width,support,initial);expect(initial.height).toBeGreaterThanOrEqual(44);expect(initial.distanceBelow).toBe(0);
  const layout=await actions.evaluate(el=>({display:getComputedStyle(el).display,width:el.getBoundingClientRect().width,buttons:Array.from(el.querySelectorAll('button')).filter(b=>b.getClientRects().length).map(b=>{const r=b.getBoundingClientRect();return {key:Array.from(b.attributes).find(a=>a.name.startsWith('data-')).name.slice(5),x:r.x,y:r.y,width:r.width,height:r.height,scroll:b.scrollWidth,client:b.clientWidth}})}));
  expect(layout.display).toBe('grid');for(const b of layout.buttons){expect(b.height).toBeGreaterThanOrEqual(44);expect(b.scroll).toBeLessThanOrEqual(b.client+1)}
  const rect=key=>layout.buttons.find(b=>b.key===key);expect(rect('refresh').width).toBeCloseTo(layout.width,0);
  if(single){for(const b of layout.buttons)expect(b.width).toBeCloseTo(layout.width,0)}else{
-  const first=support==='image'?'image':'text';expect(rect(first).width).toBeCloseTo(layout.width,0);
-  const row=support==='image'?['text','link']:['link','copy'];expect(rect(row[0]).y).toBeCloseTo(rect(row[1]).y,0);expect(rect(row[0]).width).toBeCloseTo(rect(row[1]).width,0);
+  const row=support==='copy'?['link','email']:['link','copy'];expect(rect(row[0]).y).toBeCloseTo(rect(row[1]).y,0);expect(rect(row[0]).width).toBeCloseTo(rect(row[1]).width,0);
  }
+ await actions.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('reviewed-share-actions.png')});
  for(const field of [image,text,link,copy,email,refresh])if(await field.isVisible()){await field.scrollIntoViewIfNeeded();expect(await field.evaluate(e=>{const r=e.getBoundingClientRect(),target=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(target)})).toBe(true)}
  if(support==='image'){
   await image.focus();await page.keyboard.press('Tab');await expect(text).toBeFocused();await image.tap();await expect.poll(()=>page.evaluate(()=>shareRequests.length)).toBe(1);
   const result=await page.evaluate(()=>sharedImage);fs.writeFileSync(info.outputPath('synthetic-night-plan.png'),Buffer.from(result.split(',')[1],'base64'));
  }else if(support==='text'){await text.tap();await expect.poll(()=>page.evaluate(()=>shareRequests)).toEqual(['text']);}
- else {await link.tap();await expect.poll(()=>page.evaluate(()=>shareRequests.length)).toBe(1);await expect(dialog.locator('[data-status]')).toHaveText('Live link copied. Sign-in required.');}
+ else {const preview=await dialog.locator('pre').textContent();await copy.tap();await expect.poll(()=>page.evaluate(()=>shareRequests)).toEqual([preview]);await expect(dialog.locator('[data-status]')).toHaveText('Copied. Paste in Messenger.');await link.tap();await expect.poll(()=>page.evaluate(()=>shareRequests.length)).toBe(2);await expect(dialog.locator('[data-status]')).toHaveText('Live link copied. Sign-in required.');}
  await expect(dialog.locator('[data-night-date]')).toHaveAttribute('datetime',date);await expect(dialog.getByRole('button',{name:'Close night plan'})).toBeVisible();expect(await page.evaluate(()=>shareWrites)).toBe(0);
 });
 test('Share keeps the unavailable preview and Refresh roster reachable on a short phone @iphone',async({page})=>{

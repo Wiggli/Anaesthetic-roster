@@ -376,10 +376,10 @@ function showNightPlanSummary(){
 	function active(){return dialog.open&&dialog.isConnected}
 	function authorised(){return currentUser===session&&startupAttempt===attempt&&currentUserProfile&&currentUserProfile.active!==false&&!accessLossInFlight&&!document.body.classList.contains('authPending')&&navigator.onLine&&!forcedOfflineSession&&sharedSyncState==='live'}
 	function nightExists(){return R.some(function(night){return night.date===date})}
-	function canSend(){
+	function canSend(b){
 		if(!active()||!ready||!authorised()||!nightExists()){clearPreview();status.textContent='Refresh the live roster before sharing.';return false}
 		if(selectedNightSummary(date,breaks.checked)!==preview){renderPreview();status.textContent='Roster changed. Review before sharing.';pre.before(status);pre.focus({preventScroll:true});status.scrollIntoView({behavior:'instant'});return false}
-		pre.after(status);return true;
+		(b.closest('[data-primary]')||pre).after(status);return true;
 	}
 	async function reload(){
 		if(refresh.ariaDisabled==='true')return;
@@ -407,7 +407,7 @@ function showNightPlanSummary(){
 	var sharing=window.bindPlanSharing(dialog,APP_URL+'?view=night&date='+encodeURIComponent(date),date,canSend,
 		()=>preview,()=>previewRevision,active);
 	copy.onclick=async function(){
-		if(shareCopyOwner||!canSend())return;
+		if(shareCopyOwner||!canSend(copy))return;
 		var revision=previewRevision,failed;
 		status.textContent='Copying the preview…';
 		try{await writeShareClipboard(copy,preview)}
@@ -416,7 +416,7 @@ function showNightPlanSummary(){
 		status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
 		if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));
 	};
-	email.onclick=function(){if(!canSend())return;previewRevision++;sharing.prepareImage();location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review recipients in your email app before sending.'};
+	email.onclick=function(){if(!canSend(email))return;previewRevision++;sharing.prepareImage();location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review email recipients before sending.'};
 	document.body.appendChild(dialog);dialog.showModal();reload();
 }
 

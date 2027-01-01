@@ -47,6 +47,10 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[812,390,'li
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  if(mode==='touch')await copy.tap();else await copy.press('Enter');
  await expect(status).toContainText('Copied.');
- expect(await status.evaluate(el=>el.previousElementSibling.matches('pre'))).toBe(true);
+ expect(await status.evaluate(el=>{
+  const copy=el.closest('dialog').querySelector('[data-copy]'),primary=copy.closest('[data-primary]');
+  return el.previousElementSibling===(primary||el.closest('dialog').querySelector('pre'))&&!el.closest('[data-copy-fallback]');
+ })).toBe(true);
+ await expect.poll(()=>status.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.closest('.nightPlanSummaryBody').getBoundingClientRect(),c=el.closest('dialog').querySelector('[data-copy]').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&c.top>=b.top-1&&c.bottom<=b.bottom+1})).toBe(true);
  expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
 });

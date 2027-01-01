@@ -516,12 +516,16 @@ setupDockScroll();
 const planCopyAttempts = new WeakMap<Element, { focus: Element | null; scrolled: boolean }>();
 document.addEventListener('click', event => {
   const control = event.target instanceof Element
-    ? event.target.closest('#nightPlanSummaryDialog :is([data-copy],[data-email],[data-refresh],[data-breaks])') : null;
+    ? event.target.closest('#nightPlanSummaryDialog :is([data-copy],[data-email],[data-refresh],[data-breaks],[data-image],[data-text],[data-link])') : null;
   const dialog = control?.closest('#nightPlanSummaryDialog');
   if (!control || !dialog || control.matches(':disabled,[aria-disabled="true"]')) return;
   const status = dialog.querySelector('[data-status]');
   const preview = dialog.querySelector('pre');
-  if (status?.nextElementSibling === preview) preview?.after(status);
+  dialog.removeAttribute('data-copy-fallback');
+  if (status) {
+    const anchor = control.closest('[data-primary]') || (control.matches('[data-breaks],[data-refresh]') ? dialog.querySelector('[data-primary]') : preview);
+    anchor?.after(status);
+  }
   if (control.matches('[data-copy]')) planCopyAttempts.set(dialog, { focus: document.activeElement, scrolled: false });
 }, true);
 const markPlanCopyScroll = (event: Event) => {
@@ -553,7 +557,8 @@ document.addEventListener('focusin', event => {
   if (!(preview instanceof HTMLElement) || !preview.matches('#nightPlanSummaryDialog pre')) return;
   const status = preview.previousElementSibling;
   const body = preview.closest('.nightPlanSummaryBody');
-  if (!status?.matches('[data-status]') || !body) return;
+  if (!status?.matches('[data-status]') || !body ||
+    (!preview.closest('[data-copy-fallback]') && status.textContent !== 'Roster changed. Review before sharing.')) return;
   requestAnimationFrame(() => {
     if (document.activeElement !== preview || preview.previousElementSibling !== status) return;
     revealPlanCopyFallback(preview, status, body);
@@ -569,6 +574,7 @@ document.addEventListener('plan-copy-fail', event => {
   const preview = dialog.querySelector<HTMLElement>('pre:not([hidden])');
   const body = status.closest('.nightPlanSummaryBody');
   if (!attempt || attempt.scrolled || document.activeElement !== attempt.focus || !preview || !body) return;
+  dialog.setAttribute('data-copy-fallback', '');
   preview.before(status);
   preview.focus({ preventScroll: true });
   revealPlanCopyFallback(preview, status, body);

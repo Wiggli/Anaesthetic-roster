@@ -1194,7 +1194,7 @@ for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'ligh
  await dialog.getByRole('checkbox').check();
  await expect(preview).toContainText('First break:');
  await copy.scrollIntoViewIfNeeded();
- await expect.poll(()=>body.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await expect.poll(()=>copy.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.closest('.nightPlanSummaryBody').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1})).toBe(true);
  await page.evaluate(date=>{nightOvertime[date][0].nurse_name='Fixture Revised Cover'},selected);
  await copy.press('Enter');
  await expect(dialog.getByRole('status')).toContainText('Roster changed. Review before sharing.');
@@ -8267,7 +8267,11 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  if(mode==='touch')await copy.tap();else await copy.press('Enter');
  await expect(status).toContainText('Copied.');
- expect(await status.evaluate(el=>el.previousElementSibling.matches('pre'))).toBe(true);
+ expect(await status.evaluate(el=>{
+  const copy=el.closest('dialog').querySelector('[data-copy]'),primary=copy.closest('[data-primary]');
+  return el.previousElementSibling===(primary||el.closest('dialog').querySelector('pre'))&&!el.closest('[data-copy-fallback]');
+ })).toBe(true);
+ await expect.poll(()=>status.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.closest('.nightPlanSummaryBody').getBoundingClientRect(),c=el.closest('dialog').querySelector('[data-copy]').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&c.top>=b.top-1&&c.bottom<=b.bottom+1})).toBe(true);
  expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
 });
 
