@@ -1,9 +1,9 @@
 {
-  "version": "98.5",
+  "version": "98.6",
   "date": "1 January 2027",
-  "title": "Find existing chats",
+  "title": "Share break times",
   "changes": [
-    "Search longer private inboxes by name."
+    "Include usual evening break times."
   ],
   "update_policy": "quiet"
 }
