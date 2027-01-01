@@ -3,7 +3,7 @@ const {openReview}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 
-for(const [width,height,theme,kind,large,method] of [[320,490,'dark','absence',true,'keyboard'],[440,620,'light','absence',false,'touch'],[320,490,'dark','off-duty',false,'keyboard'],[440,620,'light','off-duty',true,'touch'],[320,490,'dark','pager',false,'keyboard'],[440,620,'light','pager',true,'touch'],[812,390,'light','pager',false,'touch'],[375,590,'dark','off-duty',true,'keyboard']])test(`Night timeline disclosure is readable and operable ${kind} ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme,kind,large,method] of [[320,490,'dark','absence',true,'keyboard'],[440,620,'light','absence',false,'touch'],[320,490,'dark','off-duty',false,'keyboard'],[440,620,'light','off-duty',true,'touch'],[320,490,'dark','pager',false,'keyboard'],[440,620,'light','pager',true,'touch'],[812,390,'light','pager',false,'touch'],[375,590,'dark','off-duty',true,'keyboard'],[320,420,'dark','off-duty',true,'keyboard'],[320,420,'light','off-duty',true,'keyboard']])test(`Night timeline disclosure is readable and operable ${kind} ${width}x${height} ${theme} @iphone`,async({page},info)=>{
  await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.clock.setFixedTime(new Date('2026-11-25T23:10:00Z'));
@@ -40,7 +40,20 @@ for(const [width,height,theme,kind,large,method] of [[320,490,'dark','absence',t
  await expect(timeline).toContainText('00:00');await expect(timeline).toContainText('07:00');await expect(summary).toHaveAccessibleName(label);
  if(kind==='pager')await expect(hero.getByRole('region',{name:'Pager timeline'})).toBeVisible();
  else await expect(timeline).toContainText('Team duty times');
- if(method==='keyboard')await expect(summary).toBeFocused();
+ if(method==='keyboard'){
+  await expect(summary).toBeFocused();
+  if(kind!=='pager'){
+   const clearance=await summary.evaluate(s=>{
+    const copy=s.closest('.personalAssignmentStage').querySelector('.personalRoleCopy > span');
+    const range=document.createRange();range.selectNodeContents(copy);
+    const style=getComputedStyle(s);
+    return s.getBoundingClientRect().top-range.getBoundingClientRect().bottom-Math.max(0,parseFloat(style.outlineOffset)+parseFloat(style.outlineWidth));
+   });
+   expect.soft(clearance,'focus ring must not touch the previous assignment text').toBeGreaterThanOrEqual(2);
+  }
+ }
+ await expect.soft(timeline.locator('.nightTimelineHead small')).toBeHidden();
+ await expect(timeline.locator('.nightTimelineHead b')).toBeVisible();
  const open=await metrics();expect(open.iconWithin).toBe(true);expect(open.transform).not.toBe(before.transform);
  await page.screenshot({path:info.outputPath('timeline-disclosure-open.png')});
  if(method==='touch')await summary.locator('.timelineDisclosureChevron').tap();else await summary.press('Enter');

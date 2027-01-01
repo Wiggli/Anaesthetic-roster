@@ -1,9 +1,9 @@
 {
-  "version": "88.418",
+  "version": "88.419",
   "date": "1 January 2027",
-  "title": "Team preview",
+  "title": "Night timeline",
   "changes": [
-    "Reveal team preview."
+    "Clearer timeline focus."
   ],
   "update_policy": "quiet"
 }

@@ -508,11 +508,13 @@
 }
 .pagerTheatreTimeline[open] > summary .timelineDisclosureChevron { transform:rotate(45deg); }
 #today .personalTeamTimeline summary {
+  margin-block-start:5px;
   min-block-size: 44px;
   padding-block: 10px;
   color: var(--accent-primary);
 }
-#today .pagerTheatreTimeline > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
+#today .pagerTheatreTimeline > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 0; border-radius: 6px; }
+.pagerTheatreTimeline .nightTimelineHead small { display:none; }
 
 /* Operational screen hierarchy. Live hero and timeline geometry are owned by their existing styles. */
 .appInstitutionRow {
