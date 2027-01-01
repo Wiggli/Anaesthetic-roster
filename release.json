@@ -1,10 +1,10 @@
 {
-  "version": "98.12",
+  "version": "98.13",
   "date": "1 January 2027",
-  "title": "Clearer assignment timing in Changes",
+  "title": "Review nurse swaps before saving",
   "changes": [
-    "Distinguish duty and usual break times while reviewing assignments.",
-    "Keep the seven-nurse limit visible beneath the overtime action."
+    "See each changed assignment before entering the reason and saving.",
+    "Make theatre duty hints and the reason field easier to read."
   ],
   "update_policy": "quiet"
 }
