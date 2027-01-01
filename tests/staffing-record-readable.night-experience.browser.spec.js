@@ -1,0 +1,46 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,scale,kind,mode] of [[320,490,'dark',20,'absence','keyboard'],[375,590,'dark',20,'overtime','touch'],[440,620,'light',20,'absence','touch'],[812,390,'light',20,'overtime','keyboard'],[320,490,'light',26,'absence','keyboard']])test(`Staffing record detail and actions follow readable type ${width} ${scale} ${kind} @iphone`,async({page},info)=>{
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({periods,theme,scale,width})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');
+  nightSelectionMode='manual';initialNightChosen=true;const date=cur().date,base=cur();nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Reassigned elsewhere',updated_by:'Fixture Senior Nurse',updated_at:date+'T20:01:00Z'}]};
+  nightOvertime={[date]:[{id:'cover',nurse_name:'Fixture Relief Nurse',allocation_key:'first1',updated_by:'Fixture Senior Nurse',updated_at:date+'T20:06:00Z'}]};
+  nightRoleOverrides={};labourOrders={};nightPlanStatuses={};currentUser={id:'fixture-record-readable',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize=scale+'px';
+  const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top',width<=440?'47px':'0px');root.style.setProperty('--app-safe-bottom',width<=440?'34px':'21px');
+  window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write');};window.confirm=()=>false;
+  setSharedSyncState('live','');render();show('today');return {date,absent:professionalName(base.first1),cover:'Fixture Relief Nurse'};
+ },{periods,theme,scale,width});
+ await page.addStyleTag({content:'html {font-size:'+scale+'px!important}'});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await act(page.locator('.bottom [data-v=changes]'));
+ const selected=page.locator('#changesDatePick');
+ const name=kind==='absence'?fixture.absent:fixture.cover;
+ const row=page.getByRole('button',{name:'More actions for '+name,exact:true});
+ await act(row);
+ const sheet=page.getByRole('dialog',{name,exact:true}),date=sheet.locator('time'),detail=sheet.locator('#recordActionDetail');
+ await expect(date).toHaveAttribute('datetime',fixture.date);await expect(detail).toContainText('Fixture Senior Nurse');
+ await expect(detail).toContainText(kind==='absence'?'Reassigned elsewhere':'Added by');
+ const action=sheet.getByRole('button',{name:kind==='absence'?'Edit absence':'Remove overtime nurse',exact:true});
+ const cancel=sheet.getByRole('button',{name:'Cancel',exact:true});
+ const measure=async()=>sheet.evaluate(el=>{
+  const font=n=>parseFloat(getComputedStyle(n).fontSize);
+  const c=document.createElement('canvas').getContext('2d');
+  const lum=color=>{c.clearRect(0,0,1,1);c.fillStyle=color;c.fillRect(0,0,1,1);return Array.from(c.getImageData(0,0,1,1).data).slice(0,3).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);};
+  const info=el.querySelector('#recordActionDetail'),date=el.querySelector('time'),title=el.querySelector('h2'),bg=lum(getComputedStyle(el).backgroundColor),fg=lum(getComputedStyle(info).color);
+  const buttons=[...el.querySelectorAll('button')].filter(n=>n.getClientRects().length);
+  const remove=el.querySelector('#recordRemoveAction'),removeStyle=getComputedStyle(remove),group=el.querySelector('#recordActionChoices'),groupBg=getComputedStyle(group).backgroundColor;const removeNeutral=removeStyle.backgroundColor==='rgba(0, 0, 0, 0)'||removeStyle.backgroundColor===groupBg;const red=lum(removeStyle.color),redBg=lum(groupBg);
+  return {detail:font(info),date:font(date),title:font(title),contrast:(Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05),buttons:buttons.map(n=>({size:font(n),height:n.getBoundingClientRect().height})),removeNeutral,removeContrast:(Math.max(red,redBg)+.05)/(Math.min(red,redBg)+.05),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth};
+ });
+ const metrics=await measure();await page.screenshot({path:info.outputPath('staffing-record-metadata.png')});
+ expect.soft(metrics.detail).toBeGreaterThanOrEqual(metrics.date-0.5);
+ expect.soft(metrics.contrast).toBeGreaterThanOrEqual(4.5);
+ expect.soft(metrics.removeNeutral).toBe(true);expect.soft(metrics.removeContrast).toBeGreaterThanOrEqual(4.5);
+ expect.soft(metrics.buttons.every(n=>n.size>=metrics.date-0.5&&n.height>=44),JSON.stringify(metrics)).toBe(true);
+ expect.soft(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth+1);
+ await cancel.scrollIntoViewIfNeeded();await expect.poll(()=>cancel.evaluate(n=>{const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+ await act(cancel);await expect(sheet).toBeHidden();await expect(selected).toHaveValue(fixture.date);expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});
