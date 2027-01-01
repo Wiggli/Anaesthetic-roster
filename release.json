@@ -1,9 +1,9 @@
 {
-  "version": "98.3",
+  "version": "98.4",
   "date": "1 January 2027",
-  "title": "Tap the scrolled date",
+  "title": "Clearer absence editing",
   "changes": [
-    "Return to date controls from Night, Changes or Breaks."
+    "Show the absent nurse as read-only."
   ],
   "update_policy": "quiet"
 }
