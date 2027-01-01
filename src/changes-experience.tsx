@@ -1175,6 +1175,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       ? recordedAbsence ? `${absenceLabel} is already marked absent for this night. Choose another nurse.`
         : 'That nurse is no longer available to mark absent. Choose another nurse.'
       : ''}</div>
+    {!editing && model.overtime.length > 0 && <p id="absenceOvertimeHint" className="staffingOvertimeHint">Cancel overtime from its record menu.</p>}
     <div className="changeGrid tw:@container tw:grid tw:gap-3 tw:@md:grid-cols-2">
       {editing ? <div className="staffingReadOnlyIdentity" role="group" aria-label="Absent nurse">
         <span aria-hidden="true">Absent nurse</span>
@@ -1185,7 +1186,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
           <option value={editing.absent_name}>{editing.absent_name}</option>
         </select>
       </div> : <FieldShell label="Nurse">
-        <select id="absentName" aria-describedby="absenceFormMessage absenceConflict absenceConnection" disabled={saving} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
+        <select id="absentName" aria-describedby={'absenceFormMessage absenceConflict absenceConnection' + (model.overtime.length ? ' absenceOvertimeHint' : '')} disabled={saving} value={unavailableName ? '' : name} onChange={event => { setName(event.currentTarget.value); setAbsenceLabel(event.currentTarget.selectedOptions[0]?.textContent ?? ''); dispatchAction({ action: 'staffing-input' }); }} className={inputClass}>
           <option value="">{model.forms.names.length ? 'Choose a nurse' : 'Every rostered nurse is already absent'}</option>
           {model.forms.names.map(name => <option key={name.value} value={name.value}>{name.label}</option>)}
         </select>
