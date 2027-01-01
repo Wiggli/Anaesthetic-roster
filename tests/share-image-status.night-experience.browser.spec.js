@@ -13,19 +13,24 @@ for(const [width,theme,mode] of [[320,'dark','4'],[390,'dark','5-pending'],[430,
   if(mode==='7-pending')nightOvertime[date]=[{id:'one',nurse_name:'Fixture Extra One',allocation_key:null},{id:'two',nurse_name:'Fixture Extra Two',allocation_key:null}];
   currentUser={id:'fixture-image-status',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();loadSharedData=async()=>{setSharedSyncState('live','');return true};window.refreshSharedPagerForSummary=async()=>true;
   window.shareWrites=0;runRosterMutation=()=>{shareWrites++;throw Error('Unexpected mocked write')};window.imageRows=[];const fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){if(this.canvas.width===1080)imageRows.push({text:String(text),x,y,colour:this.fillStyle,font:this.font});return fill.call(this,text,x,y,...rest)};
-  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{if(request.files){const reader=new FileReader();window.sharedImage=await new Promise(resolve=>{reader.onload=()=>resolve(reader.result);reader.readAsDataURL(request.files[0])})}}});
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{if(request.text)window.sharedText=request.text;if(request.files){const reader=new FileReader();window.sharedImage=await new Promise(resolve=>{reader.onload=()=>resolve(reader.result);reader.readAsDataURL(request.files[0])})}}});
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.sharedCopy=text}}});
   setSharedSyncState('live','');render();show('today');return date;
  },{periods,theme,mode});
  await page.locator('.bottom').getByRole('button',{name:'Quick actions'}).tap();await page.getByRole('button',{name:'Share night plan',exact:true}).tap();
  const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre'),image=dialog.locator('[data-image]');await expect(image).toBeVisible();
  const reviewed=await preview.textContent(),lines=reviewed.split('\n'),warning=mode!=='6-complete';
- const statusIndex=lines.findIndex(line=>line.startsWith('PROVISIONAL ·')||line==='Changes awaiting review'||line==='All required allocations complete');expect(statusIndex).toBeGreaterThan(2);const status=lines[statusIndex];
+ const statusIndex=lines.findIndex(line=>line.startsWith('PROVISIONAL ·')||line==='Changes awaiting review'||line==='All required allocations complete');expect(statusIndex).toBeGreaterThan(2);expect.soft(statusIndex,'review status must precede staffing and duty details in the text preview').toBeLessThan(lines.findIndex(line=>line.startsWith('Staff on duty:')));const status=lines[statusIndex];
  if(mode==='6-complete')expect(status).toBe('All required allocations complete');else if(mode==='5-review')expect(status).toBe('Changes awaiting review');else expect(status).toContain('PROVISIONAL');
- if(mode.endsWith('pending')||mode==='4')await expect(dialog.locator('[data-breaks]')).toBeDisabled();
+ if(mode.endsWith('pending')||mode==='4'){
+  await expect(dialog.locator('[data-breaks]')).toBeDisabled();
+  expect(lines[statusIndex+1]).toBe('Breaks and handovers require clinical coordination.');
+ }
+ await dialog.locator('[data-text]').tap();await expect.poll(()=>page.evaluate(()=>window.sharedText)).toBe(reviewed);
+ await dialog.locator('[data-copy]').tap();await expect.poll(()=>page.evaluate(()=>window.sharedCopy)).toBe(reviewed);
  await image.tap();await expect.poll(()=>page.evaluate(()=>Boolean(window.sharedImage))).toBe(true);const {rows,data}=await page.evaluate(()=>({rows:imageRows,data:sharedImage}));
  fs.writeFileSync(info.outputPath('synthetic-plan-status.png'),Buffer.from(data.split(',')[1],'base64'));
  const normalize=s=>s.join(' ').replace(/\s+/g,' ').trim();const statusStart=rows.findIndex(r=>r.text.startsWith(status.split(' · ')[0]));const staffStart=rows.findIndex(r=>r.text.startsWith('Staff on duty:'));expect(statusStart).toBeGreaterThan(1);expect(statusStart).toBeLessThan(staffStart);
- const count=lines[statusIndex+1]==='Breaks and handovers require clinical coordination.'?2:1,emphasis=lines.slice(statusIndex,statusIndex+count);const reordered=[...lines.slice(0,2),...emphasis,...lines.slice(2,statusIndex),...lines.slice(statusIndex+count)];
- expect(normalize(rows.map(r=>r.text))).toBe(normalize(reordered));if(warning)expect(rows[statusStart].colour.toLowerCase()).toBe('#713f12');
+ expect.soft(normalize(rows.map(r=>r.text)),'image and text must use the same order').toBe(normalize(lines));if(warning)expect(rows[statusStart].colour.toLowerCase()).toBe('#713f12');
  await expect(preview).toHaveText(reviewed);await expect(dialog.locator('[data-night-date]')).toHaveAttribute('datetime',date);expect(await page.evaluate(()=>shareWrites)).toBe(0);
 });

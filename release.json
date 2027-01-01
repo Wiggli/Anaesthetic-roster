@@ -1,9 +1,9 @@
 {
-  "version": "88.423",
+  "version": "88.424",
   "date": "1 January 2027",
-  "title": "Team Chat",
+  "title": "Share status",
   "changes": [
-    "Label unsent messages."
+    "Show plan status first."
   ],
   "update_policy": "quiet"
 }

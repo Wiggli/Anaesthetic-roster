@@ -334,7 +334,9 @@ function selectedNightSummary(date,includeBreaks,onBreaksPending){
 	if(onBreaksPending)onBreaksPending(pending);
 	function name(n){return n?professionalName(n):'Unassigned'}
 	function role(key){return (r.pendingAllocations||[]).indexOf(key)>=0?'Unassigned':name(r[key])}
-	var lines=['Anaesthetic Night Roster',fmt(date),'','Staff on duty: '+model.staffing.count,'Absent: '+(changesFor(date).map(function(c){return name(c.absent_name)}).join(', ')||'None'),'Overtime: '+(overtimeFor(date).map(function(o){return name(o.nurse_name)}).join(', ')||'None')];
+	var lines=['Anaesthetic Night Roster',fmt(date),'',pending?'PROVISIONAL · '+model.staffing.count+' present · Staffing or allocation decisions outstanding':review?'Changes awaiting review':'All required allocations complete'];
+	if(pending)lines.push('Breaks and handovers require clinical coordination.');
+	lines.push('','Staff on duty: '+model.staffing.count,'Absent: '+(changesFor(date).map(function(c){return name(c.absent_name)}).join(', ')||'None'),'Overtime: '+(overtimeFor(date).map(function(o){return name(o.nurse_name)}).join(', ')||'None'));
 	['first','second'].forEach(function(part){lines.push('',(part==='first'?'First Part':'Second Part')+' ('+(part==='first'?t.firstPeriodDisplay:t.secondPeriod)+')','• '+role(part+'1'),'• '+role(part+'2'))});
 	lines.push('','Labour Ward / Pager');
 	if(model.staffing.count===4)lines.push((window.sharedPagerSummary&&window.sharedPagerSummary(date))||'Shared Pager order unavailable.');
@@ -349,8 +351,6 @@ function selectedNightSummary(date,includeBreaks,onBreaksPending){
 	if(!r.sharedPagerThree&&r.mode==='7'&&r.seventh)lines.push('','Seventh nurse: '+role('seventh'));
 	var extras=additionalNurses(model.staffing);if(extras.length)lines.push('','Additional staff: '+extras.map(function(o){return name(o.nurse_name)}).join(', '));
 	if(includeBreaks&&!pending){var b=breakData(r,model);lines.push('','First break: '+b.first.map(professionalName).join(', '),'Second break: '+b.second.map(professionalName).join(', '))}
-	lines.push('',pending?'PROVISIONAL · '+model.staffing.count+' present · Staffing or allocation decisions outstanding':review?'Changes awaiting review':'All required allocations complete');
-	if(pending)lines.push('Breaks and handovers require clinical coordination.');
 	return lines.join('\n');
 }
 

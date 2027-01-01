@@ -2,13 +2,18 @@ function nightPlanImage(text:string,date:string){
 	var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!,rows:{text:string,font:string,y:number,heading:boolean,warning:boolean}[]=[],y=82;
 	canvas.width=1080;
 	const lines=text.split('\n'),coordination='Breaks and handovers require clinical coordination.';
-	const hasCoordination=lines[lines.length-1]===coordination,statusIndex=lines.length-1-(hasCoordination?1:0),status=lines[statusIndex]||'';
-	const recognised=/^PROVISIONAL · \d+ present · Staffing or allocation decisions outstanding$/.test(status)||status==='Changes awaiting review'||status==='All required allocations complete';
+	const recognised=(status:string)=>/^PROVISIONAL · \d+ present · Staffing or allocation decisions outstanding$/.test(status)||status==='Changes awaiting review'||status==='All required allocations complete';
+	const atTop=recognised(lines[3]||'');
+	const statusIndex=atTop?3:lines.length-1-(lines[lines.length-1]===coordination?1:0),status=lines[statusIndex]||'';
+	const count=lines[statusIndex+1]===coordination?2:1;
 	let statusStart=-1,statusEnd=-1;
-	if(recognised&&statusIndex>1){
-		const end=lines.splice(statusIndex,hasCoordination?2:1);
-		if(lines[lines.length-1]==='')lines.pop();
-		lines.splice(2,0,'',...end);statusStart=3;statusEnd=statusStart+end.length;
+	if(recognised(status)&&statusIndex>1){
+		if(!atTop){
+			const end=lines.splice(statusIndex,count);
+			if(lines[lines.length-1]==='')lines.pop();
+			lines.splice(2,0,'',...end);
+		}
+		statusStart=3;statusEnd=statusStart+count;
 	}
 	lines.forEach(function(line,i){
 		if(!line){y+=25;return}
