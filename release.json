@@ -1,9 +1,9 @@
 {
-  "version": "88.435",
+  "version": "88.436",
   "date": "1 January 2027",
-  "title": "Plan recovery",
+  "title": "Pager names",
   "changes": [
-    "Refresh first."
+    "Full names."
   ],
   "update_policy": "quiet"
 }
