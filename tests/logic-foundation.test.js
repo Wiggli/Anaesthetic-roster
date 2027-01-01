@@ -16,6 +16,19 @@ vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'domain-logic.js')
 const domain = window.AnaestheticDomain;
 assert.ok(domain, 'shared domain foundation must load');
 
+// A full numeric date search uses the actual roster date, not the timestamp in a note or update.
+const searchRow={card:{isoDate:'2027-01-04'},text:'fixture nurse 2027-01-04 04 jan 2027'};
+const unrelatedRow={card:{isoDate:'2027-01-08'},text:'fixture nurse updated 2027-01-04 04/01/2027'};
+for(const q of ['4/1/2027','04/01/2027','04-01-2027','4.1.2027','2027-01-04',' 04/01/2027 ']){
+  assert.equal(domain.rosterSearchMatch(searchRow,q),true,q+' must identify the roster night');
+  assert.equal(domain.rosterSearchMatch(unrelatedRow,q),false,q+' must not match an unrelated update');
+}
+for(const q of ['31/02/2027','29/02/2027','04/13/2027','2027-02-31','4/1-2027','01/00/2027'])assert.equal(domain.rosterSearchMatch({card:{isoDate:'2027-03-03'},text:q},q),false,q+' is not a valid complete roster date');
+assert.equal(domain.rosterSearchMatch({card:{isoDate:'2028-02-29'},text:''},'29/2/2028'),true,'valid leap day must match');
+assert.equal(domain.rosterSearchMatch(searchRow,'fixture nurse'),true);
+assert.equal(domain.rosterSearchMatch(searchRow,'04 jan 2027'),true);
+
+
 function pad(v){ return String(v).padStart(2,'0'); }
 function localInstant(date,hour,minute){
   const parts=date.split('-').map(Number);

@@ -30,6 +30,19 @@
     });
     return out
   }
+  // A complete date query identifies the roster night, not an incidental update timestamp.
+  // In Malta, numeric dates are day/month/year; full ISO dates remain supported.
+  function rosterSearchMatch(row, query){
+    const text=String(query||'').trim();
+    const local=text.match(/^(\d{1,2})([\/.-])(\d{1,2})\2(\d{4})$/);
+    const iso=local ? local[4]+'-'+pad(local[3])+'-'+pad(local[1]) : /^\d{4}-\d{2}-\d{2}$/.test(text) ? text : '';
+    if(iso){
+      const date=new Date(iso+'T12:00:00Z');
+      return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===iso&&row.card.isoDate===iso;
+    }
+    if(/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}$/.test(text))return false;
+    return String(row.text||'').includes(text);
+  }
   function deviceNowMs(){return Date.now()}
   function nowMs(){return deviceNowMs()+serverClockOffsetMs}
   function now(){return new Date(nowMs())}
@@ -142,6 +155,7 @@
 
   global.AnaestheticDomain={
     maltaParts:maltaParts,
+    rosterSearchMatch:rosterSearchMatch,
     operationalRosterDate:operationalRosterDate,
     resolveAutomaticNight:resolveAutomaticNight,
     now:now,
