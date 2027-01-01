@@ -620,6 +620,10 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     : group || (coordinated ? 'Coordinate your break' : 'No fixed break shown'));
   const offDuty = !!mine && duty === 'off';
   const regularGroup = !notice && !model.pending && hasGroup;
+  // The same saved coverage rows feed the team board; never infer a break time from a Pager duty.
+  const pagerDuty = !notice && !model.pending && duty === 'sharedPagerThree' && model.pager === 'set'
+    ? model.notes.map(coverageRow).find(row => /^Pager turn [1-3]$/.test(row.label) && row.value.toLocaleLowerCase() === mine.toLocaleLowerCase() && row.detail)
+    : undefined;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
     return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'personalBreakNight breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
@@ -634,6 +638,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       <div>
         <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}
           {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+          {pagerDuty && <p className="personalBreakPeriod personalPagerDuty"><span>{pagerDuty.label.replace('Pager turn', 'Pager duty · turn')}</span><span>{pagerDuty.detail}</span></p>}
         </div>
         {!offDuty && <p>{notice?.detail ?? mine}</p>}
       </div>

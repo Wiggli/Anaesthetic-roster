@@ -1,9 +1,9 @@
 {
-  "version": "92.0",
+  "version": "92.1",
   "date": "1 January 2027",
-  "title": "Next staffing change",
+  "title": "Pager duty on Breaks",
   "changes": [
-    "Jump to the next recorded absence or overtime."
+    "See your saved Pager duty time when coordinating breaks."
   ],
   "update_policy": "quiet"
 }
