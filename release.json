@@ -1,10 +1,10 @@
 {
-  "version": "98.16",
+  "version": "98.17",
   "date": "1 January 2027",
-  "title": "See staffing impact before saving",
+  "title": "Reach seven-nurse role swaps faster",
   "changes": [
-    "Show how many nurses would be working before saving a new absence or overtime entry.",
-    "Flag when a new absence would leave fewer than five nurses, without changing staffing or save rules."
+    "Show the existing Edit assignments control before the long saved seven-nurse review.",
+    "Keep the original cover-first workflow when assignments are still pending."
   ],
   "update_policy": "quiet"
 }
