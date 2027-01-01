@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.437","1 January 2027","Pager timeline",["Keep times whole."],"quiet"],
   ["88.436","1 January 2027","Pager names",["Full names."],"quiet"],
   ["88.435","1 January 2027","Plan recovery",["Refresh first."],"quiet"],
   ["88.434","1 January 2027","Staffing recovery",["Show refresh first."],"quiet"],

@@ -1,9 +1,9 @@
 {
-  "version": "88.436",
+  "version": "88.437",
   "date": "1 January 2027",
-  "title": "Pager names",
+  "title": "Pager timeline",
   "changes": [
-    "Full names."
+    "Keep times whole."
   ],
   "update_policy": "quiet"
 }
