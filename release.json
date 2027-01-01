@@ -1,9 +1,9 @@
 {
-  "version": "89.1",
+  "version": "90.0",
   "date": "1 January 2027",
-  "title": "Compact mobile controls",
+  "title": "Share from Night",
   "changes": [
-    "Less scrolling in Night and Changes."
+    "Open the plan preview in one tap."
   ],
   "update_policy": "quiet"
 }

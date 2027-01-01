@@ -782,6 +782,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     : 'Plan ready';
   const needsReview = provisional || Boolean(rosterWarning);
   const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
+  const shareReady = !!model.date && !rosterWarning && !provisional && !confirmPending && !hasSpecificDecision && !model.pagerCoverPending && (statusLabel === 'Plan ready' || statusLabel === 'Plan confirmed');
   const statusRef = useRef<HTMLSpanElement>(null);
   const reviewRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -826,6 +827,12 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
+    </Pressable>}
+    {shareReady && <Pressable type="button" className="nightSharePlan" aria-label="Share plan from Night" aria-haspopup="dialog" onClick={() => {
+      if (document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+      window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action: 'night-plan' } }));
+    }}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3" /></svg> Share plan
     </Pressable>}
   </section>;
 }
