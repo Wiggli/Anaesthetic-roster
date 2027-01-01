@@ -329,6 +329,20 @@ function reviewCoverStaffing(date?: string) {
   revealDatedRosterTarget(target, 'changes', date);
 }
 
+function openNightStaffingRecords(date: string, prioritiseAbsence: boolean) {
+  goToChanges('staffing', date);
+  // Reuse the dated Changes entry point and reveal the existing record group.
+  if (document.body.dataset.view !== 'changes' || document.activeElement?.id !== 'changesStaffingPane' ||
+      document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date) return;
+  const list = document.getElementById(prioritiseAbsence ? 'changeList' : 'overtimeList');
+  const section = list?.closest<HTMLElement>('.staffingRecords');
+  const firstRecord = list?.querySelector<HTMLElement>('.changeItem, .overtimeItem');
+  if (!section?.getClientRects().length || !firstRecord) return;
+  section.tabIndex = -1;
+  section.focus({ preventScroll: true });
+  revealDatedRosterTarget(section, 'changes', date, firstRecord);
+}
+
 function openAccount() {
   document.getElementById('accountBtn')?.click();
 }
@@ -827,7 +841,12 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
         <b>{visibleStatus}</b>
       </span>
     </div>
-    {hasBreakdown && <p className="nightTeamStaffingBreakdown" aria-hidden="true">{breakdown}</p>}
+    {hasBreakdown && (model.absenceCount || model.overtimeCount
+      ? <Pressable type="button" className="nightTeamStaffingBreakdown nightStaffingRecordsLink"
+        aria-label={`Review staffing records: ${breakdown}`}
+        onClick={() => model.date && openNightStaffingRecords(model.date, model.absenceCount > 0)}>
+        <span>{breakdown}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+      </Pressable> : <p className="nightTeamStaffingBreakdown" aria-hidden="true">{breakdown}</p>)}
     <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>

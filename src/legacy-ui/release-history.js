@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["93.0","1 January 2027","Staffing details from Night",["Tap staffing counts to see recorded changes."],"quiet"],
   ["92.1","1 January 2027","Pager duty on Breaks",["See your saved Pager duty time when coordinating breaks."],"quiet"],
   ["92.0","1 January 2027","Next staffing change",["Jump to the next recorded absence or overtime."],"quiet"],
   ["91.1","1 January 2027","Clearer assignments",["Show the year and separate theatre nurses; remove the repeated heading."],"quiet"],

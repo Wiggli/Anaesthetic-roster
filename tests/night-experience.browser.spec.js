@@ -2144,9 +2144,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night shows one fi
  await page.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await page.evaluate(()=>{nightOvertime={};render();show('today')});
  await expect(button).toBeHidden();
- await expect(recommendation).toBeVisible();
- await expect(recommendation.locator('b')).toHaveText('Cover required');
+ // Focus now uses the dedicated provisional-staffing action instead of the generic recommendation.
+ await expect(recommendation).toBeHidden();
+ await expect(page.locator('#nightFocusStaffing')).toContainText('Extra cover needed');
+ const staffing=page.locator('#nightFocusStaffing').getByRole('button',{name:'Review staffing',exact:true});
+ await expect(staffing).toBeVisible();
  await expect(page.locator('#datePick')).toHaveValue(date);
+ await staffing.press('Enter');
+ await expect(page.locator('#changes')).toBeVisible();
+ await expect(page.locator('#changesDatePick')).toHaveValue(date);
+ await expect(page.locator('#assignmentSheet')).toBeHidden();
  expect(await page.evaluate(()=>window.coverReviewWrites)).toBe(0);
 });
 
