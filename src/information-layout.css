@@ -641,6 +641,24 @@
   overflow-wrap: anywhere;
 }
 #today .nightTeamStaffingBreakdown { color: var(--text-secondary); }
+#today .nightStaffingRecordsLink {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 18px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+#today .nightStaffingRecordsLink svg { width: 18px; height: 18px; fill: none; stroke: var(--accent-primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#today .nightStaffingRecordsLink:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+
 
 #today .nightTeamStatusLine > [role="status"] { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 #today .nightSignalState:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }

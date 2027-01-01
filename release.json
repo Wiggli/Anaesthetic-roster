@@ -1,9 +1,9 @@
 {
-  "version": "92.1",
+  "version": "93.0",
   "date": "1 January 2027",
-  "title": "Pager duty on Breaks",
+  "title": "Staffing details from Night",
   "changes": [
-    "See your saved Pager duty time when coordinating breaks."
+    "Tap staffing counts to see recorded changes."
   ],
   "update_policy": "quiet"
 }
