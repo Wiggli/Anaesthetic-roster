@@ -1,10 +1,9 @@
 {
-  "version": "98.25",
+  "version": "98.26",
   "date": "1 January 2027",
-  "title": "Check for app updates in Settings",
+  "title": "Open your next night from Breaks",
   "changes": [
-    "Help now shows the running version and lets you check for updates or review a waiting update.",
-    "Checking does not install a new version or change your roster. The existing update confirmation and draft protections remain."
+    "If you are off duty or absent, open your next listed night directly from Breaks."
   ],
   "update_policy": "quiet"
 }
