@@ -350,10 +350,10 @@ function chatEnsureEnhancedUi(){
   var teamForm=chatEl('chatTeamComposer');if(teamForm&&!chatEl('chatMentionMenu')){var menu=chatCreate('div','chatMentionMenu hidden');menu.id='chatMentionMenu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Mention a roster colleague');teamForm.parentNode.insertBefore(menu,teamForm)}
 }
 function chatTeamLineNode(message){
-  var own=chatOwnMessage(message),line=chatCreate('div','chatTeamLine'+(own?' own':'')+(message.failed?' failed':'')+(message.deleted_at?' deleted':'')+(chatMessageMentionsMe(message)?' mentioned':'')),time=chatCreate('span','chatTeamLineTime','['+chatClock(message.created_at)+']'),name=chatCreate('b','chatTeamLineName',(own?'You':chatDisplayName(message.sender_display_name))+':'),body=chatCreate('span','chatTeamLineBody');
+  var own=chatOwnMessage(message),line=chatCreate('div','chatTeamLine'+(own?' own':'')+(message.failed?' failed':'')+(message.deleted_at?' deleted':'')+(chatMessageMentionsMe(message)?' mentioned':'')),time=chatCreate('span','chatTeamLineTime',message.failed?'Not sent':'['+chatClock(message.created_at)+']'),name=chatCreate('b','chatTeamLineName',(own?'You':chatDisplayName(message.sender_display_name))+':'),body=chatCreate('span','chatTeamLineBody');
   var quote=chatReplyPreviewNode(message);if(quote)line.appendChild(quote);
-  body.textContent=chatMessageBodyText(message);line.appendChild(time);line.appendChild(name);line.appendChild(body);
-  if(message.failed){var retry=chatCreate('button','chatRetryBtn','Retry');retry.type='button';retry.onclick=function(){chatRetryFailed(message,'team')};line.appendChild(retry)}
+  body.textContent=chatMessageBodyText(message);if(!message.failed)line.appendChild(time);line.appendChild(name);line.appendChild(body);
+  if(message.failed){var actions=chatCreate('div','chatTeamFailureActions'),retry=chatCreate('button','chatRetryBtn','Retry');retry.type='button';retry.onclick=function(){chatRetryFailed(message,'team')};actions.appendChild(time);actions.appendChild(retry);line.appendChild(actions)}
   else chatBindMessageActions(line,message,'team');
   return line;
 }

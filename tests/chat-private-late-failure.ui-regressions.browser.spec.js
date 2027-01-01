@@ -101,7 +101,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'da
  await expect(page.locator('#changesDatePick')).toHaveValue(fixture.current);
 });
 
-for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Group Chat failed-message retry stays readable and explicitly sent ${width} @iphone`,async({page},info)=>{
+for(const [width,height,theme] of [[320,490,'dark'],[375,590,'light'],[440,620,'light'],[812,390,'dark']])test(`Group Chat failed-message retry stays readable and explicitly sent ${width} @iphone`,async({page},info)=>{
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.route('**/chat-experience-*.js',r=>r.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
@@ -130,6 +130,21 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Gro
  await input.fill('Synthetic group message only');await page.locator('#chatTeamSendBtn').press('Enter');
  const failed=thread.locator('.chatTeamLine.failed'),retry=failed.getByRole('button',{name:'Retry',exact:true});
  await expect(failed).toContainText('Synthetic group message only');await expect(retry).toBeVisible();
+ await expect(failed.locator('.chatTeamLineTime')).toHaveText('Not sent');
+ const composerStatus=page.locator('#chat .chatComposerStatus.error:visible');
+ await expect(composerStatus).toContainText('Not sent');
+ expect(await composerStatus.evaluate(el=>{
+  const sample=document.createElement('span');sample.style.color='var(--status-danger)';el.append(sample);
+  const same=getComputedStyle(el).color===getComputedStyle(sample).color;sample.remove();return same;
+ })).toBe(true);
+ // Returning to the group must not rely on the transient composer feedback.
+ await page.locator('#chatTeamBackBtn').press('Enter');
+ await expect(page.locator('#chatTeamEntry')).toBeVisible();
+ await page.locator('#chatTeamEntry').press('Enter');
+ await expect(failed).toContainText('Synthetic group message only');
+ await expect(failed.locator('.chatTeamLineTime')).toHaveText('Not sent');
+ expect(await page.evaluate(()=>fixtureGroupSends.length)).toBe(0);
+ await expect(composerStatus).toHaveCount(0);
  const metrics=await retry.evaluate(button=>{
   const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
   function lum(value){ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3).map(v=>v/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);}
@@ -137,12 +152,8 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Gro
   return {ratio:(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05),opacity:getComputedStyle(button.closest('.chatTeamLine')).opacity,height:button.getBoundingClientRect().height};
  });
  expect(metrics.ratio).toBeGreaterThanOrEqual(4.5);expect(metrics.opacity).toBe('1');expect(metrics.height).toBeGreaterThanOrEqual(44);
- const composerStatus=page.locator('#chat .chatComposerStatus.error:visible');
- await expect(composerStatus).toContainText('Not sent');
- expect(await composerStatus.evaluate(el=>{
-  const sample=document.createElement('span');sample.style.color='var(--status-danger)';el.append(sample);
-  const same=getComputedStyle(el).color===getComputedStyle(sample).color;sample.remove();return same;
- })).toBe(true);
+ const status=failed.locator('.chatTeamLineTime');
+ expect(await status.evaluate(el=>{const r=el.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(el);const b=range.getBoundingClientRect(),line=el.closest('.chatTeamLine'),body=line.querySelector('.chatTeamLineBody').getBoundingClientRect(),button=line.querySelector('.chatRetryBtn');return b.left>=r.left-1&&b.right<=r.right+1&&r.top>=body.bottom-1&&getComputedStyle(el).color===getComputedStyle(button).color&&button.getBoundingClientRect().right<=line.getBoundingClientRect().right+1;})).toBe(true);
  await page.screenshot({path:info.outputPath('group-failed-retry-readable.png')});
  await retry.press('Enter');expect(await page.evaluate(()=>fixtureGroupSends.length)).toBe(0);
  await page.evaluate(()=>{fixtureGroupOnline=true});
