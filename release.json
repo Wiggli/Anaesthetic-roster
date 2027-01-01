@@ -1,10 +1,10 @@
 {
-  "version": "98.22",
+  "version": "98.23",
   "date": "1 January 2027",
-  "title": "See unread Chat from the dock",
+  "title": "See when removing cover leaves a short night",
   "changes": [
-    "Show an unread Chat count on the centre Actions button, separate from staffing tasks on Changes.",
-    "Keep the dock count in step with the existing Chat inbox; hide it when there are no unread messages. No extra tab or notification."
+    "Show Cover required beside the existing staffing-count forecast when removing a record would leave fewer than five nurses.",
+    "Repeat the same warning in the existing confirmation, while keeping authorised staffing corrections available. No staffing policy or records changed."
   ],
   "update_policy": "quiet"
 }

@@ -1717,7 +1717,7 @@ function staffingRemovalPreview(mode,date,id){
 	return{before:plan.count,after:plan.count+delta,overCap:delta>0&&plan.count+delta>7};
 }
 function staffingRemovalWarning(preview){
-	return preview&&preview.overCap?'Maximum seven. Review overtime first.':'';
+	return !preview?'':preview.overCap?'Maximum seven. Review overtime first.':preview.before!==preview.after&&preview.after<5?'Cover required.':'';
 }
 async function removeStaffingRecord(mode,id){
 	if(!requireOnline()||pendingRemovals[id])return;
