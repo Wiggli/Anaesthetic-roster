@@ -1509,6 +1509,17 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 #changes #changesActivity > summary { padding-inline: 0; }
 #changes #changesActivity .historySummaryIcon { display: none; }
 #changes #changesActivity .historySummaryCopy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+#changes #changesActivity .activitySummaryLatest {
+  flex: 1 0 100%;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: var(--unified-type-caption);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#changes #changesActivity[open] .activitySummaryLatest { display: none; }
+#changes #changesActivity .historySummaryCopy:has(.activitySummaryLatest) { row-gap: 4px; }
+
 #changes #changesActivity .historySummaryCopy strong { font-size: var(--unified-type-section); }
 #changes #changesActivity .historySummaryChevron { margin-inline-start: auto; width: 24px; text-align: center; flex: none; }
 

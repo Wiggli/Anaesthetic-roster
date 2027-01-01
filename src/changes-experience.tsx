@@ -316,6 +316,7 @@ function ActivitySummary({ model }: { model: ChangesExperience }) {
     <strong>Activity</strong>
     <time id="changesActivityDate" dateTime={model.date} className={known ? 'srOnly' : undefined}>{model.dateLabel}</time>
     {known && <span className="activitySummaryCount">{label}</span>}
+    {known && count > 0 && model.history[0]?.title && <span className="activitySummaryLatest">Latest: {model.history[0].title}</span>}
   </>;
 }
 
