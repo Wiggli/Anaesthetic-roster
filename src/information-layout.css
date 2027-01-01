@@ -1649,3 +1649,13 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   #quickActionsSheet .quickActionsFocused { gap:6px; }
   #quickActionsSheet .quickActionsFocused .quickActionsContextBar { padding-block:6px; }
 }
+
+/* On a very short installed-phone Breaks screen, reclaim only the extra
+   decorative header inset; keep the true hardware safe area and dated header. */
+@media (max-width: 440px) and (max-height: 430px) {
+  html[data-ios-standalone] body[data-view="breaks"] .scrollGlassHeader.scrollGlassMode-compact {
+    padding-top: var(--app-safe-top);
+    height: calc(var(--compact-header-height) + var(--app-safe-top));
+    min-height: calc(var(--compact-header-height) + var(--app-safe-top));
+  }
+}

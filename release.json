@@ -1,9 +1,9 @@
 {
-  "version": "88.416",
+  "version": "88.417",
   "date": "1 January 2027",
-  "title": "Role restore",
+  "title": "Break time",
   "changes": [
-    "Prevent repeated role restores."
+    "Show break times."
   ],
   "update_policy": "quiet"
 }

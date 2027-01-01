@@ -8264,7 +8264,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
 });
 
-for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'dark','keyboard'],[375,510,'light','keyboard'],[440,620,'light','touch'],[320,490,'dark','moved']])test(`Night Break opens a visible personal decision with staffing Undo ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'dark','keyboard'],[320,395,'light','keyboard'],[440,420,'dark','keyboard'],[375,510,'light','keyboard'],[440,620,'light','touch'],[320,490,'dark','moved']])test(`Night Break opens a visible personal decision with staffing Undo ${mode} ${width}×${height} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await sevenAssignmentFixture(page);
  const infoDate=await page.evaluate(({theme,mode})=>{
   const base=cur(),date=base.date;
@@ -8306,18 +8306,34 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[320,395,'da
  if(mode==='moved')await expect(page.locator('#breaksSelectedNightControl')).toBeFocused();
  else{
   await expect(card).toBeFocused();
-  await page.screenshot({path:info.outputPath('night-personal-break-shortcut.png')});
   await expect.poll(()=>decision.evaluate(el=>{
    const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
    const header=document.querySelector('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
    const receipt=document.querySelector('#toast'),bottom=Math.min(dock.top,receipt.getClientRects().length?receipt.getBoundingClientRect().top:innerHeight);
    const top=Math.max(0,header?.getBoundingClientRect().bottom??0);
+   const period=el.closest('[data-break-night]').querySelector('.personalBreakPeriod');
+   const p=period.getBoundingClientRect();
+   const periodHit=period.contains(document.elementFromPoint(p.left+p.width/2,p.top+p.height/2));
    const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-   return hit&&r.top>=top&&r.bottom<=bottom?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit});
+   return hit&&periodHit&&r.top>=top&&p.bottom<=bottom?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,period:[p.top,p.bottom],hit,periodHit});
   })).toBe('visible');
+  await expect(card.locator('.personalBreakPeriod')).toContainText('03:30–07:00');
+  if(width<=440&&height<=430){
+   const header=page.locator('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+   const shownDate=header.locator('.scrollGlassRosterDate');
+   await expect(shownDate).toContainText('25 Nov 2026');
+   expect(await shownDate.evaluate(el=>{
+    const r=el.getBoundingClientRect(),h=el.closest('.scrollGlassHeader').getBoundingClientRect(),safe=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--app-safe-top'));
+    return r.top>=safe&&r.bottom<=h.bottom&&r.left>=0&&r.right<=innerWidth&&getComputedStyle(el).visibility==='visible';
+   })).toBe(true);
+  }
+  await page.screenshot({path:info.outputPath('night-personal-break-shortcut.png')});
  }
  if(mode!=='touch'){
   await expect(receipt).toBeVisible();
+  expect(await receipt.evaluate(el=>{const r=el.getBoundingClientRect();return r.height>=44&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})).toBe(true);
+  await expect(page.locator('#toast')).toContainText('Alexandra Maria Fixture Relief Nurse');
+  await expect(page.locator('#toast time')).toHaveAttribute('datetime',infoDate.date);
   expect(await page.evaluate(()=>fixtureNightBreakUndo)).toBe(0);
  }
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
