@@ -277,7 +277,7 @@ function openColleagueMenu(names: string) {
     const button = document.createElement('button'); button.type = 'button'; button.textContent = label;
     button.addEventListener('click', () => run(button)); parent.append(button); return button;
   };
-  const matchingRows = () => Array.from(document.querySelectorAll<HTMLElement>('#today #roles [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
+  const matchingRows = () => Array.from(document.querySelectorAll<HTMLElement>('#today :is(#roles, #fiveArrangement) [data-colleague-names]')).filter(node => node.dataset.colleagueNames === names);
   const colleagues = names.split(' + ').map(name => name.trim());
   const plural = colleagues.length > 1;
   let copyPending = false;
@@ -391,8 +391,8 @@ let hold: { x: number; y: number; timer: number; pointer: number } | undefined;
 let suppressClickUntil = 0;
 function cancelHold() { if (hold) clearTimeout(hold.timer); hold = undefined; }
 document.addEventListener('pointerdown', event => {
-  const row = (event.target as Element)?.closest<HTMLElement>('.rosterRow[data-colleague-names]');
-  if (!row || event.button !== 0 || document.querySelector('dialog[open]')) return;
+  const row = (event.target as Element)?.closest<HTMLElement>(':is(.rosterRow, .fiveNurseSurface)[data-colleague-names]');
+  if (!row || (event.target as Element)?.closest('.roleShortcutButton') || event.button !== 0 || document.querySelector('dialog[open]')) return;
   cancelHold();
   hold = { x: event.clientX, y: event.clientY, pointer: event.pointerId, timer: window.setTimeout(() => {
     suppressClickUntil = performance.now() + 800; openColleagueMenu(row.dataset.colleagueNames || ''); cancelHold();
@@ -401,7 +401,7 @@ document.addEventListener('pointerdown', event => {
 document.addEventListener('pointermove', event => { if (hold && (Math.abs(event.clientX - hold.x) > 8 || Math.abs(event.clientY - hold.y) > 8)) cancelHold(); }, { passive: true });
 for (const name of ['pointerup', 'pointercancel', 'visibilitychange']) document.addEventListener(name, cancelHold, { passive: true });
 document.addEventListener('click', event => {
-  if (performance.now() < suppressClickUntil && (event.target as Element)?.closest('.rosterRow')) {
+  if (performance.now() < suppressClickUntil && (event.target as Element)?.closest(':is(.rosterRow, .fiveNurseSurface)') && !(event.target as Element)?.closest('.roleShortcutButton')) {
     event.preventDefault(); event.stopImmediatePropagation(); suppressClickUntil = 0;
   }
 }, true);

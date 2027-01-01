@@ -1807,8 +1807,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
   const count=document.querySelector('#nightStatusRow .nightTeamStaffing');
   const range=new Range(); range.selectNodeContents(count);
   const number=range.getBoundingClientRect(),wrapper=count.closest('.nightSignal').getBoundingClientRect();
-  const menu=part=>document.querySelector(`#roles [data-part="${part}"] .roleShortcutButton`).getBoundingClientRect().top;
-  return {number:[number.x,number.right],wrapper:[wrapper.x,wrapper.right],menuY:[menu('first'),menu('second')]};
+  const menu=part=>{const row=document.querySelector(`#roles [data-part="${part}"]`),r=row.getBoundingClientRect(),b=row.querySelector('.roleShortcutButton').getBoundingClientRect();return {rowTop:r.top,rowBottom:r.bottom,relativeTop:b.top-r.top,contained:b.left>=r.left-1&&b.right<=r.right+1&&b.top>=r.top-1&&b.bottom<=r.bottom+1,width:b.width,height:b.height};};
+  return {number:[number.x,number.right],wrapper:[wrapper.x,wrapper.right],menus:[menu('first'),menu('second')]};
  });
  const tabs={};
  for(const [view,dateId,buttonId] of [['today','nightSelectedDateControl','prevNightBtn'],['changes','changesSelectedDateControl','changesPrevNightBtn'],['breaks','breaksSelectedNightControl','breakPrevNightBtn']]){
@@ -1836,7 +1836,11 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`five-nurse shift k
  }
  expect(nightGeometry.number[0]).toBeGreaterThanOrEqual(nightGeometry.wrapper[0]-1);
  expect(nightGeometry.number[1]).toBeLessThanOrEqual(nightGeometry.wrapper[1]+1);
- if(width>336)expect(Math.abs(nightGeometry.menuY[0]-nightGeometry.menuY[1])).toBeLessThanOrEqual(1);
+ // Enlarged text uses a single full-width theatre column at both test widths.
+ const [firstMenu,secondMenu]=nightGeometry.menus;
+ expect(secondMenu.rowTop).toBeGreaterThanOrEqual(firstMenu.rowBottom-1);
+ expect(Math.abs(firstMenu.relativeTop-secondMenu.relativeTop)).toBeLessThanOrEqual(1);
+ for(const menu of nightGeometry.menus){expect(menu.contained).toBeTruthy();expect(menu.width).toBeGreaterThanOrEqual(44);expect(menu.height).toBeGreaterThanOrEqual(44);}
  for(const tab of Object.values(tabs)){
   expect(tab.initials).toBe('RN');
   expect(tab.masthead).toEqual(['none','start','none','650']);

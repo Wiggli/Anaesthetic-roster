@@ -1628,12 +1628,18 @@ function NightRoles({ model, previousPagerAction }: { model: NightSummary; previ
 function FivePersonArrangement({ model }: { model: NightSummary }) {
   const arrangement = model.fivePerson;
   if (!arrangement) return null;
+  const name = arrangement.name;
+  const hasColleague = Boolean(name.trim()) && !['Unassigned', 'Awaiting choice', 'Awaiting cover'].includes(name);
   return <div
     className={`fiveNurseSurface ${arrangement.mine ? 'mine' : ''}`}
+    data-colleague-names={hasColleague ? name : undefined}
   >
     <span className="fiveNurseLabel">Labour Ward / Pager · Full night</span>
-    <strong>{arrangement.name}</strong>
-    <small>00:00–07:00 · Break when cover allows</small>
+    <strong>{name}{arrangement.mine && <span className="fiveNurseYou"> You</span>}</strong>
+    <small>Duty 00:00–07:00</small>
+    <small>Break when cover allows</small>
+    {hasColleague && <Pressable type="button" className="roleShortcutButton" aria-label={`Shortcuts for ${name}`} aria-haspopup="dialog"
+      onClick={() => window.dispatchEvent(new CustomEvent('roster:colleague-shortcuts', { detail: { names: name } }))}>•••</Pressable>}
   </div>;
 }
 
