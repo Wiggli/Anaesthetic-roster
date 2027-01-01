@@ -1027,7 +1027,43 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #changes .nightRoleEditorBody .editGrid label>span:first-child{color:var(--text-secondary);font-size:var(--unified-type-caption);font-weight:650;line-height:1.35;text-transform:none;letter-spacing:normal;overflow-wrap:anywhere}
 #changes .nightRoleEditor select{min-height:48px}
 #changes .confirmationCard{padding:16px}
-#changes .confirmationChangeRow{padding:12px 0}
+#changes .confirmationChangeRow{padding:10px 12px}
+#changes .confirmationCompareValue,
+#changes .confirmationCompareValue.current{
+  padding:4px 0;
+  gap:2px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+#changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues :is(del,ins){
+  font-size:var(--unified-type-body);
+  min-width:0;
+  overflow-wrap:anywhere;
+  text-align:start;
+}
+@media(max-width:380px){
+  #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues{
+    grid-template-columns:minmax(0,1fr);
+    gap:2px;
+  }
+  #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues i{
+    justify-self:start;
+    transform:rotate(90deg);
+  }
+}
+@media(max-width:460px){
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues,
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeRow{
+    grid-template-columns:minmax(0,1fr);
+    gap:4px;
+    text-align:start;
+  }
+  body:is([data-text-scale="large"],[data-text-scale="xlarge"]) #changes #confirmationPreview:not([data-react-ready=true]) .confirmationChangeValues i{
+    justify-self:start;
+    transform:rotate(90deg);
+  }
+}
 .workloadSort{display:flex;align-items:center;gap:12px;margin-block:12px;font-size:var(--unified-type-caption)}
 .workloadSort select{min-height:44px;max-width:100%;font-size:16px}
 .nightPlanSummaryDialog{width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom) - 32px);overflow:hidden;padding:0;background:var(--surface-secondary);color:var(--text-primary)}

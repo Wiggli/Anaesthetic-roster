@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.427","1 January 2027","Plan comparison",["Make changed names readable."],"quiet"],
   ["88.426","1 January 2027","Roster preview",["Show verified roster first."],"quiet"],
   ["88.425","1 January 2027","Sign-in feedback",["Keep errors with their form."],"quiet"],
   ["88.424","1 January 2027","Share status",["Show plan status first."],"quiet"],
