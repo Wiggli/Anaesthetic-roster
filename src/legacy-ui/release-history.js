@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.29","2 January 2027","Make night plan warnings readable",["Plan readiness and connection warnings now respect your text size."],"quiet"],
   ["98.28","2 January 2027","Correct absence nurse choices",["Keep overtime cancellations separate from rostered absences."],"quiet"],
   ["98.27","1 January 2027","Read the full private Chat recipient",["Show the full recipient name in private Chat, even at enlarged text."],"quiet"],
   ["98.26","1 January 2027","Open your next night from Breaks",["If you are off duty or absent, open your next listed night directly from Breaks."],"quiet"],

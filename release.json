@@ -1,9 +1,9 @@
 {
-  "version": "98.28",
+  "version": "98.29",
   "date": "2 January 2027",
-  "title": "Correct absence nurse choices",
+  "title": "Make night plan warnings readable",
   "changes": [
-    "Keep overtime cancellations separate from rostered absences."
+    "Plan readiness and connection warnings now respect your text size."
   ],
   "update_policy": "quiet"
 }
