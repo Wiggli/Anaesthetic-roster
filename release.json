@@ -1,9 +1,9 @@
 {
-  "version": "96.2",
+  "version": "97.0",
   "date": "1 January 2027",
-  "title": "Practical Actions",
+  "title": "Find chat recipients",
   "changes": [
-    "Prioritise staffing and chat."
+    "Show registered nurses first."
   ],
   "update_policy": "quiet"
 }

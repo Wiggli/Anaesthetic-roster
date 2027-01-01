@@ -73,7 +73,11 @@ function MemberPicker({ members }: { members: Member[] }) {
     return () => sheet?.removeEventListener('close', reset);
   }, []);
   const needle = recipientSearchKey(query);
-  const visible = members.filter(member => recipientSearchKey(member.displayName).includes(needle));
+  const terms = needle.split(' ').filter(Boolean);
+  const visible = members.filter(member => {
+    const key = recipientSearchKey(member.displayName);
+    return terms.every(term => key.includes(term));
+  });
   if (!members.length) return <Surface>
     <EmptyState title="No other nurses in this roster" detail="Private conversations will appear when another rostered nurse is registered." />
   </Surface>;
