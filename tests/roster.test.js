@@ -746,7 +746,8 @@ assert.match(ui, /nurseCount:count,absenceCount:absenceCount,overtimeCount:overt
 assert.match(clinicalExperience, /function NightStatus[\s\S]*model\.nurseCount[\s\S]*model\.absenceCount[\s\S]*model\.overtimeCount[\s\S]*model\.taskCount[\s\S]*function PersonalNightCard/, 'the typed Night interface must preserve staffing, exceptions, tasks and the personal allocation surface');
 assert.match(clinicalExperience, /className="nightSignalTask"[\s\S]*confirmPending \? \(rosterWarning \? 'Review plan' : 'Review and confirm'\) : 'Assignments'/, 'Night tasks open the shared Assignments destination');
 assert.match(ui, /Saved for this night only\. The permanent rotation is unchanged\./, 'night-only role save must state its scope');
-const onboardingSequence = ui.slice(ui.indexOf('  return[', ui.indexOf('function onboardingPages')), ui.indexOf('\n  ]', ui.indexOf('function onboardingPages')));
+const onboardingStart = ui.indexOf('function onboardingPages');
+const onboardingSequence = ui.slice(onboardingStart, ui.indexOf('\nfunction bindGuideActions', onboardingStart));
 assert.match(ui, /function educationVersions\(\)[\s\S]*main:19[\s\S]*night:30[\s\S]*changes:27[\s\S]*actions:10[\s\S]*breaks:15[\s\S]*chat:8[\s\S]*roster:11/, 'guide content generations track the current tutorial without forcing completed tours to replay');
 assert.ok(onboardingSequence.indexOf('First, which roster name is yours?') >= 0, 'first-use onboarding must begin by identifying the signed-in nurse');
 assert.ok(onboardingSequence.indexOf("featureEducationPage('night')") > onboardingSequence.indexOf('First, which roster name is yours?'), 'the tutorial must teach the current Night hierarchy after identity');

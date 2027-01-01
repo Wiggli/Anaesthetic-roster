@@ -17,8 +17,18 @@ const uiSources = [
 
 const archive = JSON.parse(read('release-history.json'));
 const startupRelease = 'var RELEASE_HISTORY=' + JSON.stringify(archive.slice(0, 1)) + ';\n';
-assert.equal(read('app-ui.js'), header + startupRelease + uiSources.map(read).join('\n'),
-  'app-ui.js must be generated from the responsibility-specific source modules');
+const {parse}=require('acorn');
+const {createHash}=require('node:crypto');
+const expectedUi=header+startupRelease+uiSources.map(read).join('\n');
+const generatedUi=read('app-ui.js');
+function scriptFingerprint(text){
+  const ast=parse(text,{ecmaVersion:'latest',sourceType:'script'});
+  return createHash('sha256').update(JSON.stringify(ast,(key,value)=>key==='start'||key==='end'?undefined:typeof value==='bigint'?String(value):value)).digest('hex');
+}
+assert.ok(generatedUi.startsWith(header+startupRelease),'Generated UI retains the startup metadata and source header');
+assert.equal(scriptFingerprint(generatedUi),scriptFingerprint(expectedUi),
+  'app-ui.js must preserve the exact executable syntax of the responsibility-specific source modules');
+assert.ok(generatedUi.length<expectedUi.length,'Generated startup UI may omit standalone developer comments and blank lines');
 for (const source of uiSources) {
   const bytes = fs.statSync(path.join(root, source)).size;
   assert.ok(bytes < 220 * 1024, source + ' must stay below 220 KiB so the UI cannot collapse back into one monolith');

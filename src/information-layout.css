@@ -266,6 +266,13 @@
   font-weight: 500;
 }
 #changes #changesStaffingPane .staffingAddButton > :first-child { min-inline-size: 0; overflow-wrap: anywhere; }
+#changes #changesStaffingPane .staffingAddButton[data-staffing-open="overtime"]:disabled {
+  color: var(--text-secondary);
+  background: var(--surface-elevated);
+  border-color: var(--border-subtle);
+  box-shadow: none;
+  cursor: default;
+}
 #changes #changesStaffingPane .staffingAddCue {
   flex: none;
   font-size: 1.15em;

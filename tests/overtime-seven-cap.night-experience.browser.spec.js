@@ -1,0 +1,25 @@
+const {test,expect}=require('@playwright/test');const {openReview}=require('./helpers/product-review');const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,staff,entry] of [[320,490,'dark',7,'changes'],[440,620,'light',7,'actions'],[320,490,'dark',6,'changes'],[440,620,'light',6,'actions']])test(`Overtime entry at ${staff} nurses from ${entry} ${width} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const fixture=await page.evaluate(({theme,periods,staff})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');const date=cur().date;
+  nightSelectionMode='manual';initialNightChosen=true;setThemePreference(theme);document.body.dataset.textScale='xlarge';nightChanges={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  window.fixtureSetCount=(count,refresh=true)=>{nightOvertime={[date]:[{id:'sixth',nurse_name:'Synthetic Alpha',allocation_key:'reliever'},...(count===7?[{id:'seventh',nurse_name:'Synthetic Beta',allocation_key:'seventh'}]:[])]};if(refresh)render();};fixtureSetCount(staff,false);
+  currentUser={id:'fixture-staff-cap',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  window.fixtureAttempts=[];window.fixtureActualWrites=[];runRosterMutation=async(key)=>{fixtureAttempts.push(key);throw Error('Mock stopped before any RPC')};supa.rpc=async(name)=>{if(/(add_night|record_night|save_|confirm_|send_)/.test(name))fixtureActualWrites.push(name);return{data:[],error:null}};
+  syncServerClock=async()=>{};startSharedSyncMonitor=()=>{};subscribeToChanges=()=>{};setSharedSyncState('live','');render();show('today');return {date,count:staffingPlan(cur()).count};
+ },{theme,periods,staff});await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});expect(fixture.count).toBe(staff);
+ const openChanges=async()=>{if(await page.evaluate(()=>document.body.dataset.view)!=='changes')await page.locator('.bottom [data-v=changes]').tap();await page.locator('[data-staffing-open="overtime"]').tap();};
+ if(staff===7){
+  if(entry==='actions'){await page.getByRole('button',{name:'Quick actions',exact:true}).tap();const blocked=page.getByRole('button',{name:'Add overtime · Max 7',exact:true});await expect(blocked).toBeDisabled();await page.screenshot({path:info.outputPath('cap-actions-disabled.png')});await page.keyboard.press('Escape');}
+  else{await page.locator('.bottom [data-v=changes]').tap();await expect(page.locator('[data-staffing-open="overtime"]')).toBeDisabled();await expect(page.locator('[data-staffing-open="absence"]')).toBeEnabled();const colors=await page.locator('[data-staffing-open]').evaluateAll(nodes=>Object.fromEntries(nodes.map(el=>[el.dataset.staffingOpen,getComputedStyle(el).color])));expect(colors.overtime).not.toBe(colors.absence);await page.locator('[data-staffing-open="overtime"]').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.screenshot({path:info.outputPath('cap-changes-disabled.png')});}
+  await expect(page.locator('#overtimeStaffingDialog')).toHaveCount(0);await page.evaluate(()=>fixtureSetCount(6));await openChanges();
+ }else if(entry==='actions'){await page.getByRole('button',{name:'Quick actions',exact:true}).tap();await page.getByRole('button',{name:/^Add overtime/}).tap();}else await openChanges();
+ const sheet=page.locator('#overtimeStaffingDialog'),name=page.locator('#overtimeName'),add=page.locator('#addOvertimeBtn');await expect(sheet).toBeVisible();await name.fill('Mock Charles Jones');await expect(add).toBeEnabled();
+ if(staff===7){await page.evaluate(()=>fixtureSetCount(7));await expect(add).toBeDisabled();await expect(sheet).toContainText('Maximum seven nurses.');await expect(name).toHaveValue('Mock Charles Jones');await page.evaluate(()=>saveOvertime());expect(await page.evaluate(()=>fixtureAttempts)).toEqual([]);await expect(sheet.getByText('Maximum seven nurses. Record an absence or remove overtime first.',{exact:true})).toHaveCount(1);await page.screenshot({path:info.outputPath('cap-draft-disabled.png')});await page.evaluate(()=>fixtureSetCount(6));await expect(add).toBeEnabled();}
+ else {await page.evaluate(()=>{runRosterMutation=async(key,execute)=>{fixtureAttempts.push(key);fixtureSetCount(7);return await execute('synthetic-operation',1)}});}
+ await add.tap();await expect.poll(()=>page.evaluate(()=>fixtureAttempts.length)).toBe(1);
+ if(staff===6)await expect(sheet).toContainText('Maximum seven nurses.');
+ const result=await page.evaluate(()=>({count:staffingPlan(cur()).count,attempts:fixtureAttempts,writes:fixtureActualWrites}));expect(result.count).toBe(staff===7?6:7);expect(result.attempts[0]).toContain(fixture.date);expect(result.writes).toEqual([]);console.log('OVERTIME CAP AFTER',info.project.name,staff,entry,JSON.stringify(result));
+});

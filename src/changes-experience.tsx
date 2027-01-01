@@ -66,6 +66,7 @@ type SevenNurseReview = {
 
 export type ChangesExperience = {
   shortage?: boolean;
+  overtimeFull?: boolean;
   highlightedName?: string;
   currentAssignments?: { label: string; value: string; detail: string }[];
   sevenNurseReview?: SevenNurseReview | null;
@@ -725,6 +726,7 @@ const staffingRuntime = window as Window & {
   sharedLoadPromise?: Promise<unknown>;
   canonicalNurseName?: (name: string) => string;
   findSimilarOvertimeName?: (name: string, names: string[]) => string;
+  overtimeCapCopy?: string;
 };
 function staffingRecovery(): StaffingRecovery {
   if (!navigator.onLine) return 'offline';
@@ -785,15 +787,17 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const duplicateOvertime = mode === 'overtime' && model.overtime.find(record => canonicalName(record.name) === overtimeKey);
   const rosteredOvertime = mode === 'overtime' && !dateChanged && model.forms.overtimeRostered?.find(record => canonicalName(record.value) === overtimeKey);
   const blockedOvertime = Boolean(rosteredOvertime || duplicateOvertime);
+  const overtimeFull = mode === 'overtime' && Boolean(model.overtimeFull) && !dateChanged;
+  const capacityCopy = staffingRuntime.overtimeCapCopy || 'Maximum seven nurses. Record an absence or remove overtime first.';
   // The chosen value is still the full previously entered name. Folding accents and
   // matching tokens is only for finding a suggestion, not for comparing identities.
   const searchName = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
   const searchTokens = searchName(nameKey).split(' ').filter(Boolean);
-  const recentOvertimePicks = mode === 'overtime' && !saving && !dateChanged && !blockedOvertime &&
+  const recentOvertimePicks = mode === 'overtime' && !saving && !dateChanged && !blockedOvertime && !overtimeFull &&
     !model.forms.overtimeSuggestions.some(suggestion => Boolean(nameKey) && canonicalName(suggestion) === overtimeKey)
     ? model.forms.overtimeSuggestions.filter(suggestion => searchTokens.every(token => searchName(suggestion).includes(token))).slice(0, 3)
     : [];
-  const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime
+  const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime && !overtimeFull
     ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))
     : '';
   const reduced = useProductReducedMotion();
@@ -828,15 +832,23 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
 
   useLayoutEffect(() => {
     if (dateChanged || saving) return;
-    if (unavailableName || blockedOvertime || similarOvertime) {
+    if (unavailableName || blockedOvertime || overtimeFull || similarOvertime) {
       revealStaffingNotice(sheet.current, '#' + mode + 'Conflict');
     }
-  }, [dateChanged, saving, mode, unavailableName, rosteredOvertime, duplicateOvertime, similarOvertime]);
+  }, [dateChanged, saving, mode, unavailableName, rosteredOvertime, duplicateOvertime, overtimeFull, similarOvertime]);
+
+  // A fresh-count refusal can arrive before the React capacity notice. Keep one
+  // visible explanation once the same notice is present in the field's status.
+  useLayoutEffect(() => {
+    if (!overtimeFull || saving || !open) return;
+    const message = sheet.current?.querySelector<HTMLElement>('#overtimeFormMessage');
+    if (message?.textContent === capacityCopy) { message.textContent = ''; message.className = 'formMessage'; }
+  }, [overtimeFull, saving, open, capacityCopy]);
 
   // iOS may shrink the visual viewport after the name and warning are already rendered.
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport || !open || dateChanged || saving || mode !== 'overtime' || (!blockedOvertime && !similarOvertime)) return;
+    if (!viewport || !open || dateChanged || saving || mode !== 'overtime' || (!blockedOvertime && !overtimeFull && !similarOvertime)) return;
     let frame = 0;
     const onResize = () => {
       cancelAnimationFrame(frame);
@@ -847,7 +859,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       viewport.removeEventListener('resize', onResize);
       cancelAnimationFrame(frame);
     };
-  }, [open, dateChanged, saving, mode, blockedOvertime, similarOvertime]);
+  }, [open, dateChanged, saving, mode, blockedOvertime, overtimeFull, similarOvertime]);
 
   useLayoutEffect(() => {
     if (!open || dateChanged) return;
@@ -1209,6 +1221,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
     <div id="overtimeConflict" className={similarOvertime ? 'staffingConnection' : 'staffingConflict'} role="status">
       {rosteredOvertime ? 'Already on this night’s roster.'
         : duplicateOvertime ? 'Already on this night’s overtime list.'
+        : overtimeFull ? capacityCopy
         : similarOvertime ? `Possible match: ${similarOvertime}. Check the overtime list before adding.` : ''}
     </div>
     <div className="staffingRetryArea">
@@ -1218,7 +1231,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         {refreshFeedback}
       </div>
       {refresh}
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" data-duplicate={blockedOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" disabled={overtimeFull} data-duplicate={blockedOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>
@@ -1229,7 +1242,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <Pressable
         type="button"
         className="staffingAddButton"
-        aria-label={mode === 'absence' ? 'Add absence' : 'Add overtime'}
+        aria-label={mode === 'absence' ? 'Add absence' : overtimeFull ? 'Add overtime unavailable, maximum 7 nurses' : 'Add overtime'}
+        disabled={overtimeFull}
         aria-describedby={summary ? mode + 'Recorded' : undefined}
         ref={addTrigger}
         aria-controls={open ? mode + 'StaffingDialog' : undefined}
@@ -1239,7 +1253,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
+        <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : overtimeFull ? 'Add overtime · Max 7' : 'Add overtime'}</span>
         {summary && <span id={mode + 'Recorded'} className="tw:sr-only">{summary}</span>}
       </Pressable>
     </div>

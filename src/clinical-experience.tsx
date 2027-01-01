@@ -863,15 +863,16 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const decisionLabel = openParts && !model.availableParts?.conditional
     ? `${openParts} ${openParts === 1 ? 'role' : 'roles'} to assign`
     : 'Decision needed';
-  const statusLabel = model.nurseCount < 5 ? 'Provisional cover'
+  const overCapacity = model.nurseCount > 7;
+  const statusLabel = overCapacity ? 'Above 7 · review staffing' : model.nurseCount < 5 ? 'Provisional cover'
     : model.decisionTasks || model.labourPending ? decisionLabel
     : model.pagerCoverPending ? 'Save assignments'
     : pagerPending ? 'Set Pager times'
     : confirmPending ? 'Plan to confirm'
     : !provisional && model.confirmed ? 'Plan confirmed'
     : 'Plan ready';
-  const needsReview = provisional || Boolean(rosterWarning);
-  const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
+  const needsReview = overCapacity || provisional || Boolean(rosterWarning);
+  const visibleStatus = !overCapacity && !provisional && rosterWarning ? rosterWarning : statusLabel;
   const shareReady = !!model.date && !rosterWarning && !provisional && !confirmPending && !hasSpecificDecision && !model.pagerCoverPending && (statusLabel === 'Plan ready' || statusLabel === 'Plan confirmed');
   const savedRoleReason = model.confirmed && !provisional && !confirmPending ? savedManualRoleReason(model.date) : '';
   const statusRef = useRef<HTMLSpanElement>(null);
@@ -940,8 +941,9 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
 
 function NightFocusStaffing({ model, previousAction }: { model: NightSummary; previousAction?: HTMLElement }) {
   const short = model.nurseCount < 5;
+  const overCapacity = model.nurseCount > 7;
   const needsConfirmation = model.nurseCount >= 5 && nightConfirmationPending(model);
-  const showing = short || needsConfirmation;
+  const showing = short || overCapacity || needsConfirmation;
   const rosterWarning = useSyncExternalStore(subscribeNightConnection, readNightConnection);
   const date = model.date;
   useLayoutEffect(() => {
@@ -957,13 +959,13 @@ function NightFocusStaffing({ model, previousAction }: { model: NightSummary; pr
   return showing ? (
     <div className="focusStaffingNotice">
       <div id="focusStaffingStatus" role="status">
-        <strong>{short ? 'Extra cover needed' : 'Plan to confirm'}</strong>
-        <span>{short ? 'Plan is provisional.' : 'Review the latest assignments.'}</span>
+        <strong>{overCapacity ? 'Above seven nurses' : short ? 'Extra cover needed' : 'Plan to confirm'}</strong>
+        <span>{overCapacity ? 'Review absences and overtime.' : short ? 'Plan is provisional.' : 'Review the latest assignments.'}</span>
       </div>
       <Pressable key={date} type="button" data-focus-night={date} aria-describedby="focusStaffingStatus"
         onFocus={event => { if (date && event.currentTarget.matches(':focus-visible')) revealDatedRosterTarget(event.currentTarget, 'today', date); }}
-        onClick={() => short ? reviewCoverStaffing(date) : goToChanges('confirm', date)}>
-        {short ? 'Review staffing' : rosterWarning ? 'Review plan' : 'Review and confirm'} <span aria-hidden="true">›</span>
+        onClick={() => overCapacity && date ? openNightStaffingRecords(date, false) : short ? reviewCoverStaffing(date) : goToChanges('confirm', date)}>
+        {short || overCapacity ? 'Review staffing' : rosterWarning ? 'Review plan' : 'Review and confirm'} <span aria-hidden="true">›</span>
       </Pressable>
     </div>
   ) : null;
