@@ -14,7 +14,7 @@ const sw = fs.readFileSync(path.join(root, 'service-worker.js'), 'utf8');
 assert.match(ui, /var nightSelectionMode='automatic'/, 'automatic and manual night selection must be explicit state');
 assert.match(ui, /function resolveNightContext\(/, 'Night must have one shared context resolver');
 assert.match(ui, /function buildNightPlan\(/, 'Night, Changes and Breaks must share a canonical NightPlan');
-assert.match(ui, /renderChanges\(base,canonical\);[^\n]*renderBreaks\(canonical\)/, 'Changes and Breaks must receive the same selected-night model');
+assert.match(ui, /renderChanges\(base,canonical\);[^\n]*renderBreaks\(canonical,personal\)/, 'Changes and Breaks must receive the same selected-night model');
 assert.match(ui, /if\(document\.body\.dataset\.view==='roster'\)renderRoster\(\)/, 'Full roster work belongs to its own view');
 assert.match(ui, /function runRosterMutation\(/, 'shared clinical writes must use a single guarded mutation path');
 assert.match(ui, /rosterCommandInFlight\[key\]/, 'duplicate in-flight commands must be collapsed');

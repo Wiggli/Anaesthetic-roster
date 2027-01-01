@@ -29,6 +29,7 @@ type ClockChangeInfo = {
 
 type BreakSummary = {
   duty?: string;
+  nextListedNight?: string;
   breakLabel?: string;
   provisionalFour?: boolean;
   date: string;
@@ -729,6 +730,18 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
         {!offDuty && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
+    {mine && (duty === 'off' || duty === 'absence') && model.nextListedNight && <Pressable
+      type="button" className="personalNextListedNight breakNextListedNight"
+      onClick={() => {
+        const input = document.querySelector<HTMLInputElement>('#breakDatePick');
+        const next = model.nextListedNight;
+        if (!next || input?.value !== model.date || document.body.dataset.view !== 'breaks') return;
+        input.value = next;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        if (input.value === next) focusArrivedDate('breaks', next);
+      }}>
+      <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b></span><i aria-hidden="true">›</i>
+    </Pressable>}
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {(hasGroup || pagerDuty) && <div className="personalBreakActions">
       <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={() => jumpToBreak(!hasGroup && Boolean(pagerDuty))}>{hasGroup ? 'Jump to me' : 'Jump to my Pager duty'} <span aria-hidden="true">↓</span></Pressable>
