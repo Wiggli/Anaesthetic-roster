@@ -1,9 +1,9 @@
 {
-  "version": "88.430",
+  "version": "88.431",
   "date": "1 January 2027",
-  "title": "Share recovery",
+  "title": "Chat delivery",
   "changes": [
-    "Focus retry only."
+    "Ignore replays."
   ],
   "update_policy": "quiet"
 }

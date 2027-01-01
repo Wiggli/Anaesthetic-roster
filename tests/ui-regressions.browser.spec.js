@@ -1021,6 +1021,9 @@ for(const [kind,width,dark] of [['private',320,true],['team',440,false]])test(`N
  await expect(host).toContainText('Most recent synthetic chat');
  await expect(jump).toBeVisible();
  await expect(page.locator('#chatUnreadBadge')).toHaveText('1');
+ await page.evaluate(()=>{window.chatReview.accept(window.incoming);window.chatReview.accept(window.incoming)});
+ await expect(page.locator('#chatUnreadBadge')).toHaveText('1',{timeout:1500});
+ await expect(host.getByText('Most recent synthetic chat',{exact:true})).toHaveCount(1);
  expect(await host.evaluate(el=>el.scrollTop)).toBe(110);
  expect(await page.evaluate(()=>window.readCalls.some(call=>call.p_message_id===45))).toBe(false);
  const geometry=await jump.evaluate(el=>{
