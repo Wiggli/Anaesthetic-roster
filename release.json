@@ -1,9 +1,9 @@
 {
-  "version": "98.4",
+  "version": "98.5",
   "date": "1 January 2027",
-  "title": "Clearer absence editing",
+  "title": "Find existing chats",
   "changes": [
-    "Show the absent nurse as read-only."
+    "Search longer private inboxes by name."
   ],
   "update_policy": "quiet"
 }

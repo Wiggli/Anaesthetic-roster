@@ -508,6 +508,11 @@ html.nightCalmMode #today[data-focus-team-peek] .nightFocusTeamReturn { display:
 #chat .chatUnreadFilter[aria-pressed="true"] { border-color: var(--accent-strong); background: var(--unified-soft); color: var(--accent-strong); font-weight: 700; }
 #chat .chatUnreadFilter:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
 .chatInboxSectionLabel small { font-size: var(--unified-type-caption); font-weight: 450; color: var(--liquid-secondary); }
+#chat .chatInboxSearch { display: block; margin: 0 0 10px; }
+#chat .chatInboxSearch[hidden] { display: none; }
+#chat .chatInboxSearch input { width: 100%; min-height: 44px; padding: 8px 12px; color: var(--text-primary); background: var(--surface-elevated); border: 1px solid var(--border-subtle); border-radius: 12px; font-size: var(--unified-type-caption); }
+#chat .chatInboxSearch input:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+
 .chatConversationList, .reactConversationGroup { padding: 0; border: 0; border-radius: 16px; background: var(--unified-surface); overflow: hidden; box-shadow: none; }
 .chatInboxRow { border-radius: 0; }
 #chat #chatConversationList [data-chat-conversation]:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; border-radius: 10px; }
