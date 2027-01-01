@@ -10811,8 +10811,9 @@ body[data-view="today"] .nightNoticeStack:has(>.updateBanner:not(.hidden)):has(>
   overflow:auto;pointer-events:none;
 }
 body[data-view="today"] .nightNoticeStack:has(>.updateBanner:not(.hidden)):has(>.toast.presenting)>:is(.updateBanner,.toast){
-  position:relative;inset:auto;margin:0;width:min(100%,430px);pointer-events:auto;
+  position:relative;inset:auto;margin:0;width:min(100%,430px);
 }
+body[data-view="today"] .nightNoticeStack:has(>.updateBanner:not(.hidden)):has(>.toast.presenting)>:is(.updateBanner,.toast.hasAction){pointer-events:auto}
 body[data-view="today"] .nightNoticeStack:has(>.updateBanner:not(.hidden)):has(>.toast.presenting) .updateBanner button{
   min-height:44px;
 }
