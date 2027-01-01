@@ -153,6 +153,7 @@ declare global {
     show?: (view: string) => void;
     openChatView?: () => void;
     appNowMs?: () => number;
+    threeWayPagerBounds?: (date: string, midnight?: boolean) => number[];
   }
 }
 
@@ -161,13 +162,13 @@ const roots = new Map<string, Root>();
 const softHaptic = productHaptic;
 const productNowMs = () => window.appNowMs?.() ?? Date.now();
 
-function useVisibleRosterClock(view: 'today' | 'breaks', boundaries?: readonly number[]) {
+function useVisibleRosterClock(view: 'today' | 'breaks', boundaries?: readonly number[], enabled = true) {
   const [now, setNow] = useState(productNowMs);
   useEffect(() => {
     let timer: number | undefined;
     const update = () => {
       window.clearTimeout(timer);
-      if (document.visibilityState !== 'visible' || document.body.dataset.view !== view) return;
+      if (!enabled || document.visibilityState !== 'visible' || document.body.dataset.view !== view) return;
       const current = productNowMs();
       setNow(current);
       const next = boundaries?.find(timestamp => timestamp > current);
@@ -182,7 +183,7 @@ function useVisibleRosterClock(view: 'today' | 'breaks', boundaries?: readonly n
       events.forEach(event => window.removeEventListener(event, update));
       document.removeEventListener('visibilitychange', update);
     };
-  }, [view, boundaries]);
+  }, [view, boundaries, enabled]);
   return now;
 }
 
@@ -1461,6 +1462,18 @@ function RoleDetail({ role }: { role: NightRole }) {
 
 function NightRoles({ model, previousPagerAction }: { model: NightSummary; previousPagerAction?: HTMLElement }) {
   const pagerRow = useRef<HTMLDivElement>(null);
+  const pager = model.pagerTombola;
+  const saved = Boolean(pager?.saved && pager.date === model.date && model.confirmed &&
+    !model.confirmNeeded && !model.pagerCoverPending && !model.labourPending);
+  const bounds = useMemo(() => {
+    if (!saved || !model.date) return undefined;
+    const value = window.threeWayPagerBounds?.(model.date, pager?.midnight);
+    return value?.length === 4 && value.every((boundary, index) => Number.isFinite(boundary) && (!index || boundary > value[index - 1]))
+      ? value : undefined;
+  }, [saved, model.date, pager?.midnight]);
+  const now = useVisibleRosterClock('today', bounds, Boolean(bounds));
+  const live = useSyncExternalStore(subscribeRosterTransport, readPagerLive);
+  const activePager = live && bounds ? bounds.findIndex((start, index) => index < 3 && now >= start && now < bounds[index + 1]) : -1;
   useLayoutEffect(() => {
     if (!previousPagerAction) return;
     const restore = () => {
@@ -1508,10 +1521,14 @@ function NightRoles({ model, previousPagerAction }: { model: NightSummary; previ
           <span className="rosterRowCopy">
             <span className="rosterRowName">
               <span className="rosterRowPeople">{people.length
-                ? people.map((person, index) => <span className="nightNurseLine" key={`${person.name}-${index}`}>
-                  <span>{person.name}{person === mine && <b className="nightInlineYou">You</b>}</span>
-                  {!pagerPending && person.period && <small>{person.period}</small>}
-                </span>)
+                ? people.map((person, index) => {
+                  const active = role.key === 'bPager' && index === activePager && pager?.labels[index] === person.name &&
+                    pager.periods[index] === person.period;
+                  return <span className="nightNurseLine" key={`${person.name}-${index}`} aria-current={active ? 'time' : undefined}>
+                    <span>{person.name}{person === mine && <b className="nightInlineYou">You</b>}</span>
+                    {!pagerPending && person.period && <small>{person.period}{active && <b className="nightPagerNow">Now</b>}</small>}
+                  </span>;
+                })
                 : role.names}</span>
             </span>
             {role.pagerOrder && pendingPagerRole(model)
