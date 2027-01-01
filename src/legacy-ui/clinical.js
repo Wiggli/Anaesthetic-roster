@@ -1689,7 +1689,7 @@ async function removeStaffingRecord(mode,id){
 	if(!confirm('Remove '+name+' from the '+mode+' list for '+fmt(date)+'?'))return;
 	var user=currentUser,session=startupAttempt,sameSession=()=>user===currentUser&&session===startupAttempt;
 	var gone=()=>!rows(date).some(row=>String(row.id)===String(id));
-	pendingRemovals[id]=true;setSync('saving',absence?'Removing absence':'Removing overtime nurse');
+	pendingRemovals[id]=true;setSync('saving',(absence?'Removing absence':'Removing overtime')+' · '+fmt(date));
 	try{
 		var result=await runRosterMutation(mode+':remove:'+date+':'+id,function(commandId,expectedSyncRevision){
 			var args={p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION};
@@ -1705,14 +1705,14 @@ async function removeStaffingRecord(mode,id){
 		if(!already)notifyRosterUpdate('staffing',date);
 		if(!fresh){
 			scheduleSharedReload();
-			setSync('stale','Removed · refresh pending');
+			setSync('stale','Removed · '+fmt(date)+' · refresh pending');
 			toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
 		}else if(already)toast('Already removed. The roster list is up to date.');
 		else offerStaffingUndo(mode,date,name,absence?'Absence removed':'Overtime removed',professionalName(name)+' · '+fmt(date),(_,receipt)=>(absence?undoRemovedAbsence:undoRemovedOvertime)(date,item,receipt),sameSession,true);
 	}catch(error){
 		if(!sameSession())return;
-		setSync('error','Removal unconfirmed');
-		failedAction('The removal couldn’t be confirmed.',function(){
+		setSync('error','Removal unconfirmed · '+fmt(date));
+		failedAction('Removal for '+fmt(date)+' not confirmed.',function(){
 			if(!sameSession())return;
 			if(cur().date!==date){toast('Return to '+fmt(date)+' to review the removal.');return}
 			return removeStaffingRecord(mode,id);
