@@ -49,7 +49,7 @@ for(const [view,event,width,theme,night] of [['today','pageshow',320,'dark','202
   window.fixtureClock=window.fixtureHandover+10000;
   window.dispatchEvent(event==='pageshow'?new PageTransitionEvent('pageshow',{persisted:true}):new Event('focus'));
  },event);
- await expect(label).toHaveText(view==='today'?'Second Part now':/· Now$/,{timeout:1400});
+ if(view==='today')await expect(label).toHaveText('Second Part now',{timeout:1400});else{await expect(label).toHaveText('21:00–22:00');await expect(label).not.toContainText('Now');}
  await expect(page.locator(view==='today'?'#datePick':'#breakDatePick')).toHaveValue(night);
  await expect(guide).toContainText(night==='2027-03-27'?'04:00':'03:00 after');
  if(view==='today')await expect.poll(()=>page.evaluate(()=>window.resumePhaseEvents)).toEqual([night]);

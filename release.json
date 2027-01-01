@@ -1,9 +1,9 @@
 {
-  "version": "98.0",
+  "version": "98.1",
   "date": "1 January 2027",
-  "title": "Break groups now",
+  "title": "Correct evening break times",
   "changes": [
-    "Show the scheduled group."
+    "First break 20:00–21:00, second 21:00–22:00; overnight duty unchanged."
   ],
   "update_policy": "quiet"
 }

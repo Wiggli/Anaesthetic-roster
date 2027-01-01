@@ -46,12 +46,8 @@ type BreakSummary = {
   second: string[];
   notes: string[];
   highlightedName: string;
-  firstDutyPeriod: string;
-  secondDutyPeriod: string;
+  breakBounds?: number[];
   clockChange?: ClockChangeInfo | null;
-  dutyStartUtc?: number;
-  handoverUtc?: number;
-  dutyEndUtc?: number;
 };
 
 type NightRole = {
@@ -459,10 +455,23 @@ function BreakAttention({ model, previous }: { model: BreakSummary; previous?: H
   return model.confirm ? <BreakConfirmationNotice date={model.date} /> : null;
 }
 
-function scheduledBreakGroup(model: BreakSummary, now: number, live: boolean): 'first' | 'second' | '' {
-  return live && model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc &&
-    now >= model.dutyStartUtc && now < model.dutyEndUtc
-    ? (now < model.handoverUtc ? 'first' : 'second') : '';
+// Evening breaks are separate from overnight theatre and Pager duty.
+function useEveningBreakBounds(model: BreakSummary) {
+  const [start, handover, end] = model.breakBounds ?? [];
+  return useMemo(() => model.nurseCount >= 5 &&
+    [start, handover, end].every(Number.isFinite) && start < handover && handover < end
+    ? [start, handover, end] : undefined, [model.nurseCount, start, handover, end]);
+}
+
+function scheduledBreakGroup(bounds: readonly number[] | undefined, now: number, live: boolean): 'first' | 'second' | '' {
+  if (!live || !bounds || now < bounds[0] || now >= bounds[2]) return '';
+  return now < bounds[1] ? 'first' : 'second';
+}
+
+function breakPeriod(bounds: readonly number[] | undefined, index: 0 | 1) {
+  if (!bounds) return '';
+  const format = (time: number) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Malta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(time);
+  return format(bounds[index]) + '–' + format(bounds[index + 1]);
 }
 
 function BreakScheduleSection({
@@ -484,7 +493,7 @@ function BreakScheduleSection({
     <div className="breakScheduleHeader">
       <div className="breakScheduleHeadingCopy">
         <h3>{title}</h3>
-        <small>{period}{!names.length ? ' · Awaiting allocation' : current && <span className="breakGroupNow" aria-current="time" title="Scheduled break window"><span aria-hidden="true"> · </span><span className="srOnly">Scheduled </span>Now</span>}</small>
+        <small>{period}{!names.length ? (period ? ' · Awaiting allocation' : 'Awaiting allocation') : current && <span className="breakGroupNow" aria-current="time" title="Usual break window, subject to clinical cover"><span aria-hidden="true"> · </span><span className="srOnly">Scheduled </span>Now</span>}</small>
       </div>
     </div>
     {names.length > 0 && <div className="breakScheduleRows">
@@ -547,15 +556,11 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
   // A team marker describes the scheduled interval, never an observed handover.
   const eligible = model.nurseCount >= 5 && !model.pending && !model.provisionalFour &&
     !model.confirm && model.pager !== 'pending' && Boolean(model.first.length && model.second.length);
-  const bounds = useMemo(() => {
-    const values = [model.dutyStartUtc, model.handoverUtc, model.dutyEndUtc];
-    return eligible && values.every((value, index) => typeof value === 'number' && Number.isFinite(value) &&
-      (!index || value > (values[index - 1] ?? Infinity))) ? values as number[] : undefined;
-  }, [eligible, model.dutyStartUtc, model.handoverUtc, model.dutyEndUtc]);
-  const now = useVisibleRosterClock('breaks', bounds, Boolean(bounds));
+  const bounds = useEveningBreakBounds(model);
+  const now = useVisibleRosterClock('breaks', bounds, Boolean(eligible && bounds));
   const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
   const live = useSyncExternalStore(subscribeRosterTransport, readRosterTransport) && !warning;
-  const current = bounds ? scheduledBreakGroup(model, now, live) : '';
+  const current = eligible ? scheduledBreakGroup(bounds, now, live) : '';
   const focusFrame = useRef(0);
   useLayoutEffect(() => () => cancelAnimationFrame(focusFrame.current), []);
   useLayoutEffect(() => {
@@ -582,9 +587,10 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
   }, [model, previousRow]);
   const personalPager = ownPagerCoverage(model);
   return <>
+    {bounds && <p className="breakUsualTimes">Usual times · subject to clinical cover</p>}
     <div className="breakGrid breakScheduleBoard">
-      <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} current={current === 'first'} />
-      <BreakScheduleSection className="secondBreak" title="Second break" period={model.secondDutyPeriod} names={model.second} highlightedName={model.highlightedName} current={current === 'second'} />
+      <BreakScheduleSection className="firstBreak" title="First break" period={breakPeriod(bounds, 0) || (model.first.length ? 'Coordinate with cover' : '')} names={model.first} highlightedName={model.highlightedName} current={current === 'first'} />
+      <BreakScheduleSection className="secondBreak" title="Second break" period={breakPeriod(bounds, 1) || (model.second.length ? 'Coordinate with cover' : '')} names={model.second} highlightedName={model.highlightedName} current={current === 'second'} />
     </div>
     <section className="breakNotesBlock" aria-labelledby="breakNotesTitle">
       <div className="breakNotesHeading">
@@ -637,13 +643,14 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     const bottom = document.querySelector('.bottom')?.getBoundingClientRect().top ?? innerHeight;
     if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(text);
   }, [previousJump, model.date]);
-  const now = useVisibleRosterClock('breaks');
+  const bounds = useEveningBreakBounds(model);
+  const now = useVisibleRosterClock('breaks', bounds, Boolean(bounds));
   const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
   const live = useSyncExternalStore(subscribeRosterTransport, readRosterTransport) && !warning;
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
   const freshnessDescription = warning ? ' breakConnectionText' : '';
   const selectedNight = <span id="personalBreakNight" hidden>Selected night: {model.formattedDate}</span>;
-  const current = scheduledBreakGroup(model, now, live);
+  const current = scheduledBreakGroup(bounds, now, live);
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
   const second = model.second.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
@@ -680,7 +687,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     <div className="personalBreakMain">
       <div>
         <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}
-          {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+          {regularGroup && bounds && <p className="personalBreakPeriod" title="Usual break time, subject to clinical cover">{breakPeriod(bounds, first ? 0 : 1)}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
           {pagerDuty && <p className="personalBreakPeriod personalPagerDuty"><span>{pagerDuty.label.replace('Pager turn', 'Pager duty · turn')}</span><span>{pagerDuty.detail}</span></p>}
         </div>
         {!offDuty && <p>{notice?.detail ?? mine}</p>}
