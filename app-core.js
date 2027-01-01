@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '96.0';
+var APP_VERSION = '96.1';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -237,7 +237,7 @@ function updateStaffingStatusCopy(){
 }
 function changesIdleCopy(online){
   if(online===undefined)online=navigator.onLine&&!(typeof forcedOfflineSession!=='undefined'&&forcedOfflineSession);
-  return online?'Current team · edit for this night':'Review saved assignments';
+  return online?'View or edit this night':'Review saved assignments';
 }
 function renderPlanFallback(host,date,html){
   var template=document.createElement('template');

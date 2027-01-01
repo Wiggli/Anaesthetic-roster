@@ -1,9 +1,9 @@
 {
-  "version": "96.0",
+  "version": "96.1",
   "date": "1 January 2027",
-  "title": "Overtime names",
+  "title": "Compact Changes",
   "changes": [
-    "Find names as you type."
+    "Show staffing actions sooner."
   ],
   "update_policy": "quiet"
 }

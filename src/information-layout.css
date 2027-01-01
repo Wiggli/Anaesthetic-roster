@@ -934,7 +934,7 @@
 
 /* One assignment destination, with the same hierarchy as an iOS grouped form. */
 #changes .assignmentEntry { margin: 0; }
-#changes .assignmentEntryButton { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 72px; padding: 14px 16px; text-align: left; border: 0; border-radius: 16px 16px 0 0; background: var(--unified-surface); color: var(--text-primary); box-shadow: none; }
+#changes .assignmentEntryButton { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 72px; padding: 10px 12px; text-align: left; border: 0; border-radius: 16px 16px 0 0; background: var(--unified-surface); color: var(--text-primary); box-shadow: none; }
 .assignmentEntryButton > span:first-child { display: grid; gap: 4px; min-width: 0; }
 .assignmentEntryButton strong { font-size: var(--unified-type-body); font-weight: 600; }
 .assignmentEntryButton small { color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 400; line-height: 1.4; }
