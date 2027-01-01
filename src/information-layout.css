@@ -1659,3 +1659,9 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
     min-height: calc(var(--compact-header-height) + var(--app-safe-top));
   }
 }
+
+/* The administrator detail header already names this page. Keep only the
+   useful explanation in its panel, while preserving the original fallback. */
+#adminTeam .adminDetailNav + .panel .adminSectionIntro :is(.adminSectionIcon,h2) { display:none; }
+#teamPreviewTitle { margin:0; font-size:var(--unified-type-section); line-height:1.3; }
+#teamPreviewTitle:focus-visible, #teamChangePreview .previewList:focus-visible { outline:2px solid var(--accent-primary); outline-offset:3px; border-radius:4px; }

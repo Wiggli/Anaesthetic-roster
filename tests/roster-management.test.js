@@ -3,7 +3,7 @@ const c=require('./helpers/roster-context');
 const clone=x=>JSON.parse(JSON.stringify(x));
 const periods=require('./fixtures/establishment-periods.json');
 const elements=new Map();
-c.document.getElementById=id=>{if(!elements.has(id))elements.set(id,{value:'',innerHTML:'',textContent:'',disabled:false,dataset:{},classList:{add(){},remove(){},toggle(){}},focus(){}});return elements.get(id)};
+c.document.getElementById=id=>{if(!elements.has(id))elements.set(id,{value:'',innerHTML:'',textContent:'',disabled:false,dataset:{},classList:{add(){},remove(){},toggle(){}},focus(){},scrollIntoView(){}});return elements.get(id)};
 c.appNow=()=>new Date('2026-10-09T08:00:00Z');c.rotationVersions=clone(periods);c.rebuildCalculatedRoster();
 c.renderEstablishmentEditor(true);
 assert.equal(c.byId('teamEffectiveDate').value,'2026-10-16');

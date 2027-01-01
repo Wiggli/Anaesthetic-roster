@@ -68,3 +68,57 @@ for(const theme of ['light','dark'])test(`membership changes preserve history an
  const duplicate=await page.locator('#teamSlotFirst1').inputValue();await page.locator('#teamSlotPager').fill(duplicate);await page.locator('#saveTeamVersionBtn').click();await expect(page.locator('#teamPeriodError')).toContainText('different nurse names');await expect(page.locator('#confirmTeamVersionBtn')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)).toBe(false);
 });
+
+for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'light','touch'],[440,620,'light','keyboard'],[812,390,'dark','touch']])test(`Permanent team preview brings the proposed dated period into view ${width} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const f=await page.evaluate(({periods,theme,width})=>{
+  appNow=()=>new Date('2026-10-09T08:00:00Z');rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-10-12');
+  currentUserProfile.user_role='admin';currentUser={id:'fixture-admin',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top',width<=440?'47px':'0px');root.style.setProperty('--app-safe-bottom',width<=440?'34px':'21px');
+  setSharedSyncState('live','');render();show('admin');switchAdminTab('team',false);
+  window.fixtureAdminWrites=0;runRosterMutation=()=>{fixtureAdminWrites++;throw Error('Unexpected mocked write');};
+  return {date:byId('teamEffectiveDate').value,baseline:JSON.stringify(rotationVersions)};
+ },{periods,theme,width});
+ await expect(page.locator('#adminTeam').getByRole('heading',{name:'Permanent team rotation',exact:true})).toHaveCount(1);
+ await expect(page.locator('#adminTeam .adminSectionIntro .adminSectionIcon')).toBeHidden();
+ await page.locator('#teamBaseSize').selectOption('6');
+ await page.locator('#teamSlotReliever').fill('Fixture Nurse');
+ await page.locator('#teamPeriodNotes').fill('Synthetic new period');
+ const trigger=page.locator('#saveTeamVersionBtn');await trigger.scrollIntoViewIfNeeded();
+ await trigger.evaluate(el=>{
+  const bottom=Math.min(innerHeight,document.querySelector('.bottom').getBoundingClientRect().top)-8;
+  window.scrollBy({top:el.getBoundingClientRect().bottom-bottom,behavior:'instant'});
+ });
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await act(trigger);
+ const proposed=page.locator('#teamChangePreview .notice > :first-child');
+ await expect(proposed).toContainText('6 permanent nurses from 16 Oct 2026');
+ await expect.poll(()=>proposed.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
+  const top=0,bottom=Math.min(innerHeight,dock.top);const hit=el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+  return r.top>=top&&r.bottom<=bottom&&hit?'visible':JSON.stringify({top,bottom,first:r.top,last:r.bottom,hit});
+ })).toBe('visible');
+ await expect(proposed).toBeFocused();
+ await expect(proposed).toHaveRole('heading');
+ await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+ expect(await proposed.evaluate(el=>el.matches(':focus-visible')?getComputedStyle(el).outlineStyle!=='none':true)).toBe(true);
+ await page.screenshot({path:info.outputPath('team-preview-after-trigger.png')});
+ await expect(page.locator('#teamChangePreview')).toContainText('Joining: Fixture Nurse');
+ const confirm=page.locator('#confirmTeamVersionBtn');
+ await expect(confirm).toHaveCount(1);
+ expect(await page.evaluate(()=>[fixtureAdminWrites,JSON.stringify(rotationVersions)])).toEqual([0,f.baseline]);
+ const rows=page.locator('#teamChangePreview').getByRole('region',{name:'Preview nights'});
+ await proposed.press('Tab');await expect(rows).toBeFocused();
+ await rows.press('ArrowDown');
+ await expect.poll(()=>rows.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await rows.press('Tab');await expect(confirm).toBeFocused();
+ const cancel=page.waitForEvent('dialog').then(async d=>{const message=d.message();await d.dismiss();return message});
+ await confirm.press('Enter');expect(await cancel).toContain('16 Oct 2026');
+ await expect(confirm).toBeVisible();
+ expect(await page.evaluate(()=>[fixtureAdminWrites,JSON.stringify(rotationVersions)])).toEqual([0,f.baseline]);
+ await page.locator('#teamPeriodNotes').fill('Changed reason');
+ await expect(page.locator('#confirmTeamVersionBtn')).toHaveCount(0);
+ expect(await page.evaluate(()=>fixtureAdminWrites)).toBe(0);
+});
