@@ -906,7 +906,8 @@ body:has(#assignmentSheet[open]) { overflow: hidden; }
 .assignmentSheetHeader { background: var(--bg); color: var(--text-primary); flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
 .assignmentSheetHeader > div { min-width: 0; }
 .assignmentSheetHeader h2 { overflow-wrap: anywhere; margin: 0; font-size: var(--unified-type-title); }
-.assignmentSheetHeader p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--unified-type-caption); }
+.assignmentSheetHeader time { display: block; }
+.assignmentSheetHeader :is(p,time) { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 #assignmentRefreshBtn { min-height: 44px; margin-block-start: 4px; padding: 4px 8px; text-align: start; }
 #assignmentRefreshBtn[aria-disabled="true"] { opacity: .7; }
 #assignmentRefreshResult:empty, #assignmentSheet[data-refresh-failed] #assignmentConnection { display: none; }
@@ -961,7 +962,7 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
   }
   #assignmentSheet > .assignmentSheetHeader > div { display: contents; }
   .assignmentSheetHeader h2 { grid-area: 1 / 1; }
-  #assignmentSheet > .assignmentSheetHeader :is(p,#assignmentRefreshBtn) { margin-block-start: 2px; }
+  #assignmentSheet > .assignmentSheetHeader :is(p,time,#assignmentRefreshBtn) { margin-block-start: 2px; }
   #assignmentSheetDate { grid-area: 2 / 1; }
   #closeAssignmentSheet { grid-area: 1 / 2 / 3; }
   :is(#assignmentConnection,#assignmentRefreshBtn,#assignmentRefreshResult,#sharedPagerSaveNotice) { grid-column: 1 / -1; }

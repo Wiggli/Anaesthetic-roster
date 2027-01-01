@@ -1,9 +1,9 @@
 {
-  "version": "91.0",
+  "version": "91.1",
   "date": "1 January 2027",
-  "title": "Overtime quick picks",
+  "title": "Clearer assignments",
   "changes": [
-    "Choose a previously added nurse."
+    "Show the year and separate theatre nurses; remove the repeated heading."
   ],
   "update_policy": "quiet"
 }

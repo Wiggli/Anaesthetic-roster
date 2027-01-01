@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "Anaesthetic Night Roster",
-  "currentRelease": "91.0",
+  "currentRelease": "91.1",
   "lastReleaseDate": "1 January 2027",
   "databaseSchema": 58,
   "sourceOfTruth": {
