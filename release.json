@@ -1,9 +1,9 @@
 {
-  "version": "95.2",
+  "version": "96.0",
   "date": "1 January 2027",
-  "title": "Activity",
+  "title": "Overtime names",
   "changes": [
-    "Show change count."
+    "Find names as you type."
   ],
   "update_policy": "quiet"
 }
