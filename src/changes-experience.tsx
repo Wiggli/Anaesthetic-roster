@@ -66,6 +66,7 @@ type SevenNurseReview = {
 
 export type ChangesExperience = {
   shortage?: boolean;
+  highlightedName?: string;
   currentAssignments?: { label: string; value: string; detail: string }[];
   sevenNurseReview?: SevenNurseReview | null;
   groupPager?: boolean;
@@ -522,7 +523,16 @@ function AllocationList({ model, replacedFocus }: { model: ChangesExperience; re
   </>;
 }
 
-function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | null }) {
+function AssignmentPerson({ name, mine, period }: { name: string; mine?: string; period?: string }) {
+  // The legacy model provides the exact working identity, never a partial-name match.
+  const own = Boolean(mine && name === mine);
+  return <span className={['assignmentPerson', own ? 'assignmentMine' : '', period ? 'sevenPagerTurn' : ''].filter(Boolean).join(' ')}>
+    <span className="assignmentNameText">{name}</span>{own && <Badge tone="accent" className="assignmentYou">You</Badge>}
+    {period && <small>{period}</small>}
+  </span>;
+}
+
+function SevenNurseAssignmentReview({ review, mine }: { review?: SevenNurseReview | null; mine?: string }) {
   if (!review) return null;
   const pagerAction = <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>;
   return <section className="sevenAssignmentReview" aria-label="Seven-nurse assignments">
@@ -532,13 +542,11 @@ function SevenNurseAssignmentReview({ review }: { review?: SevenNurseReview | nu
     <dl className="sevenAssignmentGroups">
       {['first','second'].map(part => {
         const rows = review.theatre.filter(row => row.key.startsWith(part));
-        return <div key={part}><dt>{part === 'first' ? 'First Part theatre' : 'Second Part theatre'}<small>{rows[0]?.period}</small></dt><dd>{rows.map(row => <span key={row.key}>{row.name || 'Choose cover above'}</span>)}</dd></div>;
+        return <div key={part}><dt>{part === 'first' ? 'First Part theatre' : 'Second Part theatre'}<small>{rows[0]?.period}</small></dt><dd>{rows.map(row => <AssignmentPerson key={row.key} name={row.name || 'Choose cover above'} mine={mine} />)}</dd></div>;
       })}
       <div>
         <dt>Labour Ward / Pager<small>{review.drawSaved ? 'Pager times are saved' : 'Three nurses share the night'}</small></dt>
-        <dd>{review.pager.map((name, index) => <span key={name} className={review.drawSaved ? 'sevenPagerTurn' : undefined}>
-          {name}{review.drawSaved && <small>{review.periods[index]}</small>}
-        </span>)}{review.pager.length < 3 && <span>Remaining places depend on theatre cover above</span>}</dd>
+        <dd>{review.pager.map((name, index) => <AssignmentPerson key={name} name={name} mine={mine} period={review.drawSaved ? review.periods[index] : undefined} />)}{review.pager.length < 3 && <span>Remaining places depend on theatre cover above</span>}</dd>
       </div>
     </dl>
     {!review.saved && <p className="sevenAssignmentHint">Save assignments first. You can set Pager times next.</p>}
@@ -573,7 +581,7 @@ assignmentsSheet?.addEventListener('close', () => {
   });
 });
 function renderAssignmentReview(review?: SevenNurseReview | null) {
-  rootFor('sevenNurseAssignmentReview')?.render(<SevenNurseAssignmentReview review={review} />);
+  rootFor('sevenNurseAssignmentReview')?.render(<SevenNurseAssignmentReview review={review} mine={currentChangesModel?.highlightedName} />);
   if (currentChangesModel) rootFor('overtimeList')?.render(<RecordList date={currentChangesModel.date} records={currentChangesModel.overtime} review={review} empty="No overtime nurses recorded for this night." />);
 }
 window.addEventListener('roster:allocation-review', event => {
@@ -1417,6 +1425,6 @@ export function renderChangesExperience(model: ChangesExperience) {
     active.closest<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight === model.date &&
     !model.allocations.some(row => row.key === active.dataset.finalAllocation) ? active : undefined;
   rootFor('allocationList')?.render(<AllocationList model={model} replacedFocus={replacedFocus} />);
-  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{row.label.endsWith("part theatre") ? row.value.split(" + ").map(name => <span key={name}>{name}</span>) : row.value}</dd></div>)}</dl></section> : null);
+  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{(row.label.endsWith("part theatre") ? row.value.split(" + ") : [row.value]).map(name => <AssignmentPerson key={name} name={name} mine={model.highlightedName} />)}</dd></div>)}</dl></section> : null);
   if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }

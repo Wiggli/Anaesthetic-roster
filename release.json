@@ -1,9 +1,9 @@
 {
-  "version": "98.1",
+  "version": "98.2",
   "date": "1 January 2027",
-  "title": "Correct evening break times",
+  "title": "Find yourself in Assignments",
   "changes": [
-    "First break 20:00–21:00, second 21:00–22:00; overnight duty unchanged."
+    "Highlight your own name in the dated team plan."
   ],
   "update_policy": "quiet"
 }

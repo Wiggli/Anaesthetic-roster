@@ -936,7 +936,7 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  expect(await page.locator('.assignmentSheetHeader').evaluate(el=>({image:getComputedStyle(el).backgroundImage,shadow:getComputedStyle(el).boxShadow,radius:getComputedStyle(el).borderRadius}))).toEqual({image:'none',shadow:'none',radius:'0px'});
  const review=page.getByRole('region',{name:'Seven-nurse assignments'});
  await expect(review).toContainText('Proposed assignments · not saved yet');
- await expect(review.locator('dd span')).toHaveCount(7);
+ await expect(review.locator('.assignmentNameText')).toHaveCount(7);
  await expect(review).toContainText('Daniel Santucci');await expect(review).toContainText('Andre Seychell');
  expect(await page.locator('#changesAllocationPane').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
  await review.screenshot({path:info.outputPath('seven-assignment-review.png')});
@@ -3777,7 +3777,7 @@ for(const [width,theme,stacked] of [[320,'dark',true],[375,'light',true],[440,'l
  const sheet=page.locator('#assignmentSheet'),review=sheet.getByRole('region',{name:'Seven-nurse assignments'});
  const first=review.locator('.sevenAssignmentGroups > div').first();
  await expect(review).toContainText('Proposed assignments · not saved yet');
- await expect(review.locator('dd span')).toHaveCount(7);
+ await expect(review.locator('.assignmentNameText')).toHaveCount(7);
  await first.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('seven-team-theatre-time.png')});
  const rows=review.locator('.sevenAssignmentGroups > div');
