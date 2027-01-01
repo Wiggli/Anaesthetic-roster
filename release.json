@@ -1,10 +1,11 @@
 {
-  "version": "98.19",
+  "version": "98.20",
   "date": "1 January 2027",
-  "title": "Spot upcoming nights that need cover",
+  "title": "Put your own Night assignment first",
   "changes": [
-    "Show a short-team warning and recorded nurse count in the existing Next recorded change shortcut when the upcoming night has fewer than five nurses.",
-    "Use the same effective staffing count as Changes, including saved replacement and overtime cover; keep fully covered dates uncluttered."
+    "Move the existing saved seven-nurse Pager review below your personal allocation once the plan is confirmed. Keep outstanding Pager choices and provisional cover in their current prominent position.",
+    "Give the greeting a quieter mobile hierarchy, with the selected text size retained, so your actual duty, break and colleague are easier to see.",
+    "Keep the usual personal break interval together on narrow phones, allowing the colleague to reflow if larger text needs more room."
   ],
   "update_policy": "quiet"
 }
