@@ -33,7 +33,7 @@ type AllocationRow = {
 };
 
 type ChangesForms = {
-  names: { value: string; label: string }[];
+  names: { value: string; label: string; countAfterAbsence?: number }[];
   editing: { id: string; absent_name: string; reason?: string; updated_at?: string } | null;
   overtimeSuggestions: string[];
   overtimeRostered?: { value: string; label: string }[];
@@ -66,6 +66,7 @@ type SevenNurseReview = {
 };
 
 export type ChangesExperience = {
+  staffingCount?: number;
   shortage?: boolean;
   overtimeFull?: boolean;
   highlightedName?: string;
@@ -807,6 +808,17 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const similarOvertime = open && mode === 'overtime' && !dateChanged && !blockedOvertime && !overtimeFull
     ? staffingRuntime.findSimilarOvertimeName?.(nameKey, model.overtime.map(record => record.name))
     : '';
+  const beforeCount = model.staffingCount;
+  const forecast = !dateChanged && !saving && recovery === 'ready' && !editing && Number.isInteger(beforeCount)
+    ? mode === 'absence'
+      ? (!unavailableName && name ? model.forms.names.find(option => option.value === name)?.countAfterAbsence : undefined)
+      : nameKey && !blockedOvertime && !overtimeFull && !similarOvertime ? (beforeCount ?? 0) + 1 : undefined
+    : undefined;
+  const impactId = mode + 'StaffingImpact';
+  const impactDescription = forecast === undefined ? '' : ' ' + impactId;
+  const impactNotice = <p id={impactId} className="staffingImpact" role="status">{forecast !== undefined && <>
+    If saved: <strong>{beforeCount} → {forecast} nurses</strong>{forecast < 5 && <>. <span className="staffingImpactCover">Cover required</span></>}
+  </>}</p>;
   const reduced = useProductReducedMotion();
 
   useLayoutEffect(() => {
@@ -1182,11 +1194,12 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <div>
         <div id="absenceFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="absenceConnection" className="staffingConnection" role="status" />
+        {impactNotice}
         {unchangedReason && <div id="unchangedAbsenceHint" className="staffingConnection">Choose a different reason to update.</div>}
         {refreshFeedback}
       </div>
       {refresh}
-      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" data-unchanged={unchangedReason || undefined} disabled={unchangedReason} aria-describedby={unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection'} onClick={() => { if (!unchangedReason) dispatchAction({ action: 'absence-save' }); }}>
+      <Pressable className="primary wide staffingPrimaryAction tw:min-h-12" id="saveChangeBtn" type="button" data-unchanged={unchangedReason || undefined} disabled={unchangedReason} aria-describedby={(unchangedReason ? 'unchangedAbsenceHint absenceConnection' : 'absenceFormMessage absenceConnection') + impactDescription} onClick={() => { if (!unchangedReason) dispatchAction({ action: 'absence-save' }); }}>
         {saving ? 'Saving…' : editing ? 'Update absence' : 'Save absence'}
       </Pressable>
     </div>
@@ -1235,10 +1248,11 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
       <div>
         <div id="overtimeFormMessage" className="formMessage" role="status" aria-live="polite" tabIndex={-1} />
         <div id="overtimeConnection" className="staffingConnection" role="status" />
+        {impactNotice}
         {refreshFeedback}
       </div>
       {refresh}
-      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" disabled={overtimeFull} data-duplicate={blockedOvertime ? 'true' : undefined} aria-describedby="overtimeFormMessage overtimeConnection overtimeConflict" onClick={submitOvertime}>
+      <Pressable className="primary wide overtimeAddButton tw:min-h-12" id="addOvertimeBtn" type="button" disabled={overtimeFull} data-duplicate={blockedOvertime ? 'true' : undefined} aria-describedby={'overtimeFormMessage overtimeConnection overtimeConflict' + impactDescription} onClick={submitOvertime}>
         {saving ? 'Saving…' : 'Add overtime'}
       </Pressable>
     </div>
