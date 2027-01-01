@@ -1,10 +1,10 @@
 {
-  "version": "98.23",
+  "version": "98.24",
   "date": "1 January 2027",
-  "title": "See when removing cover leaves a short night",
+  "title": "Make Settings identity easier to read",
   "changes": [
-    "Show Cover required beside the existing staffing-count forecast when removing a record would leave fewer than five nurses.",
-    "Repeat the same warning in the existing confirmation, while keeping authorised staffing corrections available. No staffing policy or records changed."
+    "Keep your full signed-in email readable in the Settings profile card, including long addresses and enlarged text.",
+    "Compact the profile card on narrow phones so Appearance and Notifications are easier to reach, without removing profile information or changing account settings."
   ],
   "update_policy": "quiet"
 }
