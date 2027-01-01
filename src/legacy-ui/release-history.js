@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.19","1 January 2027","Spot upcoming nights that need cover",["Show a short-team warning and recorded nurse count in the existing Next recorded change shortcut when the upcoming night has fewer than five nurses.","Use the same effective staffing count as Changes, including saved replacement and overtime cover; keep fully covered dates uncluttered."],"quiet"],
   ["98.18","1 January 2027","Reach the full-night Pager from Night",["Add the familiar colleague menu to the full-night Labour Ward / Pager on five-nurse nights, with Copy name and available private chat.","Clearly separate overnight Pager duty from a coordinated break and show You for your own Pager allocation."],"quiet"],
   ["98.17","1 January 2027","Reach seven-nurse role swaps faster",["Show the existing Edit assignments control before the long saved seven-nurse review.","Keep the original cover-first workflow when assignments are still pending."],"quiet"],
   ["98.16","1 January 2027","See staffing impact before saving",["Show how many nurses would be working before saving a new absence or overtime entry.","Flag when a new absence would leave fewer than five nurses, without changing staffing or save rules."],"quiet"],

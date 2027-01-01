@@ -1,10 +1,10 @@
 {
-  "version": "98.18",
+  "version": "98.19",
   "date": "1 January 2027",
-  "title": "Reach the full-night Pager from Night",
+  "title": "Spot upcoming nights that need cover",
   "changes": [
-    "Add the familiar colleague menu to the full-night Labour Ward / Pager on five-nurse nights, with Copy name and available private chat.",
-    "Clearly separate overnight Pager duty from a coordinated break and show You for your own Pager allocation."
+    "Show a short-team warning and recorded nurse count in the existing Next recorded change shortcut when the upcoming night has fewer than five nurses.",
+    "Use the same effective staffing count as Changes, including saved replacement and overtime cover; keep fully covered dates uncluttered."
   ],
   "update_policy": "quiet"
 }

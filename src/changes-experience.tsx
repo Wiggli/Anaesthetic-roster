@@ -108,7 +108,7 @@ function dispatchAction(detail: Record<string, unknown>) {
   window.dispatchEvent(new CustomEvent('roster:changes-action', { detail }));
 }
 
-type RecordedStaffingChange = { date: string; absences: number; overtime: number };
+type RecordedStaffingChange = { date: string; absences: number; overtime: number; count?: number };
 
 function nextRecordedStaffingChange(date: string): RecordedStaffingChange | undefined {
   // Read only the published dates and existing authorised staffing snapshot.
@@ -116,13 +116,19 @@ function nextRecordedStaffingChange(date: string): RecordedStaffingChange | unde
     R?: { date: string }[];
     changesFor?: (date: string) => unknown[];
     overtimeFor?: (date: string) => unknown[];
+    staffingPlan?: (night: { date: string }) => { count: number };
   };
   if (!runtime.R || !runtime.changesFor || !runtime.overtimeFor) return undefined;
   for (const night of runtime.R) {
     if (night.date <= date) continue;
     const absences = runtime.changesFor(night.date).length;
     const overtime = runtime.overtimeFor(night.date).length;
-    if (absences || overtime) return { date: night.date, absences, overtime };
+    if (absences || overtime) {
+      // Read the same effective count as Changes, including legacy replacement
+      // cover and deduplicated absences; do not infer it from record totals.
+      const count = runtime.staffingPlan?.(night).count;
+      return { date: night.date, absences, overtime, count };
+    }
   }
   return undefined;
 }
@@ -150,6 +156,7 @@ function NextStaffingChange({ date }: { date: string }) {
   return <Pressable type="button" className="nextStaffingChange" onClick={openNext}>
     <span><strong>Next recorded change</strong>
       <small><time dateTime={next.date}>{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.date + 'T12:00:00Z'))}</time> · {summary}</small>
+      {typeof next.count === 'number' && next.count < 5 && <small className="nextStaffingCover">{next.count} nurses · Cover needed</small>}
     </span><i aria-hidden="true">›</i>
   </Pressable>;
 }

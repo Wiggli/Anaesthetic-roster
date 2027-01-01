@@ -225,6 +225,7 @@
 .nextStaffingChange span { display: grid; gap: 4px; min-width: 0; }
 .nextStaffingChange strong { font-size: var(--unified-type-body); font-weight: 600; }
 .nextStaffingChange small { color: var(--text-secondary); font-size: var(--unified-type-caption); }
+#changes .nextStaffingCover { color: var(--status-warning); font-weight: 600; }
 .nextStaffingChange time { white-space: nowrap; }
 .nextStaffingChange i { color: var(--accent-primary); font-size: 1.3em; font-style: normal; }
 #changes .nextStaffingChange:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
