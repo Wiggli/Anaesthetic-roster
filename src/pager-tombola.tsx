@@ -129,6 +129,9 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const feedbackText = error || (unverified ? VERIFY_SAVE : '');
   const canEdit = !unverified && (writeNotice === null ? model.canDraw : !writeNotice) && !rosterChanged && !blocked;
   const canReviewOrder = blocked === 'order' && available && !teamChanged && model.saved && !busy && !unverified && !writeNotice;
+  const startChangeNotice = canReviewOrder && pool.saved
+    ? `Pager start changed from ${pool.midnight ? '00:00' : '23:30'} to ${model.midnight ? '00:00' : '23:30'}.`
+    : 'The Pager start time changed.';
   const canOfferRefresh = navigator.onLine && (unverified || pagerRuntime.forcedOfflineSession === true);
   const label = (name: string) => pool.labels[pool.names.indexOf(name)] || name;
 
@@ -472,7 +475,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
       <div ref={scrollArea} className="pagerDrawContent">
         {blocked ? <>
           <p id={staffingChangeId} className="pagerDrawStatus" role="status">
-            {blocked === 'staffing' ? 'Staffing changed.' : orderChanged ? 'The Pager order changed.' : model.midnight !== pool.midnight ? 'The Pager start time changed.' : 'The Pager plan changed.'}{' '}
+            {blocked === 'staffing' ? 'Staffing changed.' : orderChanged ? 'The Pager order changed.' : model.midnight !== pool.midnight ? startChangeNotice : 'The Pager plan changed.'}{' '}
             {busy ? 'Checking the last save…' : blocked === 'order' && !canReviewOrder ? 'Close and reopen to review the current order.' : (manualChanged || timeChanged) && canReviewOrder ? 'Your draft was not saved.' : ''}
           </p>
           {canReviewOrder && <div className="pagerDrawChoices">
