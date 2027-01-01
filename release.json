@@ -1,9 +1,9 @@
 {
-  "version": "93.1",
+  "version": "93.2",
   "date": "1 January 2027",
-  "title": "Saved role reasons",
+  "title": "More room for your night",
   "changes": [
-    "See why a night-only role change was saved."
+    "Compact live status on small screens."
   ],
   "update_policy": "quiet"
 }

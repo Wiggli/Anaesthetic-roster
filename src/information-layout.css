@@ -466,11 +466,16 @@
   line-height: 1.35;
 }
 #nightFreshnessSignal[data-status-tone="warning"] { color: var(--status-warning); }
+#nightFreshnessSignal .nightFreshnessCompact { display: none; }
 /* Keep routine freshness and Focus together; give warnings priority at large text sizes. */
 @media (max-width: 600px) {
   #today .nightIntelligenceCentre { container: night-controls / inline-size; }
   #today #nightFreshnessSignal { min-width: 0; max-width: 100%; white-space: normal; }
   @container night-controls (max-width: 15em) {
+    #today #nightFreshnessSignal:has(.nightFreshnessCompact) { padding: 4px 8px; min-height: 44px; }
+    #today #nightFreshnessSignal:has(.nightFreshnessCompact) .nightFreshnessFull { display: none; }
+    #today #nightFreshnessSignal .nightFreshnessCompact { display: inline; }
+    #today #nightFreshnessSignal .nightFreshnessCompact::before { content: attr(data-copy); }
     #today .nightIntelligenceCentre:has(#nightFreshnessSignal[data-status-tone="warning"]) .nightIntelligenceSignalRow { grid-column: 1 / -1; }
     #today .nightIntelligenceCentre:has(#nightFreshnessSignal[data-status-tone="warning"]) #nightCalmToggle { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
   }
