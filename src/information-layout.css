@@ -1307,7 +1307,6 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 /* Record details carry the reason and author, not just decoration.
    Match the other sheets' readable type and separate destructive choices. */
 #recordActionSheet .recordActionHeading { padding: 4px 12px 10px; }
-#recordActionSheet .recordActionHeading > span { display: none; }
 #recordActionTitle { margin: 0; color: var(--text-primary); font-size: var(--unified-type-section); line-height: 1.25; }
 #recordActionDate { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); margin: 4px 0; }
 #recordActionDetail { color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
@@ -1325,6 +1324,8 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 }
 #recordActionSheet button:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; }
 #recordActionNotice { padding: 8px 13px; margin: 0; color: var(--text-primary); font-size: var(--unified-type-caption); }
+#recordActionNotice:focus { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: var(--unified-radius-control); }
+#recordActionSheet:has(#recordActionNotice:not([hidden])) #recordActionDetail { display: none; }
 
 :is(#today, #changes, #breaks) .appNightContext .selectedNightIdentity { padding: 0; min-height: 34px; }
 :is(#today, #changes, #breaks) .selectedNightIdentity .shiftIdentityMark { width: 28px; height: 28px; min-width: 28px; min-height: 28px; }

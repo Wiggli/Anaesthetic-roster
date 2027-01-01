@@ -1549,14 +1549,16 @@ for(const [width,theme,mode] of [[320,'dark','absence'],[440,'light','overtime']
   else {idx++;}
   render();
  },mode);
- const action=menu.getByRole('button',{name:mode==='absence'?'Edit absence':'Remove overtime nurse',exact:true});
- await action.press('Enter');
+ const action=menu.locator(mode==='absence'?'#recordEditAction':'#recordRemoveAction');
  const feedback=menu.getByRole('status');
  await expect(menu).toBeVisible();
  await expect(feedback).toContainText(mode==='absence'?'This staffing record changed':'The selected night changed');
  await expect(feedback).toBeFocused();
  await expect(date).toHaveAttribute('datetime',origin);
  await expect(action).toBeHidden();
+ // A queued activation of a formerly visible action must remain blocked.
+ await action.evaluate(button=>button.click());
+ await expect(menu).toBeVisible();await expect(feedback).toBeFocused();
  await expect(page.locator('.staffingSheet[open]')).toHaveCount(0);
  await page.screenshot({path:info.outputPath('stale-staffing-menu.png')});
  await menu.getByRole('button',{name:'Close',exact:true}).press('Enter');

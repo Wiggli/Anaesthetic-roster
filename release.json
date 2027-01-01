@@ -1,9 +1,9 @@
 {
-  "version": "88.438",
+  "version": "88.439",
   "date": "1 January 2027",
-  "title": "Staffing details",
+  "title": "Live record review",
   "changes": [
-    "Readable actions."
+    "Warn immediately."
   ],
   "update_policy": "quiet"
 }
