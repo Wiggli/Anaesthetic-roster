@@ -1,9 +1,9 @@
 {
-  "version": "97.1",
+  "version": "98.0",
   "date": "1 January 2027",
-  "title": "Night cover warning",
+  "title": "Break groups now",
   "changes": [
-    "Keep provisional warning clear."
+    "Show the scheduled group."
   ],
   "update_policy": "quiet"
 }

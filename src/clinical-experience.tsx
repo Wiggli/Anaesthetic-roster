@@ -459,29 +459,36 @@ function BreakAttention({ model, previous }: { model: BreakSummary; previous?: H
   return model.confirm ? <BreakConfirmationNotice date={model.date} /> : null;
 }
 
+function scheduledBreakGroup(model: BreakSummary, now: number, live: boolean): 'first' | 'second' | '' {
+  return live && model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc &&
+    now >= model.dutyStartUtc && now < model.dutyEndUtc
+    ? (now < model.handoverUtc ? 'first' : 'second') : '';
+}
+
 function BreakScheduleSection({
   className,
   title,
   names,
   highlightedName,
-  period
+  period,
+  current = false
 }: {
   className: string;
   title: string;
   names: string[];
   highlightedName: string;
   period: string;
+  current?: boolean;
 }) {
   return <section className={`breakScheduleSection ${className}`} aria-label={title}>
     <div className="breakScheduleHeader">
       <div className="breakScheduleHeadingCopy">
         <h3>{title}</h3>
-        <small>{period}{!names.length ? ' · Awaiting allocation' : ''}</small>
+        <small>{period}{!names.length ? ' · Awaiting allocation' : current && <span className="breakGroupNow" aria-current="time" title="Scheduled break window"><span aria-hidden="true"> · </span><span className="srOnly">Scheduled </span>Now</span>}</small>
       </div>
     </div>
-    <div className="breakScheduleRows">
-      {names.length
-        ? names.map(name => {
+    {names.length > 0 && <div className="breakScheduleRows">
+      {names.map(name => {
             const mine = Boolean(highlightedName) && name.toLocaleLowerCase() === highlightedName.toLocaleLowerCase();
             return <ListRow
               key={name}
@@ -490,9 +497,8 @@ function BreakScheduleSection({
               focusLabel={mine ? `${name}, you. ${title}, ${period}` : undefined}
               trailing={mine ? <Badge tone="accent" className="breakPersonYou">You</Badge> : undefined}
             />;
-          })
-        : <EmptyState title="Pending final allocation" />}
-    </div>
+          })}
+    </div>}
   </section>;
 }
 
@@ -538,6 +544,18 @@ function jumpToBreak(pager = false) {
 }
 
 function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
+  // A team marker describes the scheduled interval, never an observed handover.
+  const eligible = model.nurseCount >= 5 && !model.pending && !model.provisionalFour &&
+    !model.confirm && model.pager !== 'pending' && Boolean(model.first.length && model.second.length);
+  const bounds = useMemo(() => {
+    const values = [model.dutyStartUtc, model.handoverUtc, model.dutyEndUtc];
+    return eligible && values.every((value, index) => typeof value === 'number' && Number.isFinite(value) &&
+      (!index || value > (values[index - 1] ?? Infinity))) ? values as number[] : undefined;
+  }, [eligible, model.dutyStartUtc, model.handoverUtc, model.dutyEndUtc]);
+  const now = useVisibleRosterClock('breaks', bounds, Boolean(bounds));
+  const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
+  const live = useSyncExternalStore(subscribeRosterTransport, readRosterTransport) && !warning;
+  const current = bounds ? scheduledBreakGroup(model, now, live) : '';
   const focusFrame = useRef(0);
   useLayoutEffect(() => () => cancelAnimationFrame(focusFrame.current), []);
   useLayoutEffect(() => {
@@ -565,8 +583,8 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
   const personalPager = ownPagerCoverage(model);
   return <>
     <div className="breakGrid breakScheduleBoard">
-      <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} />
-      <BreakScheduleSection className="secondBreak" title="Second break" period={model.secondDutyPeriod} names={model.second} highlightedName={model.highlightedName} />
+      <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} current={current === 'first'} />
+      <BreakScheduleSection className="secondBreak" title="Second break" period={model.secondDutyPeriod} names={model.second} highlightedName={model.highlightedName} current={current === 'second'} />
     </div>
     <section className="breakNotesBlock" aria-labelledby="breakNotesTitle">
       <div className="breakNotesHeading">
@@ -625,7 +643,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
   const freshnessDescription = warning ? ' breakConnectionText' : '';
   const selectedNight = <span id="personalBreakNight" hidden>Selected night: {model.formattedDate}</span>;
-  const current = live && model.dutyStartUtc && model.handoverUtc && model.dutyEndUtc && now >= model.dutyStartUtc && now < model.dutyEndUtc ? (now < model.handoverUtc ? 'first' : 'second') : '';
+  const current = scheduledBreakGroup(model, now, live);
   const mine = model.highlightedName;
   const first = model.first.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
   const second = model.second.some(name => name.toLocaleLowerCase() === mine.toLocaleLowerCase());
