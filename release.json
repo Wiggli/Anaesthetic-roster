@@ -1,9 +1,9 @@
 {
-  "version": "88.432",
+  "version": "88.433",
   "date": "1 January 2027",
-  "title": "Chat refresh",
+  "title": "Chat history",
   "changes": [
-    "Keep new messages."
+    "Keep live messages."
   ],
   "update_policy": "quiet"
 }

@@ -290,3 +290,17 @@ async function checkDeliveryDuringRefresh(){
  console.log('Live message, edit and send state survive pending count and overview responses.');
 }
 checkDeliveryDuringRefresh().catch(error=>{console.error(error);process.exitCode=1;});
+
+// Recent pages replace unchanged older history but retain genuinely new/changed rows.
+// Overlapping pagination and live delivery still yield one row per message.
+{
+ const context=vm.createContext({window:{}});
+ vm.runInContext(chat.replace(/try\{chatInit\(\)\}catch\(error\)\{[^\n]+\}/,`window.mergeRows=chatMergeLoadedRows;window.unsentRows=chatUnsentRows;`),context);
+ const earlier={id:1,body:'Earlier'},prior={id:2,body:'Prior'},current={id:3,body:'Current'},edited={id:3,body:'Edited during query'},incoming={id:4,body:'Arrived during query',client_message_id:'confirmed'},failed={id:'failed-draft',failed:true,client_message_id:'confirmed'};
+ const plain=rows=>JSON.parse(JSON.stringify(rows));
+ assert.deepEqual(plain(context.window.mergeRows([current],[earlier,prior,edited,incoming,failed],new Map([['1',earlier],['2',prior],['3',current]]))),[edited,incoming]);
+ assert.deepEqual(plain(context.window.mergeRows([earlier,prior,current],[edited,incoming,failed])),[earlier,prior,edited,incoming]);
+ assert.deepEqual(plain(context.window.mergeRows([earlier,incoming],[incoming])),[earlier,incoming]);
+ assert.deepEqual(plain(context.window.unsentRows([failed],[incoming])),[]);
+ console.log('Transcript page overlap and live-row merge checks passed.');
+}
