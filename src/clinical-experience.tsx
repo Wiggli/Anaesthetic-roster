@@ -1,3 +1,4 @@
+import { savedManualRoleReason } from './saved-role-reason';
 import { openPagerFromBreaks, PagerTombola, type PagerTombolaModel } from './pager-tombola';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { highlightProductFocus, productHaptic, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
@@ -802,6 +803,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const needsReview = provisional || Boolean(rosterWarning);
   const visibleStatus = !provisional && rosterWarning ? rosterWarning : statusLabel;
   const shareReady = !!model.date && !rosterWarning && !provisional && !confirmPending && !hasSpecificDecision && !model.pagerCoverPending && (statusLabel === 'Plan ready' || statusLabel === 'Plan confirmed');
+  const savedRoleReason = model.confirmed && !provisional && !confirmPending ? savedManualRoleReason(model.date) : '';
   const statusRef = useRef<HTMLSpanElement>(null);
   const reviewRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -847,6 +849,11 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
         onClick={() => model.date && openNightStaffingRecords(model.date, model.absenceCount > 0)}>
         <span>{breakdown}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
       </Pressable> : <p className="nightTeamStaffingBreakdown" aria-hidden="true">{breakdown}</p>)}
+    {savedRoleReason && <Pressable type="button" className="nightStaffingRecordsLink nightRoleReasonLink"
+      aria-label={`Review saved night-only role change: ${savedRoleReason}`}
+      onClick={() => goToChanges('allocation', model.date)}>
+      <span><strong>Night-only change</strong><small>{savedRoleReason}</small></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+    </Pressable>}
     <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>

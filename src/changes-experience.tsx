@@ -1,3 +1,4 @@
+import { savedManualRoleReason } from './saved-role-reason';
 import { AvailableParts, type AvailablePartsModel } from './available-parts';
 import { highlightProductFocus, revealDatedRosterTarget, scrollToProductElement, useProductReducedMotion } from './product-motion';
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -1264,10 +1265,11 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
     scrollToProductElement(review.current, 'start');
   }, [date, model.stale, model.saving]);
   if (model.notice) return <div className="time">{model.notice}</div>;
+  const savedReason = model.stored && !model.dirty ? savedManualRoleReason(date) : '';
 
   return <details className="nightRoleEditor" open={model.mode === '4' || model.open}>
     <summary onClick={event => { if (model.saving) event.preventDefault(); }}>
-      <span><b>{model.mode === '4' ? 'Theatre positions · 4 nurses' : 'Edit assignments'}</b><small>{model.stored || model.dirty || model.mode === '4' ? model.summary : 'Swap roles for this night only'}</small></span>
+      <span><b>{model.mode === '4' ? 'Theatre positions · 4 nurses' : 'Edit assignments'}</b><small>{savedReason ? 'Saved reason: ' + savedReason : model.stored || model.dirty || model.mode === '4' ? model.summary : 'Swap roles for this night only'}</small></span>
       <span aria-hidden="true">›</span>
     </summary>
     <div className="nightRoleEditorBody">
