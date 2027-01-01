@@ -1787,3 +1787,25 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 }
 #today .nightSharePlan svg { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #today .nightSharePlan:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Previous overtime names are optional form completions, not add actions. */
+#overtimeStaffingDialog .overtimeRecentPicks { margin: 4px 0; display: grid; }
+#overtimeStaffingDialog .overtimeRecentPicks > p { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 600; }
+#overtimeStaffingDialog .overtimeRecentPick {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0;
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: var(--unified-type-body);
+  line-height: 1.4;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#overtimeStaffingDialog .overtimeRecentPick:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 6px; }

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["91.0","1 January 2027","Overtime quick picks",["Choose a previously added nurse."],"quiet"],
   ["90.1","1 January 2027","Assignment actions first",["Find Edit assignments and Set Pager times sooner."],"quiet"],
   ["90.0","1 January 2027","Share from Night",["Open the plan preview in one tap."],"quiet"],
   ["89.1","1 January 2027","Compact mobile controls",["Less scrolling in Night and Changes."],"quiet"],
