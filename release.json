@@ -1,9 +1,9 @@
 {
-  "version": "98.9",
+  "version": "98.10",
   "date": "1 January 2027",
-  "title": "Seven nurses maximum",
+  "title": "Staffing removal preview",
   "changes": [
-    "Prevent adding an eighth nurse."
+    "See the resulting nurse count before removing an absence or overtime."
   ],
   "update_policy": "quiet"
 }

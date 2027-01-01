@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.10","1 January 2027","Staffing removal preview",["See the resulting nurse count before removing an absence or overtime."],"quiet"],
   ["98.9","1 January 2027","Seven nurses maximum",["Prevent adding an eighth nurse."],"quiet"],
   ["98.8","1 January 2027","Date search",["Search by DD/MM/YYYY."],"quiet"],
   ["98.7","1 January 2027","Break time on Night",["See your usual break time on Night."],"quiet"],

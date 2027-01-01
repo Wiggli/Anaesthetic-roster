@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.9","date":"1 January 2027","title":"Seven nurses maximum","changes":["Prevent adding an eighth nurse."],"policy":"quiet"}];
+var RELEASE_HISTORY=[{"version":"98.10","date":"1 January 2027","title":"Staffing removal preview","changes":["See the resulting nurse count before removing an absence or overtime."],"policy":"quiet"}];
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -464,7 +464,7 @@ if(standalone){label='Night Roster is already installed on this device.';steps=[
 else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
 else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
 else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-return'<div class="installGuideHero"><img src="icon-192.png?v=98.9" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+return'<div class="installGuideHero"><img src="icon-192.png?v=98.10" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
 if(!deferredInstallPrompt){showInstallGuide();return}
@@ -563,7 +563,7 @@ if(typeof window.CustomEvent==='function')window.dispatchEvent(new CustomEvent('
 }
 function ensureRecordActionSheet(){
 var dialog=byId('recordActionSheet');if(dialog)return dialog;
-dialog=document.createElement('dialog');dialog.id=dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><h2 id="recordActionTitle"></h2><time id="recordActionDate"></time><p id="recordActionDetail"></p></div><p id="recordActionNotice" role="status" tabindex="-1" hidden></p><div class="recordActionGroup" id="recordActionChoices"><button type="button" id="recordEditAction"></button><button type="button" class="destructive" id="recordRemoveAction"></button></div><button type="button" class="recordActionCancel" id="recordCancelAction"></button>';
+dialog=document.createElement('dialog');dialog.id=dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><h2 id="recordActionTitle"></h2><time id="recordActionDate"></time><p id="recordActionDetail"></p></div><p id="recordActionNotice" role="status" tabindex="-1" hidden></p><p id="recordHeadcount" role="status" hidden></p><div class="recordActionGroup" id="recordActionChoices"><button type="button" id="recordEditAction"></button><button type="button" class="destructive" id="recordRemoveAction"></button></div><button type="button" class="recordActionCancel" id="recordCancelAction"></button>';
 document.body.appendChild(dialog);byId('recordCancelAction').onclick=()=>dialog.close();dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
 window.addEventListener('roster:changes',()=>dialog.checkRecord?.());dialog.onclose=()=>{if(!dialog.open)dialog.checkRecord=null};return dialog;
 }
@@ -575,7 +575,7 @@ function findRecord(){return (absence?changesFor(date):overtimeFor(date)).find(i
 function signature(record){return record&&JSON.stringify([record.updated_at,record.absent_name,record.nurse_name,record.reason,record.allocation_key])}
 var record=findRecord(),original=signature(record);
 if(!record){toast('This staffing record is no longer on the list.');return}
-var dialog=ensureRecordActionSheet(),edit=byId('recordEditAction'),remove=byId('recordRemoveAction'),dateLabel=byId('recordActionDate'),notice=byId('recordActionNotice'),choices=byId('recordActionChoices'),cancel=byId('recordCancelAction');
+var dialog=ensureRecordActionSheet(),edit=byId('recordEditAction'),remove=byId('recordRemoveAction'),dateLabel=byId('recordActionDate'),notice=byId('recordActionNotice'),headcount=byId('recordHeadcount'),choices=byId('recordActionChoices'),cancel=byId('recordCancelAction');
 if(dialog.open)return;
 var added=absence?null:earliestOvertimeAdd(date,record.nurse_name);
 byId('recordActionTitle').textContent=name;
@@ -583,6 +583,13 @@ dateLabel.dateTime=date;dateLabel.textContent=fmt(date);
 byId('recordActionDetail').textContent=absence?(record.reason||'Absence')+' · Updated by '+(record.updated_by||'Shift member')+' · '+shortTime(record.updated_at):'Added by '+(added&&added.changed_by||record.updated_by||'Shift member')+' · '+shortTime(added&&added.changed_at||record.updated_at);
 notice.hidden=true;notice.textContent='';choices.hidden=false;cancel.textContent='Cancel';dialog.setAttribute('aria-describedby','recordActionDate recordActionDetail');
 var entry=byId('continueToAllocationBtn');edit.classList.toggle('hidden',!absence&&entry.hidden);edit.textContent=absence?'Edit absence':'Review assignments';
+function syncHeadcount(){
+var preview=staffingRemovalPreview(kind,date,id),warning=staffingRemovalWarning(preview),show=preview&&preview.before!==preview.after;
+var copy=show?'After removal: '+preview.before+' → '+preview.after+' nurses.'+(warning?' '+warning:''):'';
+if(headcount.textContent!==copy)headcount.textContent=copy;
+headcount.hidden=!show;headcount.classList.toggle('headcountWarning',!!warning);
+if(show)remove.setAttribute('aria-describedby','recordHeadcount');else remove.removeAttribute('aria-describedby');
+}
 function authorised(){return currentUser===owner&&startupAttempt===session&&document.body.dataset.view==='changes'&&!document.body.classList.contains('authPending')}
 function check(){
 if(!dialog.open||!dialog.isConnected)return;
@@ -591,7 +598,7 @@ if(!notice.hidden)return;
 var moved=cur().date!==date,current=findRecord();
 if(moved||signature(current)!==original){
 notice.textContent=(moved?'The selected night changed to '+fmt(cur().date)+'.':'This staffing record changed or was removed.')+' Close this menu and check the staffing list.';
-notice.hidden=false;choices.hidden=true;cancel.textContent='Close';dialog.setAttribute('aria-describedby','recordActionDate recordActionNotice');notice.focus();
+notice.hidden=false;headcount.hidden=true;choices.hidden=true;cancel.textContent='Close';dialog.setAttribute('aria-describedby','recordActionDate recordActionNotice');notice.focus();
 if(moved||!current)dialog.addEventListener('close',()=>requestAnimationFrame(()=>{
 if(!authorised()||document.querySelector('dialog[open]'))return;
 var target=cur().date===date&&(document.activeElement?.closest('.recordMoreButton')||byId(absence?'changeList':'overtimeList')?.querySelector('.recordMoreButton')||document.querySelector('[data-staffing-open="'+kind+'"]:not(:disabled)'))||byId('changesSelectedDateControl');
@@ -599,13 +606,13 @@ if(target)focusPreview(target)
 }),{once:true});
 return;
 }
-edit.classList.toggle('hidden',!absence&&entry.hidden);
+edit.classList.toggle('hidden',!absence&&entry.hidden);syncHeadcount();
 return true;
 }
 edit.onclick=()=>{if(check()&&(absence||!entry.hidden)){dialog.close();absence?editNightChange(id):entry.click()}};
 remove.textContent=absence?'Remove absence':'Remove overtime nurse';
 remove.onclick=()=>{if(check()){dialog.close();removeStaffingRecord(kind,id)}};
-dialog.checkRecord=check;dialog.showModal();if(!edit.offsetHeight)cancel.focus()
+syncHeadcount();dialog.checkRecord=check;dialog.showModal();if(!edit.offsetHeight)cancel.focus()
 }
 function installedReleaseState(){var latest=RELEASE_HISTORY[0]&&RELEASE_HISTORY[0].version||'Unknown',cache=String(serviceWorkerCacheVersion||'').replace(/^anaesthetic-night-roster-v/,'').replace(/-/g,'.'),stale=cache!=='Checking…'&&cache!=='Not active'&&cache!==APP_VERSION;return{latest:latest,cache:serviceWorkerCacheVersion,stale:stale,waiting:!!(updateRegistration&&updateRegistration.waiting)}}
 function diagnosticsText(){
@@ -2513,13 +2520,30 @@ function undoAddedAbsence(date,item,receipt){return undoStaffing(date,'absence:u
 function undoRemovedAbsence(date,item,receipt){return undoStaffing(date,'absence:undo-remove:'+date+':'+canonicalNurseName(item.absent_name),(id,revision)=>supa.rpc('record_night_absence_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_absent_name:item.absent_name,p_reason:item.reason||'Leave'}),()=>changesFor(date).some(entry=>sameNurse(entry.absent_name,item.absent_name)),'Restoring absence','Absence restored',receipt)}
 function undoAddedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-add:'+date+':'+item.id,(id,revision)=>supa.rpc('remove_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_overtime_id:item.id}),()=>!overtimeFor(date).some(entry=>String(entry.id)===String(item.id)),'Undoing overtime','Overtime addition undone',receipt)}
 function undoRemovedOvertime(date,item,receipt){return undoStaffing(date,'overtime:undo-remove:'+date+':'+canonicalNurseName(item.nurse_name),(id,revision)=>overtimeCapReached(date,item.nurse_name)?{error:{code:'LOCAL_STAFF_CAP'}}:supa.rpc('add_night_overtime_v49',{p_operation_id:id,p_expected_sync_revision:revision,p_client_version:APP_VERSION,p_roster_date:date,p_nurse_name:item.nurse_name}),()=>overtimeFor(date).some(entry=>sameNurse(entry.nurse_name,item.nurse_name)),'Restoring overtime nurse','Overtime nurse restored',receipt)}
+function staffingRemovalPreview(mode,date,id){
+var base=baseForDate(date),plan=staffingPlan(base),absence=mode==='absence',rows=absence?plan.changes:plan.overtime,item=rows.find(row=>String(row.id)===String(id));
+if(!item)return null;
+var delta=-1;
+if(absence){
+var rostered=nightRoleOverrides[date]?rawBaseForDate(date):base,key=allocationKeyForName(rostered,item.absent_name);
+if(!key)delta=0;
+else delta=(rows.some(row=>String(row.id)!==String(id)&&allocationKeyForName(rostered,row.absent_name)===key)?0:1)-(item.replacement_name?1:0);
+}
+return{before:plan.count,after:plan.count+delta,overCap:delta>0&&plan.count+delta>7};
+}
+function staffingRemovalWarning(preview){
+return preview&&preview.overCap?'Maximum seven. Review overtime first.':'';
+}
 async function removeStaffingRecord(mode,id){
 if(!requireOnline()||pendingRemovals[id])return;
 var base=cur(),date=base.date,absence=mode==='absence',rows=absence?changesFor:overtimeFor;
 var item=rows(date).find(function(row){return row.id===id});
 if(!item)return;
 var name=absence?item.absent_name:item.nurse_name;
-if(!confirm('Remove '+name+' from the '+mode+' list for '+fmt(date)+'?'))return;
+var preview=staffingRemovalPreview(mode,date,id),warning=staffingRemovalWarning(preview);
+var question='Remove '+name+' from the '+mode+' list for '+fmt(date)+'?';
+if(warning)question+='\n\n'+preview.before+' → '+preview.after+' nurses. '+warning;
+if(!confirm(question))return;
 var user=currentUser,session=startupAttempt,sameSession=()=>user===currentUser&&session===startupAttempt;
 var gone=()=>!rows(date).some(row=>String(row.id)===String(id));
 pendingRemovals[id]=true;setSync('saving',(absence?'Removing absence':'Removing overtime')+' · '+fmt(date));

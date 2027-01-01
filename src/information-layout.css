@@ -1427,6 +1427,8 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 }
 #recordActionSheet button:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: -3px; }
 #recordActionNotice { padding: 8px 13px; margin: 0; color: var(--text-primary); font-size: var(--unified-type-caption); }
+#recordHeadcount { margin: 0 0 6px; padding: 8px 13px; color: var(--text-secondary); font-size: var(--unified-type-caption); line-height: 1.4; }
+#recordHeadcount.headcountWarning { color: var(--text-primary); background: var(--surface-primary); border-inline-start: 3px solid var(--status-danger); border-radius: 6px; }
 #recordActionNotice:focus { outline: 2px solid var(--accent-strong); outline-offset: -2px; border-radius: var(--unified-radius-control); }
 #recordActionSheet:has(#recordActionNotice:not([hidden])) #recordActionDetail { display: none; }
 
