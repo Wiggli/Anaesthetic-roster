@@ -50,7 +50,7 @@ function nightPlanImage(text:string,date:string){
 	});
 }
 
-function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend:()=>boolean,
+function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend:(control:HTMLButtonElement)=>boolean,
 	preview:()=>string,revisionOf:()=>number,active:()=>boolean){
 	const find=(key:string)=>dialog.querySelector<HTMLButtonElement>('[data-'+key+']')!;
 	const status=dialog.querySelector<HTMLElement>('[data-status]')!;
@@ -58,7 +58,23 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 	let ready=false,sending=false;
 	const updateControls=()=>{image.disabled=text.disabled=link.disabled=!ready||sending};
 	text.hidden=typeof navigator.share!=='function';
+	const primary=dialog.querySelector<HTMLElement>('[data-primary]')!;
+	const secondary=dialog.querySelector<HTMLElement>('.nightPlanSummaryActions')!;
+	const previewRegion=dialog.querySelector<HTMLElement>('pre')!;
+	const copy=find('copy'),wait=dialog.querySelector<HTMLElement>('[data-copy-wait]')!;
+	if(text.hidden)primary.append(copy);
+	copy.after(wait);
+	let previewFirst=false;
+	function positionPrimary(){
+		// Provisional and unreviewed plans keep their prominent review information first.
+		const next=preview().split('\n')[3]!=='All required allocations complete';
+		if(next===previewFirst)return;
+		previewFirst=next;
+		if(next){secondary.before(primary);previewRegion.after(status)}
+		else{previewRegion.before(primary);primary.after(status)}
+	}
 	function prepareImage(){
+		positionPrimary();
 		file=null;image.hidden=true;
 		if(typeof navigator.share!=='function'||typeof navigator.canShare!=='function')return;
 		var revision=revisionOf();
@@ -69,8 +85,8 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 		}).catch(function(){/* Text and copy remain available. */});
 	}
 	async function sendPlan(kind:'image'|'text'|'link'){
-		if(sending||!canSend()||kind==='image'&&!file)return;
 		const trigger=kind==='image'?image:kind==='text'?text:link;
+		if(sending||!canSend(trigger)||kind==='image'&&!file)return;
 		const revision=revisionOf(),restoreFocus=document.activeElement===trigger;
 		const copyLink=kind==='link'&&typeof navigator.share!=='function';
 		const pending=copyLink?'Copying live link…':'Opening share options…',previous=status.textContent;

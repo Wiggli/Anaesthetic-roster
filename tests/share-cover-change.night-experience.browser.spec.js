@@ -28,6 +28,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Sha
  const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
  await expect(preview).toContainText('Parts to agree');
  await expect(preview).not.toContainText('First break:');
+ await expect.poll(()=>preview.evaluate(el=>Boolean(el.compareDocumentPosition(el.closest('dialog').querySelector('[data-primary]'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
  await page.screenshot({path:info.outputPath('share-provisional-before-inclusion.png')});
  await expect(breaks).toBeDisabled();
  await expect(notice).toBeVisible();
@@ -41,6 +42,9 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Sha
  await refresh.press('Enter');
  await expect(breaks).toBeEnabled();await expect(notice).toBeHidden();
  await expect(preview).not.toContainText('Parts to agree');
+ // Confirmation may still be outstanding: only a complete plan gets the early controls.
+ const ready=await preview.evaluate(el=>el.textContent.split('\n')[3]==='All required allocations complete');
+ await expect.poll(()=>preview.evaluate(el=>Boolean(el.compareDocumentPosition(el.closest('dialog').querySelector('[data-primary]'))&Node.DOCUMENT_POSITION_PRECEDING))).toBe(ready);
  await breaks.check();await expect(preview).toContainText('First break:');
  await expect(sheet.locator('time')).toHaveAttribute('datetime',date);
  await breaks.focus();
