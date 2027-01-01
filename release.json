@@ -1,9 +1,9 @@
 {
-  "version": "88.420",
+  "version": "88.421",
   "date": "1 January 2027",
-  "title": "Focus return",
+  "title": "Staffing sheet",
   "changes": [
-    "Keep colleague visible."
+    "Keep record warnings clear."
   ],
   "update_policy": "quiet"
 }
