@@ -23,7 +23,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'da
  await act(dock.locator('[data-v=changes]'));await expect(page.locator('#changesDatePick')).toHaveValue(fixture.date);
  await act(dock.getByRole('button',{name:'Quick actions'}));await act(page.getByRole('button',{name:'Share night plan'}));
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'}),breaks=sheet.locator('[data-breaks]');
- const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
  const pagerText=async()=>((await preview.textContent()).split('Labour Ward / Pager')[1]||'').split(/\n\n/)[0];
  await expect(copy).toBeEnabled();await expect(preview).toContainText('Staff on duty: 6');for(const time of old)expect(await pagerText()).toContain(time);
  await expect(breaks).toBeEnabled();await breaks.check();await expect(preview).toContainText('First break:');

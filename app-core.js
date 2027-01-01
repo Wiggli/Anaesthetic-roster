@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '88.429';
+var APP_VERSION = '88.430';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -156,7 +156,7 @@ function pauseNightPlanPreview(state,checkPlan){
   if(!dialog?.open||!dialog.invalidatePreview||dialog.querySelector('[data-copy]').disabled)return;
   var changed=checkPlan&&dialog.previewChanged?.();
   if(!interrupted&&!changed)return;
-  var missing=changed===2,focus=document.activeElement,restore=focus?.matches('pre,[data-breaks],[data-copy],[data-email]')&&dialog.contains(focus);
+  var missing=changed===2,focus=document.activeElement,restore=focus?.matches('pre,input,button:not([data-close],[data-refresh])')&&dialog.contains(focus);
   dialog.invalidatePreview();
   dialog.querySelector('[data-status]').textContent=missing?'Night unavailable. Close and choose another night.':offline?'Offline. Reconnect before sharing.':state==='offline'?'Showing saved roster. Refresh before sharing.':changed?'Roster changed. Refresh to review this night before sharing.':'Refresh the live roster before sharing.';
   if(restore)dialog.querySelector(missing?'[data-close]':'[data-refresh]').focus();

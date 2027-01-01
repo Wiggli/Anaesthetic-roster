@@ -25,7 +25,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Sha
  await page.getByRole('button',{name:'Share night plan'}).press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'});
  const breaks=sheet.locator('[data-breaks]'),notice=sheet.getByText('Finish allocations to include breaks.');
- const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
  await expect(preview).toContainText('Parts to agree');
  await expect(preview).not.toContainText('First break:');
  await page.screenshot({path:info.outputPath('share-provisional-before-inclusion.png')});
