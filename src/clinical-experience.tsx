@@ -98,6 +98,7 @@ type NightSummary = {
 
 type PersonalNight = {
   allocationExplained?: boolean;
+  nextListedNight?: string;
   pagerTimeline?: { periods: string[]; mine: number; bounds?: number[] };
   pagerTimesPending?: boolean;
   cover?: boolean;
@@ -1117,6 +1118,18 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
 
 
 
+  const openNextListedNight = () => {
+    const date = document.querySelector<HTMLInputElement>('#datePick');
+    const next = model.nextListedNight;
+    if (!next || date?.value !== model.date) return;
+    date.value = next;
+    date.dispatchEvent(new Event('change', { bubbles: true }));
+    const target = document.getElementById('nightSelectedDateControl');
+    if (date.value === next) focusRosterTarget(target, () => {
+      if (target) revealDatedRosterTarget(target, 'today', next);
+    });
+  };
+
   const openNameSetup = () => {
     softHaptic();
     openAccount();
@@ -1230,6 +1243,9 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
         </Pressable>
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
+      {model.nextListedNight && <Pressable type="button" className="personalNextListedNight" onClick={openNextListedNight}>
+        <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b></span><i aria-hidden="true">›</i>
+      </Pressable>}
       {model.action === 'absence' || model.action === 'team'
         ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
             <summary>Team timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} />
