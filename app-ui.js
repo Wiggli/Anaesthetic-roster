@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"93.2","date":"1 January 2027","title":"More room for your night","changes":["Compact live status on small screens."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V93.2 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"94.0","date":"1 January 2027","title":"Overtime actions","changes":["Review assignments from overtime."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V94.0 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -503,7 +503,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=93.2" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=94.0" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -609,7 +609,7 @@ function renderReleaseNotes(showHistory){
 
 function ensureRecordActionSheet(){
   var dialog=byId('recordActionSheet');if(dialog)return dialog;
-  dialog=document.createElement('dialog');dialog.id=dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><h2 id="recordActionTitle">Choose an action</h2><time id="recordActionDate"></time><p id="recordActionDetail"></p></div><p id="recordActionNotice" role="status" tabindex="-1" hidden></p><div class="recordActionGroup" id="recordActionChoices"><button type="button" id="recordEditAction">Edit absence</button><button type="button" class="destructive" id="recordRemoveAction">Remove</button></div><button type="button" class="recordActionCancel" id="recordCancelAction">Cancel</button>';
+  dialog=document.createElement('dialog');dialog.id=dialog.className='recordActionSheet';dialog.setAttribute('aria-labelledby','recordActionTitle');dialog.innerHTML='<div class="sheetGrabber" aria-hidden="true"></div><div class="recordActionHeading"><h2 id="recordActionTitle"></h2><time id="recordActionDate"></time><p id="recordActionDetail"></p></div><p id="recordActionNotice" role="status" tabindex="-1" hidden></p><div class="recordActionGroup" id="recordActionChoices"><button type="button" id="recordEditAction"></button><button type="button" class="destructive" id="recordRemoveAction"></button></div><button type="button" class="recordActionCancel" id="recordCancelAction"></button>';
   document.body.appendChild(dialog);byId('recordCancelAction').onclick=()=>dialog.close();dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
   window.addEventListener('roster:changes',()=>dialog.checkRecord?.());dialog.onclose=()=>{if(!dialog.open)dialog.checkRecord=null};return dialog;
 }
@@ -629,7 +629,7 @@ function showRecordActions(kind,id,name,date){
   dateLabel.dateTime=date;dateLabel.textContent=fmt(date);
   byId('recordActionDetail').textContent=absence?(record.reason||'Absence')+' · Updated by '+(record.updated_by||'Shift member')+' · '+shortTime(record.updated_at):'Added by '+(added&&added.changed_by||record.updated_by||'Shift member')+' · '+shortTime(added&&added.changed_at||record.updated_at);
   notice.hidden=true;notice.textContent='';choices.hidden=false;cancel.textContent='Cancel';dialog.setAttribute('aria-describedby','recordActionDate recordActionDetail');
-  edit.classList.toggle('hidden',!absence);
+  var entry=byId('continueToAllocationBtn');edit.classList.toggle('hidden',!absence&&entry.hidden);edit.textContent=absence?'Edit absence':'Review assignments';
   function authorised(){return currentUser===owner&&startupAttempt===session&&document.body.dataset.view==='changes'&&!document.body.classList.contains('authPending')}
   function check(){
     if(!dialog.open||!dialog.isConnected)return;
@@ -646,12 +646,13 @@ function showRecordActions(kind,id,name,date){
       }),{once:true});
       return;
     }
+    edit.classList.toggle('hidden',!absence&&entry.hidden);
     return true;
   }
-  edit.onclick=()=>{if(check()){dialog.close();editNightChange(id)}};
+  edit.onclick=()=>{if(check()&&(absence||!entry.hidden)){dialog.close();absence?editNightChange(id):entry.click()}};
   remove.textContent=absence?'Remove absence':'Remove overtime nurse';
   remove.onclick=()=>{if(check()){dialog.close();removeStaffingRecord(kind,id)}};
-  dialog.checkRecord=check;dialog.showModal()
+  dialog.checkRecord=check;dialog.showModal();if(!edit.offsetHeight)cancel.focus()
 }
 
 function installedReleaseState(){var latest=RELEASE_HISTORY[0]&&RELEASE_HISTORY[0].version||'Unknown',cache=String(serviceWorkerCacheVersion||'').replace(/^anaesthetic-night-roster-v/,'').replace(/-/g,'.'),stale=cache!=='Checking…'&&cache!=='Not active'&&cache!==APP_VERSION;return{latest:latest,cache:serviceWorkerCacheVersion,stale:stale,waiting:!!(updateRegistration&&updateRegistration.waiting)}}
@@ -3617,7 +3618,7 @@ function setupPWA(){
 
 /* Education, onboarding and reusable feature-guide ownership. */
 function educationVersions(){
-  return{main:19,night:29,changes:25,actions:10,breaks:12,chat:6,roster:11,account:12}
+  return{main:19,night:29,changes:26,actions:10,breaks:12,chat:6,roster:11,account:12}
 }
 function educationVersion(key){return Number(educationVersions()[key]||1)}
 function educationState(){
@@ -3654,7 +3655,7 @@ function featureEducationPage(key){
 
   if(key==='roster')return'<span class="onboardingEyebrow">Full roster</span><h2 id="onboardingTitle">See the wider roster.</h2><p>Open Full roster from Actions or Team assignments, then choose a month or All published months. Actions keeps Focus on if you use it. Each compact night row shows its staffing count and status. Expand it to see the assigned names and times, then choose Open night for the live plan. Back to Full roster returns to your list without clearing the filters.</p><div class="onboardingFeatureList"><div><b>Find a night</b><span>Tap My nights to show only nights where you are on the working team, including overtime and excluding recorded absences. Choose your roster name in your profile if this filter is not shown. You can still search names and filter shortages, absences and nights needing review. If a match is outside the chosen month, tap Search all months to keep your search and staffing filter. Tap an active count again to clear that staffing filter.</span></div><div><b>Open the plan</b><span>Expand a date for its assignments, then choose Open night for roles and breaks</span></div><div><b>Workload</b><span>Expand the workload section for effective nights and Saturday/Sunday totals</span></div></div><p class="onboardingFootnote">Totals include overtime and exclude absences; they do not rebalance the rotation. Administrators manage future permanent team changes in Roster Management, with preview and confirmation before saving.</p>';
   if(key==='chat')return'<div class="onboardingProductPreview featureChatPreview" aria-hidden="true"><span>'+interfaceIcon('chat')+'</span><div><i></i><i></i><i></i></div></div><span class="onboardingEyebrow">Team Chat</span><h2 id="onboardingTitle">Team chat, when you need it.</h2><p>Open Actions, then Chat. In Direct messages, tap Unread only to find unread chats. Drafts stay in their chat.</p><div class="onboardingFeatureList"><div><b>Team</b><span>All approved members, across shifts</span></div><div><b>Private</b><span>Message one registered team member</span></div><div><b>Alerts</b><span>Notifications are optional and can be changed in Account</span></div><div><b>Safety</b><span>Roster coordination only, never patient-identifiable or clinical information</span></div></div><p class="onboardingFootnote">Chat never changes the roster. Record an agreed staffing or role change separately in Changes.</p>';
-  if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Check the date before saving absence or overtime. Tap a previously added overtime name or type a new one. Date shortcut returns to current/next night. Next recorded change opens the next dated absence or overtime. Return to draft night keeps drafts dated, as does Assignments. Use each staffing record’s more button to edit or remove it.</p><p>The normal calculated roster is automatic. Open Assignments for combined cover and role choices. Fill any vacancies and save the team. Optional night-only changes live under Edit assignments once the required cover is saved, with a reason and a separate save.</p><p>With six nurses and cover in place, choose the agreed First Part nurse in Changes. Check Second Part and tap Save Pager order. With seven nurses, save the team, then use Set Pager times to draw or assign the turns.</p><p>Closing the sheet keeps unsaved choices on this device. If confirmation is unverified, use Refresh roster to check without sending again. Once confirmed, tap View breaks to open the same night’s schedule. Activity records saved changes and is also available on Night.</p>';
+  if(key==='changes')return'<span class="onboardingEyebrow">Changes</span><h2 id="onboardingTitle">Staffing first, assignments together.</h2><p>Check the date before saving changes. Tap a previously added overtime name or type a new one. Date shortcut: current/next night. Next recorded change opens the next dated absence or overtime. Return to draft night reopens your dated draft. Menus: edit absences, review overtime assignments, remove records.</p><p>The normal calculated roster is automatic. Use Assignments to fill vacancies, choose roles and save the team. After saving cover, Edit assignments changes night-only roles with a reason and separate save.</p><p>Six nurses: after cover, choose the agreed First Part nurse, check Second Part and Save Pager order. Seven: save the team, then Set Pager times to draw or assign turns.</p><p>Closing keeps unsaved choices on this device. Unverified confirmation? Refresh roster without sending again. View breaks opens the confirmed night’s schedule. Activity shows saved changes on Night too.</p>';
 
   return'<span class="onboardingEyebrow">Breaks</span><h2 id="onboardingTitle">Your break, then the groups.</h2><p>Your card shows your break or why none is listed. Tap Jump to me there to go to your name in the break group. First break and Second break list their times beside the names, using the same saved allocation as Night. If coverage is short, use Review staffing. With seven nurses, open Set Pager times to choose <b>23:30 or midnight</b> for three equal turns ending at 07:00. The return shortcut reopens the current or next night.</p><div class="onboardingFeatureList"><div><b>Theatre parts</b><span>First Part takes Second break; Second Part takes First break</span></div><div><b>Labour Ward / Pager</b><span>At five nurses, full-night cover coordinates a break when clinical cover allows. At seven, coordinate breaks around the agreed Pager turns.</span></div><div><b>Clock changes</b><span>Duty and break periods follow the equal real-time handover automatically</span></div></div>'
 }

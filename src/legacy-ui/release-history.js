@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["94.0","1 January 2027","Overtime actions",["Review assignments from overtime."],"quiet"],
   ["93.2","1 January 2027","More room for your night",["Compact live status on small screens."],"quiet"],
   ["93.1","1 January 2027","Saved role reasons",["See why a night-only role change was saved."],"quiet"],
   ["93.0","1 January 2027","Staffing details from Night",["Tap staffing counts to see recorded changes."],"quiet"],
