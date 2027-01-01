@@ -9268,6 +9268,10 @@ html[data-theme="dark"] #today .nightOverviewBoard{
   color:var(--status-danger);
   opacity:1;
 }
+#chat .chatTeamLine.failed{grid-template-columns:auto minmax(0,1fr);gap:6px}
+#chat .chatTeamFailureActions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#chat .chatTeamFailureActions .chatTeamLineTime{font-size:var(--unified-type-caption)}
+#chat .chatTeamFailureActions .chatRetryBtn{margin-left:0}
 #chat .chatComposerStatus.error{color:var(--status-danger)}
 #chat .chatRetryBtn{
   min-height:44px;
