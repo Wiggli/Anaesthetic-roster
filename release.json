@@ -1,9 +1,9 @@
 {
-  "version": "98.7",
+  "version": "98.8",
   "date": "1 January 2027",
-  "title": "Break time on Night",
+  "title": "Date search",
   "changes": [
-    "See your usual break time on Night."
+    "Search by DD/MM/YYYY."
   ],
   "update_policy": "quiet"
 }

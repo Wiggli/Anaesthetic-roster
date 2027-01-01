@@ -1509,14 +1509,14 @@ function renderBreaks(nightPlan){
 }
 
 var fullRosterSnapshot=null;
-function rosterSearchText(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function rosterSearchText(v){return String(v||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ħ/g,'h')}
 function buildFullRosterRows(){
 	return R.map(function(original,i){
 		var base=Object.assign({},original);base.mode=String(baseEstablishmentSize(base));
 		var r=applyChanges(base),changes=changesFor(base.date),overtime=overtimeFor(base.date),plan=staffingPlan(base),count=plan.count,extras=additionalNurses(plan),liveCount=changes.length+overtime.length,labourPending=!r.sharedPagerThree&&r.mode!=='5'&&plan.complete&&usesAgreedPagerOrder(r.date,count)&&!labourOrderFor(r),dutyTiming=nightDutyTiming(base.date);
 		var review=savedNightReviewLabel(base,plan,r),status=review|| (nightRoleOverrides[base.date]?'Agreed night-only role change':liveCount?liveCount+' live staffing update'+(liveCount>1?'s':''):dutyTiming.isClockChange?'Clock change night • equal handover '+dutyTiming.handoverDisplay:'Standard calculated rotation');
 		var workingNames=nightWorkingNames(base),members=workingNames.map(professionalName),dateLabel=fmt(r.date);
-		var text=rosterSearchText(JSON.stringify(base)+' '+JSON.stringify(r)+' '+JSON.stringify(changes)+' '+JSON.stringify(overtime)+' '+members.join(' ')+' '+changes.map(function(change){return professionalName(change.absent_name)}).join(' ')+' '+dateLabel);
+		var text=rosterSearchText([base,r,changes,overtime].map(x=>JSON.stringify(x)).join(' ')+' '+members.join(' ')+' '+changes.map(function(change){return professionalName(change.absent_name)}).join(' ')+' '+dateLabel);
 		var details=[{label:'First part',values:[professionalName(r.first1),professionalName(r.first2),dutyTiming.firstPeriodDisplay+(dutyTiming.isClockChange?' · '+formatDutyHours(dutyTiming.partHours)+' actual':'')],tone:'first'},{label:'Second part',values:[professionalName(r.second1),professionalName(r.second2),dutyTiming.secondPeriod+(dutyTiming.isClockChange?' · '+formatDutyHours(dutyTiming.partHours)+' actual':'')],tone:'second'}];
 		if(count<5)details.push({label:'Status',values:['Additional overtime cover required'],tone:'warning'});
 		else if(r.mode==='5')details.push({label:'Full-night Labour Ward / Pager',values:[professionalName(r.fullLW),'00:00–07:00'],tone:'reliever'});
@@ -1554,7 +1554,7 @@ function renderRoster(reuseSnapshot){
 		total.nights++;if(card.short)total.short++;if(card.needsReview)total.review++;
 	}
 	fullRosterSnapshot.rows.forEach(function(row){
-		if(onlyMine&&row.workingKeys.indexOf(myKey)<0||q&&row.text.indexOf(q)<0)return;
+		if(onlyMine&&!row.workingKeys.includes(myKey)||q&&!(window.AnaestheticDomain?.rosterSearchMatch?.(row,q)??row.text.includes(q)))return;
 		var card=row.card;
 		recordTotal(card.isoDate.slice(0,7),card);recordTotal('all',card);
 		if(f==='all'||f==='short'&&card.short||f==='review'&&card.needsReview||f==='absence'&&card.hasAbsence||f==='7'&&card.count>=7||String(card.count)===f)cards.push(card);
