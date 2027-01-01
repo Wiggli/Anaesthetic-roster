@@ -1,9 +1,9 @@
 {
-  "version": "98.26",
+  "version": "98.27",
   "date": "1 January 2027",
-  "title": "Open your next night from Breaks",
+  "title": "Read the full private Chat recipient",
   "changes": [
-    "If you are off duty or absent, open your next listed night directly from Breaks."
+    "Show the full recipient name in private Chat, even at enlarged text."
   ],
   "update_policy": "quiet"
 }

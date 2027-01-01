@@ -2007,3 +2007,27 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   overflow-wrap: anywhere;
 }
 #overtimeStaffingDialog .overtimeRecentPick:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 6px; }
+
+/* Recipient identity must stay legible while composing a private message. */
+#chat #chatThread .chatThreadHeader { flex: 0 0 auto; }
+#chat #chatThread .chatThreadHeading h2 {
+  font-size: max(16px, var(--unified-type-caption));
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  line-height: 1.35;
+}
+#chat #chatThread .chatThreadHeading span {
+  font-size: max(12px, calc(.75rem * var(--unified-type-scale)));
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#chat #chatThread .chatBackBtn { width: 44px; height: 44px; min-height: 44px; }
+@media (max-width: 380px), (min-width: 760px) and (max-width: 900px) {
+  #chat #chatThread .chatThreadHeader {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 8px;
+  }
+  #chat #chatThread .chatPrivateThreadAvatar { display: none; }
+}
