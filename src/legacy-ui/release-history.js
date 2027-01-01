@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["92.0","1 January 2027","Next staffing change",["Jump to the next recorded absence or overtime."],"quiet"],
   ["91.1","1 January 2027","Clearer assignments",["Show the year and separate theatre nurses; remove the repeated heading."],"quiet"],
   ["91.0","1 January 2027","Overtime quick picks",["Choose a previously added nurse."],"quiet"],
   ["90.1","1 January 2027","Assignment actions first",["Find Edit assignments and Set Pager times sooner."],"quiet"],
