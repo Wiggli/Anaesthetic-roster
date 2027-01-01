@@ -758,7 +758,7 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .scrollGlassMaterial { border-radius: 0; border-width: 0 0 1px; box-shadow: var(--shadow-card); }
 .scrollGlassMaterial::before, .scrollGlassMaterial::after { content: none; }
 .productUpdateText { color: var(--status-info); }
-#changesActivityDate { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 500; line-height: 1.35; }
+#changesActivityDate, .activitySummaryCount { display: block; color: var(--text-secondary); font-size: var(--unified-type-caption); font-weight: 500; line-height: 1.35; }
 .historyContext { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-block: 4px; }
 .historyContext .statusBadge { min-height: 0; padding-block: 2px; font-size: var(--unified-type-micro); }
 .historyMeta, .historyDetail { display: block; overflow-wrap: anywhere; }
