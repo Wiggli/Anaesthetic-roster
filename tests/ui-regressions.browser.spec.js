@@ -1458,16 +1458,17 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
  });
 }
 
-for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
+for(const [width,height,dark] of [[320,740,true],[375,800,true],[440,920,false],[812,390,false]]){
  test(`Device notification actions retain failure, retry and confirmed state (${width}px) @iphone`,async({page},testInfo)=>{
   await page.setViewportSize({width,height});
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
   await ready(page);
   await page.evaluate(dark=>{
    setThemePreference(dark?'dark':'light');
    if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
    const serviceWorker=new EventTarget();
-   const fixture={active:false,subscribes:[],unsubscribes:[],calls:[],failDeviceRead:false};
+   const fixture={active:false,subscribes:[],unsubscribes:[],calls:[],failDeviceRead:false,deviceReads:0,deviceReadRequests:[]};
    const subscription={
     endpoint:'https://example.test/fixture',toJSON:()=>({endpoint:'https://example.test/fixture',keys:{p256dh:'mock',auth:'mock'}}),
     unsubscribe:()=>new Promise((resolve,reject)=>fixture.unsubscribes.push(success=>{
@@ -1491,7 +1492,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
    window.deviceFixture=fixture;
    supa={rpc:async name=>{fixture.calls.push(name);return {data:null,error:null}},from:()=>({
     select(){return this},eq(){return this},maybeSingle:async()=>({data:{team_enabled:true},error:null}),
-    order:async()=>{if(fixture.failDeviceRead)throw new Error('Simulated device list refresh failure');return {data:[],error:null}}
+    order:async()=>{fixture.deviceReads++;if(fixture.failDeviceRead==='hold')return new Promise(resolve=>fixture.deviceReadRequests.push(resolve));if(fixture.failDeviceRead==='empty')return {data:[],error:null};if(fixture.failDeviceRead==='result')return {data:null,error:{message:'Simulated read error'}};if(fixture.failDeviceRead)throw new Error('Simulated device list refresh failure');return {data:[{id:'fixture-device',endpoint:'https://example.test/fixture',user_agent:'iPhone',created_at:'2026-10-07T18:00:00Z'}],error:null}}
    })};
   },dark);
   await page.locator('#accountBtn').press('Enter');
@@ -1512,6 +1513,76 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await page.evaluate(()=>{window.deviceFixture.failDeviceRead=true;window.deviceFixture.subscribes[1](true)});
   await expect(enableFeedback).toHaveText('Notifications turned on for this device.');
   await expect(badge).toHaveText('On');
+  const disclosure=page.locator('.pushDeviceDetails > summary');
+  await disclosure.press('Enter');
+  const devices=page.locator('.pushDeviceDetails');
+  await expect(devices).toHaveAttribute('open','');
+  await expect(devices).toContainText('Could not check notification devices.');
+  await expect(devices).not.toContainText('No notification devices are registered yet.');
+  const retry=devices.getByRole('button',{name:'Retry',exact:true});
+  await expect(retry).toBeVisible();
+  expect(await retry.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  await page.evaluate(()=>window.deviceFixture.failDeviceRead='result');
+  await retry.press('Enter');
+  await expect(devices).toContainText('Could not check notification devices.');
+  await expect(retry).toBeFocused();
+  await page.evaluate(()=>window.deviceFixture.failDeviceRead='hold');
+  await retry.press('Enter');
+  await expect(devices).toContainText('Checking notification devices…');
+  await expect(retry).toHaveAttribute('aria-disabled','true');
+  await retry.press('Enter');
+  expect(await page.evaluate(()=>window.deviceFixture.deviceReadRequests.length)).toBe(1);
+  await page.evaluate(()=>window.deviceFixture.deviceReadRequests[0]({data:[],error:null}));
+  await expect(devices).toContainText('No notification devices are registered yet.');
+  await expect(retry).toBeHidden();
+  await expect(disclosure).toBeFocused();
+  // A visibility/settings refresh for the old account may return after the next account.
+  await page.evaluate(()=>{
+   window.deviceFixture.failDeviceRead='hold';
+   void window.refreshPushSettings();
+  });
+  await expect.poll(()=>page.evaluate(()=>window.deviceFixture.deviceReadRequests.length)).toBe(2);
+  await page.evaluate(()=>{
+   currentUser={id:'notification-fixture-next',email:'next@example.test'};
+   void window.refreshPushSettings();
+  });
+  await expect.poll(()=>page.evaluate(()=>window.deviceFixture.deviceReadRequests.length)).toBe(3);
+  await page.evaluate(()=>window.deviceFixture.deviceReadRequests[2]({data:[{id:'next-device',endpoint:'https://example.test/next',user_agent:'Android',created_at:'2026-10-07T18:00:00Z'}],error:null}));
+  await expect(devices).toContainText('Android device');
+  await page.evaluate(()=>window.deviceFixture.deviceReadRequests[1]({data:[{id:'old-device',endpoint:'https://example.test/old',user_agent:'Windows',created_at:'2026-10-07T18:00:00Z'}],error:null}));
+  await expect(devices).not.toContainText('Windows device');
+  await expect(devices).toContainText('Android device');
+  await page.evaluate(async()=>{
+   currentUser={id:'notification-fixture',email:'review@example.test'};
+   window.deviceFixture.failDeviceRead=false;
+   await window.refreshPushSettings();
+  });
+  await expect(devices).not.toContainText('Android device');
+  await expect(devices).toContainText('iPhone');
+  await expect(devices).not.toContainText('Could not check notification devices.');
+  await expect(retry).toBeHidden();
+  await expect(disclosure).toBeFocused();
+  expect(await page.evaluate(()=>window.deviceFixture.deviceReads)).toBeGreaterThanOrEqual(3);
+  const layout=await page.locator('#pushPrivateToggle').evaluate(input=>{
+   const label=input.closest('label'),help=label.querySelector('small'),title=label.querySelector('b'),detail=document.querySelector('.pushDeviceDetails > summary');
+   return {label:label.getBoundingClientRect().width,help:help.getBoundingClientRect().width,rowHeight:label.getBoundingClientRect().height,helpHeight:help.getBoundingClientRect().height,
+    helpWeight:Number(getComputedStyle(help).fontWeight),titleWeight:Number(getComputedStyle(title).fontWeight),
+    inputHeight:input.getBoundingClientRect().height,detailHeight:detail.getBoundingClientRect().height,
+    marker:getComputedStyle(detail).display,scroll:document.body.scrollWidth,viewport:innerWidth};
+  });
+  if(width<=375)expect(layout.help).toBeGreaterThanOrEqual(layout.label*.95);
+  console.log('Notification layout candidate',JSON.stringify({width,...layout}));
+  expect(layout.helpWeight).toBeLessThan(layout.titleWeight);
+  expect(layout.inputHeight).toBeGreaterThanOrEqual(44);
+  expect(layout.detailHeight).toBeGreaterThanOrEqual(44);
+  expect(layout.marker).toBe('flex');
+  expect(layout.scroll).toBeLessThanOrEqual(layout.viewport+1);
+  await disclosure.scrollIntoViewIfNeeded();
+  await page.screenshot({path:testInfo.outputPath('notification-devices-expanded.png')});
+  await disclosure.press('Enter');
+  await expect(devices).not.toHaveAttribute('open','');
+  await page.locator('#pushPrivateToggle').scrollIntoViewIfNeeded();
+  await page.screenshot({path:testInfo.outputPath('notification-layout.png')});
   await disable.press('Enter');
   await expect(disableFeedback).toHaveText('Turning off notifications…');
   await expect.poll(()=>page.evaluate(()=>window.deviceFixture.unsubscribes.length)).toBe(1);

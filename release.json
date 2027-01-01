@@ -1,9 +1,9 @@
 {
-  "version": "88.413",
+  "version": "88.414",
   "date": "1 January 2027",
-  "title": "Timeline controls",
+  "title": "Notification settings",
   "changes": [
-    "Clearer, larger timeline controls."
+    "Clearer alerts and device retries."
   ],
   "update_policy": "quiet"
 }

@@ -613,7 +613,23 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushMuteFeedback.error { font-weight: 650; }
 .pushMuteLabel { width: 100%; color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
 .pushMuteActions button, .pushDeviceRemove { min-height: 44px; padding: 8px; border: 0; background: var(--unified-soft); color: var(--liquid-accent-strong); font-size: var(--unified-type-caption); }
-.pushDeviceDetails summary { min-height: 44px; padding: 12px 0; font-size: var(--unified-type-body); }
+/* Keep notification labels readable beside their switches, with full-width help on compact phones. */
+.accountNotificationPage .pushPreferenceRows > label b { color: var(--liquid-label); }
+.accountNotificationPage .pushPreferenceRows > label small, .accountNotificationPage .settingsSwitchState { font-weight: 400; }
+@media (max-width: 380px) {
+  .accountNotificationPage .pushPreferenceRows > label { gap: 4px 8px; }
+  .accountNotificationPage .pushPreferenceRows > label > span:first-child { display: contents; }
+  .accountNotificationPage .pushPreferenceRows > label b { grid-column: 1; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+  .accountNotificationPage .pushPreferenceRows > label small { grid-column: 1/-1; grid-row: 2; min-width: 0; }
+  .accountNotificationPage .pushPreferenceRows .settingsSwitchControl { grid-column: 2; grid-row: 1; }
+}
+.pushDeviceDetails > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 12px 0; font-size: var(--unified-type-body); color: var(--liquid-accent-strong); cursor: pointer; list-style: none; }
+.pushDeviceDetails > summary::-webkit-details-marker { display: none; }
+.pushDeviceDetails > summary::marker { content: ''; }
+.pushDeviceChevron { box-sizing: border-box; flex: 0 0 9px; width: 9px; height: 9px; margin-inline-end: 3px; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); }
+.pushDeviceDetails[open] > summary .pushDeviceChevron { transform: rotate(45deg); }
+.pushDeviceDetails > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
+#pushDevicesRetry[aria-disabled="true"] { opacity: .65; cursor: default; }
 .pushDeviceRow { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 12px 0; border-top: 1px solid var(--unified-border); }
 .pushDeviceCopy { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 .pushDisableBtn { min-height: 44px; margin-top: 12px; padding: 8px 0; border: 0; background: transparent; color: var(--liquid-critical); font-size: var(--unified-type-body); }
