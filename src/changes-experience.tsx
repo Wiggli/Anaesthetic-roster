@@ -219,6 +219,21 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
           const trigger = event.currentTarget;
           dispatchAction({ action: 'record', date, kind: record.kind, id: record.id, name: record.name });
           const sheet = document.querySelector('#recordActionSheet[open]');
+          if (!absence && sheet) {
+            const reviewAction = sheet.querySelector('#recordEditAction');
+            const restoreAfterReview = () => {
+              const assignments = document.querySelector('#assignmentSheet[open]');
+              assignments?.addEventListener('close', () => {
+                if (!trigger.isConnected || document.body.dataset.view !== 'changes' ||
+                    document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+                    document.querySelector('dialog[open]')) return;
+                trigger.focus({ preventScroll: true });
+                revealDatedRosterTarget(trigger, 'changes', date);
+              }, { once: true });
+            };
+            reviewAction?.addEventListener('click', restoreAfterReview);
+            sheet.addEventListener('close', () => reviewAction?.removeEventListener('click', restoreAfterReview), { once: true });
+          }
           sheet?.addEventListener('close', () => {
             // A colleague's update can change the row height while the menu is open.
             if (trigger.matches(':focus-visible') || sheet.querySelector('#recordActionNotice:not([hidden])')) {
@@ -233,8 +248,8 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
             {absence ? record.meta.split(' · Updated by ')[0] :
             <span className="overtimeRecordStatus">
               {record.needsAllocation
-                ? <span>{pagerIndex >= 0 ? 'Proposed Pager team · not saved' : theatre ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</span>
-                : <Badge tone="success">{theatre?.label || (review && pagerIndex >= 0 ? review.drawSaved ? `Pager · ${review.periods[pagerIndex]}` : 'Pager team · times to set' : record.status)}</Badge>}
+                ? <Badge tone="warning">{pagerIndex >= 0 ? 'Proposed Pager team · not saved' : theatre ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</Badge>
+                : <Badge tone={review && pagerIndex >= 0 && !review.drawSaved ? "warning" : "success"}>{theatre?.label || (review && pagerIndex >= 0 ? review.drawSaved ? `Pager · ${review.periods[pagerIndex]}` : 'Pager team · times to set' : record.status)}</Badge>}
             </span>}
           </small>
         </span>

@@ -1,9 +1,9 @@
 {
-  "version": "93.2",
+  "version": "94.0",
   "date": "1 January 2027",
-  "title": "More room for your night",
+  "title": "Overtime actions",
   "changes": [
-    "Compact live status on small screens."
+    "Review assignments from overtime."
   ],
   "update_policy": "quiet"
 }
