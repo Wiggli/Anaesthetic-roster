@@ -2750,7 +2750,7 @@ for(const [width,height,theme,status] of [[320,420,'dark','permission_denied'],[
  },{theme,status});
  expect(infoDate.old).not.toBe(infoDate.current);
  const banner=page.locator('#writeGuardBanner'),date=page.locator('#datePick'),dock=page.locator('.bottom');
- const reset=page.getByRole('button',{name:'Return to current night',exact:true});
+ const reset=page.getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/});
  await expect(banner).toBeVisible();await expect(date).toHaveValue(infoDate.old);
  await expect(reset).toBeVisible();await reset.focus();
  await reset.scrollIntoViewIfNeeded();

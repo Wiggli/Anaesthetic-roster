@@ -2812,7 +2812,7 @@ for(const [mode,width,theme] of [['overtime',320,'dark'],['absence',440,'light']
  await page.evaluate(()=>window.failRolloverSave());
  await expect(error).toContainText('couldn’t confirm the save');
  await sheet.getByRole('button',{name:mode==='absence'?'Close Add absence':'Close Add overtime',exact:true}).press('Enter');
- await page.locator('#changes').getByRole('button',{name:'Return to next roster night',exact:true}).press('Enter');
+ await page.locator('#changes').getByRole('button',{name:/^Return to next roster night · \d{2} [A-Za-z]{3,4} \d{4}$/}).press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(nextDate);
  await page.locator(`[data-staffing-open="${mode}"]`).press('Enter');
  await expect(sheet.locator(`#${mode}FormMessage`)).toHaveText('');
@@ -7569,7 +7569,7 @@ for(const [width,height,theme,view] of [[390,620,'dark','today'],[440,620,'light
  const input=page.locator(view==='changes'?'#changesDatePick':'#datePick');
  await input.fill(dates.prior);
  const returnNight=page.locator(view==='changes'?'#changesSmartNightBtn':'#smartNightBtn');
- await expect(returnNight).toHaveAccessibleName('Return to current night');
+ await expect(returnNight).toHaveAccessibleName(/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/);
  await returnNight.focus();await expect(returnNight).toBeFocused();
  await page.screenshot({path:info.outputPath('pinned-before-morning.png')});
  await page.evaluate(()=>{
@@ -7577,7 +7577,7 @@ for(const [width,height,theme,view] of [[390,620,'dark','today'],[440,620,'light
   window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
  });
  await expect(input).toHaveValue(dates.prior);
- await expect(returnNight).toHaveAccessibleName('Return to next roster night',{timeout:2400});
+ await expect(returnNight).toHaveAccessibleName(/^Return to next roster night · \d{2} [A-Za-z]{3,4} \d{4}$/,{timeout:2400});
  await expect(returnNight).toBeFocused();
  await page.screenshot({path:info.outputPath('pinned-after-morning.png')});
  await returnNight.press('Enter');
@@ -9317,7 +9317,7 @@ for(const [width,height,theme,tab,method] of [[320,490,'dark','changes','keyboar
  if(tab!=='changes')await dock.locator('[data-v='+tab+']').press('Enter');
  const control=page.locator('#'+tab+' .selectedNightContext .rosterDateControl');
  const date=control.locator('input');
- const returnNight=page.locator('#'+tab).getByRole('button',{name:'Return to current night',exact:true});
+ const returnNight=page.locator('#'+tab).getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/});
  await expect(returnNight).toBeVisible();
  if(method==='touch')await returnNight.tap();else await returnNight.press('Enter');
  await expect(date).toHaveValue(infoDate.next);

@@ -35,7 +35,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[390,650,'dark'],[812,390,'l
  await tab('today').press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(dates.prior);
  await tab('changes').press('Enter');
- await page.getByRole('button',{name:'Return to current night',exact:true}).press('Enter');
+ await page.getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/}).press('Enter');
  await expect(date).toHaveValue(dates.current);
  expect(await page.evaluate(()=>writes)).toBe(0);
 });

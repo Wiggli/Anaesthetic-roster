@@ -29,7 +29,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[430,670,'da
  const action=el=>mode==='touch'?el.tap():el.press('Enter');
  await action(page.locator('#nextNightBtn'));
  await expect(page.locator('#datePick')).toHaveValue(next);
- const returnNight=night.getByRole('button',{name:'Return to current night',exact:true});
+ const returnNight=night.getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/});
  await expect(returnNight).toBeVisible();
  await expect(night.getByText('Second Part now',{exact:true})).toHaveCount(0);
  await page.evaluate(()=>{fixtureClock+=20000;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));});

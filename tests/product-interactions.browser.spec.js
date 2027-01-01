@@ -559,7 +559,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  const screen=page.locator('#breaks'),date=screen.locator('#breakDatePick');
  await page.locator('.bottom [data-v=breaks]').click();
  await expect(date).toHaveValue(expected.date);
- const reset=screen.getByRole('button',{name:copy,exact:true});
+ const reset=screen.getByRole('button',{name:copy+' · '+expected.label,exact:true});
  await expect(reset).toHaveCount(0);
  await screen.getByRole('button',{name:'Previous roster night'}).click();
  await expect(date).not.toHaveValue(expected.date);
@@ -960,7 +960,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  },{theme,hour});
  const expected=await page.evaluate(()=>({date:cur().date,label:fmt(cur().date)}));
  const screen=page.locator('#today'),date=screen.locator('#datePick'),mode=screen.locator('#nightCalmToggle');
- const reset=screen.getByRole('button',{name:copy,exact:true});
+ const reset=screen.getByRole('button',{name:copy+' · '+expected.label,exact:true});
  await mode.press('Enter');await expect(mode).toHaveAccessibleName('Full view');
  await expect(reset).toHaveCount(0);
  await screen.getByRole('button',{name:'Previous roster night'}).press('Enter');
@@ -976,7 +976,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  await page.locator('.bottom [data-v=changes]').click();
  const changes=page.locator('#changes');
  await changes.getByRole('button',{name:'Previous roster night'}).press('Enter');
- await changes.getByRole('button',{name:copy,exact:true}).press('Enter');
+ await changes.getByRole('button',{name:copy+' · '+expected.label,exact:true}).press('Enter');
  await expect(changes.locator('#changesDatePick')).toHaveValue(expected.date);
  await expect(changes.getByRole('group',{name:'Selected night: '+expected.label})).toBeFocused();
 });
@@ -2268,7 +2268,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The last published
   R=R.filter(night=>night.date<='2026-10-12');idx=R.findIndex(night=>night.date==='2026-10-08');nightSelectionMode='manual';initialNightChosen=true;
   window.publishedFixtureWrites=0;runRosterMutation=async()=>{window.publishedFixtureWrites++;return{error:{message:'Unexpected write in fixture'}}};render();
  },theme);
- await page.locator('#today').getByRole('button',{name:'Return to current night',exact:true}).press('Enter');
+ await page.locator('#today').getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/}).press('Enter');
  await expect(page.locator('#datePick')).toHaveValue('2026-10-12');
  await expect(page.locator('#personalNightCard')).toHaveAttribute('data-night-context','Current night');
  await page.clock.setFixedTime(new Date('2026-10-13T05:01:00Z'));
@@ -2282,8 +2282,8 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`The last published
   await surface.getByRole('button',{name:'Previous roster night',exact:true}).press('Enter');
   await expect(page.locator('#'+input)).toHaveValue('2026-10-08');
   await page.screenshot({path:info.outputPath(view+'-older-published-date.png')});
-  await expect.soft(surface.getByRole('button',{name:'Return to next roster night',exact:true})).toBeHidden({timeout:2000});
-  const go=surface.getByRole('button',{name:'Return to latest published night',exact:true});
+  await expect.soft(surface.getByRole('button',{name:/^Return to next roster night · \d{2} [A-Za-z]{3,4} \d{4}$/})).toBeHidden({timeout:2000});
+  const go=surface.getByRole('button',{name:/^Return to latest published night · \d{2} [A-Za-z]{3,4} \d{4}$/});
   await expect(go).toBeVisible({timeout:3000});
   expect(await go.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().height>=44)).toBe(true);
   await page.screenshot({path:info.outputPath(view+'-latest-published-return.png')});
@@ -2785,13 +2785,13 @@ for(const [width,height,theme,system,view] of [[320,620,'dark','light','today'],
  const [date,control]=view==='today'?['#datePick','#smartNightBtn']:view==='changes'?['#changesDatePick','#changesSmartNightBtn']:['#breakDatePick','#breaksSmartNightBtn'];
  await page.locator(date).fill(infoDate.prior);
  const entry=page.locator(control);
- await expect(entry).toHaveAccessibleName('Return to current night');
+ await expect(entry).toHaveAccessibleName(/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/);
  await entry.focus();await expect(entry).toBeFocused();
  await page.evaluate(()=>{
   fixtureClock=Date.parse('2026-10-09T05:00:10Z');
   window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
  });
- await expect(entry).toHaveAccessibleName('Return to next roster night');
+ await expect(entry).toHaveAccessibleName(/^Return to next roster night · \d{2} [A-Za-z]{3,4} \d{4}$/);
  await expect(entry).toBeFocused();
  await page.screenshot({path:info.outputPath('return-shortcut-'+theme+'-system-'+system+'.png')});
  const metrics=await entry.evaluate(el=>{
@@ -3169,10 +3169,10 @@ for(const [width,height,theme,view,method] of [[320,420,'dark','today','keyboard
  const dates={today:'datePick',changes:'changesDatePick',breaks:'breakDatePick'};
  const control=surface.locator('.selectedNightContext .rosterDateControl'),date=page.locator('#'+dates[view]);
  await expect(date).toHaveValue('2026-10-08');
- await expect(surface.getByRole('button',{name:'Return to current night',exact:true})).toBeVisible();
+ await expect(surface.getByRole('button',{name:/^Return to current night · \d{2} [A-Za-z]{3,4} \d{4}$/})).toBeVisible();
  await page.clock.setFixedTime(new Date('2026-10-13T05:01:00Z'));
  await page.evaluate(()=>refreshAutomaticNightOnReturn());
- const button=surface.getByRole('button',{name:'Return to latest published night',exact:true});
+ const button=surface.getByRole('button',{name:/^Return to latest published night · \d{2} [A-Za-z]{3,4} \d{4}$/});
  await expect(button).toBeVisible();
  await button.scrollIntoViewIfNeeded();
  if(method==='touch')await button.tap();else await button.press('Enter');

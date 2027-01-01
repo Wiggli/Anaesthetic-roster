@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.13","date":"1 January 2027","title":"Review nurse swaps before saving","changes":["See each changed assignment before entering the reason and saving.","Make theatre duty hints and the reason field easier to read."],"policy":"quiet"}];
+var RELEASE_HISTORY=[{"version":"98.14","date":"1 January 2027","title":"Know which night you are returning to","changes":["Night, Changes and Breaks show the destination date on the existing return shortcut.","Make automatic roster following clearer without adding another button.","Keep scrolling responsive after returning to a roster night."],"policy":"quiet"}];
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -464,7 +464,7 @@ if(standalone){label='Night Roster is already installed on this device.';steps=[
 else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
 else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
 else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-return'<div class="installGuideHero"><img src="icon-192.png?v=98.13" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+return'<div class="installGuideHero"><img src="icon-192.png?v=98.14" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
 if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1083,7 +1083,12 @@ function startingIndex(value){return R.length?resolveNightContext(value).index:0
 function automaticNightState(value){
 var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic',past=lastPublishedNightOnly(context);
 var target=past?'latest published night':context.isCurrent?'current night':selected?'next night':'next roster night';
-return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:selected?target[0].toUpperCase()+target.slice(1)+' selected':idx===context.index?'Follow roster automatically':'Return to '+target};
+var label=selected?target[0].toUpperCase()+target.slice(1)+' selected':'Auto-follow roster',visible=label;
+if(idx!==context.index&&!selected&&context.automaticDate){
+var date=fmt(context.automaticDate),short=context.automaticDate.slice(0,4)===context.selectedDate?.slice(0,4)?date.slice(0,-5):date;
+label='Return to '+target+' · '+date;visible=target[0].toUpperCase()+target.slice(1)+' · '+short.replace(/ /g,'\u00a0');
+}
+return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:label,visible:visible};
 }
 function savedNightReviewLabel(base,plan,r){
 if(plan.count<5||plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.unresolved.length)return 'Staffing decisions pending';
@@ -1381,7 +1386,7 @@ document.body.appendChild(dialog);dialog.showModal();reload();
 function updateSmartNightButtons(state){
 state=state||automaticNightState();
 ['smartNightBtn','changesSmartNightBtn','breaksSmartNightBtn'].forEach(function(id){
-var button=byId(id);if(!button)return;var label=button.querySelector('span')||button;label.textContent=state.label.replace(' automatically','').replace(/^Return to (.)/,(_,c)=>'↶ '+c.toUpperCase());
+var button=byId(id);if(!button)return;var label=button.querySelector('span')||button;label.textContent=state.visible;
 button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
 var note=button.parentElement?.querySelector('.publishedNightStatus');if(note)note.hidden=!(state.past&&state.selected);
 });

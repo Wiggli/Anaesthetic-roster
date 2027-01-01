@@ -1,10 +1,11 @@
 {
-  "version": "98.13",
+  "version": "98.14",
   "date": "1 January 2027",
-  "title": "Review nurse swaps before saving",
+  "title": "Know which night you are returning to",
   "changes": [
-    "See each changed assignment before entering the reason and saving.",
-    "Make theatre duty hints and the reason field easier to read."
+    "Night, Changes and Breaks show the destination date on the existing return shortcut.",
+    "Make automatic roster following clearer without adding another button.",
+    "Keep scrolling responsive after returning to a roster night."
   ],
   "update_policy": "quiet"
 }

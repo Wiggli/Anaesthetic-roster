@@ -111,7 +111,12 @@ function startingIndex(value){return R.length?resolveNightContext(value).index:0
 function automaticNightState(value){
 	var context=resolveNightContext(value),selected=idx===context.index&&nightSelectionMode==='automatic',past=lastPublishedNightOnly(context);
 	var target=past?'latest published night':context.isCurrent?'current night':selected?'next night':'next roster night';
-	return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:selected?target[0].toUpperCase()+target.slice(1)+' selected':idx===context.index?'Follow roster automatically':'Return to '+target};
+	var label=selected?target[0].toUpperCase()+target.slice(1)+' selected':'Auto-follow roster',visible=label;
+	if(idx!==context.index&&!selected&&context.automaticDate){
+		var date=fmt(context.automaticDate),short=context.automaticDate.slice(0,4)===context.selectedDate?.slice(0,4)?date.slice(0,-5):date;
+		label='Return to '+target+' · '+date;visible=target[0].toUpperCase()+target.slice(1)+' · '+short.replace(/ /g,'\u00a0');
+	}
+	return{index:context.index,isCurrent:context.isCurrent,selected:selected,past:past,label:label,visible:visible};
 }
 
 function savedNightReviewLabel(base,plan,r){
@@ -429,7 +434,7 @@ function showNightPlanSummary(){
 function updateSmartNightButtons(state){
 	state=state||automaticNightState();
 	['smartNightBtn','changesSmartNightBtn','breaksSmartNightBtn'].forEach(function(id){
-		var button=byId(id);if(!button)return;var label=button.querySelector('span')||button;label.textContent=state.label.replace(' automatically','').replace(/^Return to (.)/,(_,c)=>'↶ '+c.toUpperCase());
+		var button=byId(id);if(!button)return;var label=button.querySelector('span')||button;label.textContent=state.visible;
 		button.disabled=state.selected;button.classList.toggle('hidden',state.selected);button.setAttribute('aria-label',state.label);
 		var note=button.parentElement?.querySelector('.publishedNightStatus');if(note)note.hidden=!(state.past&&state.selected);
 	});
