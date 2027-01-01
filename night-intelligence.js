@@ -450,8 +450,10 @@ function niRenderCentre(){
   var recommendation=niRecommendedAction(),title=niEl('nightRecommendedTitle'),detail=niEl('nightRecommendedDetail'),button=niEl('nightRecommendedAction');
   state.recommendedAction=recommendation;
   if(title)title.textContent=recommendation.label;
-  if(detail)detail.textContent=recommendation.detail;
+  var criticalCover=recommendation.id==='cover-critical';
+  if(detail)detail.textContent=criticalCover?'Provisional plan only.':recommendation.detail;
   if(button){
+    if(criticalCover)button.setAttribute('aria-label',recommendation.label+' · '+recommendation.detail);else if(button.dataset.recommendation==='cover-critical')button.removeAttribute('aria-label');
     var cover=document.querySelector('#nightPagerAction [data-night-cover-task]');
     var alreadyShown=cover&&recommendation.step==='allocation'&&cover.dataset.nightCoverDate===recommendation.date&&cover.dataset.nightCoverTask===recommendation.label;
     button.dataset.recommendation=recommendation.id||'';

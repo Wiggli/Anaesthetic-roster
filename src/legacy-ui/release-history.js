@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["97.1","1 January 2027","Night cover warning",["Keep provisional warning clear."],"quiet"],
   ["97.0","1 January 2027","Find chat recipients",["Show registered nurses first."],"quiet"],
   ["96.2","1 January 2027","Practical Actions",["Prioritise staffing and chat."],"quiet"],
   ["96.1","1 January 2027","Compact Changes",["Show staffing actions sooner."],"quiet"],

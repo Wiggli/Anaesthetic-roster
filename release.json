@@ -1,9 +1,9 @@
 {
-  "version": "97.0",
+  "version": "97.1",
   "date": "1 January 2027",
-  "title": "Find chat recipients",
+  "title": "Night cover warning",
   "changes": [
-    "Show registered nurses first."
+    "Keep provisional warning clear."
   ],
   "update_policy": "quiet"
 }
