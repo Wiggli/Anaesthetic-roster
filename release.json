@@ -1,9 +1,9 @@
 {
-  "version": "88.433",
+  "version": "88.434",
   "date": "1 January 2027",
-  "title": "Chat history",
+  "title": "Staffing recovery",
   "changes": [
-    "Keep live messages."
+    "Show refresh first."
   ],
   "update_policy": "quiet"
 }

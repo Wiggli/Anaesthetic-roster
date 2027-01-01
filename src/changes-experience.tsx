@@ -578,6 +578,22 @@ window.addEventListener('roster:role-feedback', event => focusAssignmentRetry(ev
 window.addEventListener('roster:confirmation-retry', event => focusAssignmentRetry(event, '#confirmationRetryArea'));
 window.addEventListener('roster:cover-retry', event => focusAssignmentRetry(event, '#coverRetryArea'));
 
+// Keep the explanation and actionable refresh together whenever the viewport has room.
+function revealStaffingRecovery(dialog: HTMLDialogElement, target: HTMLElement) {
+  const scroller = target.closest<HTMLElement>('.staffingSheetBody');
+  if (!scroller) return;
+  const box = target.getBoundingClientRect(), bounds = scroller.getBoundingClientRect();
+  const top = Math.max(bounds.top, window.visualViewport?.offsetTop ?? 0);
+  const bottom = Math.min(bounds.bottom, (window.visualViewport?.offsetTop ?? 0) +
+    (window.visualViewport?.height ?? innerHeight));
+  const refresh = target.matches('.staffingConnection')
+    ? dialog.querySelector<HTMLElement>('.staffingRecoveryAction:not([aria-disabled="true"])') : null;
+  const end = refresh?.getBoundingClientRect().bottom ?? box.bottom;
+  const revealBottom = end - box.top <= bottom - top - 8 ? end : box.bottom;
+  if (revealBottom > bottom - 4) scroller.scrollTop += revealBottom - bottom + 4;
+  else if (box.top < top + 4) scroller.scrollTop += box.top - top - 4;
+}
+
 // A live pause disables a focused save control without taking the nurse out of the form.
 (window as Window & { staffingAvailabilityFocus?: (before: Element | null, paused: boolean) => void })
   .staffingAvailabilityFocus = (before, paused) => {
@@ -595,12 +611,7 @@ window.addEventListener('roster:cover-retry', event => focusAssignmentRetry(even
   if (!target) return;
   if (target === notice) notice.tabIndex = -1;
   target.focus({preventScroll: true});
-  const box = target.getBoundingClientRect(), bounds = scroller.getBoundingClientRect();
-  const top = Math.max(bounds.top, window.visualViewport?.offsetTop ?? 0);
-  const bottom = Math.min(bounds.bottom, (window.visualViewport?.offsetTop ?? 0) +
-    (window.visualViewport?.height ?? innerHeight));
-  if (box.bottom > bottom - 6) scroller.scrollTop += box.bottom - bottom + 6;
-  else if (box.top < top + 6) scroller.scrollTop += box.top - top - 6;
+  revealStaffingRecovery(dialog, target);
 };
 
 function revealStaffingNotice(dialog: HTMLDialogElement | null, selector: string) {
@@ -793,6 +804,15 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, [open, dateChanged, editing, mode]);
 
   useLayoutEffect(() => {
+    const dialog = sheet.current;
+    const notice = dialog?.querySelector<HTMLElement>('#' + mode + 'Connection');
+    if (!open || dateChanged || recovery !== 'saved' || !dialog?.open || !notice ||
+        document.activeElement !== notice || dialog.dataset.rosterNight !== currentChangesModel?.date) return;
+    // The refresh control may mount after the legacy connection notice receives focus.
+    revealStaffingRecovery(dialog, notice);
+  }, [open, dateChanged, recovery, mode]);
+
+  useLayoutEffect(() => {
     const status = refreshResult.current;
     const button = refreshButton.current;
     const form = status?.closest<HTMLElement>('.staffingSheetBody');
@@ -845,7 +865,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   }, [open, dateChanged, editing, mode]);
 
   const refresh = !saving && (recovery === 'saved' || recovery === 'checking') ? (
-    <button className="quietAction wide tw:min-h-11" type="button" ref={refreshButton}
+    <button className="quietAction wide staffingRecoveryAction tw:min-h-11" type="button" ref={refreshButton}
       aria-describedby={`${mode}Connection ${mode}RefreshResult`} aria-disabled={recovery === 'checking'} onClick={() => {
         if (staffingRecovery() !== 'saved' || refreshRequest.current || sheet.current?.dataset.rosterNight !== currentChangesModel?.date) return;
         const id = 'staffing-refresh-' + (++staffingRefreshSequence);

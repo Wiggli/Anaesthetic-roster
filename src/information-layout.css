@@ -323,6 +323,17 @@
 #changes .staffingSheetBody label > span,
 #changes .staffingConnection { color: var(--text-secondary); }
 #changes .staffingConflict { color: var(--status-danger); }
+#changes .staffingSheet :is(.staffingConnection,.staffingConflict):not(:empty):focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+#changes .staffingSheet .staffingRecoveryAction:not([aria-disabled="true"]) {
+  background: var(--control-primary);
+  color: var(--on-accent);
+  -webkit-text-fill-color: var(--on-accent);
+}
 #changes .staffingSheetBody :is(input, select) { font-size: max(16px, var(--unified-type-body)); }
 #changes .staffingSheetBody select {
   padding-inline-end: 20px;
