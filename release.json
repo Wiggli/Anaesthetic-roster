@@ -1,9 +1,9 @@
 {
-  "version": "94.1",
+  "version": "95.0",
   "date": "1 January 2027",
-  "title": "Share plan",
+  "title": "Pager duty",
   "changes": [
-    "Share controls above preview."
+    "Jump to your Pager turn."
   ],
   "update_policy": "quiet"
 }

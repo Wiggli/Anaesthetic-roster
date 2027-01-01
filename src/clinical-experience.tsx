@@ -509,6 +509,12 @@ function coverageRow(note: string) {
   return { label: 'Coverage note', value: note, detail: '' };
 }
 
+function ownPagerCoverage(model: BreakSummary) {
+  return model.duty === 'sharedPagerThree' && !model.pending && model.pager === 'set' && model.highlightedName
+    ? model.notes.map(coverageRow).find(row => /^Pager turn [1-3]$/.test(row.label) && row.value.toLocaleLowerCase() === model.highlightedName.toLocaleLowerCase() && row.detail)
+    : undefined;
+}
+
 function focusRosterTarget(target?: HTMLElement | null, reveal?: () => void) {
   if (!target || !target.getClientRects().length) return;
   softHaptic();
@@ -523,11 +529,11 @@ function focusArrivedDate(view: 'breaks' | 'changes', date: string) {
   if (selected) focusRosterTarget(selected, () => revealDatedRosterTarget(selected, view, date));
 }
 
-function jumpToBreak() {
-  const target = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
+function jumpToBreak(pager = false) {
+  const target = document.querySelector<HTMLElement>(pager ? '#breakList .coverageMine' : '#breakList .breakPerson.mine');
   const date = document.querySelector<HTMLInputElement>('#breakDatePick')?.value;
   if (!target || !date || target.closest<HTMLElement>('#breakList')?.dataset.breakNight !== date) return;
-  focusRosterTarget(target, () => revealDatedRosterTarget(target, 'breaks', date));
+  focusRosterTarget(target, () => revealDatedRosterTarget(target, 'breaks', date, pager ? target.querySelector<HTMLElement>('strong') ?? undefined : undefined));
 }
 
 function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
@@ -543,7 +549,7 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
       if (document.activeElement !== document.body || document.body.dataset.view !== 'breaks' ||
           document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
           document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== date) return;
-      const row = document.querySelector<HTMLElement>('#breakList .breakPerson.mine');
+      const row = document.querySelector<HTMLElement>('#breakList :is(.breakPerson.mine,.coverageMine)');
       const personal = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       const target = row?.closest('[data-break-night]')?.getAttribute('data-break-night') === date ? row
         : personal?.dataset.breakNight === date ? personal : null;
@@ -555,6 +561,7 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
       if (bounds.top < top + 8 || bounds.bottom > Math.min(bottom, innerHeight) - 8) scrollToProductElement(target);
     });
   }, [model, previousRow]);
+  const personalPager = ownPagerCoverage(model);
   return <>
     <div className="breakGrid breakScheduleBoard">
       <BreakScheduleSection className="firstBreak" title="First break" period={model.firstDutyPeriod} names={model.first} highlightedName={model.highlightedName} />
@@ -570,7 +577,11 @@ function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: 
           ? model.notes.map(note => {
               const row = coverageRow(note);
               if (row.label === 'Coverage note') return <p className="coverageRow coverageMessage" key={note}>{row.value}</p>;
-              return <div className={/^\d{2}:\d{2}/.test(row.detail || "") ? "coverageRow coverageTimed" : "coverageRow"} key={note}><span>{row.label}</span><strong>{row.value}</strong>{row.detail && <small>{row.detail}</small>}</div>;
+              const mine = personalPager?.label === row.label && personalPager.value === row.value && personalPager.detail === row.detail;
+              return <div className={(/^\d{2}:\d{2}/.test(row.detail || "") ? "coverageRow coverageTimed" : "coverageRow") + (mine ? " coverageMine" : "")} key={note}
+                tabIndex={mine ? -1 : undefined} role={mine ? 'group' : undefined} aria-label={mine ? `${row.label}, ${row.value}, you, ${row.detail}` : undefined}>
+                <span>{row.label}</span><strong>{row.value}{mine && <span className="coverageYou" aria-hidden="true">You</span>}</strong>{row.detail && <small>{row.detail}</small>}
+              </div>;
             })
           : <EmptyState title="No additional staffing notes" />}
       </div>
@@ -636,9 +647,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const offDuty = !!mine && duty === 'off';
   const regularGroup = !notice && !model.pending && hasGroup;
   // The same saved coverage rows feed the team board; never infer a break time from a Pager duty.
-  const pagerDuty = !notice && !model.pending && duty === 'sharedPagerThree' && model.pager === 'set'
-    ? model.notes.map(coverageRow).find(row => /^Pager turn [1-3]$/.test(row.label) && row.value.toLocaleLowerCase() === mine.toLocaleLowerCase() && row.detail)
-    : undefined;
+  const pagerDuty = !notice ? ownPagerCoverage(model) : undefined;
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
     return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'personalBreakNight breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
@@ -659,8 +668,8 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       </div>
     </div>
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
-    {hasGroup && <div className="personalBreakActions">
-      <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={jumpToBreak}>Jump to me <span aria-hidden="true">↓</span></Pressable>
+    {(hasGroup || pagerDuty) && <div className="personalBreakActions">
+      <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={() => jumpToBreak(!hasGroup && Boolean(pagerDuty))}>{hasGroup ? 'Jump to me' : 'Jump to my Pager duty'} <span aria-hidden="true">↓</span></Pressable>
     </div>}
     {!notice && !model.pending && !first && !second && <small>{coordinated ? model.breakLabel : 'No fixed break is listed for this assignment.'}</small>}
   </section>;
@@ -717,7 +726,7 @@ export function renderBreaksExperience(model: BreakSummary) {
   document.getElementById('breakDate')?.classList.toggle('hidden', !model.pending && model.pager !== 'pending' && !model.confirm && !model.pagerPartsReady);
   rootFor('breakDate')?.render(<BreakAttention model={model} previous={previous} />);
   const list = document.getElementById('breakList');
-  const previousRow = list?.dataset.breakNight === model.date ? list.querySelector<HTMLElement>('.breakPerson.mine:focus') ?? undefined : undefined;
+  const previousRow = list?.dataset.breakNight === model.date ? list.querySelector<HTMLElement>(':is(.breakPerson.mine,.coverageMine):focus') ?? undefined : undefined;
   if (list) list.dataset.breakNight = model.date;
   rootFor('breakList')?.render(<BreakPlan model={model} previousRow={previousRow} />);
 }
