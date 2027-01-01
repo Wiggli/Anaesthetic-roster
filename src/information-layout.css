@@ -1611,10 +1611,9 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
     #today #roles .rosterRoleLine[data-part="second"] .rosterRow { padding-inline-start: 7px; }
   }
   #today #roles .rosterRowMeta { font-variant-numeric: tabular-nums; }
-  @media (min-width: 369px) {
-    #today #roles .dutySeparator { display: none; }
-    #today #roles .dutyBreak { display: block; }
-  }
+  #today #roles :is(.dutyPeriod, .dutyBreak) { display: block; }
+  #today #roles .dutyBreak { margin-top: 2px; }
+  #today #roles .dutyBreakTime { white-space: nowrap; }
   #today #roles .rosterRoleLine:is([data-part="first"],[data-part="second"]) .rosterRoleMark,
   #breaks .breakScheduleHeadingCopy h3 {
     display: flex;
