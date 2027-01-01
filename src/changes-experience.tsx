@@ -55,6 +55,7 @@ type RoleOverride = {
   keys: { key: string; label: string; fullWidth: boolean }[];
   names: { value: string; label: string }[];
   assignments: Record<string, string>;
+  draftChanges?: { key: string; label: string; before: string; after: string }[];
   periods?: { first: string; second: string };
 };
 
@@ -1339,6 +1340,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
   }, [date, model.stale, model.saving]);
   if (model.notice) return <div className="time">{model.notice}</div>;
   const savedReason = model.stored && !model.dirty ? savedManualRoleReason(date) : '';
+  const draftChanges = model.stale ? [] : model.draftChanges ?? [];
 
   return <details className="nightRoleEditor" open={model.mode === '4' || model.open}>
     <summary onClick={event => { if (model.saving) event.preventDefault(); }}>
@@ -1358,7 +1360,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
       <div className="editGrid">
         {model.keys.map(row => <label key={row.key} className={row.fullWidth ? 'fullWidth' : ''}>
           <span>{row.label}</span>
-          {model.periods && /^(first|second)/.test(row.key) && <small className="roleDutyHint">{row.key.startsWith('first') ? model.periods.first + ' · Second break' : model.periods.second + ' · First break'}</small>}
+          {model.periods && /^(first|second)/.test(row.key) && <small className="roleDutyHint">Duty {row.key.startsWith('first') ? model.periods.first + ' · Second break' : model.periods.second + ' · First break'}</small>}
           <select
             disabled={model.saving || model.stale}
             data-night-role={row.key}
@@ -1372,7 +1374,15 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
         </label>)}
       </div>
       {model.dirty && <>
-        <div className="alert gold compactNotice">Unsaved night-only change</div>
+        {draftChanges.length ? <section className="roleDraftPreview" aria-label="Unsaved assignment changes">
+          <div className="roleDraftHeading"><strong role="status">{draftChanges.length} unsaved {draftChanges.length === 1 ? 'position' : 'positions'}</strong><span>This night only</span></div>
+          <dl>{draftChanges.map(change => <div key={change.key} data-draft-role={change.key}>
+            <dt>{change.label}</dt>
+            <dd className="roleDraftValues"><span className="roleDraftBefore"><span className="srOnly">Previous: </span>{change.before}</span>
+              <span className="roleDraftArrow" aria-hidden="true">→</span>
+              <strong className="roleDraftAfter"><span className="srOnly">New: </span>{change.after}</strong></dd>
+          </div>)}</dl>
+        </section> : <div className="alert gold compactNotice">Unsaved night-only change</div>}
         <label>
           Reason for the change (required)
           <input
@@ -1380,7 +1390,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
             disabled={model.saving || model.stale}
             defaultValue={model.reason}
             maxLength={120}
-            placeholder="For example, agreed role arrangement"
+            placeholder="e.g. agreed swap"
             onInput={event => dispatchAction({ action: 'role-reason', value: event.currentTarget.value })}
           />
         </label>

@@ -709,6 +709,20 @@
 #today .nightRoleReasonLink > span { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
 #today .nightRoleReasonLink strong { color: var(--text-primary); font-size: var(--unified-type-caption); font-weight: 600; }
 #today .nightRoleReasonLink small { color: var(--text-secondary); font-size: var(--unified-type-caption); }
+#assignmentSheet .roleDraftPreview {
+  margin-block: 8px; padding: 10px 12px; border: 1px solid var(--border-subtle);
+  border-inline-start: 3px solid var(--status-warning); border-radius: var(--unified-radius-control);
+  background: var(--surface-secondary); color: var(--text-primary); font-size: var(--unified-type-caption); line-height: 1.4;
+}
+#assignmentSheet .roleDraftHeading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+#assignmentSheet .roleDraftHeading > strong { color: var(--status-warning); font-weight: 650; }
+#assignmentSheet .roleDraftHeading > span { color: var(--text-secondary); font-weight: 400; }
+#assignmentSheet .roleDraftPreview dl { margin: 8px 0 0; display: grid; gap: 8px; }
+#assignmentSheet .roleDraftPreview dt { color: var(--text-secondary); font-weight: 600; margin-bottom: 3px; }
+#assignmentSheet .roleDraftValues { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: start; gap: 6px; margin: 0; }
+#assignmentSheet .roleDraftValues > :is(.roleDraftBefore,.roleDraftAfter) { min-width: 0; overflow-wrap: anywhere; }
+#assignmentSheet .roleDraftBefore, #assignmentSheet .roleDraftArrow { color: var(--text-secondary); font-weight: 400; }
+#assignmentSheet .roleDraftAfter { color: var(--text-primary); font-weight: 650; }
 #changes .nightRoleEditor > summary small { overflow-wrap: anywhere; }
 
 
