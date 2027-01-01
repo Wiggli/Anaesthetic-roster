@@ -1,9 +1,9 @@
 {
-  "version": "95.1",
+  "version": "95.2",
   "date": "1 January 2027",
-  "title": "Pager now",
+  "title": "Activity",
   "changes": [
-    "Mark active Pager."
+    "Show change count."
   ],
   "update_policy": "quiet"
 }

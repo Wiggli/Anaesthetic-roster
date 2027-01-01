@@ -294,6 +294,20 @@ function revealActivityPaging(target: HTMLButtonElement, view: 'changes' | 'upda
   window.setTimeout(cancel, 350);
 }
 
+function ActivitySummary({ model }: { model: ChangesExperience }) {
+  const connection = useSyncExternalStore(subscribeActivityConnection, activityConnection);
+  const known = connection === 'online' && model.historyStatus === 'loaded' &&
+    (!model.historyHasMore || model.historyTotal > 0);
+  const count = model.historyTotal;
+  const label = count === 0 ? 'No changes' :
+    model.historyHasMore ? `${count}+ changes` : `${count} ${count === 1 ? 'change' : 'changes'}`;
+  return <>
+    <strong>Activity</strong>
+    <time id="changesActivityDate" dateTime={model.date} className={known ? 'srOnly' : undefined}>{model.dateLabel}</time>
+    {known && <span className="activitySummaryCount">{label}</span>}
+  </>;
+}
+
 type PreviousActivityAction = { target: HTMLElement; view: 'changes' | 'updates' };
 
 function History({ model, previousActivityAction }: { model: ChangesExperience; previousActivityAction?: PreviousActivityAction }) {
@@ -1383,11 +1397,7 @@ export function renderChangesExperience(model: ChangesExperience) {
   rootFor('changeList')?.render(<RecordList date={model.date} records={model.absences} empty="No absences recorded for this night." />);
   rootFor('nextStaffingChange')?.render(<NextStaffingChange date={model.date} />);
   renderAssignmentReview(model.sevenNurseReview);
-  const activityDate = document.querySelector<HTMLTimeElement>('#changesActivityDate');
-  if (activityDate) {
-    activityDate.dateTime = model.date;
-    activityDate.textContent = model.dateLabel;
-  }
+  rootFor('changesActivitySummary')?.render(<ActivitySummary model={model} />);
   const activityView = document.body.dataset.view;
   const activityTarget = document.querySelector<HTMLElement>('#changeHistory button[data-activity-night]:focus');
   const previousActivityAction: PreviousActivityAction | undefined = activityTarget && activityTarget.dataset.activityNight !== model.date &&
