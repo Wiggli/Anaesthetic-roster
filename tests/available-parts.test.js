@@ -141,7 +141,8 @@ delete c.labourOrderDrafts[shared.date];
 reset();
 assert.match(c.selectedNightSummary(shared.date),/Labour Ward \/ Pager\n• .+ \(00:00–07:00\)/);
 assert.doesNotMatch(c.selectedNightSummary(shared.date),/First break:/);
-assert.match(c.selectedNightSummary(shared.date,true),/First break:/);
+assert.match(c.selectedNightSummary(shared.date,true),/Breaks \(usual times, subject to clinical cover\)\nFirst break: 20:00–21:00 · .+\nSecond break: 21:00–22:00 · .+/);
+assert.deepEqual(clone(c.eveningBreakHours),[20,21,22]);
 console.log('Available parts: vacancies, saved cover, seventh alternatives, extra staff, Reliever priority and DST passed.');
 
 // A saved draw may outlive one of its nurses. Current six-person cover still wins.

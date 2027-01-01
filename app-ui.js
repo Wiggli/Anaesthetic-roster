@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.5","date":"1 January 2027","title":"Find existing chats","changes":["Search longer private inboxes by name."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V98.5 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"98.6","date":"1 January 2027","title":"Share break times","changes":["Include usual evening break times."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V98.6 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -503,7 +503,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=98.5" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=98.6" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1266,8 +1266,7 @@ function threeWayPagerNames(r){
 
 var THREE_WAY_PAGER_GUIDANCE='Coordinate breaks with Pager cover';
 
-// Preserve legacy reasons for 23:30. The existing guarded role write stores
-// the start and order together, including in history and shared snapshots.
+// Keep legacy 23:30 reasons; guarded write stores start and order in history/snapshots.
 function pagerStartsAtMidnight(date){
 	var entry=nightRoleOverrides[date];
 	return !!(entry&&entry.assignments&&entry.assignments.mode==='7'&&
@@ -1346,7 +1345,7 @@ async function savePagerTurns(date,expected,manualOrder,midnight){
 		return !!(entry&&entry.reason===reason&&entry.assignments&&entry.assignments.mode==='7'&&SEVEN_NIGHT_ROLE_KEYS.every(function(key){return sameNurse(entry.assignments[key],assignments[key])}));
 	}
 	try{
-		// An uncertain retry may only reuse the operation ID for the same payload.
+		// Only reuse the operation ID for the same payload.
 		var mutationKey='roles:pager-draw:'+date+':'+JSON.stringify([reason,assignments]);
 		var result=await runRosterMutation(mutationKey,function(operationId,revision){
 			return supa.rpc('apply_night_role_override_v57',{
@@ -1371,6 +1370,8 @@ async function savePagerTurns(date,expected,manualOrder,midnight){
 }
 window.savePagerTurns=savePagerTurns;
 
+// Usual local evening hours, separate from overnight duties.
+var eveningBreakHours=[20,21,22];
 function selectedNightSummary(date,includeBreaks,onBreaksPending){
 	var model=buildNightPlan(baseForDate(date),true),r=model.effective,t=model.timing;
 	var draw=model.staffing.count===7&&r.sharedPagerThree?pagerTombolaModel(model.base,model.staffing,r):null;
@@ -1395,7 +1396,7 @@ function selectedNightSummary(date,includeBreaks,onBreaksPending){
 	else lines.push('Pager: '+role('pager'),'Reliever: '+role('reliever'));
 	if(!r.sharedPagerThree&&r.mode==='7'&&r.seventh)lines.push('','Seventh nurse: '+role('seventh'));
 	var extras=additionalNurses(model.staffing);if(extras.length)lines.push('','Additional staff: '+extras.map(function(o){return name(o.nurse_name)}).join(', '));
-	if(includeBreaks&&!pending){var b=breakData(r,model);lines.push('','First break: '+b.first.map(professionalName).join(', '),'Second break: '+b.second.map(professionalName).join(', '))}
+	if(includeBreaks&&!pending){var b=breakData(r,model);lines.push('','Breaks (usual times, subject to clinical cover)');['first','second'].forEach((key,i)=>lines.push((i?'Second':'First')+' break: '+eveningBreakHours[i]+':00–'+eveningBreakHours[i+1]+':00 · '+b[key].map(professionalName).join(', ')))}
 	return lines.join('\n');
 }
 
@@ -1800,7 +1801,7 @@ function seventhRotationChoice(base,changes){
 	if(scheduledKey&&absent.indexOf(String(scheduled).toLowerCase())<0)return{scheduled:scheduled,nurse:scheduled,source:'permanent',fallback:false,vacatedKey:scheduledKey};
 	var version=versionForDate(base.date),cycle=version&&Array.isArray(version.seventh_cycle)&&version.seventh_cycle.length?version.seventh_cycle:ORIGINAL_SEVENTH;
 	var start=cycle.indexOf(scheduled);if(start<0)start=0;
-	/* calculateNight advances the seventh rotation backwards through the stored cycle. */
+	/* Follow calculateNight’s backwards seventh rotation. */
 	for(var step=1;step<=cycle.length;step++){
 		var candidate=cycle[((start-step)%cycle.length+cycle.length)%cycle.length];
 		if(!candidate||candidate==='OT Nurse'||absent.indexOf(String(candidate).toLowerCase())>=0)continue;
@@ -1936,8 +1937,7 @@ function pagerOrderForm(base,plan){
 		second:draft?draft.second:saved?saved.second_part_name:'',needsSave:!saved||!!(draft&&!sameNurse(draft.first,saved.first_part_name))};
 }
 
-// Both entry points must change together, including on a connection or
-// permissions update that doesn't rerender the roster.
+// Keep both entry points aligned on connection/permission changes without rerender.
 function refreshPagerOrderAvailability(base){
 	var select=byId('twoNursePagerFirst');
 	if(!select)return;
@@ -1953,8 +1953,7 @@ function refreshPagerOrderAvailability(base){
 	if(summary.textContent!==status)summary.textContent=status;
 }
 
-// Shortcuts only. The canonical select owns the draft and the sheet owns the
-// atomic save, verification, date guard and retry feedback.
+// Shortcut only: select owns draft; sheet owns atomic save, verification, date guard and retry.
 function renderPagerBrief(base,plan,model,select){
 	var brief=byId('pagerBrief');
 	if(!brief||!brief.querySelectorAll){refreshPagerOrderAvailability(base);return;}
@@ -2550,7 +2549,7 @@ function renderBreaks(nightPlan){
 	byId('breakDatePick').value=r.date;byId('breakModeStatus').textContent=count+' nurse'+(count===1?'':'s');
 	var name=myName(),personal=personalAllocation(base,r,name),duty=personal.key;
 	var review=savedNightReviewLabel(base,plan,r),pagerPartsReady=review==='Pager parts to agree'&&!coverDraftStale(base)&&!allocationDrafts[base.date]&&!nightRoleOverrideDrafts[base.date];
-	var absenceCount=changesFor(base.date).length,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?((count===6||count===7)&&workflowTaskDetails(base,plan)[0]||'Complete the remaining staffing allocation.'):'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),breakBounds:[20,21,22].map(h=>maltaLocalTimestamp(r.date,h,0)),clockChange:clockChangeDetailFor(r.date),confirm:review==='Plan to confirm',pagerPartsReady:pagerPartsReady};
+	var absenceCount=changesFor(base.date).length,detail={duty,breakLabel:personal.breakLabel,date:r.date,formattedDate:fmt(r.date),nurseCount:count,absenceCount:absenceCount,pending:pending,pendingReason:fourRoles?'Four-person cover remains provisional. Coordinate breaks with Pager cover.':count<4?'Record additional cover before assigning theatre positions.':staffingPending?((count===6||count===7)&&workflowTaskDetails(base,plan)[0]||'Complete the remaining staffing allocation.'):'Review the Labour Ward allocation.',labourPending:labourPending,pager:b.pager,agreed:usesAgreedPagerOrder(base.date,count),provisionalFour:!!fourRoles,first:b.first.map(professionalName),second:b.second.map(professionalName),notes:b.notes,highlightedName:professionalName(name),breakBounds:eveningBreakHours.map(h=>maltaLocalTimestamp(r.date,h,0)),clockChange:clockChangeDetailFor(r.date),confirm:review==='Plan to confirm',pagerPartsReady:pagerPartsReady};
 	if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:breaks',{detail:detail}));
 }
 

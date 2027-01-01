@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.6","1 January 2027","Share break times",["Include usual evening break times."],"quiet"],
   ["98.5","1 January 2027","Find existing chats",["Search longer private inboxes by name."],"quiet"],
   ["98.4","1 January 2027","Clearer absence editing",["Show the absent nurse as read-only."],"quiet"],
   ["98.3","1 January 2027","Tap the scrolled date",["Return to date controls from Night, Changes or Breaks."],"quiet"],
