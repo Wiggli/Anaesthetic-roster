@@ -1265,7 +1265,8 @@ for(const [width,height,font,theme,installed] of [
   await expect(bar.locator('.scrollGlassCompactTitle > span')).toHaveText(label);
   await expect(date).toHaveAttribute('datetime',expected);
   await expect(date).toHaveText('04 Oct 2026');
-  await expect(bar).toHaveAttribute('aria-hidden','true');
+  await expect(bar).toHaveAttribute('aria-hidden','false');
+  await expect(bar.getByRole('button',{name:'04 Oct 2026 · Return to date controls'})).toBeEnabled();
   await checkLines(label,'04 Oct 2026');
   if(view==='today'){
    const staffing=page.locator('#nightStatusRow .nightTeamStaffing');
