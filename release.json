@@ -1,9 +1,9 @@
 {
-  "version": "88.415",
+  "version": "88.416",
   "date": "1 January 2027",
-  "title": "Dated removal",
+  "title": "Role restore",
   "changes": [
-    "Dated removals."
+    "Prevent repeated role restores."
   ],
   "update_policy": "quiet"
 }
