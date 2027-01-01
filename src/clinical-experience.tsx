@@ -631,8 +631,9 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
     {!offDuty && !regularGroup && <span className="personalBreakEyebrow">Your break</span>}
     <div className="personalBreakMain">
       <div>
-        <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}</div>
-        {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+        <div className="personalBreakDecision"><h2 id="personalBreakAssignment">{assignment}</h2>{warningCopy}
+          {regularGroup && <p className="personalBreakPeriod">{first ? model.firstDutyPeriod : model.secondDutyPeriod}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
+        </div>
         {!offDuty && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
@@ -1146,7 +1147,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       const summary = document.querySelector<HTMLElement>('#breakPersonalSummary [data-break-night]');
       if (summary?.dataset.breakNight === date && summary.getClientRects().length) {
         stop();
-        const assignment = summary.querySelector<HTMLElement>('.personalBreakDecision:has(.personalBreakFreshness)')
+        const assignment = summary.querySelector<HTMLElement>('.personalBreakDecision')
           ?? summary.querySelector<HTMLElement>('#personalBreakAssignment, strong') ?? undefined;
         focusRosterTarget(summary, () => revealDatedRosterTarget(summary, 'breaks', date, assignment));
       } else if (performance.now() < deadline) {
