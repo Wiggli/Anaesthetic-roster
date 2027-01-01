@@ -1,0 +1,38 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const fs=require('node:fs'),path=require('node:path');
+test.use({serviceWorkers:'block'});
+for(const [width,height,theme,mode,fallback] of [[320,490,'dark','overview',false],[440,620,'light','counts',false],[375,590,'light','overview',true],[812,390,'dark','counts',true],[320,490,'dark','edit',false],[440,620,'light','edit',true]])test(`Live Chat changes survive an earlier ${mode} response ${width}${fallback?' fallback':''} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());if(fallback)await page.route('**/chat-experience-*.js',route=>route.abort());
+ const source=fs.readFileSync(path.join(__dirname,'..','chat.js'),'utf8').replace('try{chatInit()}',"window.deliveryReview={state:chatState,render:chatRenderHome,overview:chatFetchOverview,refresh:chatRefreshUnreadCounts,accept:chatAcceptIncoming,edit:chatApplyMessageUpdate,setRoster:()=>chatRosterKeys=()=>['Fixture First','Fixture Second']};try{chatInit()}");
+ await page.route('**/chat.js*',route=>route.fulfill({contentType:'application/javascript',body:source}));
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);await page.addStyleTag({content:'html {font-size:20px!important}'});
+ await page.evaluate(({theme,mode})=>{
+  const r=deliveryReview,s=r.state;setThemePreference(theme);document.body.dataset.textScale='xlarge';currentUser={id:'fixture-account',email:'review@example.test'};r.setRoster();
+  const conversations=[{id:'one',kind:'direct',user_a:currentUser.id,user_b:'nurse-one'},{id:'two',kind:'direct',user_a:currentUser.id,user_b:'nurse-two'}];
+  const members=[{user_id:'nurse-one',person_key:'Fixture First'},{user_id:'nurse-two',person_key:'Fixture Second'}];
+  const directory=members.map(member=>({person_key:member.person_key,preferred_user_id:member.user_id,registered:true}));
+  const first={id:100,conversation_id:'one',sender_id:'nurse-one',sender_display_name:'Fixture First',body:'Earlier fixture',created_at:'2026-10-08T20:00:00Z'};
+  const incoming={...first,id:101,body:'Latest arrived fixture'};
+  const edited={...first,body:'Message deleted',deleted_at:'2026-10-08T20:01:00Z'};
+  window.snapshot={old:{members,directory,conversations,latest:[{conversation_id:'one',message:first}],unread:[],read_state:[]},fresh:{members,directory,conversations,latest:[{conversation_id:'one',message:mode==='edit'?edited:incoming}],unread:mode==='edit'?[]:[{conversation_id:'one',unread_count:1}],read_state:[]}};
+  window.deliveryRequests=[];window.deliveryWrites=[];
+  s.startedFor=currentUser.id;s.channel={};s.conversations=conversations;s.membersById=Object.fromEntries(members.map(member=>[member.user_id,member]));s.latestByConversation={one:first};
+  supa={rpc:name=>{if(['chat_overview_v2','chat_unread_counts'].includes(name))return new Promise(resolve=>deliveryRequests.push({name,resolve}));deliveryWrites.push(name);return Promise.resolve({data:[],error:null})},from:()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:{user_id:currentUser.id},error:null})})};
+  runRosterMutation=()=>{deliveryWrites.push('roster write');throw Error('Unexpected mocked write')};document.body.setAttribute('data-view','chat');document.getElementById('today').classList.add('hidden');document.getElementById('chat').classList.remove('hidden');r.render();
+  window.advanceDelivery=()=>mode==='edit'?r.edit(edited):r.accept(incoming);
+  window.refreshFinished=false;Promise.resolve(mode==='counts'?r.refresh():r.overview(true)).then(()=>refreshFinished=true);
+  window.resolveDelivery=(index,updated)=>deliveryRequests[index].resolve({data:deliveryRequests[index].name==='chat_unread_counts'?(updated?snapshot.fresh.unread:[]):(updated?snapshot.fresh:snapshot.old),error:null});
+ },{theme,mode});
+ const row=page.locator('#chatConversationList [data-chat-conversation="one"]'),badge=page.locator('#chatUnreadBadge');
+ await expect(row).toContainText('Earlier fixture');await expect.poll(()=>page.evaluate(()=>deliveryRequests.length)).toBe(1);
+ await page.evaluate(()=>advanceDelivery());
+ const latest=mode==='edit'?'Message deleted':'Latest arrived fixture';await expect(row).toContainText(latest);if(mode!=='edit')await expect(badge).toHaveText('1');
+ await page.evaluate(async()=>{resolveDelivery(0,false);await new Promise(resolve=>setTimeout(resolve,100))});
+ await expect(row).toContainText(latest,{timeout:1500});if(mode!=='edit')await expect(badge).toHaveText('1',{timeout:1500});
+ await expect.poll(()=>page.evaluate(()=>deliveryRequests.length),{timeout:1500}).toBeGreaterThanOrEqual(2);
+ await row.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('latest-delivery-during-refresh.png')});
+ await page.evaluate(()=>{for(let i=1;i<deliveryRequests.length;i++)resolveDelivery(i,true)});
+ await expect(row).toContainText(latest,{timeout:1500});if(mode!=='edit')await expect(badge).toHaveText('1',{timeout:1500});
+ expect(await page.evaluate(()=>deliveryWrites)).toEqual([]);
+});

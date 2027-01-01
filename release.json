@@ -1,9 +1,9 @@
 {
-  "version": "88.431",
+  "version": "88.432",
   "date": "1 January 2027",
-  "title": "Chat delivery",
+  "title": "Chat refresh",
   "changes": [
-    "Ignore replays."
+    "Keep new messages."
   ],
   "update_policy": "quiet"
 }

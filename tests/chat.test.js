@@ -267,3 +267,26 @@ function checkRealtimeReplay(){
  console.log('Realtime channel ownership and duplicate delivery checks passed.');
 }
 checkRealtimeReplay();
+
+async function checkDeliveryDuringRefresh(){
+ const pending=[],badge={textContent:'',classList:{toggle(){},contains(){return false}},setAttribute(){}};
+ const context=vm.createContext({navigator:{onLine:true},document:{visibilityState:'visible',body:{getAttribute:()=> 'today'},getElementById:id=>id==='chatUnreadBadge'?badge:null},window:{},currentUser:{id:'fixture-account'},currentUserProfile:{},setTimeout,clearTimeout,requestAnimationFrame:()=>{},withTimeout:value=>value,supa:{rpc:name=>new Promise(resolve=>pending.push({name,resolve}))}});
+ vm.runInContext(chat.replace(/try\{chatInit\(\)\}catch\(error\)\{[^\n]+\}/,`chatRenderHome=function(){};chatRefreshInbox=function(){};chatRenderTeamMessages=function(){};chatRenderPrivateMessages=function(){};chatScheduleOverviewRefresh=function(){window.refreshScheduled=true};chatMarkRead=async function(){};chatScrollToBottom=function(){};window.delivery={state:chatState,accept:chatAcceptIncoming,edit:chatApplyMessageUpdate,refresh:chatRefreshUnreadCounts,overview:chatFetchOverview,complete:chatCompleteSend};`),context);
+ const {state,accept,edit,refresh,overview,complete}=context.window.delivery;
+ const msg=(id,body)=>({id,conversation_id:'one',sender_id:'fixture-colleague',body,created_at:'2026-10-08T20:00:00Z'});
+ const summary=(message,count)=>({latest:[{conversation_id:'one',message}],unread:[{conversation_id:'one',unread_count:count}]});
+ const earlier=msg(100,'Earlier'),incoming=msg(101,'New arrival');state.latestByConversation.one=earlier;
+ const counts=refresh();accept(incoming);pending.shift().resolve({data:[],error:null});await counts;
+ assert.equal(state.unreadByConversation.one,1,'a previous unread-count request cannot clear a new arrival');assert.equal(badge.textContent,'1');assert.equal(context.window.refreshScheduled,true);
+ const beforeEdit=overview(true);edit({...incoming,body:'Message deleted',deleted_at:'2026-10-08T20:01:00Z'});pending.shift().resolve({data:summary(incoming,1),error:null});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(state.latestByConversation.one.body,'Message deleted','old overview cannot restore a deleted message preview');
+ assert.equal(pending.length,1,'a stale overview gets one fresh retry');pending.shift().resolve({data:summary({...incoming,body:'Message deleted',deleted_at:'2026-10-08T20:01:00Z'},1),error:null});await beforeEdit;
+ assert.equal(state.latestByConversation.one.body,'Message deleted');assert.equal(state.unreadByConversation.one,1);
+ const beforeSend=overview(true);await complete({data:msg(102,'Own successful send')},'private');accept(msg(103,'Newer colleague'));await complete({data:msg(102,'Own delayed send result')},'private');
+ assert.equal(state.latestByConversation.one.body,'Newer colleague','late send completion must not replace a newer arrival');
+ pending.shift().resolve({data:summary(incoming,1),error:null});await new Promise(resolve=>setImmediate(resolve));assert.equal(state.latestByConversation.one.id,103);assert.equal(pending.length,1);
+ accept(msg(104,'Another arrival during retry'));pending.shift().resolve({data:summary(msg(103,'Newer colleague'),2),error:null});await beforeSend;
+ assert.equal(state.latestByConversation.one.id,104,'one retry is bounded and retains newer changes');assert.equal(pending.length,0);assert.equal(context.window.refreshScheduled,true);
+ console.log('Live message, edit and send state survive pending count and overview responses.');
+}
+checkDeliveryDuringRefresh().catch(error=>{console.error(error);process.exitCode=1;});
