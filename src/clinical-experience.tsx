@@ -1231,10 +1231,10 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
       {model.action === 'absence' || model.action === 'team'
         ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
-            <summary>Team timeline</summary><NightTimeline model={model} value={value} />
+            <summary>Team timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} />
           </details>
         : model.pagerTimeline?.periods.length === 3
-          ? <details className="pagerTheatreTimeline"><summary>Theatre timeline</summary><NightTimeline model={model} value={value} /></details>
+          ? <details className="pagerTheatreTimeline"><summary>Theatre timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} /></details>
           : <NightTimeline model={model} value={value} />}
 
       {model.action === 'choose' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={openNameSetup}>

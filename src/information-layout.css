@@ -482,13 +482,36 @@
 #changes:not(.fourNurseWorkflow) .nightRoleEditor>summary b { font-size: var(--unified-type-body); line-height:1.35; }
 #changes:not(.fourNurseWorkflow) .nightRoleEditor>summary small { font-size: var(--unified-type-caption); line-height:1.4; color:var(--text-secondary); }
 
-.pagerTheatreTimeline summary { padding-block: 9px; color: var(--text-secondary); cursor: pointer; }
+.pagerTheatreTimeline > summary {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-block-size:44px;
+  padding-block:9px;
+  color:var(--text-secondary);
+  cursor:pointer;
+  list-style:none;
+}
+.pagerTheatreTimeline > summary::-webkit-details-marker { display:none; }
+.pagerTheatreTimeline > summary::marker { content:""; }
+.timelineDisclosureChevron {
+  box-sizing:border-box;
+  flex:0 0 9px;
+  inline-size:9px;
+  block-size:9px;
+  margin-inline-end:3px;
+  border-inline-end:2px solid currentColor;
+  border-block-end:2px solid currentColor;
+  transform:rotate(-45deg);
+}
+.pagerTheatreTimeline[open] > summary .timelineDisclosureChevron { transform:rotate(45deg); }
 #today .personalTeamTimeline summary {
   min-block-size: 44px;
   padding-block: 10px;
   color: var(--accent-primary);
 }
-#today .personalTeamTimeline summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
+#today .pagerTheatreTimeline > summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
 
 /* Operational screen hierarchy. Live hero and timeline geometry are owned by their existing styles. */
 .appInstitutionRow {
