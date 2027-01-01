@@ -615,6 +615,8 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await page.setViewportSize({width:390,height:700});
  await page.emulateMedia({reducedMotion:'reduce'});
  await sevenAssignmentFixture(page,{absence:true});
+ // A mocked online nurse must have an active live subscription before confirming.
+ await page.evaluate(()=>{currentUser={id:'review-session',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();nightSelectionMode='manual';initialNightChosen=true;setSharedSyncState('live','');render()});
  const original=await page.evaluate(()=>cur().date);
  await page.locator('#continueToAllocationBtn').click();
  const cover=page.locator('[data-final-allocation="first1"]');
@@ -698,7 +700,7 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await expect(actions.locator('small')).toHaveCount(0);
  await actions.click();
  const sheet=page.getByRole('dialog',{name:'Assignments'});
- const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true});
+ const confirm=sheet.getByRole('button',{name:'Confirm plan',exact:true,includeHidden:true});
  const viewBreaks=sheet.getByRole('button',{name:'View breaks',exact:true});
  await expect(viewBreaks).toBeHidden();
  await expect(confirm).toBeEnabled();
@@ -717,16 +719,17 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
  await page.screenshot({path:info.outputPath('confirm-plan-check-pending.png')});
  await page.evaluate(()=>window.finishConfirmation());
  await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
- await expect(confirm).toBeEnabled();
- await expect(confirm).toHaveAccessibleDescription(/Confirmation could not be verified/);
+ const refresh=sheet.getByRole('button',{name:/Refresh(?:ing)? roster/});
+ await expect(confirm).toBeDisabled();
+ await expect(refresh).toBeVisible();await expect(refresh).toBeFocused();
+ await expect(refresh).toHaveAccessibleDescription(/Confirmation could not be verified/);
  await expect.poll(()=>sheet.evaluate(d=>{
   const bounds=d.querySelector('#assignmentSheetContent').getBoundingClientRect();
   const feedback=d.querySelector('#allocationFormMessage').getBoundingClientRect();
-  const action=d.querySelector('#saveAllocationsBtn').getBoundingClientRect();
+  const action=d.querySelector('#refreshConfirmationBtn').getBoundingClientRect();
   return feedback.top>=bounds.top && action.bottom<=bounds.bottom;
  })).toBe(true);
- // The assigned team summary may reflow after the retry is first visible.
- // Turn off Chromium's scroll anchoring to exercise the sheet's own correction.
+ // The assigned team summary may reflow after the recovery action is first visible.
  await sheet.evaluate(d=>{
   const scroller=d.querySelector('#assignmentSheetContent');
   scroller.style.overflowAnchor='none';
@@ -740,18 +743,15 @@ for(const [width,theme,refreshFindsSaved,touchOrLeave] of [[320,'dark',false],[3
   const footer=d.querySelector('#confirmationRetryArea').getBoundingClientRect();
   return footer.top>=bounds.top && footer.bottom<=bounds.bottom;
  }),{timeout:2500}).toBe(true);
- await expect(confirm).toBeFocused();
+ await expect(refresh).toBeFocused();
  await sheet.locator('#delayed-confirmation-layout-fixture').evaluate(el=>el.remove());
  await page.screenshot({path:info.outputPath('confirm-retry.png')});
- await expect(confirm).toBeFocused();
- await page.evaluate(()=>{window.pauseConfirmation=false;window.finalConfirm=null});
- await page.keyboard.press('Enter');
- await expect.poll(()=>page.evaluate(()=>window.finalConfirm?.p_roster_date)).toBe(original);
- await expect(sheet.locator('#allocationFormMessage')).toContainText('Confirmation could not be verified');
- await expect(confirm).toBeEnabled();
+ // The shared confirmation is unverified, so retrying the write before a refresh is unsafe.
+ await confirm.evaluate(el=>el.click());
+ expect(await page.evaluate(()=>window.planWriteCount)).toBe(1);
+ await page.evaluate(()=>{window.pauseConfirmation=false});
 
  const priorWrites=await page.evaluate(()=>window.planWriteCount);
- const refresh=sheet.getByRole('button',{name:/Refresh(?:ing)? roster/});
  await expect(refresh).toBeVisible();
  expect((await refresh.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await page.evaluate(()=>{

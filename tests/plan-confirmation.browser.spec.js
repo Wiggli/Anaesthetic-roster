@@ -73,6 +73,12 @@ for(const [width,height,theme,scenario,fallback] of [[320,420,'dark','moves'],[3
  await expect(sheet.locator('#confirmationStatus')).toBeHidden();
  if(scenario!=='changed'){
  await expect(refresh).toBeFocused();
+ await expect(confirm).toBeDisabled();
+ await expect(confirm).toBeHidden({timeout:1200});
+ await expect.poll(()=>refresh.evaluate(el=>{
+  const probe=document.createElement('i');probe.style.backgroundColor='var(--control-primary)';el.parentElement.append(probe);
+  const same=getComputedStyle(el).backgroundColor===getComputedStyle(probe).backgroundColor;probe.remove();return same;
+ }),{timeout:1200}).toBe(true);
  const feedbackGeometry=()=>sheet.evaluate(el=>{
   const bounds=el.querySelector('#assignmentSheetContent').getBoundingClientRect();
   const feedback=el.querySelector('#allocationFormMessage'),copy=feedback.querySelector('.changesFeedback p')||feedback;

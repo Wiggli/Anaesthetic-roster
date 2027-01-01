@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.435","1 January 2027","Plan recovery",["Refresh first."],"quiet"],
   ["88.434","1 January 2027","Staffing recovery",["Show refresh first."],"quiet"],
   ["88.433","1 January 2027","Chat history",["Keep live messages."],"quiet"],
   ["88.432","1 January 2027","Chat refresh",["Keep new messages."],"quiet"],

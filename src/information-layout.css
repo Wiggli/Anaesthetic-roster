@@ -1583,6 +1583,14 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
   }
 }
 
+/* An unverified confirmation must be refreshed before the disabled action can return. */
+#confirmationRetryArea:has(#refreshConfirmationBtn:not([hidden])) > #saveAllocationsBtn:disabled { display: none; }
+#confirmationRetryArea > #refreshConfirmationBtn:not([hidden]):not(:disabled):not([aria-disabled="true"]) {
+  background: var(--control-primary);
+  color: var(--on-accent);
+  -webkit-text-fill-color: var(--on-accent);
+}
+
 /* Keep the same dated history, including retries, when switching tabs. */
 body[data-view="updates"] #changes :is(#changesInfoBtn, #changesActivityDate),
 body[data-view="updates"] #changes .changePanel > :not(#changesActivity) { display: none !important; }

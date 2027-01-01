@@ -1,9 +1,9 @@
 {
-  "version": "88.434",
+  "version": "88.435",
   "date": "1 January 2027",
-  "title": "Staffing recovery",
+  "title": "Plan recovery",
   "changes": [
-    "Show refresh first."
+    "Refresh first."
   ],
   "update_policy": "quiet"
 }
