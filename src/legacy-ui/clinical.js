@@ -1108,7 +1108,18 @@ function personalAssignmentChanged(base,r,name,assignment){
 function renderPersonalNight(base,r){
 	var host=byId('personalNightCard'),notice=byId('personalAllocationNotice');if(!host||!notice)return null;
 	var name=myName(),preferred=currentPrivateProfile&&currentPrivateProfile.profile_name||'',jobTitle=currentPrivateProfile&&currentPrivateProfile.job_title||'',displayName=preferred||professionalName(name)||'Choose your name',assignment=personalAllocation(base,r,name),changed=personalAssignmentChanged(base,r,name,assignment),initial=displayName.trim().charAt(0).toUpperCase()||'?',contextLabel=assignment.key==='absence'||assignment.key==='unallocated'?'Status':assignment.key==='unselected'?'Personal view':assignment.key==='fullLW'?'Coverage':assignment.key==='seventh'?'Team':'Working with',nightCopy=selectedNightCopy(base.date),nightTiming=nightDutyTiming(base.date),detail={date:base.date,displayName:displayName,jobTitle:jobTitle,avatarUrl:profileAvatarUrl||'',initial:initial,assignmentLabel:nightCopy.assignment,title:assignment.title,detail:assignment.detail||'',period:assignment.period,breakLabel:assignment.breakLabel,contextLabel:contextLabel,context:assignment.context,changedLabel:changed?nightCopy.changed:'',action:({absence:'absence',unselected:'choose',unallocated:'review',off:'team'})[assignment.key]||'role',pending:!!assignment.pending,pendingOther:professionalName(assignment.other),liveStatus:personalLiveStatus(base,assignment),dutyPart:assignment.dutyPart||'',dutyStartUtc:nightTiming.startUtc,handoverUtc:nightTiming.handoverUtc,dutyEndUtc:nightTiming.endUtc,handoverLabel:nightTiming.handoverDisplay,transitionUtc:nightTiming.transitionUtc||0,changed:changed,clockChange:clockChangeDetailFor(base.date)};
-	if(name&&/^(absence|off)$/.test(assignment.key))detail.nextListedNight=R.find(n=>n.date>base.date&&nightWorkingNames(n).some(x=>sameNurse(x,name)))?.date;
+	if(name&&/^(absence|off)$/.test(assignment.key)){
+		var next=R.find(n=>n.date>base.date&&nightWorkingNames(n).some(x=>sameNurse(x,name)));
+		if(next){
+			detail.nextListedNight=next.date;
+			var nextPlan=staffingPlan(next);
+			if(nextPlan.count<5||nextPlan.count>7||nextPlan.requiresCoverageChoice||nextPlan.requiresSeventhDecision||nextPlan.unresolved.length)detail.nextListedRole='Plan needs review';
+			else{
+				var upcoming=personalAllocation(next,applyChanges(next),name);
+				detail.nextListedRole=upcoming.pagerPending?'Pager times pending':upcoming.pending?'Pager part pending':/^(unallocated|off|absence)$/.test(upcoming.key)?'Assignment pending':'Listed: '+(upcoming.key==='sharedPagerThree'?upcoming.detail.split(' · ')[0]:/^(pager|reliever)$/.test(upcoming.key)?upcoming.detail:upcoming.key==='fullLW'?'Full-night Pager':upcoming.title);
+			}
+		}
+	}
 	host.dataset.nightContext=nightCopy.label;detail.pagerTimesPending=!!assignment.pagerPending||!!(assignment.pending&&(assignment.key==='pager'||assignment.key==='reliever'));
 	if(assignment.key==='sharedPagerThree'&&!assignment.pagerPending){
 		var names=threeWayPagerNames(r);
