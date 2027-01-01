@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.416","1 January 2027","Role restore",["Prevent repeated role restores."],"quiet"],
   ["88.415","1 January 2027","Dated removal",["Dated removals."],"quiet"],
   ["88.414","1 January 2027","Notification settings",["Clearer alerts and device retries."],"quiet"],
   ["88.413","1 January 2027","Timeline controls",["Clearer, larger timeline controls."],"quiet"],

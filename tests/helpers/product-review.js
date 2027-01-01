@@ -2,6 +2,8 @@ const {expect}=require('@playwright/test');
 async function openReview(page) {
   await page.route('https://cdn.jsdelivr.net/**', route => route.fulfill({ contentType: 'application/javascript', body: 'window.supabase={createClient(){return null}}' }));
   await page.goto('/index.html');
+  // Wait for the deliberately unavailable client to finish startup before installing fixture state.
+  await expect(page.locator('#authMessage')).toContainText('Night Roster cannot connect right now.', {timeout:10000});
   await page.evaluate(() => {
     document.body.classList.remove('authPending');
     document.getElementById('launchScreen').style.display = 'none';
