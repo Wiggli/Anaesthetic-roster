@@ -1401,6 +1401,10 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 #breaks .personalBreakSummary .breakTogether { margin: 4px 0; }
 #breaks .personalBreakSummary .personalBreakActions { justify-content: space-between; }
 #breaks .personalBreakSummary .personalBreakPeriod { font-variant-numeric: tabular-nums; }
+#breaks .personalPagerDuty { display: flex; flex-wrap: wrap; gap: 2px 8px; }
+#breaks .personalPagerDuty > span { min-inline-size: 0; overflow-wrap: anywhere; }
+#breaks .personalPagerDuty > span:first-child { font-weight: 500; color: var(--text-secondary); }
+
 
 .rosterMonthHeading {
   grid-column: 1 / -1;
