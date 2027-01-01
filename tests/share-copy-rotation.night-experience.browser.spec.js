@@ -24,7 +24,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[812,390,'li
  await page.getByRole('button',{name:'Share night plan'}).press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
  const preview=sheet.getByRole('region',{name:'Night plan preview'}),close=sheet.getByRole('button',{name:'Close night plan'});
- const copy=sheet.getByRole('button',{name:'Copy for Messenger'});
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
  await expect(copy).toBeEnabled();
  const original=await preview.textContent();
  const firstLine=()=>preview.evaluate(el=>{

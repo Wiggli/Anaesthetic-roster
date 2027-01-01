@@ -1,9 +1,9 @@
 {
-  "version": "88.429",
+  "version": "88.430",
   "date": "1 January 2027",
-  "title": "Role pickers",
+  "title": "Share recovery",
   "changes": [
-    "Show dropdown cues."
+    "Focus retry only."
   ],
   "update_policy": "quiet"
 }

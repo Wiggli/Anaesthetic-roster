@@ -43,3 +43,19 @@ test('Copy live link cannot be queued twice while clipboard is pending @iphone',
  await link.dispatchEvent('click');expect(await page.evaluate(()=>copyLinkRequests.length)).toBe(1);await page.evaluate(()=>finishShare());await expect(status).toHaveText('Live link copied. Sign-in required.');await expect(link).toBeEnabled();
  expect(await page.evaluate(date=>copyLinkRequests[0]===APP_URL+'?view=night&date='+date,date)).toBe(true);expect(await page.evaluate(()=>shareWrites)).toBe(0);
 });
+
+for(const [width,height,theme,source,data] of [[320,420,'dark','image','native'],[375,590,'dark','text','native'],[440,600,'light','link','native'],[320,490,'light','link','clipboard']])test(`A changed share preview leaves one recovery action and restores focus from ${source} ${data} ${width} @iphone`,async({page},info)=>{
+ const date=await fixture(page,{width,theme,data});await page.setViewportSize({width,height});
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),action=dialog.locator(`[data-${source}]`),refresh=dialog.locator('[data-refresh]'),preview=dialog.locator('pre'),actions=dialog.locator('.nightPlanSummaryActions');
+ await expect(action).toBeVisible();await action.focus();await expect(action).toBeFocused();
+ await page.evaluate(()=>{const original=selectedNightSummary;selectedNightSummary=(...args)=>original(...args)+'\nFixture revised plan';pauseNightPlanPreview('live',true)});
+ await expect(preview).toBeHidden();await expect(dialog.locator('[data-status]')).toContainText('Roster changed. Refresh');
+ await expect(refresh).toBeFocused({timeout:1500});
+ const visible=await actions.evaluate(el=>[...el.querySelectorAll('button')].filter(b=>b.getClientRects().length).map(b=>b.textContent));
+ expect(visible).toEqual(['Refresh roster']);
+ for(const field of ['image','text','link','copy','email'])await expect(dialog.locator(`[data-${field}]`)).toBeDisabled();
+ const box=await refresh.boundingBox(),group=await actions.boundingBox();expect(box.width).toBeCloseTo(group.width,0);
+ await page.screenshot({path:info.outputPath('share-recovery-only.png')});
+ await refresh.press('Enter');await expect(preview).toContainText('Fixture revised plan');await expect(action).toBeEnabled();await expect(action).toBeVisible();
+ expect(await page.evaluate(()=>[shareRequests.length,copyLinkRequests.length,shareWrites])).toEqual([0,0,0]);await expect(dialog.locator('time')).toHaveAttribute('datetime',date);
+});

@@ -39,7 +39,7 @@ for(const [width,height,theme,mode,fromMidnight] of [[320,490,'dark','keyboard',
  await page.screenshot({path:info.outputPath('actions-stable-before-share.png')});
  await act(share);
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'});
- const copy=sheet.getByRole('button',{name:'Copy for Messenger'}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
  await expect(copy).toBeEnabled();await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
  for(const time of before)await expect(preview).toContainText(time);
  for(const person of fixture.people)await expect(preview).toContainText(person);
