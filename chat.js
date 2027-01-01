@@ -449,7 +449,7 @@ function chatInboxItems(inbox){
 function chatDispatchOverview(inbox){
   if(!window.dispatchEvent||typeof CustomEvent!=='function')return;
   var conversations=chatInboxItems(inbox);
-  var members=(chatState.overviewLoadedAt?chatRosterDirectory():[]).map(function(entry){return{personKey:entry.person_key,displayName:entry.display_name,initial:chatInitial(entry.display_name),available:!!(entry.registered&&entry.preferred_user_id)}});
+  var members=(chatState.overviewLoadedAt?chatPickerDirectory():[]).map(function(entry){return{personKey:entry.person_key,displayName:entry.display_name,initial:chatInitial(entry.display_name),available:!!(entry.registered&&entry.preferred_user_id)}});
   window.dispatchEvent(new CustomEvent('roster:chat-overview',{detail:{conversations:conversations,members:members,unreadOnly:inbox.unreadOnly}}));
 }
 function chatRefreshInbox(){
@@ -588,11 +588,16 @@ function chatRosterDirectory(){
     return{person_key:personKey,display_name:chatDisplayName(personKey),preferred_user_id:entry.preferred_user_id||null,registered:!!entry.registered};
   });
 }
+// Prioritise selectable recipients in the picker only; preserve roster order
+// within each group and the existing registered/preferred-user eligibility.
+function chatPickerDirectory(){
+  return chatRosterDirectory().sort(function(a,b){return Number(!!(b.registered&&b.preferred_user_id))-Number(!!(a.registered&&a.preferred_user_id))});
+}
 function chatRenderNewConversationMembers(){
   var host=chatEl('chatMemberPicker'),status=chatEl('chatMemberPickerStatus'),retry=chatEl('chatMemberPickerRetry');
   if(!host||!status||!retry)return;
   var ready=!!chatState.overviewLoadedAt,waiting=!!chatState.pickerRequest&&!ready;
-  var entries=ready?chatRosterDirectory():[];
+  var entries=ready?chatPickerDirectory():[];
   host.hidden=!entries.length;
   var message=ready?(entries.length?'Choose a nurse.':'No other nurses are currently in the roster.'):waiting?'Loading nurses…':chatState.pickerFailed?'Could not load nurses. Try again.':'';
   if(status.textContent!==message)status.textContent=message;
