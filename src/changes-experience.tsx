@@ -60,7 +60,7 @@ type RoleOverride = {
 
 type SevenNurseReview = {
   date: string; ready: boolean; saved: boolean; drawSaved: boolean;
-  theatre: { key: string; label: string; name: string; period: string }[];
+  theatre: { key: string; label: string; name: string; period: string; breakDetail?: string }[];
   pager: string[]; periods: string[];
 };
 
@@ -533,6 +533,12 @@ function AssignmentPerson({ name, mine, period }: { name: string; mine?: string;
   </span>;
 }
 
+function AssignmentTiming({ text }: { text: string }) {
+  // A clock range is one visual unit, especially with larger mobile text.
+  return <small>{text.split(/(\d{2}:\d{2}–\d{2}:\d{2})/g).map((part, index) =>
+    /^\d{2}:\d{2}–\d{2}:\d{2}$/.test(part) ? <bdi className="assignmentTimeRange" key={index}>{part}</bdi> : part
+  )}</small>;
+}
 function SevenNurseAssignmentReview({ review, mine }: { review?: SevenNurseReview | null; mine?: string }) {
   if (!review) return null;
   const pagerAction = <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>;
@@ -543,7 +549,7 @@ function SevenNurseAssignmentReview({ review, mine }: { review?: SevenNurseRevie
     <dl className="sevenAssignmentGroups">
       {['first','second'].map(part => {
         const rows = review.theatre.filter(row => row.key.startsWith(part));
-        return <div key={part}><dt>{part === 'first' ? 'First Part theatre' : 'Second Part theatre'}<small>{rows[0]?.period}</small></dt><dd>{rows.map(row => <AssignmentPerson key={row.key} name={row.name || 'Choose cover above'} mine={mine} />)}</dd></div>;
+        return <div key={part}><dt>{part === 'first' ? 'First Part theatre' : 'Second Part theatre'}<AssignmentTiming text={[rows[0]?.period ? 'Duty '+rows[0].period : '', rows[0]?.breakDetail].filter(Boolean).join('\n')} /></dt><dd>{rows.map(row => <AssignmentPerson key={row.key} name={row.name || 'Choose cover above'} mine={mine} />)}</dd></div>;
       })}
       <div>
         <dt>Labour Ward / Pager<small>{review.drawSaved ? 'Pager times are saved' : 'Three nurses share the night'}</small></dt>
@@ -1253,7 +1259,8 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : overtimeFull ? 'Add overtime · Max 7' : 'Add overtime'}</span>
+        <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
+        {overtimeFull && <small className="staffingCapacityNote" aria-hidden="true">Max 7 nurses</small>}
         {summary && <span id={mode + 'Recorded'} className="tw:sr-only">{summary}</span>}
       </Pressable>
     </div>
@@ -1446,6 +1453,6 @@ export function renderChangesExperience(model: ChangesExperience) {
     active.closest<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight === model.date &&
     !model.allocations.some(row => row.key === active.dataset.finalAllocation) ? active : undefined;
   rootFor('allocationList')?.render(<AllocationList model={model} replacedFocus={replacedFocus} />);
-  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<small>{row.detail}</small></dt><dd>{(row.label.endsWith("part theatre") ? row.value.split(" + ") : [row.value]).map(name => <AssignmentPerson key={name} name={name} mine={model.highlightedName} />)}</dd></div>)}</dl></section> : null);
+  rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<AssignmentTiming text={row.detail} /></dt><dd>{(row.label.endsWith("part theatre") ? row.value.split(" + ") : [row.value]).map(name => <AssignmentPerson key={name} name={name} mine={model.highlightedName} />)}</dd></div>)}</dl></section> : null);
   if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }

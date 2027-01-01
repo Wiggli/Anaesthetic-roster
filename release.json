@@ -1,9 +1,10 @@
 {
-  "version": "98.11",
+  "version": "98.12",
   "date": "1 January 2027",
-  "title": "Clearer team duty and break times",
+  "title": "Clearer assignment timing in Changes",
   "changes": [
-    "Separate overnight theatre duty times from the usual evening breaks on Night."
+    "Distinguish duty and usual break times while reviewing assignments.",
+    "Keep the seven-nurse limit visible beneath the overtime action."
   ],
   "update_policy": "quiet"
 }
