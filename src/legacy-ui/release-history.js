@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["96.2","1 January 2027","Practical Actions",["Prioritise staffing and chat."],"quiet"],
   ["96.1","1 January 2027","Compact Changes",["Show staffing actions sooner."],"quiet"],
   ["96.0","1 January 2027","Overtime names",["Find names as you type."],"quiet"],
   ["95.2","1 January 2027","Activity",["Show change count."],"quiet"],

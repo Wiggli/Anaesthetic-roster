@@ -93,6 +93,15 @@
 #quickActionsSheet .quickPrimaryCopy strong,#quickActionsSheet .quickCompactAction strong,#quickActionsSheet .quickReviewCopy strong{font-size:var(--unified-type-body);line-height:1.4}
 #quickActionsSheet .quickReviewAction{min-height:52px;padding:10px 14px;gap:12px;border-radius:var(--unified-radius-card);box-shadow:none}
 #quickActionsSheet .quickReviewCopy{gap:2px}
+/* Keep critical cover guidance explicit, compact and aligned with the dated actions. */
+#quickActionsSheet .nightRecommendedQuickAction[data-recommendation="cover-critical"] {
+  margin: 0 0 8px; width: 100%; padding: 8px 12px; min-height: 52px;
+  color: var(--text-primary); border: 1px solid color-mix(in srgb, var(--status-warning) 45%, var(--border-subtle));
+  background: color-mix(in srgb, var(--status-warning) 8%, var(--surface-secondary));
+}
+#quickActionsSheet .nightRecommendedQuickAction[data-recommendation="cover-critical"] b { font-size: var(--unified-type-body); }
+#quickActionsSheet .nightRecommendedQuickAction[data-recommendation="cover-critical"] small { font-size: var(--unified-type-caption); color: var(--text-secondary); opacity: 1; }
+
 #quickActionsSheet .quickReviewCopy>span{font-size:var(--unified-type-caption);line-height:1.4}
 #quickActionsSheet .quickActionsContextBar{padding:10px 14px;gap:12px}
 #quickActionsSheet .quickActionsContextBar strong,#quickActionsSheet .quickActionsContextBar b{font-size:var(--unified-type-body)}
