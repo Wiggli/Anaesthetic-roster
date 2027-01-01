@@ -1,9 +1,9 @@
 {
-  "version": "88.428",
+  "version": "88.429",
   "date": "1 January 2027",
-  "title": "Device alerts",
+  "title": "Role pickers",
   "changes": [
-    "Show removal results."
+    "Show dropdown cues."
   ],
   "update_policy": "quiet"
 }
