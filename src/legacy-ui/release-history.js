@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["95.0","1 January 2027","Pager duty",["Jump to your Pager turn."],"quiet"],
   ["94.1","1 January 2027","Share plan",["Share controls above preview."],"quiet"],
   ["94.0","1 January 2027","Overtime actions",["Review assignments from overtime."],"quiet"],
   ["93.2","1 January 2027","More room for your night",["Compact live status on small screens."],"quiet"],

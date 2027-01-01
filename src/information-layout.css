@@ -761,6 +761,9 @@
 #breaks .coverageRow { padding: 12px 14px; }
 #breaks .coverageRow > :is(span,strong,small) { min-inline-size: 0; overflow-wrap: anywhere; }
 #breaks .coverageRow > small { font-variant-numeric: tabular-nums; }
+#breaks .coverageMine { background: color-mix(in srgb,var(--accent-primary) 8%,var(--surface-secondary)); }
+#breaks .coverageMine:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: -2px; }
+#breaks .coverageYou { display:inline-block; margin-inline-start:8px; color:var(--accent-strong); font-size:inherit; font-weight:650; white-space:nowrap; }
 /* Keep full clinical names readable; turn and time share one scan line. */
 @media (max-width: 440px) {
   #breaks .coverageRow:not(.coverageMessage) {
