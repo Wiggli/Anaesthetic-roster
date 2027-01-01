@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.17","1 January 2027","Reach seven-nurse role swaps faster",["Show the existing Edit assignments control before the long saved seven-nurse review.","Keep the original cover-first workflow when assignments are still pending."],"quiet"],
   ["98.16","1 January 2027","See staffing impact before saving",["Show how many nurses would be working before saving a new absence or overtime entry.","Flag when a new absence would leave fewer than five nurses, without changing staffing or save rules."],"quiet"],
   ["98.15","1 January 2027","See your next listed role",["Off-duty nurses can see their currently listed next role or pending plan without opening another night.","Place the next listed night before the team's Pager information while keeping all existing shortcuts."],"quiet"],
   ["98.14","1 January 2027","Know which night you are returning to",["Night, Changes and Breaks show the destination date on the existing return shortcut.","Make automatic roster following clearer without adding another button.","Keep scrolling responsive after returning to a roster night."],"quiet"],

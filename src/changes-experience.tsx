@@ -1477,6 +1477,17 @@ export function renderChangesExperience(model: ChangesExperience) {
     active.closest<HTMLDialogElement>('#assignmentSheet')?.dataset.rosterNight === model.date &&
     !model.allocations.some(row => row.key === active.dataset.finalAllocation) ? active : undefined;
   rootFor('allocationList')?.render(<AllocationList model={model} replacedFocus={replacedFocus} />);
+  const roleHost = document.getElementById('nightRoleOverrideStep');
+  const coverSection = roleHost?.parentElement?.querySelector<HTMLElement>(':scope > .allocationSection');
+  const currentAssignments = document.getElementById('currentNightAssignments');
+  // A saved seven-person review can fill several phone screens. Bring the single
+  // existing swap editor before that review, without changing keyboard order or
+  // interrupting a focused editor during an incoming staffing change.
+  const editFirst = model.sevenNurseReview?.saved && model.sevenNurseReview?.ready &&
+    model.roleOverride?.mode === '7' && !model.roleOverride.notice;
+  const anchor = editFirst ? coverSection : currentAssignments;
+  if (roleHost && anchor && roleHost.parentElement === anchor.parentElement &&
+      roleHost.nextElementSibling !== anchor && !roleHost.contains(document.activeElement)) anchor.before(roleHost);
   rootFor('currentNightAssignments')?.render(model.currentAssignments?.length ? <section aria-label="Current assignments"><dl className="sevenAssignmentGroups">{model.currentAssignments.map(row => <div key={row.label + row.value}><dt>{row.label}<AssignmentTiming text={row.detail} /></dt><dd>{(row.label.endsWith("part theatre") ? row.value.split(" + ") : [row.value]).map(name => <AssignmentPerson key={name} name={name} mine={model.highlightedName} />)}</dd></div>)}</dl></section> : null);
   if (model.roleOverride) rootFor('nightRoleOverrideStep')?.render(<RoleOverrideEditor key={model.date} date={model.date} model={model.roleOverride} />);
 }
