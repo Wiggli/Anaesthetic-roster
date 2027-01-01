@@ -40,8 +40,11 @@ export function highlightProductFocus(target: HTMLElement) {
 
 export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'breaks' | 'changes' | 'updates', date: string, priority?: HTMLElement, focusBox = target, signal?: AbortSignal) {
   const selector = { today: '#datePick', breaks: '#breakDatePick', changes: '#changesDatePick', updates: '#changesDatePick' }[view];
+  let expectedScrollY = window.scrollY, scrollTakenOver = false;
   const reveal = () => {
-    if (signal?.aborted || document.activeElement !== target || document.body.dataset.view !== view ||
+    // Don't pull a nurse back to the focused control after they scroll to another task.
+    if (Math.abs(window.scrollY - expectedScrollY) > 1) scrollTakenOver = true;
+    if (scrollTakenOver || signal?.aborted || document.activeElement !== target || document.body.dataset.view !== view ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
         document.querySelector<HTMLInputElement>(selector)?.value !== date) return;
     const viewport = window.visualViewport, viewportTop = viewport?.offsetTop ?? 0;
@@ -60,6 +63,7 @@ export function revealDatedRosterTarget(target: HTMLElement, view: 'today' | 'br
     const offset = item.height > bottom - top ? item.top - top : (item.top + item.bottom - top - bottom) / 2;
     if (Math.abs(offset) > 1) {
       window.scrollBy({top: offset, behavior: 'instant'});
+      expectedScrollY = window.scrollY;
       // WebKit can deliver this scroll event after the focus highlight ends.
       // Reset the dock's position now so it won't read the jump as a swipe.
       window.dispatchEvent(new Event('roster:dock-route-settled'));

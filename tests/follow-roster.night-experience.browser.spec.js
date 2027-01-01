@@ -18,13 +18,13 @@ for(const [width,height,theme,view,phase] of [[320,560,'dark','today','current']
   setThemePreference(theme);document.body.dataset.textScale='xlarge';
   window.followRosterWrites=0;runRosterMutation=()=>{followRosterWrites++;throw Error('Unexpected mocked write')};
   setSharedSyncState('live','');render();show('today');
-  return {prior,target,month};
+  return {prior,target,month,targetLabel:fmt(target)};
  },{phase,theme});
  const act=el=>view==='today'?el.press('Enter'):el.tap();
  const planDate=page.locator('#datePick');
  await expect(planDate).toHaveValue(fixture.prior);
  const returnNight=page.locator('#smartNightBtn');
- await expect(returnNight).toHaveAccessibleName(phase==='current'?'Return to current night':phase==='next'?'Return to next roster night':'Return to latest published night');
+ await expect(returnNight).toHaveAccessibleName((phase==='current'?'Return to current night':phase==='next'?'Return to next roster night':'Return to latest published night')+' · '+fixture.targetLabel);
  await act(page.locator('#viewRosterBtn'));
  const roster=page.locator('#roster'),card=roster.locator('[data-roster-date="'+fixture.target+'"]');
  await expect(roster.getByLabel('Roster month',{exact:true})).toHaveValue(fixture.month);
@@ -37,7 +37,7 @@ for(const [width,height,theme,view,phase] of [[320,560,'dark','today','current']
  await expect(date).toHaveValue(fixture.target);
  await follow.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('same-date-follow-control.png')});
- await expect(follow).toHaveAccessibleName('Follow roster automatically');
+ await expect(follow).toHaveAccessibleName('Auto-follow roster');
  await expect.poll(()=>follow.evaluate(el=>{
   const r=el.getBoundingClientRect();
   const range=document.createRange();range.selectNodeContents(el.querySelector('span')||el);
