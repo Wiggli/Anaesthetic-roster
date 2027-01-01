@@ -1150,10 +1150,10 @@ body[data-text-scale="xlarge"] .nightPlanSummaryBody:has(pre:not([hidden])) .nig
 .personalHeroSurface .personalClockExceptionCopy small{font-size:var(--unified-type-caption);letter-spacing:0;white-space:normal}
 .personalHeroSurface .personalClockExceptionCopy strong{font-size:var(--unified-type-body);line-height:1.4;white-space:normal;overflow-wrap:normal}
 .personalHeroSurface .personalClockExceptionCopy>span{font-size:var(--unified-type-caption);line-height:1.5}
-.personalPagerBrief{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-elevated);color:var(--text-primary);margin-block:12px;min-height:56px}
-.personalPagerBrief span{display:grid;gap:4px;min-width:0}
-.personalPagerBrief small{font-size:var(--unified-type-caption);color:var(--text-secondary)}
-.personalPagerBrief b{font-size:var(--unified-type-body);line-height:1.4}
+:is(.personalPagerBrief,.personalNextListedNight){display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px;border:1px solid var(--border-subtle);border-radius:12px;background:var(--surface-elevated);color:var(--text-primary);margin-block:12px;min-height:56px}
+:is(.personalPagerBrief,.personalNextListedNight) span{display:grid;gap:4px;min-width:0}
+:is(.personalPagerBrief,.personalNextListedNight) small{font-size:var(--unified-type-caption);color:var(--text-secondary)}
+:is(.personalPagerBrief,.personalNextListedNight) b{font-size:var(--unified-type-body);line-height:1.4}
 .workloadSort{flex-wrap:wrap;min-width:0}
 .workloadSort select{min-width:0;flex:1 1 140px}
 

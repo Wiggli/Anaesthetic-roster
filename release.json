@@ -1,9 +1,9 @@
 {
-  "version": "88.440",
+  "version": "89.0",
   "date": "1 January 2027",
-  "title": "Dock navigation",
+  "title": "Next listed night",
   "changes": [
-    "Easier swipes."
+    "Find your next listed night in one tap."
   ],
   "update_policy": "quiet"
 }
