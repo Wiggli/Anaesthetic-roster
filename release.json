@@ -1,10 +1,10 @@
 {
-  "version": "98.15",
+  "version": "98.16",
   "date": "1 January 2027",
-  "title": "See your next listed role",
+  "title": "See staffing impact before saving",
   "changes": [
-    "Off-duty nurses can see their currently listed next role or pending plan without opening another night.",
-    "Place the next listed night before the team's Pager information while keeping all existing shortcuts."
+    "Show how many nurses would be working before saving a new absence or overtime entry.",
+    "Flag when a new absence would leave fewer than five nurses, without changing staffing or save rules."
   ],
   "update_policy": "quiet"
 }

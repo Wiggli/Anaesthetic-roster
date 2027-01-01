@@ -340,6 +340,10 @@
 }
 :is(#changes,.pagerDrawSheet) .assignmentSelectedName[hidden] { display:none; }
 #changes .staffingRetryArea { display: grid; gap: 6px; min-width: 0; }
+#changes .staffingImpact { margin: 0; color: var(--text-secondary); font-size: max(14px, var(--unified-type-caption)); line-height: 1.4; overflow-wrap: anywhere; }
+#changes .staffingImpact strong { color: var(--text-primary); font-weight: 650; white-space: nowrap; }
+#changes .staffingImpactCover { display: inline-block; max-width: 100%; color: var(--status-warning); font-weight: 600; }
+
 #changes .staffingRetryArea .formMessage:empty { margin: 0; padding: 0; min-height: 0; border: 0; }
 #changes .staffingRetryArea button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
 #assignmentSheet .nightRoleEditor .staffingRetryArea button:disabled { background: var(--apple-disabled-fill); color: var(--apple-disabled-label); }
