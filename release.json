@@ -1,9 +1,9 @@
 {
-  "version": "88.427",
+  "version": "88.428",
   "date": "1 January 2027",
-  "title": "Plan comparison",
+  "title": "Device alerts",
   "changes": [
-    "Make changed names readable."
+    "Show removal results."
   ],
   "update_policy": "quiet"
 }

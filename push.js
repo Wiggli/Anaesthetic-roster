@@ -14,6 +14,7 @@ var pushState={
   devicesOwner:null,
   devicesStatus:"idle",
   devicesRevision:0,
+  deviceRemoval:null,
   startTimer:null,
   pendingRosterAlert:null,
   promptTimer:null,
@@ -44,6 +45,7 @@ function pushSetBusy(busy){
   pushState.busy=!!busy;
   ['pushEnableBtn','pushDisableBtn','pushTeamToggle','pushPrivateToggle','pushMentionToggle','pushRosterToggle','pushAccessRequestToggle'].forEach(function(id){var el=pushEl(id);if(el)el.disabled=!!busy});
   Array.prototype.forEach.call((pushEl('pushNotificationCard')||document).querySelectorAll('[data-push-mute]'),function(button){button.disabled=!!busy});
+  Array.prototype.forEach.call((pushEl('pushDeviceList')||document).querySelectorAll('[data-push-device]'),function(button){button.setAttribute('aria-disabled',busy?'true':'false')});
 }
 function pushPromptKey(){return'anaes_push_prompt_v37_25'}
 function pushValueSeenKey(){return'anaes_push_value_seen_v37_94'}
@@ -131,7 +133,8 @@ function pushRenderDevices(){
     var meta=document.createElement('small');meta.textContent='Last active '+new Date(device.updated_at||device.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
     copy.appendChild(name);copy.appendChild(meta);
     var remove=document.createElement('button');remove.type='button';remove.className='pushDeviceRemove';remove.textContent='Remove';remove.setAttribute('aria-label','Remove '+name.textContent+' from notifications');
-    remove.onclick=function(){pushRemoveDevice(device.id,device.endpoint)};
+    remove.dataset.pushDevice=device.id;remove.setAttribute('aria-disabled',pushState.busy?'true':'false');
+    remove.onclick=function(){pushRemoveDevice(device.id,device.endpoint,name.textContent,remove)};
     row.appendChild(copy);row.appendChild(remove);host.appendChild(row);
   });
 }
@@ -231,9 +234,12 @@ async function pushLoadPreferences(){
 }
 function pushResetDevices(){
   pushState.devices=[];pushState.devicesOwner=null;pushState.devicesStatus='idle';pushState.devicesRevision++;
+  var feedback=pushEl('pushRemoveFeedback');if(feedback)feedback.textContent='';
+  if(pushState.deviceRemoval){pushState.deviceRemoval=null;pushSetBusy(false)}
 }
 async function pushLoadDevices(){
   var client=pushClient(),user=pushUser();if(!client||!user)return false;
+  if(pushState.devicesOwner&&pushState.devicesOwner!==user.id)pushResetDevices();
   var revision=++pushState.devicesRevision;
   pushState.devicesOwner=user.id;pushState.devicesStatus='loading';pushRenderDevices();
   function current(){return pushUser()&&pushUser().id===user.id&&pushState.devicesRevision===revision}
@@ -378,20 +384,44 @@ async function pushMuteTeam(mode){
   }catch(error){pushSetMuteFeedback('Could not save the Team chat setting. Try again.',true)}
   finally{pushSetBusy(false);pushRender()}
 }
-async function pushRemoveDevice(id,endpoint){
-  var client=pushClient();if(!client||!id||pushState.busy)return;
-  pushSetBusy(true);
+async function pushRemoveDevice(id,endpoint,label,button){
+  var client=pushClient(),user=pushUser();if(!client||!user||!id||pushState.busy||pushState.devicesOwner!==user.id||pushState.devicesStatus!=='ready')return;
+  var operation={},previous=document.activeElement===button?button:null,removed=false,local=endpoint&&endpoint===pushCurrentEndpoint();
+  pushState.deviceRemoval=operation;
+  function current(){return pushState.deviceRemoval===operation&&pushUser()&&pushUser().id===user.id}
+  var feedback=pushEl('pushRemoveFeedback');
+  function report(message){if(current()&&feedback)feedback.textContent=message}
+  pushSetBusy(true);report('Removing '+label+'…');
   try{
-    var user=pushUser();if(!user)throw new Error('Authentication required');
-    var result=await client.from('push_subscriptions').delete().eq('id',id).eq('user_id',user.id);if(result.error)throw result.error;
-    if(endpoint&&endpoint===pushCurrentEndpoint()&&pushState.subscription){
+    var result=await client.from('push_subscriptions').delete().eq('id',id).eq('user_id',user.id);
+    if(!current())return;
+    if(result.error)throw result.error;
+    if(local&&endpoint===pushCurrentEndpoint()&&pushState.subscription){
       try{await pushState.subscription.unsubscribe()}catch(error){}
+      if(!current())return;
       pushState.subscription=null;
     }
-    await pushLoadDevices();pushSetStatus('Notification device removed.',false);
-  }catch(error){pushSetStatus('That notification device could not be removed.',true)}
-  finally{pushSetBusy(false);pushRender()}
+    await pushLoadDevices();
+    if(!current())return;
+    removed=true;
+    report(label+' removed from notifications.');
+    if(local)pushSetDeviceFeedback('enable','Notification registration removed.');
+  }catch(error){report('Could not remove '+label+'. Try again.')}
+  finally{
+    if(pushState.deviceRemoval===operation){
+      var sameAccount=current(),restore=sameAccount&&previous&&(document.activeElement===document.body||document.activeElement===previous);
+      pushState.deviceRemoval=null;pushSetBusy(false);
+      if(sameAccount){
+        pushRender();
+        if(restore){
+          var next=local&&removed?pushEl('pushEnableBtn'):removed?feedback&&feedback.closest('details').querySelector('summary'):Array.prototype.find.call(pushEl('pushDeviceList').querySelectorAll('[data-push-device]'),function(el){return el.dataset.pushDevice===String(id)});
+          if(next&&next.getClientRects().length)next.focus();
+        }
+      }else if(feedback)feedback.textContent='';
+    }
+  }
 }
+
 function pushRosterReady(){
   var profile=pushProfile();
   return !!(pushUser()&&profile&&profile.active!==false&&!document.body.matches('.authPending,.dataRefreshing')&&typeof initialNightChosen!=='undefined'&&initialNightChosen);

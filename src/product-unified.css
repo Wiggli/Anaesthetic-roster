@@ -613,6 +613,7 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushMuteFeedback.error { font-weight: 650; }
 .pushMuteLabel { width: 100%; color: var(--liquid-secondary); font-size: var(--unified-type-caption); }
 .pushMuteActions button, .pushDeviceRemove { min-height: 44px; padding: 8px; border: 0; background: var(--unified-soft); color: var(--liquid-accent-strong); font-size: var(--unified-type-caption); }
+.pushDeviceRemove[aria-disabled='true'] { opacity: .6; cursor: default; }
 /* Keep notification labels readable beside their switches, with full-width help on compact phones. */
 .accountNotificationPage .pushPreferenceRows > label b { color: var(--liquid-label); }
 .accountNotificationPage .pushPreferenceRows > label small, .accountNotificationPage .settingsSwitchState { font-weight: 400; }
