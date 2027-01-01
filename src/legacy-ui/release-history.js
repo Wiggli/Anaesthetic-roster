@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["88.413","1 January 2027","Timeline controls",["Clearer, larger timeline controls."],"quiet"],
   ["88.412","1 January 2027","Pager start changes",["Show old and new saved Pager start."],"quiet"],
   ["88.411","1 January 2027","Roster actions first",["Keep staffing, breaks and sharing above the AI shortcut."],"quiet"],
   ["88.410","31 December 2026","Pager draft clarity",["Identify unavailable nurses in stale Pager drafts."],"quiet"],

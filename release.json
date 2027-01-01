@@ -1,9 +1,9 @@
 {
-  "version": "88.412",
+  "version": "88.413",
   "date": "1 January 2027",
-  "title": "Pager start changes",
+  "title": "Timeline controls",
   "changes": [
-    "Show old and new saved Pager start."
+    "Clearer, larger timeline controls."
   ],
   "update_policy": "quiet"
 }
