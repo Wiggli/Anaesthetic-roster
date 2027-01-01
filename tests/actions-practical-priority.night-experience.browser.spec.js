@@ -33,15 +33,18 @@ for(const [width,height,theme,mode,fallback] of [[320,510,'dark','keyboard',fals
  console.log('Actions geometry:',width,fallback,JSON.stringify(initial.rows));
  for(const row of initial.rows.slice(0,4)){expect(row.height,row.label).toBeGreaterThanOrEqual(44);expect(row.width,row.label).toBeGreaterThanOrEqual(44);expect(row.fullyVisible,row.label).toBe(true)}
  expect(initial.rows[4].top).toBeGreaterThanOrEqual(initial.rows[3].bottom);
- expect(initial.rows[5].top).toBeGreaterThanOrEqual(initial.rows[4].bottom);
+ expect(initial.rows[4].top).toBeGreaterThanOrEqual(initial.rows[5].bottom);
  await overtime.focus();
  await page.evaluate(date=>{nightOvertime[date]=[{id:'arrived-cover',nurse_name:'Fixture Relief Arrival'}];lastSuccessfulSyncAt=appNow().toISOString();render()},date);
  await expect(sheet.locator(fallback?'#quickActionsFallbackStaffing':'.quickContextPlan')).toContainText('6 nurses');
  await expect(overtime).toBeFocused();await expect(assistant).toHaveCount(1);
- const updated=await metrics();expect(updated.rows[4].top).toBeGreaterThanOrEqual(updated.rows[3].bottom);
+ const updated=await metrics();expect(updated.rows[4].top).toBeGreaterThanOrEqual(updated.rows[5].bottom);
  if(mode==='keyboard'){
   await page.keyboard.press('Tab');await expect(breaks).toBeFocused();
   await page.keyboard.press('Tab');await expect(share).toBeFocused();
+  for(const name of ['Full roster','Chat','New private message','Share the app']){
+   await page.keyboard.press('Tab');await expect(sheet.getByRole('button',{name,exact:true})).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   const commands=sheet.locator('#nightCommandLauncher');
   if(await commands.count() && await commands.evaluate(b=>b===document.activeElement)){await expect(commands).toBeFocused();await page.keyboard.press('Tab')}

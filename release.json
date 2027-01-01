@@ -1,9 +1,9 @@
 {
-  "version": "96.1",
+  "version": "96.2",
   "date": "1 January 2027",
-  "title": "Compact Changes",
+  "title": "Practical Actions",
   "changes": [
-    "Show staffing actions sooner."
+    "Prioritise staffing and chat."
   ],
   "update_policy": "quiet"
 }
