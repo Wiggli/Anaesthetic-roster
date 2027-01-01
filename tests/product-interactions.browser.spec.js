@@ -2928,7 +2928,7 @@ for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Cha
  expect(await page.evaluate(()=>readableStaffWrites)).toBe(0);
 });
 
-for(const [width,height,theme,mode] of [[320,420,'dark','focus'],[320,490,'dark','team'],[440,620,'light','team']])test(`Night Colleague reveals the selected assignment with an Undo receipt ${mode} ${width}×${height} @iphone`,async({page},info)=>{
+for(const [width,height,theme,mode] of [[320,395,'dark','focus'],[320,420,'dark','focus'],[320,420,'light','focus'],[440,420,'dark','focus'],[320,490,'dark','team'],[440,620,'light','team']])test(`Night Colleague reveals the selected assignment with an Undo receipt ${mode} ${width}×${height} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(({theme,mode,periods})=>{
   rotationVersions=[periods[0],{...periods[1],second1:'Fixture Review Nurse',second2:'Anna Maria Fixture Colleague'}];
@@ -2965,14 +2965,18 @@ for(const [width,height,theme,mode] of [[320,420,'dark','focus'],[320,490,'dark'
   return {top,bottom,first:r.top,last:r.bottom,hit:[r.top+3,r.bottom-3].every(y=>el.contains(document.elementFromPoint(r.x+r.width/2,y)))};
  };
  const describe=async target=>{const r=await target.evaluate(geometry);return r.hit&&r.first>=r.top-1&&r.last<=r.bottom+1?'visible':JSON.stringify(r);};
- const revealed=width===320?person:row;
+ const revealed=width===320||height<=430?person:row;
  await page.screenshot({path:info.outputPath('colleague-with-receipt.png')});
  await expect.poll(()=>describe(revealed)).toBe('visible');
  if(mode==='focus'){
   await page.getByRole('button',{name:'Back to Focus',exact:true}).press('Enter');
   await expect(opener).toBeFocused();
   await page.screenshot({path:info.outputPath('back-to-focus-with-receipt.png')});
+  await expect.poll(()=>describe(opener.locator('b'))).toBe('visible');
   await expect.poll(()=>describe(opener.locator('small'))).toBe('visible');
+  await expect(receipt).toBeVisible();
+  expect(await receipt.evaluate(b=>{const r=b.getBoundingClientRect();return r.height>=44&&r.width>=44&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})).toBe(true);
+  await expect(page.locator('#toast time')).toHaveAttribute('datetime',date);
   await expect.poll(()=>opener.evaluate(el=>{
    const r=el.getBoundingClientRect();
    return [r.top+5,r.top+43].every(y=>el.contains(document.elementFromPoint(r.left+r.width/2,y)));
