@@ -1,4 +1,4 @@
-import { useProductReducedMotion } from './product-motion';
+import { highlightProductFocus, revealDatedRosterTarget, useProductReducedMotion } from './product-motion';
 import { GlassSurface } from './ui-system';
 import { LayoutGroup, motion } from 'motion/react';
 import { createRoot } from 'react-dom/client';
@@ -43,6 +43,7 @@ function readAdminRail(): ChromeRail | undefined {
 }
 
 const rosterDateControls: Record<string, string> = { today: 'datePick', changes: 'changesDatePick', updates: 'changesDatePick', breaks: 'breakDatePick' };
+const dateJumpTargets = { today: 'nightSelectedDateControl', changes: 'changesSelectedDateControl', breaks: 'breaksSelectedNightControl' } as const;
 const compactDateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
 function rosterDateControl(view: string) {
@@ -120,6 +121,8 @@ function ScrollGlassChrome() {
   const frame = useRef<number | null>(null);
   const visibleRef = useRef(false);
   const [visible, setVisible] = useState(false);
+  const dateJumpRef = useRef(false);
+  const [dateJumpVisible, setDateJumpVisible] = useState(false);
   const [model, setModel] = useState<ChromeModel>(() => readModel());
   const modelKey = useMemo(
     () => model.view + ':' + model.mode + ':' + model.title + ':' + (model.subtitle || '') + ':' + (model.rosterDate || '') + ':' +
@@ -164,6 +167,11 @@ function ScrollGlassChrome() {
       const dateCovered = Boolean(dateControl && dateControl.value === model.rosterDate &&
         dateControl.getBoundingClientRect().top < root.getBoundingClientRect().bottom);
       root.toggleAttribute('data-roster-date-visible', dateCovered);
+      const dateJump = Boolean(dateCovered && model.view in dateJumpTargets && !document.body.classList.contains('authPending'));
+      if (dateJumpRef.current !== dateJump) {
+        dateJumpRef.current = dateJump;
+        setDateJumpVisible(dateJump);
+      }
       root.setAttribute('data-mode', model.mode);
 
       const rail = root.querySelector<HTMLElement>('.scrollGlassRail');
@@ -174,7 +182,7 @@ function ScrollGlassChrome() {
 
       const interactive = model.mode === 'rail' && Boolean(model.rail) && progress > 0.66;
       root.style.pointerEvents = interactive ? 'auto' : 'none';
-      root.setAttribute('aria-hidden', interactive ? 'false' : 'true');
+      root.setAttribute('aria-hidden', interactive || dateJump ? 'false' : 'true');
     };
     const scheduleScroll = () => {
       if (frame.current !== null) return;
@@ -231,10 +239,22 @@ function ScrollGlassChrome() {
   };
   const releaseRailTouch = () => barRef.current?.removeAttribute('data-glass-touching');
 
+  function returnToDateControls() {
+    const view = model.view as keyof typeof dateJumpTargets;
+    const date = model.rosterDate;
+    const target = document.getElementById(dateJumpTargets[view]);
+    if (!dateJumpRef.current || !date || !target || !target.getClientRects().length ||
+        document.body.dataset.view !== view || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]') || rosterDateControl(view)?.value !== date) return;
+    target.focus({preventScroll: true});
+    highlightProductFocus(target);
+    revealDatedRosterTarget(target, view, date);
+  }
+
   return <header
     ref={barRef}
     className={'scrollGlassHeader scrollGlass-' + model.view + ' scrollGlassMode-' + model.mode}
-    aria-hidden="true"
+    aria-hidden={!dateJumpVisible}
     hidden={!visible}
   >
     {visible && model.mode !== 'off' && <GlassSurface className="scrollGlassMaterial" aria-hidden="true" />}
@@ -247,8 +267,14 @@ function ScrollGlassChrome() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reducedMotion ? 0 : 0.14 }}
         >
-          <span>{model.title}</span>
-          {model.rosterDate && <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>}
+          <span aria-hidden="true">{model.title}</span>
+          {model.rosterDate && (model.view in dateJumpTargets
+            ? <button type="button" className="scrollGlassDateJump" disabled={!dateJumpVisible}
+                aria-label={compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z')) + ' · Return to date controls'}
+                onClick={returnToDateControls}>
+                <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>
+              </button>
+            : <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>)}
         </motion.span>
       </div>}
       {model.mode === 'rail' && model.rail && <LayoutGroup id="scroll-glass-rail-admin">

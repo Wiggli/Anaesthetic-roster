@@ -1,9 +1,9 @@
 {
-  "version": "98.2",
+  "version": "98.3",
   "date": "1 January 2027",
-  "title": "Find yourself in Assignments",
+  "title": "Tap the scrolled date",
   "changes": [
-    "Highlight your own name in the dated team plan."
+    "Return to date controls from Night, Changes or Breaks."
   ],
   "update_policy": "quiet"
 }
