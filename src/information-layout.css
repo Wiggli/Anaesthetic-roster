@@ -331,6 +331,15 @@
   background-position: calc(100% - 13px) calc(50% - 2px),calc(100% - 8px) calc(50% - 2px);
   background-size:5px 5px,5px 5px; background-repeat:no-repeat;
 }
+/* The themed field surface clears the older layered background image.
+   Restore the dropdown cue in the existing assignment-picker gutter. */
+#changes :is(.nightRoleEditor, #allocationList) select:not(:disabled) {
+  padding-inline-end: 35px;
+  background-image: linear-gradient(45deg,transparent 50%,var(--text-secondary) 50%),
+    linear-gradient(135deg,var(--text-secondary) 50%,transparent 50%);
+  background-position: calc(100% - 17px) calc(50% - 2px),calc(100% - 12px) calc(50% - 2px);
+  background-size:5px 5px,5px 5px; background-repeat:no-repeat;
+}
 #changes .staffingSheetBody .assignmentSelectedName { margin-top:0; }
 #changes .staffingSheetHeader h3 { margin: 0; font-size: var(--unified-type-title); }
 @media (max-width: 480px) and (max-height: 650px) {
