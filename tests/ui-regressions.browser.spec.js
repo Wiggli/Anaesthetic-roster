@@ -1900,7 +1900,7 @@ for(const [width,theme,recovers] of [[320,'dark',true],[440,'light',false]])test
 });
 
 for(const [width,mode,refreshed] of [[320,'absence',false],[440,'overtime',false],[320,'absence',true],[440,'overtime',true]])test(`removing staffing reports whether the list refreshed ${mode} ${refreshed} @iphone`,async({page})=>{
- await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+ await page.setViewportSize({width,height:844});await page.emulateMedia({reducedMotion:'reduce'});await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());await ready(page);
  const info=await page.evaluate(({mode,refreshed})=>{
   setThemePreference(mode==='absence'?'dark':'light');currentUser={id:'fixture-removal',email:'review@example.test'};
   const date=cur().date, name=mode==='absence'?activeNames(cur())[0]:'Fixture Cover Nurse';
@@ -1935,6 +1935,7 @@ for(const [width,mode,refreshed] of [[320,'absence',false],[440,'overtime',false
   await expect(next).toBeInViewport();
  }else{
   await expect(toast).toContainText('Removal saved. The roster list hasn’t refreshed yet.');
+  await expect(page.locator('#syncStatus')).toContainText(info.promptDate);
   await expect(toast.getByRole('button',{name:'Undo',exact:true})).toBeHidden();
   await expect(record).toHaveCount(1);
  }
@@ -1949,7 +1950,7 @@ for(const [width,mode,refreshed] of [[320,'absence',false],[440,'overtime',false
 });
 
 test('a late staffing removal does not update another account @iphone',async({page})=>{
- await page.setViewportSize({width:390,height:844});await ready(page);
+ await page.setViewportSize({width:390,height:844});await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());await ready(page);
  await page.evaluate(()=>{
   currentUser={id:'fixture-first',email:'review@example.test'};
   nightOvertime[cur().date]=[{id:'test-record',nurse_name:'Fixture Cover Nurse'}];

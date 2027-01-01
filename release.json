@@ -1,9 +1,9 @@
 {
-  "version": "88.414",
+  "version": "88.415",
   "date": "1 January 2027",
-  "title": "Notification settings",
+  "title": "Dated removal",
   "changes": [
-    "Clearer alerts and device retries."
+    "Dated removals."
   ],
   "update_policy": "quiet"
 }

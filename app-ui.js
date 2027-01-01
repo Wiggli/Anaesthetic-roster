@@ -1,6 +1,6 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"88.414","date":"1 January 2027","title":"Notification settings","changes":["Clearer alerts and device retries."],"policy":"quiet"}];
-/* Anaesthetic Night Roster V88.414 interface, staffing, allocation and PWA features. */
+var RELEASE_HISTORY=[{"version":"88.415","date":"1 January 2027","title":"Dated removal","changes":["Dated removals."],"policy":"quiet"}];
+/* Anaesthetic Night Roster V88.415 interface, staffing, allocation and PWA features. */
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -503,7 +503,7 @@ function installGuideSteps(){
   else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
   else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
   else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-  return'<div class="installGuideHero"><img src="icon-192.png?v=88.414" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+  return'<div class="installGuideHero"><img src="icon-192.png?v=88.415" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
   if(!deferredInstallPrompt){showInstallGuide();return}
@@ -2733,7 +2733,7 @@ async function removeStaffingRecord(mode,id){
 	if(!confirm('Remove '+name+' from the '+mode+' list for '+fmt(date)+'?'))return;
 	var user=currentUser,session=startupAttempt,sameSession=()=>user===currentUser&&session===startupAttempt;
 	var gone=()=>!rows(date).some(row=>String(row.id)===String(id));
-	pendingRemovals[id]=true;setSync('saving',absence?'Removing absence':'Removing overtime nurse');
+	pendingRemovals[id]=true;setSync('saving',(absence?'Removing absence':'Removing overtime')+' · '+fmt(date));
 	try{
 		var result=await runRosterMutation(mode+':remove:'+date+':'+id,function(commandId,expectedSyncRevision){
 			var args={p_operation_id:commandId,p_expected_sync_revision:expectedSyncRevision,p_client_version:APP_VERSION};
@@ -2749,14 +2749,14 @@ async function removeStaffingRecord(mode,id){
 		if(!already)notifyRosterUpdate('staffing',date);
 		if(!fresh){
 			scheduleSharedReload();
-			setSync('stale','Removed · refresh pending');
+			setSync('stale','Removed · '+fmt(date)+' · refresh pending');
 			toast(already?'Already removed. The roster list hasn’t refreshed yet.':'Removal saved. The roster list hasn’t refreshed yet.');
 		}else if(already)toast('Already removed. The roster list is up to date.');
 		else offerStaffingUndo(mode,date,name,absence?'Absence removed':'Overtime removed',professionalName(name)+' · '+fmt(date),(_,receipt)=>(absence?undoRemovedAbsence:undoRemovedOvertime)(date,item,receipt),sameSession,true);
 	}catch(error){
 		if(!sameSession())return;
-		setSync('error','Removal unconfirmed');
-		failedAction('The removal couldn’t be confirmed.',function(){
+		setSync('error','Removal unconfirmed · '+fmt(date));
+		failedAction('Removal for '+fmt(date)+' not confirmed.',function(){
 			if(!sameSession())return;
 			if(cur().date!==date){toast('Return to '+fmt(date)+' to review the removal.');return}
 			return removeStaffingRecord(mode,id);
