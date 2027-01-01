@@ -1,9 +1,9 @@
 {
-  "version": "88.437",
+  "version": "88.438",
   "date": "1 January 2027",
-  "title": "Pager timeline",
+  "title": "Staffing details",
   "changes": [
-    "Keep times whole."
+    "Readable actions."
   ],
   "update_policy": "quiet"
 }
