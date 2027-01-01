@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.15","1 January 2027","See your next listed role",["Off-duty nurses can see their currently listed next role or pending plan without opening another night.","Place the next listed night before the team's Pager information while keeping all existing shortcuts."],"quiet"],
   ["98.14","1 January 2027","Know which night you are returning to",["Night, Changes and Breaks show the destination date on the existing return shortcut.","Make automatic roster following clearer without adding another button.","Keep scrolling responsive after returning to a roster night."],"quiet"],
   ["98.13","1 January 2027","Review nurse swaps before saving",["See each changed assignment before entering the reason and saving.","Make theatre duty hints and the reason field easier to read."],"quiet"],
   ["98.12","1 January 2027","Clearer assignment timing in Changes",["Distinguish duty and usual break times while reviewing assignments.","Keep the seven-nurse limit visible beneath the overtime action."],"quiet"],

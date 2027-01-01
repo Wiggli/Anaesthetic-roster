@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.14","date":"1 January 2027","title":"Know which night you are returning to","changes":["Night, Changes and Breaks show the destination date on the existing return shortcut.","Make automatic roster following clearer without adding another button.","Keep scrolling responsive after returning to a roster night."],"policy":"quiet"}];
+var RELEASE_HISTORY=[{"version":"98.15","date":"1 January 2027","title":"See your next listed role","changes":["Off-duty nurses can see their currently listed next role or pending plan without opening another night.","Place the next listed night before the team's Pager information while keeping all existing shortcuts."],"policy":"quiet"}];
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -464,7 +464,7 @@ if(standalone){label='Night Roster is already installed on this device.';steps=[
 else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
 else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
 else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-return'<div class="installGuideHero"><img src="icon-192.png?v=98.14" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+return'<div class="installGuideHero"><img src="icon-192.png?v=98.15" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
 if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1998,7 +1998,18 @@ return false;
 function renderPersonalNight(base,r){
 var host=byId('personalNightCard'),notice=byId('personalAllocationNotice');if(!host||!notice)return null;
 var name=myName(),preferred=currentPrivateProfile&&currentPrivateProfile.profile_name||'',jobTitle=currentPrivateProfile&&currentPrivateProfile.job_title||'',displayName=preferred||professionalName(name)||'Choose your name',assignment=personalAllocation(base,r,name),changed=personalAssignmentChanged(base,r,name,assignment),initial=displayName.trim().charAt(0).toUpperCase()||'?',contextLabel=assignment.key==='absence'||assignment.key==='unallocated'?'Status':assignment.key==='unselected'?'Personal view':assignment.key==='fullLW'?'Coverage':assignment.key==='seventh'?'Team':'Working with',nightCopy=selectedNightCopy(base.date),nightTiming=nightDutyTiming(base.date),detail={date:base.date,displayName:displayName,jobTitle:jobTitle,avatarUrl:profileAvatarUrl||'',initial:initial,assignmentLabel:nightCopy.assignment,title:assignment.title,detail:assignment.detail||'',period:assignment.period,breakLabel:assignment.breakLabel,contextLabel:contextLabel,context:assignment.context,changedLabel:changed?nightCopy.changed:'',action:({absence:'absence',unselected:'choose',unallocated:'review',off:'team'})[assignment.key]||'role',pending:!!assignment.pending,pendingOther:professionalName(assignment.other),liveStatus:personalLiveStatus(base,assignment),dutyPart:assignment.dutyPart||'',dutyStartUtc:nightTiming.startUtc,handoverUtc:nightTiming.handoverUtc,dutyEndUtc:nightTiming.endUtc,handoverLabel:nightTiming.handoverDisplay,transitionUtc:nightTiming.transitionUtc||0,changed:changed,clockChange:clockChangeDetailFor(base.date)};
-if(name&&/^(absence|off)$/.test(assignment.key))detail.nextListedNight=R.find(n=>n.date>base.date&&nightWorkingNames(n).some(x=>sameNurse(x,name)))?.date;
+if(name&&/^(absence|off)$/.test(assignment.key)){
+var next=R.find(n=>n.date>base.date&&nightWorkingNames(n).some(x=>sameNurse(x,name)));
+if(next){
+detail.nextListedNight=next.date;
+var nextPlan=staffingPlan(next);
+if(nextPlan.count<5||nextPlan.count>7||nextPlan.requiresCoverageChoice||nextPlan.requiresSeventhDecision||nextPlan.unresolved.length)detail.nextListedRole='Plan needs review';
+else{
+var upcoming=personalAllocation(next,applyChanges(next),name);
+detail.nextListedRole=upcoming.pagerPending?'Pager times pending':upcoming.pending?'Pager part pending':/^(unallocated|off|absence)$/.test(upcoming.key)?'Assignment pending':'Listed: '+(upcoming.key==='sharedPagerThree'?upcoming.detail.split(' · ')[0]:/^(pager|reliever)$/.test(upcoming.key)?upcoming.detail:upcoming.key==='fullLW'?'Full-night Pager':upcoming.title);
+}
+}
+}
 host.dataset.nightContext=nightCopy.label;detail.pagerTimesPending=!!assignment.pagerPending||!!(assignment.pending&&(assignment.key==='pager'||assignment.key==='reliever'));
 if(assignment.key==='sharedPagerThree'&&!assignment.pagerPending){
 var names=threeWayPagerNames(r);

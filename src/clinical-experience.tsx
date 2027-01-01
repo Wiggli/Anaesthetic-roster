@@ -97,6 +97,7 @@ type NightSummary = {
 type PersonalNight = {
   allocationExplained?: boolean;
   nextListedNight?: string;
+  nextListedRole?: string;
   pagerTimeline?: { periods: string[]; mine: number; bounds?: number[] };
   pagerTimesPending?: boolean;
   cover?: boolean;
@@ -1339,6 +1340,9 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
         </span>
       </div>
 
+      {model.nextListedNight && <Pressable type="button" className="personalNextListedNight" onClick={openNextListedNight}>
+        <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b>{model.nextListedRole && <small className="personalNextListedRole">{model.nextListedRole}</small>}</span><i aria-hidden="true">›</i>
+      </Pressable>}
       {pager?.eligible && <Pressable type="button" className="personalPagerBrief" onClick={() => pagerApi.openSharedPagerEditor?.(model.date)}><span><small>{pager.title}</small><b>{pager.label}</b></span><i aria-hidden="true">›</i></Pressable>}
       {model.clockChange && <Pressable type="button" className="personalClockException" onClick={openClockGuide}>
         <span className="personalClockExceptionCopy"><small>Clock-change night · equal duty</small><strong>Theatre handover {model.clockChange.handoverDisplay}</strong><span>{model.clockChange.partHoursLabel} per part · {model.clockChange.totalHoursLabel} from midnight</span></span><i aria-hidden="true">›</i>
@@ -1357,9 +1361,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
         </Pressable>
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
-      {model.nextListedNight && <Pressable type="button" className="personalNextListedNight" onClick={openNextListedNight}>
-        <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b></span><i aria-hidden="true">›</i>
-      </Pressable>}
+
       {model.action === 'absence' || model.action === 'team'
         ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
             <summary>Team timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} />
