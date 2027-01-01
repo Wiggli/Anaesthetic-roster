@@ -1,0 +1,62 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const periods=require('./fixtures/establishment-periods.json');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,mode,size] of [[320,490,'dark','keyboard',5],[375,590,'light','touch',5],[440,620,'light','keyboard',6],[812,390,'dark','touch',6]])test(`Publishing preview shows the verified period before any publication ${width} ${size} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const f=await page.evaluate(({periods,theme,width,size})=>{
+  rotationVersions=size===5?periods:[periods[0]];schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-10-12');
+  currentUserProfile.user_role='admin';currentUser={id:'fixture-publish-admin',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';
+  const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top',width<=440?'47px':'0px');root.style.setProperty('--app-safe-bottom',width<=440?'34px':'21px');
+  setSharedSyncState('live','');render();show('admin');switchAdminTab('publish',false);
+  window.fixturePublicationWrites=0;runRosterMutation=()=>{fixturePublicationWrites++;throw Error('Unexpected mocked write');};
+  const start=addDays(rosterSettings.published_until,4),end=addDays(start,28);
+  return {start,end,endLabel:fmt(end),published:rosterSettings.published_until,reference:JSON.stringify(rotationVersions)};
+ },{periods,theme,width,size});
+ const act=el=>mode==='touch'?el.tap():el.press('Enter');
+ await page.locator('#extendDate').fill(f.end);
+ const preview=page.locator('#previewExtendBtn');await preview.scrollIntoViewIfNeeded();
+ await preview.evaluate(el=>window.scrollBy({top:el.getBoundingClientRect().bottom-Math.min(innerHeight,document.querySelector('.bottom').getBoundingClientRect().top)+8,behavior:'instant'}));
+ await act(preview);
+ const status=page.locator('#extensionCheck');
+ await expect(status).toContainText('Verified successfully. 8 new roster nights are ready through '+f.endLabel);
+ await page.screenshot({path:info.outputPath('publish-immediately-after-preview.png')});
+ const rows=page.locator('#extensionPreview'),first=rows.locator('.previewRow').first(),publish=page.locator('#extendBtn');
+ await expect(rows.locator('.previewRow')).toHaveCount(8);
+ if(size===5){await expect(first).toContainText('Full-night cover');await expect(first).not.toContainText('Reliever:');}
+ else await expect(first).toContainText('Reliever:');
+ await expect(status).toBeFocused();
+ await expect.poll(()=>status.evaluate(el=>{const r=el.getBoundingClientRect();const dock=document.querySelector('.bottom').getBoundingClientRect();return r.top>=0&&r.bottom<=Math.min(dock.top,innerHeight)&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})).toBe(true);
+ await expect(rows).toHaveRole('region');await expect(rows).toHaveAccessibleName('Preview nights');
+ await status.press('Tab');await expect(rows).toBeFocused();await rows.press('ArrowDown');await expect.poll(()=>rows.evaluate(el=>el.scrollTop)).toBeGreaterThan(0);
+ await rows.press('Tab');await expect(publish).toBeFocused();
+ const cancel=page.waitForEvent('dialog').then(async d=>{const message=d.message();await d.dismiss();return message});
+ await publish.press('Enter');expect(await cancel).toContain(f.endLabel);
+ await expect(publish).toBeVisible();
+ expect(await page.evaluate(()=>[fixturePublicationWrites,rosterSettings.published_until,JSON.stringify(rotationVersions)])).toEqual([0,f.published,f.reference]);
+ await page.locator('#extendDate').fill(f.start);
+ await expect(publish).toBeHidden();await expect(rows).toBeHidden();
+ const ranges=page.locator('#adminPublish .quickRanges button');
+ expect(await ranges.evaluateAll(buttons=>buttons.every(button=>{const box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(button);return box.width>=44&&box.height>=44&&[...range.getClientRects()].every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1)}))).toBe(true);
+ await ranges.first().scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('publish-range-reflow.png')});
+ expect(await page.evaluate(()=>fixturePublicationWrites)).toBe(0);
+});
+for(const [width,height,theme] of [[320,490,'dark'],[440,620,'light']])test(`Failed publication verification stays visible but cannot publish ${width} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());await page.setViewportSize({width,height});await openReview(page);
+ await page.evaluate(({periods,theme})=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();
+  currentUserProfile.user_role='admin';currentUser={id:'fixture-publish-admin',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();
+  setThemePreference(theme);document.documentElement.style.fontSize='20px';setSharedSyncState('live','');render();show('admin');switchAdminTab('publish',false);
+  window.fixturePublicationWrites=0;runRosterMutation=()=>{fixturePublicationWrites++;throw Error('Unexpected mocked write')};verifyReference=()=>({mismatches:1});
+  byId('extendDate').value=addDays(rosterSettings.published_until,28);selectExtendDate();
+ },{periods,theme});
+ const button=page.locator('#previewExtendBtn'),status=page.locator('#extensionCheck');
+ await button.click();await expect(status).toContainText('Verification failed, so nothing can be published');await expect(status).toBeFocused();
+ await expect(page.locator('#extendBtn')).toBeHidden();
+ await expect.poll(()=>status.evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=Math.min(innerHeight,document.querySelector('.bottom').getBoundingClientRect().top)})).toBe(true);
+ await page.screenshot({path:info.outputPath('failed-publication-verification.png')});
+ expect(await page.evaluate(()=>fixturePublicationWrites)).toBe(0);
+});
