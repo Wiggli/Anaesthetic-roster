@@ -1,9 +1,9 @@
 {
-  "version": "88.426",
+  "version": "88.427",
   "date": "1 January 2027",
-  "title": "Roster preview",
+  "title": "Plan comparison",
   "changes": [
-    "Show verified roster first."
+    "Make changed names readable."
   ],
   "update_policy": "quiet"
 }
