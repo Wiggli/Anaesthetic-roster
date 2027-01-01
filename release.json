@@ -1,9 +1,9 @@
 {
-  "version": "88.417",
+  "version": "88.418",
   "date": "1 January 2027",
-  "title": "Break time",
+  "title": "Team preview",
   "changes": [
-    "Show break times."
+    "Reveal team preview."
   ],
   "update_policy": "quiet"
 }
