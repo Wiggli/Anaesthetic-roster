@@ -1,9 +1,9 @@
 {
-  "version": "90.0",
+  "version": "90.1",
   "date": "1 January 2027",
-  "title": "Share from Night",
+  "title": "Assignment actions first",
   "changes": [
-    "Open the plan preview in one tap."
+    "Find Edit assignments and Set Pager times sooner."
   ],
   "update_policy": "quiet"
 }
