@@ -19,7 +19,7 @@ var chatState={
   receivedIds:new Set(),
   unreadByConversation:{},
   readStateByConversation:{},
-  readRevision:0,
+  overviewRevision:0,
   receiptGeneration:0,
   unreadRefreshSequence:0,
   overviewLoadedAt:0,
@@ -474,19 +474,24 @@ function chatApplyOverview(data,user){
   chatState.readStateByConversation={};(Array.isArray(data.read_state)?data.read_state:[]).forEach(function(item){chatState.readStateByConversation[item.conversation_id]=Number(item.last_read_message_id||0)});
   chatState.overviewOwner=user;chatState.overviewLoadedAt=Date.now();chatUpdateNavBadge();chatRenderHome();
 }
-async function chatFetchOverview(force){
-  var client=chatClient(),user=chatUser(),revision=chatState.readRevision;
+async function chatFetchOverview(force,retried){
+  var client=chatClient(),user=chatUser(),generation=chatState.receiptGeneration,revision=chatState.overviewRevision;
   if(!force&&chatState.overviewOwner===user&&chatState.overviewLoadedAt&&Date.now()-chatState.overviewLoadedAt<OVERVIEW_TTL)return true;
   if(!client)throw new Error('Chat connection unavailable');
   var pending=chatState.overviewRequest;
-  if(!force&&pending&&pending.user===user&&pending.revision===revision)return pending.promise;
-  var request={user:user,revision:revision,sequence:++chatState.overviewSequence,promise:null};
+  if(!force&&pending&&pending.user===user&&pending.client===client&&pending.generation===generation&&pending.revision===revision)return pending.promise;
+  var request={user:user,client:client,generation:generation,revision:revision,sequence:++chatState.overviewSequence,promise:null};
   request.promise=(async function(){
     var result=await withTimeout(client.rpc('chat_overview_v2'),15000,'Chat did not respond');
-    if(chatUser()!==user)return false;
+    if(chatUser()!==user||chatClient()!==client||generation!==chatState.receiptGeneration)return false;
     if(request.sequence<chatState.overviewApplied)return true;
+    if(revision!==chatState.overviewRevision){
+      var newer=chatState.overviewRequest;
+      if(newer&&newer!==request&&newer.user===user&&newer.client===client&&newer.generation===generation&&newer.revision===chatState.overviewRevision)return newer.promise;
+      if(!retried)return chatFetchOverview(true,true);
+      chatScheduleOverviewRefresh();return false;
+    }
     if(result.error)throw result.error;
-    if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return false}
     chatState.overviewApplied=request.sequence;chatApplyOverview(result.data,user);return true;
   })();
   chatState.overviewRequest=request;
@@ -494,9 +499,9 @@ async function chatFetchOverview(force){
 }
 async function chatRefreshUnreadCounts(){
   var client=chatClient(),user=chatUser();if(!client||!user||!chatProfile()||!chatOnline())return;
-  var sequence=++chatState.unreadRefreshSequence,revision=chatState.readRevision,result=await client.rpc('chat_unread_counts');
+  var sequence=++chatState.unreadRefreshSequence,revision=chatState.overviewRevision,result=await client.rpc('chat_unread_counts');
   if(result.error||sequence!==chatState.unreadRefreshSequence||user!==chatUser()||client!==chatClient())return;
-  if(revision!==chatState.readRevision){chatScheduleOverviewRefresh();return}
+  if(revision!==chatState.overviewRevision){chatScheduleOverviewRefresh();return}
   var next={};(result.data||[]).forEach(function(row){next[row.conversation_id]=Number(row.unread_count||0)});chatState.unreadByConversation=next;chatUpdateNavBadge();if(chatVisible())chatRenderHome();
 }
 function chatScheduleOverviewRefresh(){
@@ -527,7 +532,7 @@ async function chatMarkRead(conversationId,messageId){
   if(!sameSession())return;
   current=Math.max(current,Number(chatState.readStateByConversation[conversationId]||0));
   if(target<current)return;
-  chatState.readRevision+=1;chatState.readStateByConversation[conversationId]=Math.max(current,target);var latest=chatState.latestByConversation[conversationId];if(!latest||Number(latest.id)<=target)chatState.unreadByConversation[conversationId]=0;else chatScheduleOverviewRefresh();chatUpdateNavBadge();chatRenderHome();
+  chatState.overviewRevision+=1;chatState.readStateByConversation[conversationId]=Math.max(current,target);var latest=chatState.latestByConversation[conversationId];if(!latest||Number(latest.id)<=target)chatState.unreadByConversation[conversationId]=0;else chatScheduleOverviewRefresh();chatUpdateNavBadge();chatRenderHome();
 }
 async function chatReadTeamIfAtBottom(){
   var team=chatTeamConversation(),host=chatEl('chatTeamMessages');if(!chatVisible()||document.visibilityState==='hidden'||chatState.activeThreadKind!=='team'||!team||!host||!chatNearBottom(host)||!chatState.teamMessages.length)return;
@@ -673,15 +678,20 @@ async function chatSendToConversation(conversationId,body,replyId,clientMessageI
   var row={conversation_id:conversationId,body:body};if(replyId)row.reply_to_message_id=Number(replyId);
   return client.from('chat_messages').insert(row).select(CHAT_MESSAGE_FIELDS.replace(',client_message_id','')).single();
 }
+function chatSetLatestMessage(message){
+  var latest=chatState.latestByConversation[message.conversation_id];
+  if(!latest||!chatIsNumericId(latest.id)||Number(message.id)>=Number(latest.id))chatState.latestByConversation[message.conversation_id]=message;
+}
 async function chatCompleteSend(result,kind){
+  chatState.overviewRevision++;chatSetLatestMessage(result.data);
   if(kind==='team'){
-    if(!chatIsDuplicate(chatState.teamMessages,result.data.id))chatState.teamMessages.push(result.data);chatState.latestByConversation[result.data.conversation_id]=result.data;chatRenderTeamMessages();chatScrollToBottom(chatEl('chatTeamMessages'));
+    if(!chatIsDuplicate(chatState.teamMessages,result.data.id))chatState.teamMessages.push(result.data);chatRenderTeamMessages();chatScrollToBottom(chatEl('chatTeamMessages'));
   }else{
     if(chatState.activeConversationId===result.data.conversation_id){
       if(!chatIsDuplicate(chatState.messages,result.data.id))chatState.messages.push(result.data);
       chatRenderPrivateMessages();chatScrollToBottom(chatEl('chatMessages'));
     }
-    chatState.latestByConversation[result.data.conversation_id]=result.data;chatRefreshInbox();
+    chatRefreshInbox();
   }
   try{await chatMarkRead(result.data.conversation_id,Number(result.data.id))}catch(error){}
   try{if(window.dispatchChatPush)await Promise.resolve(window.dispatchChatPush(result.data.id))}catch(error){}
@@ -808,8 +818,10 @@ async function chatDeleteActionMessage(){
   chatApplyMessageUpdate(result.data);var dialog=chatEl('chatMessageActionSheet');if(dialog&&dialog.open)dialog.close();if(typeof toast==='function')toast('Message deleted');
 }
 function chatApplyMessageUpdate(message){
-  [chatState.teamMessages,chatState.messages].forEach(function(list){var index=list.findIndex(function(item){return String(item.id)===String(message.id)});if(index>=0)list[index]=message});
-  if(chatState.latestByConversation[message.conversation_id]&&String(chatState.latestByConversation[message.conversation_id].id)===String(message.id))chatState.latestByConversation[message.conversation_id]=message;
+  var changed=false;
+  [chatState.teamMessages,chatState.messages].forEach(function(list){var index=list.findIndex(function(item){return String(item.id)===String(message.id)});if(index>=0){list[index]=message;changed=true}});
+  if(chatState.latestByConversation[message.conversation_id]&&String(chatState.latestByConversation[message.conversation_id].id)===String(message.id)){chatState.latestByConversation[message.conversation_id]=message;changed=true}
+  if(changed)chatState.overviewRevision++;
   chatRenderTeamMessages();chatRenderPrivateMessages();chatRefreshInbox();
 }
 function chatAcceptIncoming(message){
@@ -820,7 +832,8 @@ function chatAcceptIncoming(message){
   chatState.receivedIds.add(id);if(chatState.receivedIds.size>512)chatState.receivedIds.delete(chatState.receivedIds.values().next().value);
   var knownLatest=latest&&String(latest.id)===id;
   if((isTeam&&chatIsDuplicate(chatState.teamMessages,id))||(activePrivate&&chatIsDuplicate(chatState.messages,id))||(!isTeam&&!activePrivate&&knownLatest))return;
-  if(!latest||!chatIsNumericId(latest.id)||Number(id)>=Number(latest.id))chatState.latestByConversation[room]=message;
+  // Invalidate a count/overview read started before this accepted live change.
+  chatState.overviewRevision++;chatSetLatestMessage(message);
   var unread=!own&&!knownLatest&&Number(id)>Number(chatState.readStateByConversation[room]||0);
   if(isTeam){
     var host=chatEl('chatTeamMessages'),near=chatNearBottom(host),active=chatVisible()&&chatState.activeThreadKind==='team'&&document.visibilityState!=='hidden';
@@ -836,8 +849,8 @@ function chatAcceptIncoming(message){
 }
 function chatHandleIncomingMessage(payload){var message=payload&&payload.new;if(message&&message.conversation_id&&chatAcceptIncoming(message)&&message.reply_to_message_id){var targets=chatState.replyTargets;chatLoadReplyTargets([message]).then(function(){if(targets===chatState.replyTargets){chatRenderTeamMessages();chatRenderPrivateMessages()}})}}
 function chatHandleUpdatedMessage(payload){var message=payload&&payload.new;if(message&&message.id)chatApplyMessageUpdate(message)}
-function chatHandleConversationChange(payload){var conversation=payload&&payload.new;if(conversation&&conversation.id&&!chatState.conversations.some(function(item){return item.id===conversation.id}))chatState.conversations.push(conversation);chatScheduleOverviewRefresh()}
-function chatHandleDirectoryChange(){chatState.overviewLoadedAt=0;chatScheduleOverviewRefresh()}
+function chatHandleConversationChange(payload){var conversation=payload&&payload.new;if(conversation&&conversation.id&&!chatState.conversations.some(function(item){return item.id===conversation.id})){chatState.conversations.push(conversation);chatState.overviewRevision++}chatScheduleOverviewRefresh()}
+function chatHandleDirectoryChange(){chatState.overviewLoadedAt=0;chatState.overviewRevision++;chatScheduleOverviewRefresh()}
 function chatScheduleRealtimeReconnect(){
   clearTimeout(chatState.reconnectTimer);if(!chatOnline()||!chatUser()||!chatProfile())return;chatState.reconnectAttempt+=1;var delay=Math.min(10000,1500*Math.pow(2,Math.min(chatState.reconnectAttempt,3)));chatState.reconnectTimer=setTimeout(chatSubscribeRealtime,delay);
 }
