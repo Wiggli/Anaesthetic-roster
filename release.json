@@ -1,9 +1,9 @@
 {
-  "version": "88.411",
+  "version": "88.412",
   "date": "1 January 2027",
-  "title": "Roster actions first",
+  "title": "Pager start changes",
   "changes": [
-    "Keep staffing, breaks and sharing above the AI shortcut."
+    "Show old and new saved Pager start."
   ],
   "update_policy": "quiet"
 }

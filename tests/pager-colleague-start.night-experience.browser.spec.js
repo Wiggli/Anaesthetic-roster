@@ -28,11 +28,22 @@ for(const [width,height,theme,mode,fromMidnight,draft] of [[320,490,'dark','keyb
  await expect(turns).toHaveText(before);await expect(names).toHaveText(fixture.names);
  if(draft){await act(sheet.getByRole('button',{name:'Assign manually'}));const selects=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});await selects.nth(1).selectOption(fixture.rawNames[0]);const manualSave=sheet.getByRole('button',{name:'Save Pager times',exact:true});await expect(manualSave).toBeEnabled();await manualSave.focus()}
  await page.evaluate(()=>colleagueOrder());
- await expect(status).toContainText('The Pager start time changed.',{timeout:1500});await expect(close).toBeFocused();await expect(save).toHaveCount(0);await expect(sheet.getByRole('button',{name:'Save Pager times',exact:true})).toHaveCount(0);await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
+ const changedStart=fromMidnight?'23:30':'00:00',previousStart=fromMidnight?'00:00':'23:30';
+ await expect(status).toContainText(`Pager start changed from ${previousStart} to ${changedStart}.`,{timeout:1500});await expect(close).toBeFocused();await expect(save).toHaveCount(0);await expect(sheet.getByRole('button',{name:'Save Pager times',exact:true})).toHaveCount(0);await expect(sheet.locator('time')).toHaveAttribute('datetime',fixture.date);
  const review=sheet.getByRole('button',{name:draft?'Discard draft and review order':'Review saved order',exact:true});
  if(draft)await expect(status).toContainText('Your draft was not saved.',{timeout:1500});
  else await expect(status).not.toContainText('Your draft was not saved.');
- await expect(review).toBeVisible();await page.screenshot({path:info.outputPath('pager-timing-draft-conflict.png')});
+ if(width===320){
+  await page.evaluate(()=>{forcedOfflineSession=true;realtimeSubscribed=false;setSharedSyncState('offline','Showing saved roster');render();updateOfflineControls()});
+  await expect(status).toContainText('The Pager start time changed.');
+  await expect(status).not.toContainText(`to ${changedStart}`);
+  await expect(review).toHaveCount(0);await expect(save).toHaveCount(0);
+  await page.evaluate(()=>{forcedOfflineSession=false;realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');render();updateOfflineControls()});
+  await expect(status).toContainText(`Pager start changed from ${previousStart} to ${changedStart}.`);
+ }
+ await expect(review).toBeVisible();await expect(review).toHaveAccessibleDescription(new RegExp(`Pager start changed from ${previousStart} to ${changedStart}`));
+ await expect.poll(()=>review.evaluate(b=>{const r=b.getBoundingClientRect(),a=b.closest('.pagerDrawContent').getBoundingClientRect();return r.top>=a.top-1&&r.bottom<=a.bottom+1&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})).toBe(true);
+ await page.screenshot({path:info.outputPath('pager-timing-draft-conflict.png')});
  await act(review);await expect(status).toHaveText('Latest saved order');await expect(status).toBeFocused();await expect(names).toHaveText(fixture.newNames);await expect(turns).toHaveText(after);await expect(choice).toHaveValue(fromMidnight?'23:30':'00:00');await expect(save).toHaveCount(0);
  if(draft){await act(sheet.getByRole('button',{name:'Assign manually'}));const selects=sheet.getByRole('combobox',{name:/^Pager turn [1-3],/});for(const [i,name] of fixture.rawNames.entries())await expect(selects.nth(i)).toHaveValue(name);await expect(sheet.getByRole('button',{name:'Save Pager times',exact:true})).toBeDisabled();await act(sheet.getByRole('button',{name:'Cancel',exact:true}));}
  await act(close);await expect(sheet).toBeHidden();await expect(opener).toBeFocused();await expect(page.locator('#datePick')).toHaveValue(fixture.date);
