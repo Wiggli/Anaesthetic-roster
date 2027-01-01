@@ -1,9 +1,9 @@
 {
-  "version": "95.0",
+  "version": "95.1",
   "date": "1 January 2027",
-  "title": "Pager duty",
+  "title": "Pager now",
   "changes": [
-    "Jump to your Pager turn."
+    "Mark active Pager."
   ],
   "update_policy": "quiet"
 }
