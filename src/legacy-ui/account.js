@@ -194,6 +194,7 @@ function showAccountSection(section,opener,restoreHome){
   if(scroll)scroll.scrollTop=restoreHome?accountHomeScroll:0;
   window.dispatchEvent(new CustomEvent('roster:account-section',{detail:{section:key}}));
   if(key==='notifications'&&window.refreshPushSettings)window.refreshPushSettings();
+  if(key==='help')accountUpdateCheck(true);
   if(title&&(key!=='home'||restoreHome)){
     var destination=restoreHome&&accountHomeReturn&&accountHomeReturn.isConnected?accountHomeReturn:title;
     if(destination===title)title.tabIndex=-1;

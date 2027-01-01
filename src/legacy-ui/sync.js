@@ -493,8 +493,25 @@ async function showUpdate(registration){
   }
   renderPendingUpdate();renderDiagnostics();
   sessionStorage.removeItem('anaes_update_later');
-  if(sessionStorage.getItem(waitingUpdateDeferralKey())==='1'&&!updateIsAutomatic()&&!compatibilityNeedsUpdate()){renderWriteGuardState();return}
-  var banner=byId('updateBanner');if(banner)banner.classList.remove('hidden');renderWriteGuardState();
+  if(sessionStorage.getItem(waitingUpdateDeferralKey())==='1'&&!updateIsAutomatic()&&!compatibilityNeedsUpdate()){renderWriteGuardState();return true}
+  var banner=byId('updateBanner');if(banner)banner.classList.remove('hidden');renderWriteGuardState();return true;
+}
+
+async function accountUpdateCheck(reset){
+  var b=byId('accountUpdateCheckBtn'),s=byId('accountUpdateCheckStatus'),r=updateRegistration,a=byId('accountSheet'),u=currentUser,t=startupAttempt;
+  if(!b||!s||b.disabled)return;
+  var review=!!r?.waiting;
+  b.textContent=review?'Review update':'Check for updates';
+  if(reset){s.textContent='Running version '+APP_VERSION;return}
+  if(!r){s.textContent='Update check unavailable. Reopen Night Roster.';return}
+  if(!review&&!navigator.onLine){s.textContent='Connect to the internet to check.';return}
+  b.disabled=true;s.textContent=review?'Preparing update…':'Checking for updates…';
+  try{
+    var ready=await withTimeout(review?showUpdate(r):r.update(),10000);if(review&&!ready)r={};
+    if(review&&r.waiting&&a.open&&a.dataset.accountPage==='help'&&u===currentUser&&t===startupAttempt){a.close();openUpdateDetails()}
+    s.textContent=r.waiting?'Update ready to review.':r.installing?'Update downloading. Check again shortly.':'No update ready. Running '+APP_VERSION;
+  }catch(e){s.textContent='Could not check. Try again.'}
+  b.disabled=false;b.textContent=r.waiting?'Review update':'Check for updates';
 }
 
 function openUpdateDetails(){var dialog=byId('updateDetails');if(!dialog||!dialog.showModal)return;renderPendingUpdate();byId('updateDetailsStatus').textContent=compatibilityNeedsUpdate()?'Shared roster viewing remains available, but shared changes require this update.':updateIsAutomatic()?'This update will install on a future reopen even if you do nothing.':waitingUpdateState==='new'?'':'Night Roster will reopen once to finish synchronising this version.';if(!dialog.open)dialog.showModal()}
@@ -559,7 +576,7 @@ function setupViewportState(){
   document.addEventListener('focusin',function(){setTimeout(update,60)});document.addEventListener('focusout',function(){setTimeout(update,120)});update();
 }
 function setupPWA(){
-  var install=byId('installBtn');
+  var install=byId('installBtn'),ac=byId('accountUpdateCheckBtn');if(ac)ac.onclick=()=>accountUpdateCheck();
   applyStandaloneUi();setupViewportState();
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferredInstallPrompt=e;applyStandaloneUi();var guide=byId('installGuide');if(guide&&guide.open){byId('installGuideSteps').innerHTML=installGuideSteps();bindInstallGuideActions()}});
   install.onclick=async function(){if(deferredInstallPrompt){await runInstallPrompt();return}showInstallGuide()};

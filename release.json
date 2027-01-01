@@ -1,10 +1,10 @@
 {
-  "version": "98.24",
+  "version": "98.25",
   "date": "1 January 2027",
-  "title": "Make Settings identity easier to read",
+  "title": "Check for app updates in Settings",
   "changes": [
-    "Keep your full signed-in email readable in the Settings profile card, including long addresses and enlarged text.",
-    "Compact the profile card on narrow phones so Appearance and Notifications are easier to reach, without removing profile information or changing account settings."
+    "Help now shows the running version and lets you check for updates or review a waiting update.",
+    "Checking does not install a new version or change your roster. The existing update confirmation and draft protections remain."
   ],
   "update_policy": "quiet"
 }
