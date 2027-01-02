@@ -1,9 +1,9 @@
 {
-  "version": "98.67",
+  "version": "98.68",
   "date": "2 January 2027",
-  "title": "Share night plan",
+  "title": "iPhone header spacing",
   "changes": [
-    "Share formats together; copy and email remain available as fallbacks."
+    "Reduce the gap below the iPhone status bar."
   ],
   "update_policy": "quiet"
 }

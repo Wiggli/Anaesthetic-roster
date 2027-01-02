@@ -186,7 +186,8 @@ html, body { min-height: 100dvh; }
 body { --personal-accent-readable: var(--personal-accent,var(--accent-primary)); font-family: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', sans-serif; color: var(--liquid-label); background: var(--surface-primary); font-size: var(--unified-type-lead); line-height: 1.45; }
 /* A real fixed opaque element lets iOS sample a solid status-bar colour,
    avoiding its installed-web-app edge blur over the in-flow masthead. */
-html[data-ios-standalone] { --app-header-top: calc(var(--app-safe-top) + 24px); }
+/* Keep a modest gap below the actual safe area, not another full header inset. */
+html[data-ios-standalone] { --app-header-top: calc(var(--app-safe-top) + 8px); }
 .appStatusBarBacking { display: none; }
 html[data-ios-standalone] .appStatusBarBacking {
   display: block; position: fixed; inset: 0 0 auto; height: max(6px,var(--app-safe-top));
