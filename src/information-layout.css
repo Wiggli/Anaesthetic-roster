@@ -2043,6 +2043,13 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 
 /* Review or share the displayed ready team using the existing dated routes. */
 #today .nightTeamPlanActions { container:night-plan-actions / inline-size; display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; margin-top:4px; }
+/* The dated header already gives the settled working count. Keep the accessible
+   count, but let readiness and the two existing actions share available space. */
+#today .nightSignal.settledTeam { display:flex; align-items:center; flex-wrap:wrap; gap:0 8px; }
+#today .nightSignal.settledTeam .nightTeamStatusLine { flex:0 0 auto; justify-content:flex-start; }
+#today .nightSignal.settledTeam .nightTeamPlanActions { flex:1 1 10rem; min-width:0; margin-top:0; }
+#today .nightSignal.settledTeam > div[role="status"]:empty { position:absolute; width:0; height:0; overflow:hidden; }
+
 #today :is(.nightSharePlan,.nightAssignmentsPlan) {
   display: inline-flex;
   align-items: center;

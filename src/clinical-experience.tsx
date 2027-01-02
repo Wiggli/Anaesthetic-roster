@@ -1003,6 +1003,8 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const shareReady = !!model.date && !rosterWarning && !provisional && !confirmPending && !hasSpecificDecision && !model.pagerCoverPending && (statusLabel === 'Plan ready' || statusLabel === 'Plan confirmed');
   const savedRoleReason = model.confirmed && !provisional && !confirmPending ? savedManualRoleReason(model.date) : '';
   const editReady = shareReady && !savedRoleReason && canEditNightRoles(model.date);
+  const quietHeadcount = shareReady && !hasBreakdown;
+  const settledTeam = quietHeadcount && !savedRoleReason && !currentFeedback;
   const statusRef = useRef<HTMLSpanElement>(null);
   const reviewRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -1031,9 +1033,9 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   }, [model.date, previousAction]);
 
 
-  return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '')} aria-label="Selected night at a glance">
+  return <section className={'nightSignal ' + (needsReview ? 'needsReview' : '') + (settledTeam ? ' settledTeam' : '')} aria-label="Selected night at a glance">
     <div className="nightTeamStatusLine">
-      <span role="status" aria-atomic="true" className="nightTeamStaffing">
+      <span role="status" aria-atomic="true" className={'nightTeamStaffing' + (quietHeadcount ? ' srOnly' : '')}>
         <b className="nightTeamCount" aria-hidden={hasBreakdown || undefined}>{headcount}</b>
         {hasBreakdown && <span className="srOnly">{staffing}</span>}
       </span>
