@@ -1,9 +1,9 @@
 {
-  "version": "99.10",
+  "version": "99.11",
   "date": "2 January 2027",
-  "title": "Pager",
+  "title": "Night",
   "changes": [
-    "Reveal next step."
+    "Simpler ready team."
   ],
   "update_policy": "quiet"
 }
