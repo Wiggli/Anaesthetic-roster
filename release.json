@@ -1,9 +1,9 @@
 {
-  "version": "98.36",
+  "version": "98.37",
   "date": "2 January 2027",
-  "title": "Readable break times",
+  "title": "Readable chat replies",
   "changes": [
-    "Align team break times and separate status."
+    "Make reply previews and cancellation easier."
   ],
   "update_policy": "quiet"
 }
