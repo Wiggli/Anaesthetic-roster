@@ -1990,15 +1990,16 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   .appDateRail .rosterDateText:has(.datePart-day)::after { flex: 0 0 7px; margin-inline-start: 2px; }
 }
 
-/* Share the displayed team without leaving Night or repeating review controls. */
-#today .nightSharePlan {
+/* Review or share the displayed ready team using the existing dated routes. */
+#today .nightTeamPlanActions { container:night-plan-actions / inline-size; display:flex; flex-wrap:wrap; align-items:center; gap:0 6px; margin-top:4px; }
+#today :is(.nightSharePlan,.nightAssignmentsPlan) {
   display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   gap: 8px;
   min-height: 44px;
   max-width: 100%;
-  margin-top: 4px;
+  margin: 0;
   padding: 4px 8px;
   border: 0;
   border-radius: var(--unified-radius-control);
@@ -2009,8 +2010,14 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   white-space: normal;
   text-align: start;
 }
-#today .nightSharePlan svg { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#today .nightSharePlan:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#today :is(.nightSharePlan,.nightAssignmentsPlan) svg { flex: 0 0 20px; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#today :is(.nightSharePlan,.nightAssignmentsPlan):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+/* Text is sufficient on narrow rows; preserve a single action row before wrapping. */
+@container night-plan-actions (max-width: 18em) {
+  #today .nightTeamPlanActions:has(.nightAssignmentsPlan) > button { padding-inline:6px; gap:0; }
+  #today .nightTeamPlanActions:has(.nightAssignmentsPlan) > button svg { display:none; }
+}
+
 
 /* Previous overtime names are optional form completions, not add actions. */
 #overtimeStaffingDialog .overtimeRecentPicks { margin: 4px 0; display: grid; }

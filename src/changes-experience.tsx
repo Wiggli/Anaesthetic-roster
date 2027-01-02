@@ -553,8 +553,8 @@ function SevenNurseAssignmentReview({ review, mine }: { review?: SevenNurseRevie
   if (!review) return null;
   const pagerAction = <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>;
   return <section className="sevenAssignmentReview" aria-label="Seven-nurse assignments">
-    <p className="sevenAssignmentState">{review.saved ? 'Assignments saved for this night' : 'Proposed assignments · not saved yet'}</p>
-    <p>Four nurses cover theatre and three share Labour Ward / Pager.</p>
+    <p className="sevenAssignmentState">{review.saved ? 'Assignments saved' : 'Proposed assignments · not saved yet'}</p>
+    {!review.saved && <p>Four nurses cover theatre and three share Labour Ward / Pager.</p>}
     {review.saved && !review.drawSaved && <div className="sevenAssignmentNext">{pagerAction}</div>}
     <dl className="sevenAssignmentGroups">
       {['first','second'].map(part => {

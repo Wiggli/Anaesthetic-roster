@@ -1,9 +1,10 @@
 {
-  "version": "98.32",
+  "version": "98.33",
   "date": "2 January 2027",
-  "title": "Check password while signing in",
+  "title": "Assignment shortcuts",
   "changes": [
-    "Optional Show password control with automatic re-masking."
+    "Open ready assignments from Night.",
+    "Keep pending Pager setup in view."
   ],
   "update_policy": "quiet"
 }
