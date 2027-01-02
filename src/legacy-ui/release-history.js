@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["99.4","2 January 2027","Actions",["Pending reviews only."],"quiet"],
   ["99.3","2 January 2027","Compact Breaks",["Fit your break and colleague above the team."],"quiet"],
   ["99.2","2 January 2027","Pager setup",["Choose start time first; clearer pending turns."],"quiet"],
   ["99.1","2 January 2027","Night review",["One pending assignment action."],"quiet"],

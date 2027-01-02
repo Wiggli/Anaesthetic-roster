@@ -1296,6 +1296,7 @@ for(const fallback of [false,true])test(`Quick Actions does not review a differe
  await page.evaluate(()=>{
   setThemePreference('dark');document.body.dataset.textScale='xlarge';
   window.actionNavigationWrites=0;runRosterMutation=async()=>{window.actionNavigationWrites++;return{error:{message:'Unexpected write in fixture'}}};
+  for(const raw of [cur(),R[idx+1]]){nightChanges[raw.date]=[{id:'leave-'+raw.date,absent_name:activeNames(raw)[0],reason:'Fixture leave'}];nightOvertime[raw.date]=[{id:'relief-'+raw.date,nurse_name:'Fixture Relief Nurse',allocation_key:null}]}render();
   const moveOnEntry=event=>{
    if(event.detail.view!=='changes')return;
    window.removeEventListener('roster:viewchange',moveOnEntry);

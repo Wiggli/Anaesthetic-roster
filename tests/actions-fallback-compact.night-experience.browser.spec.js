@@ -25,7 +25,8 @@ for(const [width,height,theme,mode] of [[320,510,'dark','keyboard'],[375,590,'li
  });
  expect(geometry.scroll).toBe(0);
  expect(geometry.overflow).toBe(false);
- for(const name of (width===320?['review','absence','overtime']:['review','absence','overtime','breaks','night-plan'])){
+ await expect(sheet.locator('#quickReviewFallback')).toBeHidden();
+ for(const name of ['absence','overtime','night-plan']){
   const m=geometry.metrics.find(row=>row.action===name);
   expect(m,name).toMatchObject({clipped:false,visible:true});expect(m.height).toBeGreaterThanOrEqual(44);expect(m.width).toBeGreaterThanOrEqual(44);
  }

@@ -540,9 +540,10 @@ test('Quick Actions opens without becoming a dock destination', async ({ page })
   await expect(page.locator('#quickActionsSheet')).toHaveAttribute('open', '');
   await expect(page.locator('#quickActionsSheet')).toContainText('Add absence');
   await expect(page.locator('#quickActionsSheet')).toContainText('Add overtime');
-  await expect(page.locator('#quickActionsSheet')).toContainText('View assignments');
+  await expect(page.locator('#quickActionsSheet')).toContainText('Plan ready');
+  await expect(page.locator('#quickActionsSheet').getByRole('button',{name:'View assignments',exact:true})).toHaveCount(0);
   await expect(page.locator('#quickActionsSheet')).toContainText('Share night plan');
-  await expect(page.locator('#quickActionsSheet')).toContainText('New private message');
+  await expect(page.locator('#quickActionsSheet').getByRole('button',{name:'New private message',exact:true})).toBeVisible();
   await expect(page.locator('#quickActionsSheet')).not.toContainText('Share the app');
   expect(await page.locator('body').getAttribute('data-view')).toBe(before);
 
@@ -550,7 +551,8 @@ test('Quick Actions opens without becoming a dock destination', async ({ page })
   expect(rudderBox).not.toBeNull();
   expect(rudderBox.height).toBeGreaterThanOrEqual(44);
 
-  await page.getByRole('button', { name: 'View assignments', exact: true }).click();
+  await page.locator('#quickActionsSheet').getByRole('button',{name:'Done',exact:true}).click();
+  await page.locator('.bottom [data-v=changes]').click();await page.locator('#continueToAllocationBtn').click();
   await expect(page.locator('#quickActionsSheet')).not.toHaveAttribute('open', '');
   await expect(page.locator('#changes')).toBeVisible();
   await expect(page.locator('#assignmentSheet')).toBeVisible();

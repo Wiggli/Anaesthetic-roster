@@ -31,7 +31,7 @@ test('Actions and Chat guides distinguish the two badges @iphone',async({page})=
  await page.evaluate(()=>{markEducationSeen('main',educationVersion('main'));showAccountSheet();showAccountSection('help')});
  const account=page.locator('#accountSheet'),guide=page.locator('#onboardingDialog');
  await account.getByRole('button',{name:/^Tutorial & app guide/}).click();
- await guide.locator('[data-guide-feature="actions"]').click();await expect(guide).toContainText('The number on Actions is unread Chat; Changes shows staffing tasks.');
+ await guide.locator('[data-guide-feature="actions"]').click();await expect(guide).toContainText('Badges: Chat unread; Changes staffing tasks.');
  await guide.getByRole('button',{name:'Got it',exact:true}).click();
  await page.evaluate(()=>{showAccountSheet();showAccountSection('help')});await account.getByRole('button',{name:/^Tutorial & app guide/}).click();
  await guide.locator('[data-guide-feature="chat"]').click();await expect(guide).toContainText('The Actions badge shows unread chat messages.');
