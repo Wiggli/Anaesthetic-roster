@@ -2200,6 +2200,21 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 #changes .overtimeRecordStatus .overtimePagerBadge {flex-wrap:wrap; gap:0 6px;}
 #changes .overtimePagerPeriod {flex:0 1 auto; max-width:100%; min-width:0; font-variant-numeric:tabular-nums; white-space:normal; overflow-wrap:anywhere;}
 
+/* Staffing records are full-row actions, not separate icon buttons. Give
+   names the full available width and keep the status immediately below. */
+#changes .staffingRecords .changesRecordGroup { margin:0; }
+#changes .staffingRecords .changesRecordGroup > .recordMoreButton {
+  min-height:44px; padding:8px 4px; gap:4px 6px;
+}
+#changes .staffingRecords .changesRecordGroup > .recordMoreButton > span:first-child { padding-inline-start:0; }
+#changes .staffingRecords .recordMoreButton .staffingRecordCue {
+  flex:0 0 30px; width:30px; white-space:nowrap; font-size:18px; line-height:1; letter-spacing:0;
+}
+#changes .staffingRecords .recordMoreButton.overtimeReadableRecord { grid-template-columns:minmax(0,1fr) 30px; row-gap:0; }
+#changes .staffingRecords .overtimeReadableRecord > span:first-child > :is(strong,small) { padding-inline-start:0; }
+#changes .staffingRecords .overtimeRecordStatus { margin-top:2px; gap:4px; }
+#changes .staffingRecords .overtimeRecordStatus .statusBadge:not(.overtimePagerBadge) { min-height:0; padding-block:2px; }
+
 /* The persistent Night tab already returns from the roster. Keep the existing
    escape route when the keyboard hides the dock; never hide a focused button. */
 body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }
