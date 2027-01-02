@@ -52,7 +52,8 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[430,650,'da
  const hit=el=>el.evaluate(n=>{
   const r=n.getBoundingClientRect();return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
  });
- await jump.scrollIntoViewIfNeeded();
+ // Explicitly reveal the action within the visible area above the fixed dock.
+ await jump.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  await expect.poll(()=>hit(jump)).toBe(true);
  await act(jump);
  await expect(row).toBeFocused();
