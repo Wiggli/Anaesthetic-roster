@@ -1582,7 +1582,7 @@ function renderRoster(reuseSnapshot){
 		recordTotal(card.isoDate.slice(0,7),card);recordTotal('all',card);
 		if(f==='all'||f==='short'&&card.short||f==='review'&&card.needsReview||f==='absence'&&card.hasAbsence||f==='7'&&card.count>=7||String(card.count)===f)cards.push(card);
 	});
-	if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),filter:f,hasFilters:hasFilters,periodTotals:periodTotals,publishedMonths:fullRosterSnapshot.publishedMonths}}));
+	if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:full-roster',{detail:{cards:cards,selectedMonth:cur().date.slice(0,7),selectedDate:cur().date,filter:f,hasFilters:hasFilters,periodTotals:periodTotals,publishedMonths:fullRosterSnapshot.publishedMonths}}));
 }
 
 function requireOnline(){
