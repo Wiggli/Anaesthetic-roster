@@ -1,9 +1,9 @@
 {
-  "version": "98.55",
+  "version": "98.56",
   "date": "2 January 2027",
-  "title": "Date",
+  "title": "Icons",
   "changes": [
-    "Weekday shown."
+    "Line icons."
   ],
   "update_policy": "quiet"
 }
