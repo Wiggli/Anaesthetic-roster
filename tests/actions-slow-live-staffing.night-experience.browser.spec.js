@@ -35,7 +35,7 @@ for(const [width,height,theme,mode,fallback] of [[320,510,'dark','keyboard',fals
  await act(action);
  const absence=page.getByRole('dialog',{name:entryName,exact:true});await expect(absence).toHaveAttribute('data-roster-night',date);
  await act(absence.getByRole('button',{name:'Close '+entryName,exact:true}));await expect(absence).toBeHidden();
- await act(dock);if(fallback){await expect(count).toContainText('5 nurses');await expect(sheet.locator('#quickOvertimeFallback')).toBeEnabled()}else{await expect(sheet.locator('.quickContextPlan')).toHaveText('5 nurses');await expect(sheet.locator('.quickActionsFallback')).toHaveCount(0);await expect(sheet.getByRole('button',{name:'Add overtime',exact:true})).toBeEnabled()}
+ await act(dock);if(fallback){await expect(count).toContainText('5 nurses');await expect(sheet.locator('#quickOvertimeFallback')).toBeEnabled()}else{await expect(sheet.locator('.quickContextPlan > b')).toHaveText('5 nurses');await expect(sheet.locator('.quickContextPlan')).toContainText('Plan ready');await expect(sheet.locator('.quickActionsFallback')).toHaveCount(0);await expect(sheet.getByRole('button',{name:'Add overtime',exact:true})).toBeEnabled()}
  await act(sheet.getByRole('button',{name:'Done',exact:true}));
  expect(await page.evaluate(next=>[fixtureQuickWrites,nightOvertime[next].length,localStorage.getItem('anaes_safe_intent_v1')],next)).toEqual([0,2,null]);
  }finally{release()}

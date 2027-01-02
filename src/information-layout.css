@@ -2210,3 +2210,15 @@ body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }
 #breaks .personalBreakPeople { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:6px; min-width:0; }
 #breaks .personalBreakSummary .personalBreakPeople p { margin:0; min-width:0; overflow-wrap:anywhere; color:var(--text-secondary); font-size:var(--unified-type-caption); line-height:1.4; }
 #breaks .personalBreakActions .jumpToMeButton { scroll-margin-block-end:calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }
+
+/* Ready nights have no pending assignment task; leave their status in context.
+   Communication actions remain separate targets in one compact group. */
+#quickActionsSheet [data-quick-action=review]:has(#quickReviewFallback:empty) { display:none!important; }
+#quickActionsSheet .quickContextPlan { display:flex; flex-direction:column; gap:2px; }
+@media (min-width:380px) {
+  #quickActionsSheet .quickCommunicationGrid,
+  #quickActionsSheet .quickActionsFallback [aria-label=Communication] .quickActionList { grid-template-columns:repeat(2,minmax(0,1fr)); gap:0; }
+  #quickActionsSheet .quickCommunicationGrid>button+button,
+  #quickActionsSheet .quickActionsFallback [aria-label=Communication] .quickActionList>button+button { border-top:0; border-inline-start:1px solid var(--border-subtle); }
+  #quickActionsSheet .quickCommunicationGrid .quickCompactAction { padding-inline:10px; gap:6px; grid-template-columns:24px minmax(0,1fr); align-items:center; }
+}

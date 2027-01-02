@@ -1,9 +1,9 @@
 {
-  "version": "99.3",
+  "version": "99.4",
   "date": "2 January 2027",
-  "title": "Compact Breaks",
+  "title": "Actions",
   "changes": [
-    "Fit your break and colleague above the team."
+    "Pending reviews only."
   ],
   "update_policy": "quiet"
 }

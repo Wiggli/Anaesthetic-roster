@@ -18,6 +18,8 @@ for(const [width,height,theme,staff,fallback] of [[320,490,'dark',4,false],[320,
  const share=sheet.getByRole('button',{name:'Share night plan',exact:true}),chat=sheet.getByRole('button',{name:'Chat',exact:true}),privateMessage=sheet.getByRole('button',{name:'New private message',exact:true}),ask=sheet.getByRole('button',{name:'Ask Night Roster',exact:true}),shareApp=sheet.getByRole('button',{name:'Share the app',exact:true});
  await expect(sheet.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);await expect(ask).toHaveCount(1);const askBox=await ask.boundingBox();
  await expect(shareApp).toHaveCount(0);
+ if(staff===5){await expect(review).toBeHidden();await expect(sheet).toContainText('Plan ready');}
+ if(width>=380){const a=await chat.boundingBox(),b=await privateMessage.boundingBox();expect(Math.abs(a.y-b.y)).toBeLessThan(2);expect(a.x+a.width).toBeLessThanOrEqual(b.x+1);}
  for(const button of [share,chat,privateMessage]){const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.y+box.height).toBeLessThanOrEqual(askBox.y+1);}
  const search=sheet.locator('#nightCommandLauncher');if(await search.count())expect((await search.boundingBox()).y).toBeGreaterThanOrEqual((await privateMessage.boundingBox()).y+(await privateMessage.boundingBox()).height-1);
  if(!fallback){
@@ -37,5 +39,17 @@ for(const [width,height,theme,staff,fallback] of [[320,490,'dark',4,false],[320,
   await expect(critical).toHaveCount(0);await privateMessage.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('actions-communication-after.png')});
   await sheet.getByRole('button',{name:'Done',exact:true}).tap();await expect(sheet).toBeHidden();
  }
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+});
+for(const fallback of [false,true])test('Actions ready state restores focus after the review is no longer needed fallback'+fallback+' @iphone',async({page})=>{
+ await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());if(fallback)await page.route('**/quick-actions-*.js',r=>r.abort());await page.setViewportSize({width:430,height:700});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ const date=await page.evaluate(periods=>{
+  rotationVersions=periods;schemaVersion=EXPECTED_SCHEMA_VERSION;rebuildCalculatedRoster();idx=R.findIndex(r=>r.date==='2026-11-25');nightSelectionMode='manual';initialNightChosen=true;const base=cur(),date=base.date;nightChanges={[date]:[{id:'leave',absent_name:base.first1,reason:'Fixture leave'}]};nightOvertime={};nightRoleOverrides={};labourOrders={};nightPlanStatuses={};
+  currentUser={id:'fixture-ready-actions',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};setSharedSyncState('live','');render();show('today');return date;
+ },periods);await page.getByRole('button',{name:'Quick actions',exact:true}).tap();const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),review=sheet.getByRole('button',{name:/^Review assignments/});
+ await expect(review).toBeVisible();await review.focus();await expect(review).toBeFocused();
+ await page.evaluate(date=>{delete nightChanges[date];render()},date);
+ await expect(review).toHaveCount(0);await expect(sheet).toContainText('Plan ready');
+ await expect(fallback?sheet.getByRole('button',{name:'Chat',exact:true}):sheet.getByRole('button',{name:'Add absence',exact:true})).toBeFocused();
  expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
 });

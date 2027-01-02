@@ -4837,7 +4837,7 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'lig
  await expect(page.locator('#modeStatus')).toContainText('6 nurses');
  await dock.getByRole('button',{name:'Quick actions'}).press('Enter');
  const quick=page.locator('#quickActionsSheet');
- if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ if(fallback){const title=await page.evaluate(()=>quickActionsModel().reviewTitle);if(title)await expect(quick.locator('#quickReviewFallback')).toBeVisible();else await expect(quick.locator('#quickReviewFallback')).toBeHidden();}
  await quick.getByRole('button',{name:/Agree Pager parts/}).press('Enter');
  const brief=page.locator('#pagerBrief'),heading=brief.locator('legend'),sheet=page.locator('#assignmentSheet');
  await expect(quick).toBeHidden();
@@ -5003,7 +5003,7 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[430,490,'lig
  const date=await page.locator('#datePick').inputValue(),opener=page.locator('.bottom').getByRole('button',{name:'Quick actions'});
  await opener.press('Enter');
  const quick=page.locator('#quickActionsSheet');
- if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ if(fallback){const title=await page.evaluate(()=>quickActionsModel().reviewTitle);if(title)await expect(quick.locator('#quickReviewFallback')).toBeVisible();else await expect(quick.locator('#quickReviewFallback')).toBeHidden();}
  const done=quick.getByRole('button',{name:'Done',exact:true});
  const share=quick.getByRole('button',{name:'Ask Night Roster',exact:true});
  await expect(done).toBeFocused();
@@ -5050,7 +5050,7 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'lig
  const opener=page.getByRole('button',{name:'Quick actions'});
  await opener.press('Enter');
  const quick=page.locator('#quickActionsSheet');
- if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
+ if(fallback){const title=await page.evaluate(()=>quickActionsModel().reviewTitle);if(title)await expect(quick.locator('#quickReviewFallback')).toBeVisible();else await expect(quick.locator('#quickReviewFallback')).toBeHidden();}
  const share=fallback?quick.locator('[data-quick-action="night-plan"]'):quick.getByRole('button',{name:'Share night plan'});
  await share.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'});
@@ -9201,7 +9201,7 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await sheet.getByRole('button',{name:'Cancel editing',exact:true}).press('Enter');
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await page.getByRole('button',{name:'Quick actions',exact:true}).press('Enter');
- await expect(quick.getByRole('button',{name:/^View assignments\s*›?$/})).toBeVisible();
+ await expect(quick.getByRole('button',{name:/^View assignments\s*›?$/})).toHaveCount(0);await expect(quick).toContainText('Plan ready');
  await expect(quick.getByText('Draft on this device',{exact:false})).toHaveCount(0);
  expect(await page.evaluate(()=>quickDraftWrites)).toBe(0);
 });

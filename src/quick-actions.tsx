@@ -1,5 +1,5 @@
 import { useProductReducedMotion } from './product-motion';
-import { useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { readRosterWriteNotice, subscribeRosterWriteNotice } from './product-interactions';
 import { motion } from 'motion/react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -52,14 +52,15 @@ function PrimaryAction({ action, icon, title, disabled }: {
   </Pressable>;
 }
 
-function CompactAction({ action, icon, title }: {
+function CompactAction({ action, icon, title, label }: {
   action: 'private-chat' | 'share' | 'night-plan';
   icon: 'chat' | 'compose' | 'share';
   title: string;
+  label?: string;
 }) {
   return <Pressable type="button" className="quickCompactAction" onClick={() => act(action)} aria-label={title}>
     <span className="quickCompactIcon"><Icon kind={icon} /></span>
-    <span><strong>{title}</strong></span>
+    <span><strong>{label || title}</strong></span>
   </Pressable>;
 }
 
@@ -72,6 +73,14 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
     (model.reviewTitle === 'Set Pager times' && model.planLabel === 'Pager times to assign') ||
     (model.reviewTitle === 'Review and confirm plan' && model.planLabel === 'Plan to confirm');
   const provisionalCover = model.reviewTitle === 'Review assignments' && model.planLabel === 'Cover required · provisional';
+  const reviewNeeded = Boolean(model.attentionCount && model.reviewTitle);
+  const reviewRef = useRef<HTMLButtonElement>(null);
+  const wasFocused = reviewRef.current === document.activeElement;
+  useLayoutEffect(() => {
+    if (reviewNeeded || !wasFocused) return;
+    const target = document.querySelector<HTMLElement>('#quickActionsSheet :is([data-quick-edit=absence]:not(:disabled),#actionsChat)');
+    target?.focus({ preventScroll: true });
+  }, [reviewNeeded, wasFocused]);
   const contextAria = [model.contextLabel, model.dateLabel, model.staffingLabel, repeatsAction ? '' : model.planLabel].filter(Boolean).join(', ');
 
   return <motion.div
@@ -82,17 +91,17 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
   >
     <div className="quickActionsContextBar" aria-label={contextAria}>
       <span className="quickContextNight"><small>{model.contextLabel}</small><strong>{model.dateLabel}</strong></span>
-      <span className="quickContextPlan"><b>{model.staffingLabel}</b></span>
+      <span className="quickContextPlan"><b>{model.staffingLabel}</b>{!reviewNeeded && <small>{model.planLabel}</small>}</span>
     </div>
 
-    <Pressable type="button" className={`quickReviewAction${model.attentionCount ? ' quickReviewPending' : ''}`} onClick={() => act('review')}>
+    {reviewNeeded && <Pressable ref={reviewRef} type="button" className="quickReviewAction quickReviewPending" onClick={() => act('review')}>
       <span className="quickReviewIcon"><Icon kind="review" /></span>
       <span className="quickReviewCopy">
         <strong>{model.reviewTitle}</strong>
         {model.attentionCount > 0 && !repeatsAction && <small>{provisionalCover ? <><span aria-hidden="true">Provisional cover</span><span className="srOnly">{model.planLabel}</span></> : model.planLabel}</small>}
       </span>
       <span className="quickActionChevron" aria-hidden="true">›</span>
-    </Pressable>
+    </Pressable>}
 
     <p className="quickEditRestriction" role="status" tabIndex={-1} data-quick-write-notice hidden={!blocked}>{blocked ? editReason : ''}</p>
     <section className="quickPrimaryGrid" aria-label="This night">
@@ -106,7 +115,7 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
         <span className="quickCompactIcon"><Icon kind="chat" /></span>
         <span className="quickChatCopy"><strong>Chat</strong><em id="chatUnreadBadge" className={`navTaskBadge${badge.hidden ? ' hidden' : ''}`} aria-hidden="true">{badge.text}</em></span>
       </Pressable>
-      <CompactAction action="private-chat" icon="compose" title="New private message" />
+      <CompactAction action="private-chat" icon="compose" title="New private message" label="Private message" />
     </div>
 
   </motion.div>;

@@ -132,8 +132,8 @@ function quickReviewRoute(base,plan,r,review){
 	if(review==='Pager times to assign'&&pagerTombolaModel(base,plan,r))return {target:'pager',title:'Set Pager times'};
 	if(review==='Plan to confirm')return {target:'confirm',title:'Review and confirm plan'};
 	if(review==='Pager parts to agree')return {target:'allocation',title:'Agree Pager parts'};
-	if(review||plan.count===4)return {target:'allocation',title:'Review assignments'};
-	return {target:'allocation',title:'View assignments'};
+	if(review)return {target:'allocation',title:'Review assignments'};
+	return {target:'allocation',title:''};
 }
 function quickActionsModel(){
 	var base=cur(),plan=staffingPlan(base),r=applyChanges(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline;
@@ -143,7 +143,7 @@ function quickActionsModel(){
 function renderQuickActionsFallback(model){
 	var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel+(model.overtimeFull?' · Maximum 7':'');
 	['quickAbsenceFallback','quickOvertimeFallback'].forEach(function(id){var button=byId(id);if(button){button.dataset.full=id==='quickOvertimeFallback'&&model.overtimeFull?'1':'';button.disabled=!model.canEdit||!!button.dataset.full;button.setAttribute('aria-disabled',String(button.disabled))}});
-	var review=byId('quickReviewFallback');if(review)review.textContent=model.reviewTitle;
+	var review=byId('quickReviewFallback');if(review){if(!model.reviewTitle&&review.closest('button').matches(':focus'))byId('actionsChat').focus();review.textContent=model.reviewTitle}
 }
 var quickActionDate='',cancelQuickStaffing=null;
 function showQuickActions(refresh=false){
