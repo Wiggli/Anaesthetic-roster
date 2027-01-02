@@ -2057,3 +2057,10 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
   }
   #chat #chatThread .chatPrivateThreadAvatar { display: none; }
 }
+
+/* Explicit, temporary password visibility; the existing secure inputs and autofill stay in place. */
+#authGate .authPasswordField { display:grid; grid-template-columns:minmax(0,1fr) max-content; gap:8px; align-items:end; min-width:0; }
+#authGate .authPasswordField[hidden] { display:none!important; }
+#authGate .authPasswordField > label { min-width:0; }
+#authGate .authPasswordToggle { min-width:54px; min-height:50px; padding:8px 10px; border:1px solid var(--border-subtle); border-radius:12px; background:var(--surface-secondary); color:var(--accent-strong); font-size:var(--unified-type-caption); font-weight:600; }
+#authGate .authPasswordToggle:focus-visible { outline:2px solid var(--accent-strong); outline-offset:2px; }

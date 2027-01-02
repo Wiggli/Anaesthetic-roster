@@ -1,3 +1,4 @@
+import './auth-password-visibility';
 import './plan-sharing';
 import { useProductReducedMotion } from './product-motion';
 import { createRoot } from 'react-dom/client';
