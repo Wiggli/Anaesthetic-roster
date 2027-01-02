@@ -1,10 +1,9 @@
 {
-  "version": "98.49",
+  "version": "98.50",
   "date": "2 January 2027",
-  "title": "Dock ready",
+  "title": "Quieter timeline",
   "changes": [
-    "Keep tabs visible while scrolling.",
-    "Fit long names on short screens."
+    "Avoid repeating your duty label."
   ],
   "update_policy": "quiet"
 }
