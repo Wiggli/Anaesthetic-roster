@@ -32,7 +32,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','review'],[375,590,'dark
  const dateButton=page.locator('#nightSelectedDateControl');
  await expect(input).toHaveValue(fixture.date);
  if(mode==='team'){await expect(role).toContainText('Not listed for this night');await timeline.press('Enter');await expect(timeline).toBeFocused();}
- else {await expect(role).toContainText('Not allocated for this night');await expect(review).toBeVisible();await review.focus();}
+ else {await expect(role).toContainText('Role pending');await expect(review).toBeVisible();await review.focus();}
  const opener=mode==='team'?timeline:review;
  await page.evaluate(next=>applyFixtureCover(next),fixture.next);
  await expect(opener).toBeFocused();

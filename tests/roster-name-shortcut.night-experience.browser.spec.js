@@ -31,7 +31,11 @@ for(const [width,height,theme,root,entry,mode] of [
  await expect(opener).toBeVisible();await expect(opener).toHaveAttribute('aria-haspopup','dialog');
  const before=await opener.evaluate(e=>{const box=e.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();return {height:box.height,width:box.width,top:box.top,bottom:box.bottom,dock:dock.top,overflow:document.documentElement.scrollWidth>innerWidth}});
  expect(before.height).toBeGreaterThanOrEqual(44);expect(before.width).toBeGreaterThanOrEqual(44);expect(before.overflow).toBe(false);
- if(entry==='today'){expect(await opener.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#personalNightCard .nightTimeline'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)}
+ if(entry==='today'){
+  expect(await opener.evaluate(e=>Boolean(e.compareDocumentPosition(document.querySelector('#personalNightCard .nightTimeline'))&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  const contrast=await opener.evaluate(e=>{const c=document.createElement('canvas'),ctx=c.getContext('2d',{willReadFrequently:true});c.width=c.height=1;const lum=color=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{const x=v/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4}).reduce((a,v,i)=>a+[.2126,.7152,.0722][i]*v,0)};const l=[lum(getComputedStyle(e).color),lum(getComputedStyle(e).backgroundColor)].sort((a,b)=>a-b);return(l[1]+.05)/(l[0]+.05)});
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+ }
  if(root===20&&height>=560)expect(before.bottom).toBeLessThanOrEqual(before.dock+1);
  console.log('setup geometry',info.project.name,entry,width,before);
  await page.screenshot({path:info.outputPath('setup-entry.png')});

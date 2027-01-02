@@ -1073,7 +1073,7 @@ function personalAllocation(base,r,name){
 	}
 	if(r.mode==='7'&&!r.sharedPagerThree&&sameNurse(r.seventh,name))return{key:'seventh',title:'Seventh nurse',detail:'Additional allocation',period:'As allocated',breakLabel:'As required',context:'Supports this night’s team',pending:false};
 	if(!nightWorkingNames(base).some(n=>sameNurse(n,name)))return{key:'off',title:'Not listed for this night',detail:'No personal assignment.',period:nightCopy.label,breakLabel:'Not applicable',context:''};
-	return{key:'unallocated',title:'Not allocated for this night',detail:'An assignment may still be under review.',period:'Pending',breakLabel:'Pending',context:'Open Changes to review',pending:false};
+	return{key:'unallocated',title:'Role pending',detail:'Listed for this night.',period:'Pending',breakLabel:'Pending',context:'Open Changes to review',pending:false};
 }
 
 function personalLiveStatus(base,assignment){
