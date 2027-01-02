@@ -869,7 +869,15 @@
 #breaks .breakScheduleBoard { gap: 12px; }
 #breaks .breakScheduleSection { border: 0; box-shadow: none; overflow: hidden; }
 #breaks .breakScheduleHeader { padding: 12px 14px 8px; }
-#breaks .breakScheduleHeadingCopy { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+/* Keep the time column stable, regardless of the allocation or live marker.
+   Use one column when the actual available width cannot support two readable ones. */
+#breaks .breakScheduleHeader { container-type: inline-size; }
+#breaks .breakScheduleHeadingCopy { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 4px 12px; }
+#breaks .breakScheduleHeadingCopy .breakSchedulePeriod { margin: 0; overflow-wrap: anywhere; }
+#breaks .breakScheduleState { grid-column: 1 / -1; color: var(--text-secondary); font-size: var(--unified-type-caption); }
+@container (min-width: 18rem) {
+  #breaks .breakScheduleHeadingCopy { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #breaks .breakScheduleHeadingCopy h3 { margin: 0; }
 #breaks .breakScheduleHeadingCopy small { font-variant-numeric: tabular-nums; }
 #breaks .breakUsualTimes { margin: 0 0 6px; color: var(--text-secondary); font-size: var(--unified-type-caption); }

@@ -1,9 +1,9 @@
 {
-  "version": "98.35",
+  "version": "98.36",
   "date": "2 January 2027",
-  "title": "Compact app sharing",
+  "title": "Readable break times",
   "changes": [
-    "Keep public app QR and share controls visible."
+    "Align team break times and separate status."
   ],
   "update_policy": "quiet"
 }
