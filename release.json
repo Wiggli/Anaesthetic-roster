@@ -1,9 +1,9 @@
 {
-  "version": "98.45",
+  "version": "98.46",
   "date": "2 January 2027",
-  "title": "Overtime Pager times",
+  "title": "Activity status",
   "changes": [
-    "Keep saved Pager turns readable."
+    "Show history availability clearly."
   ],
   "update_policy": "quiet"
 }
