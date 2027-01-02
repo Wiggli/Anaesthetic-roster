@@ -138,7 +138,7 @@ function quickReviewRoute(base,plan,r,review){
 function quickActionsModel(){
 	var base=cur(),plan=staffingPlan(base),r=applyChanges(base),tasks=workflowTaskDetails(base,plan),copy=selectedNightCopy(base.date),count=Number(plan.count||0),blocked=sharedWritesBlocked(),offline=!navigator.onLine||forcedOfflineSession,canEdit=!blocked&&!offline;
 	var review=savedNightReviewLabel(base,plan,r),route=quickReviewRoute(base,plan,r,review),planLabel=count>7?'Above seven-nurse limit':count<5?'Cover required · provisional':review||(nightRoleOverrideDrafts[base.date]?'Draft on this device':'Plan ready');
-	return{contextLabel:copy.label,dateLabel:fmt(base.date),staffingLabel:count+' nurse'+(count===1?'':'s'),overtimeFull:count>=7,planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(count>7||!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
+	return{contextLabel:copy.label,dateLabel:fmt(base.date,'short'),staffingLabel:count+' nurse'+(count===1?'':'s'),overtimeFull:count>=7,planLabel:planLabel,reviewTitle:route.title,attentionCount:tasks.length||Number(count>7||!!review||!!nightRoleOverrideDrafts[base.date]),canEdit:canEdit,editReason:offline?'Reconnect to edit the shared roster.':blocked?sharedWriteNotice():''};
 }
 function renderQuickActionsFallback(model){
 	var context=byId('quickActionsFallbackContext'),staffing=byId('quickActionsFallbackStaffing');if(context)context.textContent=model.contextLabel+' · '+model.dateLabel;if(staffing)staffing.textContent=model.staffingLabel+' · '+model.planLabel+(model.overtimeFull?' · Maximum 7':'');

@@ -1,9 +1,9 @@
 {
-  "version": "98.58",
+  "version": "98.59",
   "date": "2 January 2027",
-  "title": "Night",
+  "title": "Date",
   "changes": [
-    "One review."
+    "Weekday."
   ],
   "update_policy": "quiet"
 }

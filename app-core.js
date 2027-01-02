@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '98.58';
+var APP_VERSION = '98.59';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -80,7 +80,7 @@ function withTimeout(promise,ms,message){
 function rememberAuthSession(session){currentAccessToken=session&&session.access_token?session.access_token:'';return session}
 function authSessionNeedsRefresh(session){return !!(session&&(!session.access_token||!session.expires_at||Number(session.expires_at)*1000<=Date.now()+120000))}
 async function refreshAuthSession(){var refreshed=await withTimeout(supa.auth.refreshSession(),10000,'The sign-in session could not be renewed.');if(refreshed.error)throw refreshed.error;if(!refreshed.data||!refreshed.data.session){var error=new Error('Your saved sign-in has expired.');error.code='AUTH_SESSION_MISSING';throw error}return rememberAuthSession(refreshed.data.session)}
-function fmt(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+function fmt(d,w){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:w,day:'2-digit',month:'short',year:'numeric'})}
 function iso(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
 function addDays(d,n){var p=d.split('-').map(Number),x=new Date(Date.UTC(p[0],p[1]-1,p[2]));x.setUTCDate(x.getUTCDate()+n);return iso(x)}
 function daysBetween(a,b){var pa=a.split('-').map(Number),pb=b.split('-').map(Number);return Math.round((Date.UTC(pb[0],pb[1]-1,pb[2])-Date.UTC(pa[0],pa[1]-1,pa[2]))/86400000)}
