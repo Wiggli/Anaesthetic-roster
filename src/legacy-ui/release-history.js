@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.53","2 January 2027","Night",["Keep off-duty cards concise."],"quiet"],
   ["98.52","2 January 2027","Roster",["Keep one return route."],"quiet"],
   ["98.51","2 January 2027","Staffing",["Avoid repeating totals."],"quiet"],
   ["98.50","2 January 2027","Quieter timeline",["Avoid repeating your duty label."],"quiet"],

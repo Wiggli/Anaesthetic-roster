@@ -25,6 +25,18 @@ for(const [width,height,theme,activation] of [[320,490,'dark','keyboard'],[390,6
   await page.addStyleTag({content:'html {font-size:20px!important}'});
   const hero=page.locator('#personalNightCard'),shortcut=hero.getByRole('button',{name:/Next listed night/});
   if(scenario==='focus')await page.evaluate(()=>NightIntelligence.setCalmMode(true));
+  const role=hero.locator('.personalRoleCopy');
+  if(['cover','replacement','none'].includes(scenario)){
+   await expect(role.locator('b')).toHaveText('Not listed for this night');
+   await expect(role.locator('span')).toHaveCount(0);
+   await expect(hero.getByText('Team timeline',{exact:true})).toBeVisible();
+   await page.screenshot({path:info.outputPath('off-duty-summary.png')});
+  }else if(['absent','focus','last'].includes(scenario)){
+   await expect(role).toContainText('Leave recorded');
+  }else if(scenario==='working'){
+   await expect(role.locator('span')).not.toBeEmpty();
+  }
+
   if(['absent','cover','replacement','focus'].includes(scenario)){
    expect(fixture.listed).toBe(true);
    await expect(hero).toContainText(['absent','focus'].includes(scenario)?'Not working for this night':'Not listed for this night');
