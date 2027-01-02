@@ -1415,8 +1415,9 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect.poll(async()=>{const r=await measure();return r.top>=0&&r.bottom<=r.dock&&r.hits;}).toBe(true);
   console.log('Compact roster geometry:',width,await measure());
   expect(await page.locator('#roster').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
-  for(const name of [/short staffed/,/need review/]){
-   expect(await group.getByRole('button',{name}).evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
+  for(const button of await group.locator(':scope > button').all()){
+   expect(Number(await button.locator('b').textContent())).toBeGreaterThan(0);
+   expect(await button.evaluate(el=>el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(44);
   }
   await page.screenshot({path:testInfo.outputPath('compact-full-roster.png')});
   await first.click();

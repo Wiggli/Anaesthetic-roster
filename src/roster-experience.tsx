@@ -62,6 +62,7 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
   const [workloadOpen, setWorkloadOpen] = useState(false);
   const [workloadAfter, setWorkloadAfter] = useState(false);
   const workload = useRef<HTMLDetailsElement>(null);
+  const allMonthsControl = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     if (!workloadOpen) return;
     const row = workload.current?.querySelector('tbody > tr');
@@ -146,6 +147,12 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
   const monthNotPublished = !allMonths && Boolean(publishedMonths && !publishedMonths.includes(month));
   const allMonthsNoMatches = allMonths && !noPublishedRoster && !shown.length;
   const period = periodTotals ? periodTotals[allMonths ? 'all' : month] ?? { nights: 0, short: 0, review: 0 } : { nights: shown.length, short: shown.filter(card => card.short).length, review: shown.filter(card => card.needsReview).length };
+  const showShort = !monthNotPublished && !noPublishedRoster && (period.short > 0 || filter === 'short');
+  const showReview = !monthNotPublished && !noPublishedRoster && (period.review > 0 || filter === 'review');
+  function toggleQuickFilter(value: string, count: number) {
+    if (filter === value && !count) document.getElementById('filter')?.focus();
+    filterBy(filter === value ? 'all' : value);
+  }
   const totals = new Map<string, { nights: number; weekends: number }>();
   if (workloadOpen) shown.forEach(card => {
     const day = new Date(card.isoDate + 'T12:00:00Z').getUTCDay();
@@ -196,8 +203,8 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
       <input type="month" hidden={allMonths} aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
       <button type="button" hidden={allMonths} aria-label="Next roster month" onClick={() => moveMonth(1)}><span className="rosterStepLabel">Next </span>›</button>
       <div className="rosterPeriodScope">
-        <label className="rosterAllMonths"><input type="checkbox" aria-label="All published months" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All months</label>
-        <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
+        <label className="rosterAllMonths"><input ref={allMonthsControl} type="checkbox" aria-label="All published months" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All months</label>
+        {(allMonths || month !== currentMonth()) && <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); allMonthsControl.current?.focus({ preventScroll: true }); }}>This month</button>}
       </div>
     </div>
     {!shown.length && <div className="rosterEmpty">
@@ -222,10 +229,8 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
         <span role="status" ref={resultsStatus} tabIndex={-1}><b>{shown.length === period.nights ? shown.length : `${shown.length} of ${period.nights}`}</b> {shown.length === 1 && period.nights === 1 ? 'night shown' : 'nights shown'}</span>
         {hasFilters && !allMonthsNoMatches && <button type="button" className="rosterClearFilters" onClick={() => { clearFilters(); resultsStatus.current?.focus(); }}>Clear filters</button>}
       </div>
-      {!monthNotPublished && !noPublishedRoster && <>
-        <button type="button" aria-pressed={filter === 'short'} onClick={() => filterBy(filter === 'short' ? 'all' : 'short')}><b>{period.short}</b> short staffed</button>
-        <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
-      </>}
+      {showShort && <button type="button" aria-pressed={filter === 'short'} onClick={() => toggleQuickFilter('short', period.short)}><b>{period.short}</b> short staffed</button>}
+      {showReview && <button type="button" aria-pressed={filter === 'review'} onClick={() => toggleQuickFilter('review', period.review)}><b>{period.review}</b> need review</button>}
     </div>
     {resultFirst ? [nightResults, workloadPanel] : [workloadPanel, nightResults]}
   </div>;
