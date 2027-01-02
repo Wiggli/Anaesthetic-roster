@@ -945,12 +945,17 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     {!hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
     </Pressable>}
-    {shareReady && <Pressable type="button" className="nightSharePlan" aria-label="Share plan from Night" aria-haspopup="dialog" onClick={() => {
-      if (document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
-      window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action: 'night-plan' } }));
-    }}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3" /></svg> Share plan
-    </Pressable>}
+    {shareReady && <div className="nightTeamPlanActions">
+      {!savedRoleReason && <Pressable ref={reviewRef} type="button" className="nightAssignmentsPlan" aria-label="View assignments from Night" aria-haspopup="dialog" onClick={() => goToChanges('allocation', model.date)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg> Assignments
+      </Pressable>}
+      <Pressable type="button" className="nightSharePlan" aria-label="Share plan from Night" aria-haspopup="dialog" onClick={() => {
+        if (document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
+        window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action: 'night-plan' } }));
+      }}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3" /></svg> Share plan
+      </Pressable>
+    </div>}
   </section>;
 }
 
@@ -1696,7 +1701,7 @@ export function renderNightExperience(model: NightSummary) {
       : null} />);
   const status = document.getElementById('nightStatusRow');
   const previousAction = status && status.dataset.nightActionDate === model.date
-    ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .availablePartsAction):focus') ?? undefined : undefined;
+    ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .nightAssignmentsPlan, .availablePartsAction):focus') ?? undefined : undefined;
   if (status) status.dataset.nightActionDate = model.date;
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => reviewCoverStaffing(model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
