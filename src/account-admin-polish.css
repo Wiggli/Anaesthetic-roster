@@ -396,10 +396,18 @@
   justify-content:space-between;
   gap:12px;
   padding:12px 13px;
-  border:var(--liquid-hairline) solid color-mix(in srgb,var(--liquid-success) 26%,var(--liquid-separator));
+  border:var(--liquid-hairline) solid var(--liquid-separator);
   border-radius:15px;
+  background:var(--liquid-surface);
+}
+#admin .adminSystemSummary[data-health="good"]{
+  border-color:color-mix(in srgb,var(--liquid-success) 26%,var(--liquid-separator));
   background:color-mix(in srgb,var(--liquid-success) 6%,var(--liquid-surface));
 }
+#admin .adminSystemSummary[data-health="warning"]{
+  border-color:color-mix(in srgb,var(--liquid-warning) 45%,var(--liquid-separator));
+}
+#admin :is(.adminHubCard small,.adminSystemSummary)[data-health="warning"]{font-weight:650}
 #admin .adminSystemSummary b{color:var(--liquid-label);font-size:13px}
 #admin .adminSystemSummary span{color:var(--liquid-secondary);font-size:10.5px;text-align:right}
 #admin .adminHealthPanel{
