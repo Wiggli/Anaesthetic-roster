@@ -1,9 +1,9 @@
 {
-  "version": "98.65",
+  "version": "98.66",
   "date": "2 January 2027",
-  "title": "Night",
+  "title": "Changes",
   "changes": [
-    "Clear change status."
+    "Compact ready plan."
   ],
   "update_policy": "quiet"
 }

@@ -661,6 +661,11 @@ function updateChangesWorkflow(base,plan){
 	byId('changesWorkflowExperience').hidden=false;
 	var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Saved · Set Pager times':sevenReview.ready?'Ready to review':'Choose theatre cover') :four?'Provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?reviewPlanCopy():shared?'Plan confirmed':changesIdleCopy();
 	if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;
+	// A ready night needs only one optional review action; keep the description for AT.
+	var idle=workflowLabel===changesIdleCopy(),entry=byId('continueToAllocationBtn'),title=byId('assignmentEntryTitle');
+	entry?.classList.toggle('assignmentEntryIdle',idle);workflowState.classList.toggle('srOnly',idle);
+	if(title)title.textContent=idle?'Review assignments':'Assignments';
+
 	var roleLocked=byId('nightRoleOverrideStep').hidden=!four&&!plan.complete&&!draft;
 	byId('roleSwapHelp').hidden=!(roleLocked&&coverPending&&plan.count>=5&&nightRoleOverrideAvailable);
 	var badge=byId('changesTaskBadge'),badgeCount=tasks||(fourPending||canShare||coverPending||pagerRequired||sevenNext?1:0);
