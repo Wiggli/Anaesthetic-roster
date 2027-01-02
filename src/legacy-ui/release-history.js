@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["99.7","2 January 2027","Admin",["Open tools sooner."],"quiet"],
   ["99.6","2 January 2027","Health",["See actual status."],"quiet"],
   ["99.5","2 January 2027","Roster filters",["Hide redundant shortcuts."],"quiet"],
   ["99.4","2 January 2027","Actions",["Pending reviews only."],"quiet"],

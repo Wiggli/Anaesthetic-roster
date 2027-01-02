@@ -1,9 +1,9 @@
 {
-  "version": "99.6",
+  "version": "99.7",
   "date": "2 January 2027",
-  "title": "Health",
+  "title": "Admin",
   "changes": [
-    "See actual status."
+    "Open tools sooner."
   ],
   "update_policy": "quiet"
 }
