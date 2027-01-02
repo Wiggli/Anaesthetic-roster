@@ -38,7 +38,8 @@ for(const [width,height,theme] of [[320,670,'dark'],[852,393,'light']])test(`A s
  const back=sheet.getByRole('button',{name:'Return to draft night'});
  await expect(back).toBeFocused();
  const close=sheet.getByRole('button',{name:'Close Add overtime'});
- await expect(sheet.locator('.staffingSheetDate')).toContainText('08 Oct');
+ await expect(sheet.locator('.staffingSheetDate')).toHaveText('Thu, 08 Oct 2026');
+ await expect(sheet.locator('.staffingSheetDate')).toHaveAttribute('datetime',dates.before);
  const safeHit=el=>el.evaluate(n=>{
   const r=n.getBoundingClientRect(),top=visualViewport.offsetTop,bottom=top+visualViewport.height;
   return r.top>=top-1&&r.bottom<=bottom+1&&n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
