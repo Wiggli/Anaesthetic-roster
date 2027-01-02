@@ -344,8 +344,28 @@ function openNightStaffingRecords(date: string, prioritiseAbsence: boolean) {
   revealDatedRosterTarget(section, 'changes', date, firstRecord);
 }
 
-function openAccount() {
+function openRosterNameSetup(opener: HTMLButtonElement) {
+  if (!opener.isConnected || document.body.classList.contains('authPending') || document.querySelector('dialog[open]')) return;
+  opener.focus({ preventScroll: true });
   document.getElementById('accountBtn')?.click();
+  const account = document.querySelector<HTMLDialogElement>('#accountSheet[open]');
+  if (!account) return;
+  account.querySelector<HTMLButtonElement>('[data-account-section="profile"]')?.click();
+  // The account editor can be lazy-loaded. If the user has not moved
+  // elsewhere, reveal the specific field they asked to edit.
+  const title = account.querySelector<HTMLElement>('#accountSheetTitle');
+  const deadline = performance.now() + 700;
+  const reveal = () => {
+    if (!account.open || account.dataset.accountPage !== 'profile' ||
+        document.activeElement !== title || document.body.classList.contains('authPending') ||
+        document.querySelector('dialog[open]:not(#accountSheet)')) return;
+    const field = account.querySelector<HTMLSelectElement>('#profileRosterName');
+    if (field?.getClientRects().length && !field.disabled) {
+      field.focus({ preventScroll: true });
+      scrollToProductElement(field);
+    } else if (performance.now() < deadline) requestAnimationFrame(reveal);
+  };
+  requestAnimationFrame(reveal);
 }
 
 function ClockChangeNotice({ info, context, nextShiftDate }: { info?: ClockChangeInfo | null; context: 'night' | 'breaks'; nextShiftDate?: string }) {
@@ -695,7 +715,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const { first, second, group, regular: regularGroup } = personalBreakGroup(model);
   const duty = model.duty;
   const notice = !mine
-    ? { title: 'Choose your name', detail: 'Choose your roster name in Account to see your break.' }
+    ? { title: 'Choose your name', detail: 'Highlight your own break here.' }
     : duty === 'absence'
       ? { title: 'Absence recorded', detail: 'No personal break applies for this night.' }
       : duty === 'off'
@@ -743,6 +763,9 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b></span><i aria-hidden="true">›</i>
     </Pressable>}
     {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
+    {!mine && <div className="personalBreakActions">
+      <Pressable type="button" className="chooseRosterNameButton" aria-haspopup="dialog" onClick={event => openRosterNameSetup(event.currentTarget)}>Choose roster name <span aria-hidden="true">›</span></Pressable>
+    </div>}
     {(hasGroup || pagerDuty) && <div className="personalBreakActions">
       <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={() => jumpToBreak(!hasGroup && Boolean(pagerDuty))}>{hasGroup ? 'Jump to me' : 'Jump to my Pager duty'} <span aria-hidden="true">↓</span></Pressable>
     </div>}
@@ -1261,11 +1284,6 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
     });
   };
 
-  const openNameSetup = () => {
-    softHaptic();
-    openAccount();
-  };
-
   const openBreak = () => {
     const opener = document.activeElement;
     window.show?.('breaks');
@@ -1353,10 +1371,15 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
 
       <div className={'personalAssignmentHero personalAssignmentHeroCompact personalRole-' + tone}>
         <span className="personalRoleCopy" ref={roleCopy}>
-          <b>{model.title}</b>
+          <b>{model.action === 'choose' ? 'Your night' : model.title}</b>
           <span>{model.dutyPart ? [model.period, model.detail, model.clockChange && !model.pending ? clockDutyDuration(model) : ''].filter(Boolean).join(' · ') : model.detail}</span>
         </span>
       </div>
+
+      {model.action === 'choose' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction chooseRosterNameButton" aria-haspopup="dialog" onClick={event => { softHaptic(); openRosterNameSetup(event.currentTarget); }}>
+        Choose your name
+        <span aria-hidden="true">›</span>
+      </Pressable>}
 
       {model.nextListedNight && <Pressable type="button" className="personalNextListedNight" onClick={openNextListedNight}>
         <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b>{model.nextListedRole && <small className="personalNextListedRole">{model.nextListedRole}</small>}</span><i aria-hidden="true">›</i>
@@ -1388,10 +1411,6 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
           ? <details className="pagerTheatreTimeline"><summary>Theatre timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} /></details>
           : <NightTimeline model={model} value={value} />}
 
-      {model.action === 'choose' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={openNameSetup}>
-        Choose your name
-        <span aria-hidden="true">›</span>
-      </Pressable>}
       {model.action === 'review' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={() => goToChanges('allocation', model.date)}>
         Review assignments
         <span aria-hidden="true">›</span>

@@ -1,10 +1,9 @@
 {
-  "version": "98.33",
+  "version": "98.34",
   "date": "2 January 2027",
-  "title": "Assignment shortcuts",
+  "title": "Name setup",
   "changes": [
-    "Open ready assignments from Night.",
-    "Keep pending Pager setup in view."
+    "Pick your roster name from Night or Breaks."
   ],
   "update_policy": "quiet"
 }

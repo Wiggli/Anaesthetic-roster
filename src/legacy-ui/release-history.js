@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.34","2 January 2027","Name setup",["Pick your roster name from Night or Breaks."],"quiet"],
   ["98.33","2 January 2027","Assignment shortcuts",["Open ready assignments from Night.","Keep pending Pager setup in view."],"quiet"],
   ["98.32","2 January 2027","Check password while signing in",["Optional Show password control with automatic re-masking."],"quiet"],
   ["98.31","2 January 2027","Correct overtime role labels",["Overtime labels now follow the effective saved assignment."],"quiet"],
