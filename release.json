@@ -1,9 +1,9 @@
 {
-  "version": "98.31",
+  "version": "98.32",
   "date": "2 January 2027",
-  "title": "Correct overtime role labels",
+  "title": "Check password while signing in",
   "changes": [
-    "Overtime labels now follow the effective saved assignment."
+    "Optional Show password control with automatic re-masking."
   ],
   "update_policy": "quiet"
 }

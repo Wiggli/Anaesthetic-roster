@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.32","2 January 2027","Check password while signing in",["Optional Show password control with automatic re-masking."],"quiet"],
   ["98.31","2 January 2027","Correct overtime role labels",["Overtime labels now follow the effective saved assignment."],"quiet"],
   ["98.30","2 January 2027","Roster date context",["Full roster shows weekdays and marks the selected night."],"quiet"],
   ["98.29","2 January 2027","Make night plan warnings readable",["Plan readiness and connection warnings now respect your text size."],"quiet"],
