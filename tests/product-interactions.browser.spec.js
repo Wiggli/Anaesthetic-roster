@@ -1,3 +1,4 @@
+const {openPublicAppShare}=require('./helpers/public-app-share');
 const {test,expect}=require('@playwright/test');
 const {openReview}=require('./helpers/product-review');
 test.use({serviceWorkers:'block'});
@@ -538,8 +539,10 @@ for(const fallback of [false,true])test(`Quick Actions asks to check a changed d
  await page.getByRole('button',{name:'Close night plan'}).click();await open.click();
  await expect(notice).toBeHidden();
  await page.evaluate(()=>{idx++;render()});
- await actions.getByRole('button',{name:/^Share the app/}).click();
+ await expect(actions.getByRole('button',{name:/^Share the app/})).toHaveCount(0);
+ await actions.getByRole('button',{name:'Done',exact:true}).click();
  await expect(actions).toBeHidden();
+ await openPublicAppShare(page);
  await expect(page.locator('#shareAppDialog')).toBeVisible();
  await page.locator('#closeShareAppDialog').click();
  await open.click();
@@ -3104,7 +3107,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),done=sheet.getByRole('button',{name:'Done',exact:true});
  const title=page.locator('#quickActionsTitle');
  const context=sheet.locator(mode==='fallback'?'#quickActionsFallbackContext':'.quickContextNight strong');
- const last=sheet.getByRole('button',{name:/Share the app/});
+ const last=sheet.getByRole('button',{name:'Ask Night Roster',exact:true});
  if(mode==='touch')await action.tap();else await action.press('Enter');
  await expect(sheet).toBeVisible();
  await expect(context).toBeVisible();
@@ -3204,7 +3207,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await page.addStyleTag({content:'html {font-size:20px!important}'});
  const action=page.getByRole('button',{name:'Quick actions',exact:true});
  const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),done=sheet.getByRole('button',{name:'Done',exact:true});
- const last=sheet.getByRole('button',{name:/Share the app/});
+ const last=sheet.getByRole('button',{name:'Ask Night Roster',exact:true});
  if(mode==='touch')await action.tap();else await action.press('Enter');
  await expect(sheet).toBeVisible();
  await last.scrollIntoViewIfNeeded();

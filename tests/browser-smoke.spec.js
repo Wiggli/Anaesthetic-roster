@@ -1,3 +1,4 @@
+const {openPublicAppShare}=require('./helpers/public-app-share');
 const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -528,6 +529,7 @@ test('signed-in React tabs retain badges and keyboard navigation', async ({ page
 
 test('Quick Actions opens without becoming a dock destination', async ({ page }) => {
   await require('./helpers/product-review').openReview(page);
+  await page.evaluate(()=>prepareAuthorisedShell(currentUserProfile));
   await expect(page.locator('[data-react-navigation="ready"]')).toHaveCount(1);
   const rudder = page.locator('.bottom [data-quick-rudder]');
   await expect(rudder).toBeVisible();
@@ -541,7 +543,7 @@ test('Quick Actions opens without becoming a dock destination', async ({ page })
   await expect(page.locator('#quickActionsSheet')).toContainText('View assignments');
   await expect(page.locator('#quickActionsSheet')).toContainText('Share night plan');
   await expect(page.locator('#quickActionsSheet')).toContainText('New private message');
-  await expect(page.locator('#quickActionsSheet')).toContainText('Share the app');
+  await expect(page.locator('#quickActionsSheet')).not.toContainText('Share the app');
   expect(await page.locator('body').getAttribute('data-view')).toBe(before);
 
   const rudderBox = await rudder.boundingBox();
@@ -554,8 +556,7 @@ test('Quick Actions opens without becoming a dock destination', async ({ page })
   await expect(page.locator('#assignmentSheet')).toBeVisible();
   await page.getByRole('button',{name:'Close assignments'}).click();
 
-  await page.locator('.bottom [data-quick-rudder]').click();
-  await page.getByRole('button', { name: 'Share the app' }).click();
+  await openPublicAppShare(page);
   await expect(page.locator('#shareAppDialog')).toHaveAttribute('open', '');
   await expect(page.locator('#shareAppDialog')).toBeVisible();
 });

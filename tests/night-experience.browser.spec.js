@@ -1,3 +1,4 @@
+const {openPublicAppShare}=require('./helpers/public-app-share');
 const {test,expect}=require('@playwright/test');
 const {openReview}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
@@ -5003,7 +5004,7 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[430,490,'lig
  const quick=page.locator('#quickActionsSheet');
  if(fallback)await expect(quick.locator('#quickReviewFallback')).toBeVisible();
  const done=quick.getByRole('button',{name:'Done',exact:true});
- const share=fallback?quick.locator('[data-quick-action="share"]'):quick.getByRole('button',{name:'Share the app',exact:true});
+ const share=quick.getByRole('button',{name:'Ask Night Roster',exact:true});
  await expect(done).toBeFocused();
  await share.focus();
  await expect(share).toBeFocused();
@@ -9047,7 +9048,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
   rosterText=await plan.locator('pre').textContent();
   await copyPlan.press('Enter');await expect.poll(firstWrite).toBe(1);
   await plan.getByRole('button',{name:'Close night plan'}).press('Enter');
-  await open('Share the app');await expect(copyLink).toBeVisible();
+  await openPublicAppShare(page,el=>el.press('Enter'));await expect(copyLink).toBeVisible();
   await expect.poll(fitsLink).toBe('fits');
   await expect(link.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(0);
   await expect(link.getByRole('button',{name:'Send link',exact:true})).toHaveCount(0);
@@ -9061,7 +9062,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
   await expect(link.getByText('App link copied.',{exact:true})).toBeVisible();
   expect(await page.evaluate(()=>fixtureClipboard)).toBe(infoDate.publicLink);
  }else{
-  await open('Share the app');await expect(copyLink).toBeVisible();
+  await openPublicAppShare(page,el=>el.press('Enter'));await expect(copyLink).toBeVisible();
   await expect.poll(fitsLink).toBe('fits');
   await expect(link.getByRole('button',{name:'Send link',exact:true})).toBeVisible();
   await copyLink.press('Enter');await expect.poll(firstWrite).toBe(1);

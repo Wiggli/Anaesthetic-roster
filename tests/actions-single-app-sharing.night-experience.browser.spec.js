@@ -1,0 +1,30 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+const {openPublicAppShare}=require('./helpers/public-app-share');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'light',false],[320,490,'dark',true],[440,620,'light',true]])test(`Actions keeps shift sharing while public app sharing lives in Settings ${width} fallback${fallback} @iphone`,async({page},info)=>{
+ await page.route(url=>url.hostname!=='127.0.0.1'&&url.hostname!=='localhost',r=>r.abort());
+ if(fallback)await page.route('**/quick-actions-*.js',r=>r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';currentUser={id:'fixture-single-share',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();setSharedSyncState('live','');render();show('today');schemaVersion=EXPECTED_SCHEMA_VERSION;nightSelectionMode='manual';initialNightChosen=true;loadSharedData=async()=>{setSharedSyncState('live','');return true};window.shareWrites=0;runRosterMutation=()=>{shareWrites++;throw Error('Unexpected mocked write')};window.shareCopied=[];Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async t=>shareCopied.push(t)}});Object.defineProperty(navigator,'share',{configurable:true,value:undefined})},theme);
+ await page.addStyleTag({content:'html {font-size:20px!important}'});
+ const date=await page.locator('#datePick').inputValue(),opener=page.getByRole('button',{name:'Quick actions',exact:true}),actions=page.getByRole('dialog',{name:'Actions',exact:true});
+ const act=el=>width===320?el.press('Enter'):el.tap();
+ await act(opener);await expect(actions.locator(fallback?'.quickActionsFallback':'.quickActionsFocused')).toBeVisible();
+ await page.screenshot({path:info.outputPath('actions-top.png')});
+ await expect(actions.getByRole('button',{name:'Share the app',exact:true})).toHaveCount(0);
+ await expect(actions.getByRole('button',{name:'Share night plan',exact:true})).toHaveCount(1);
+ const chat=actions.getByRole('button',{name:'Chat',exact:true}),privateMessage=actions.getByRole('button',{name:'New private message',exact:true});
+ for(const btn of [chat,privateMessage]){await expect(btn).toBeVisible();const box=await btn.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);}
+ await privateMessage.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.screenshot({path:info.outputPath('communication.png')});
+ await act(actions.getByRole('button',{name:'Share night plan',exact:true}));
+ const preview=page.getByRole('dialog',{name:'Share night plan',exact:true});await expect(preview).toBeVisible();await expect(preview.getByRole('region',{name:'Night plan preview'})).toContainText('Staff on duty:');
+ await act(preview.getByRole('button',{name:'Close night plan'}));await expect(preview).toBeHidden();
+ await openPublicAppShare(page,act);
+ const share=page.locator('#shareAppDialog');await expect(share).toContainText('This only shares the public app');await expect(share.locator('.shareQrSvg')).toHaveCount(1);
+ await act(share.getByRole('button',{name:'Copy app link',exact:true}));await expect(share.getByRole('status')).toContainText('copied');
+ expect(await page.evaluate(()=>shareCopied)).toEqual(['https://wiggli.github.io/Anaesthetic-roster/?welcome=1']);
+ await act(page.locator('#closeShareAppDialog'));await expect(share).toBeHidden();
+ await expect(page.locator('#datePick')).toHaveValue(date);expect(await page.evaluate(()=>shareWrites)).toBe(0);
+});
