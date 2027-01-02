@@ -1144,7 +1144,13 @@ body[data-text-scale="xlarge"] .nightPlanSummaryBody:has(pre:not([hidden])) .nig
 .nightPlanSummaryActions button,.nightPlanSummaryDialog [data-close]{min-height:44px}
 .nightPlanSummaryBody label:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px}
 .nightPlanSummaryBody [data-breaks-unavailable]{margin-block:8px;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
-.nightPlanSummaryBody input[data-breaks]{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:var(--control-primary)}
+/* Keep one native checkbox/label, but render its states consistently across mobile engines. */
+.nightPlanSummaryBody > label:has([data-breaks]){font-size:var(--unified-type-caption);color:var(--text-primary);cursor:pointer}
+.nightPlanSummaryBody input[data-breaks]{appearance:none;-webkit-appearance:none;display:grid;place-items:center;flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;border:2px solid var(--text-secondary);border-radius:6px;background:var(--surface-secondary);box-shadow:none;cursor:pointer;accent-color:var(--control-primary)}
+.nightPlanSummaryBody input[data-breaks]:checked{border-color:var(--control-primary);background:var(--control-primary)}
+.nightPlanSummaryBody input[data-breaks]:checked::after{content:'';display:block;width:7px;height:12px;border:solid var(--on-accent);border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+.nightPlanSummaryBody input[data-breaks]:disabled{opacity:.55;cursor:default}
+@media(forced-colors:active){.nightPlanSummaryBody input[data-breaks]{appearance:auto;-webkit-appearance:auto}.nightPlanSummaryBody input[data-breaks]:checked::after{content:none}}
 .nightPlanSummaryBody button:is(:disabled,[aria-disabled="true"]){background:var(--surface-elevated);color:var(--text-secondary);-webkit-text-fill-color:var(--text-secondary);cursor:default}
 .nightPlanSummaryBody:has(pre[hidden]) .nightPlanSummaryActions{display:grid;grid-template-columns:minmax(0,1fr)}
 .nightPlanSummaryBody:has(pre[hidden]) .nightPlanSummaryActions button:not([data-refresh]){display:none}

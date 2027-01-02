@@ -28,7 +28,18 @@ for(const [width,height,theme,staff,mode,date] of [[320,490,'dark',5,'first','20
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'}),breaks=sheet.getByRole('checkbox',{name:'Include breaks',exact:true}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
  await expect(copy).toBeEnabled();await expect(preview).not.toContainText('First break:');
  if(!ready){await expect(sheet.locator('[data-breaks]')).toBeDisabled();await expect(sheet).toContainText('Finish allocations to include breaks.');await expect(preview).not.toContainText('20:00–21:00');await expect(preview).not.toContainText('21:00–22:00');await expect(preview).not.toContainText('Breaks (usual times');expect(await page.evaluate(()=>fixtureWrites)).toBe(0);return;}
- await expect(breaks).toBeEnabled();await breaks.check();await expect(preview).toContainText('First break:');await expect(preview).toContainText('Second break:');
+ await expect(breaks).toBeEnabled();await expect(breaks).not.toBeChecked();
+ const controlLook=()=>breaks.evaluate(e=>{
+  const style=getComputedStyle(e),mark=getComputedStyle(e,'::after'),r=e.getBoundingClientRect(),l=e.parentElement.getBoundingClientRect(),surface=getComputedStyle(e.closest('dialog')).backgroundColor;
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=1;const ctx=canvas.getContext('2d');
+  function lum(color){ctx.clearRect(0,0,1,1);ctx.fillStyle=color;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)}
+  function ratio(a,b){const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+  return {width:r.width,height:r.height,labelHeight:l.height,border:parseFloat(style.borderTopWidth),labelSize:parseFloat(getComputedStyle(e.parentElement).fontSize),mark:mark.content!=='none'&&mark.content!=='normal',contrast:e.checked?ratio(mark.borderRightColor,style.backgroundColor):ratio(style.borderTopColor,surface),checked:e.checked};
+ });
+ const off=await controlLook();console.log('BREAK CHECKBOX OFF',info.project.name,staff,theme,JSON.stringify(off));expect(off.width).toBeGreaterThanOrEqual(24);expect(off.height).toBeGreaterThanOrEqual(24);expect(off.labelHeight).toBeGreaterThanOrEqual(44);expect(off.labelSize).toBeGreaterThanOrEqual(16);expect(off.border).toBeGreaterThanOrEqual(2);expect(off.contrast).toBeGreaterThanOrEqual(3);expect(off.mark).toBe(false);
+ await breaks.locator('..').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('share-break-option-off.png')});
+ await breaks.locator('..').tap();await expect(breaks).toBeChecked();const on=await controlLook();console.log('BREAK CHECKBOX ON',info.project.name,staff,theme,JSON.stringify(on));expect(on.mark).toBe(true);expect(on.contrast).toBeGreaterThanOrEqual(3);await page.screenshot({path:info.outputPath('share-break-option-on.png')});
+ await breaks.focus();await page.keyboard.press('Space');await expect(breaks).not.toBeChecked();await expect(preview).not.toContainText('First break:');await page.keyboard.press('Space');await expect(breaks).toBeChecked();await expect(preview).toContainText('First break:');await expect(preview).toContainText('Second break:');
  const contents=await preview.textContent();const labels=contents.split('\n').filter(l=>/^First break:|^Second break:/.test(l));
  const groupNames=await page.evaluate(()=>[fixtureBreakModel.first,fixtureBreakModel.second]);
  expect(labels).toEqual(['First break: 20:00–21:00 · '+groupNames[0].join(', '),'Second break: 21:00–22:00 · '+groupNames[1].join(', ')]);

@@ -1,9 +1,9 @@
 {
-  "version": "98.61",
+  "version": "98.62",
   "date": "2 January 2027",
-  "title": "Chat",
+  "title": "Share",
   "changes": [
-    "Reveal matches."
+    "Clear break option."
   ],
   "update_policy": "quiet"
 }
