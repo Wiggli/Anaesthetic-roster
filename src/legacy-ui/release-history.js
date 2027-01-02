@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.44","2 January 2027","Roster dates",["Clear date controls and weekdays."],"quiet"],
   ["98.43","2 January 2027","Share plan layout",["Align Pager times in shared images."],"quiet"],
   ["98.42","2 January 2027","Break now on Night",["Show the scheduled personal break."],"quiet"],
   ["98.41","2 January 2027","Chat mentions",["Find names without accents."],"quiet"],
