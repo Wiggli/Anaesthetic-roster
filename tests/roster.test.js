@@ -465,7 +465,7 @@ assert.match(ui, /function showClockChangeEducation\(date,force\)[\s\S]*clockcha
 assert.match(ui, /showNotification\('Clock change tonight'[\s\S]*Equal-duty handover/, 'a live clock-change night may use an already-granted device notification without prompting for permission');
 assert.match(clinicalExperience, /ClockChangeNotice[\s\S]*Equal handover[\s\S]*roster:clock-change-guide/, 'Night and Breaks must expose a replayable clock-change explanation');
 
-assert.match(ui, /plan\.validAssignments\.some\(function\(item\)\{return item\.id===o\.id\}\)/, 'overtime status must use the validated, de-duplicated assignment');
+assert.match(ui, /function overtimeRoleLabel\(o,plan,date\)\{var entry=plan\.validAssignments\.find\(x=>x\.id===o\.id\);if\(!entry\)return/, 'overtime status must use the validated, de-duplicated assignment');
 assert.match(ui, /pending:pending,pendingReason:/, 'Breaks must pass the derived pending state to the typed interface');
 assert.match(clinicalExperience, /if \(!model\.pending\) return null;/, 'Breaks must omit the pending notice once the plan is ready');
 assert.equal(context.labourAssignmentDetail(base.pager, { first: base.pager, second: base.reliever }), 'Labour Ward first part · Second break', 'Pager summary must include the derived first-part duty without a second row');

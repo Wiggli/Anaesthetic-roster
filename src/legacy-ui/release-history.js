@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.31","2 January 2027","Correct overtime role labels",["Overtime labels now follow the effective saved assignment."],"quiet"],
   ["98.30","2 January 2027","Roster date context",["Full roster shows weekdays and marks the selected night."],"quiet"],
   ["98.29","2 January 2027","Make night plan warnings readable",["Plan readiness and connection warnings now respect your text size."],"quiet"],
   ["98.28","2 January 2027","Correct absence nurse choices",["Keep overtime cancellations separate from rostered absences."],"quiet"],
