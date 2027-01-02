@@ -115,6 +115,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
   const [revealed, setRevealed] = useState<string[]>([]);
   const [reviewedOrder, setReviewedOrder] = useState(false);
   const drawing = phase === 'shuffling' || phase === 'revealing';
+  const compactSetup = !pool.saved && !manualOrder && phase === 'ready';
   const busy = drawing || phase === 'saving';
   const teamChanged = model.names.length !== pool.names.length || model.names.some(name => !pool.names.includes(name));
   const orderChanged = model.saved !== pool.saved || model.names.some((name, index) => name !== pool.names[index]);
@@ -492,6 +493,14 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             }}>Review assignments</Pressable>
           </div>}
         </> : <>
+        <label className="pagerStartChoice">
+          Start Pager at
+          <select disabled={busy || !canEdit || confirmRedraw}
+            value={midnight ? '00:00' : '23:30'} onChange={event => setMidnight(event.target.value === '00:00')}>
+            <option value="23:30">23:30</option>
+            <option value="00:00">Midnight</option>
+          </select>
+        </label>
         {!manualOrder && (phase === 'ready' || drawing) && <div className={`pagerDrawArena ${drawing ? 'isSpinning' : ''}`}>
           <span className="pagerDrawTeamLabel">Pager team</span>
           <ul className="pagerDrawTeam" aria-label="Pager team">
@@ -502,19 +511,11 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
             </li>)}
           </ul>
         </div>}
-        <label style={{display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, fontWeight:600}}>
-          Start Pager at
-          <select style={{width:'auto', minHeight:44, fontSize:16}} disabled={busy || !canEdit || confirmRedraw}
-            value={midnight ? '00:00' : '23:30'} onChange={event => setMidnight(event.target.value === '00:00')}>
-            <option value="23:30">23:30</option>
-            <option value="00:00">00:00 (midnight)</option>
-          </select>
-        </label>
         <p className="pagerDrawStatus" role="status" id={draftStatusId} data-pager-focus="reviewed-order" tabIndex={reviewedOrder ? -1 : undefined}>
-          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : timeChanged && pool.saved ? 'New times, same order. Save to update everyone.' : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : ''}
+          {feedbackText ? 'Save not confirmed' : phase === 'saving' ? 'Saving Pager times…' : phase === 'shuffling' ? 'Drawing and saving…' : phase === 'revealing' ? 'Drawing Pager turns' : manualOrder ? (pool.saved ? manualChanged ? 'Not saved. Save to update the roster.' : 'Saved order. Choose another nurse to swap turns.' : 'Choose one nurse for each turn.') : timeChanged && pool.saved ? 'New times, same order. Save to update everyone.' : phase === 'complete' ? reviewedOrder ? 'Latest saved order' : 'Saved' : compactSetup ? 'Order not assigned' : ''}
         </p>
         {midnight && <p className="pagerDrawStatus">Everyone should update Night Roster before using midnight times.</p>}
-        <ol className="pagerDrawTurns" aria-label="Pager turns">
+        <ol className={'pagerDrawTurns' + (compactSetup ? ' isUnassignedSetup' : '')} aria-label="Pager turns">
           {(midnight ? model.midnightPeriods : model.earlyPeriods).map((period, index) => {
             const name = revealed[index];
             return <li key={period} className={`pagerDrawTurn ${name && !manualOrder ? 'isRevealed' : ''}`}>
@@ -538,7 +539,7 @@ function PagerTombolaSheet({ model, available, onOpen, onClosed }: {
               >
                 <option value="" disabled={pool.saved}>Choose nurse</option>
                 {pool.names.map(nurse => <option key={nurse} value={nurse} disabled={!pool.saved && manualOrder.includes(nurse) && manualOrder[index] !== nurse}>{label(nurse)}</option>)}
-              </select><SelectedAssignmentName revision={manualOrder} /></div> : <span ref={node => { results.current[index] = node; }} className="pagerDrawTurnName" aria-live="polite">{name ? label(name) : 'Unassigned'}</span>}
+              </select><SelectedAssignmentName revision={manualOrder} /></div> : <span ref={node => { results.current[index] = node; }} className="pagerDrawTurnName" aria-hidden={compactSetup || undefined} aria-live={compactSetup ? undefined : "polite"}>{name ? label(name) : 'Unassigned'}</span>}
             </li>;
           })}
         </ol>

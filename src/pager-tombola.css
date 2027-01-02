@@ -170,3 +170,14 @@
 .pagerDrawActions .pagerDrawError { width: 100%; margin: 0; color: var(--text-primary); text-align: start; }
 
 .pagerRedrawConfirmation { display: grid; justify-items: center; gap: 8px; width: 100%; }
+
+/* The first decision is when Pager begins; the order stays unassigned until
+   an explicit draw or manual save. Keep the three times, not three identical
+   placeholders, in the initial setup. */
+.pagerDrawContent .pagerStartChoice { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:8px; align-items:center; font-size:var(--unified-type-caption); font-weight:600; margin-bottom:8px; }
+.pagerDrawContent .pagerStartChoice select { width:100%; min-width:0; max-width:100%; min-height:44px; font-size:max(16px,var(--unified-type-caption)); }
+.pagerDrawContent .isUnassignedSetup .pagerDrawTurn { position:relative; gap:0; padding-block:6px; }
+.pagerDrawContent .isUnassignedSetup .pagerDrawTurnName { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.pagerDrawContent:has(.isUnassignedSetup) .pagerDrawArena { margin-bottom:6px; }
+.pagerDrawContent:has(.isUnassignedSetup) .pagerDrawTeam { gap:3px 8px; }
+.pagerDrawContent:has(.isUnassignedSetup) .pagerDrawToken { padding:2px 6px; }

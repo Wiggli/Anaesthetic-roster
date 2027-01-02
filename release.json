@@ -1,9 +1,9 @@
 {
-  "version": "99.1",
+  "version": "99.2",
   "date": "2 January 2027",
-  "title": "Night review",
+  "title": "Pager setup",
   "changes": [
-    "One pending assignment action."
+    "Choose start time first; clearer pending turns."
   ],
   "update_policy": "quiet"
 }
