@@ -1,9 +1,9 @@
 {
-  "version": "98.62",
+  "version": "98.63",
   "date": "2 January 2027",
-  "title": "Share",
+  "title": "Night",
   "changes": [
-    "Clear break option."
+    "Edit roles directly."
   ],
   "update_policy": "quiet"
 }

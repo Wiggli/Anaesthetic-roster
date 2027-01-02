@@ -317,6 +317,34 @@ function goToChanges(step: 'staffing' | 'allocation' | 'confirm' | 'pager-order'
   window.dispatchEvent(new CustomEvent('roster:changes-step-request', { detail: { step, date: selectedDate } }));
 }
 
+// Only advertise a direct edit when the existing night-only editor is available.
+function canEditNightRoles(date?: string) {
+  const runtime = window as Window & {
+    cur?: () => { date: string };
+    nightRoleOverrideModel?: (night: { date: string }) => { notice?: string; saving?: boolean; stale?: boolean; keys?: unknown[] };
+  };
+  const night = runtime.cur?.();
+  if (!night || night.date !== date) return false;
+  const editor = runtime.nightRoleOverrideModel?.(night);
+  return Boolean(editor?.keys?.length && !editor.notice && !editor.saving && !editor.stale);
+}
+
+function editNightRoles(date: string) {
+  goToChanges('allocation', date);
+  // The guarded route may instead request a date/draft review. Do not bypass it.
+  const sheet = document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+  if (document.body.dataset.view !== 'changes' || document.body.classList.contains('authPending') ||
+      document.activeElement?.id !== 'changesAllocationPane' || sheet?.dataset.rosterNight !== date ||
+      document.querySelector<HTMLInputElement>('#changesDatePick')?.value !== date ||
+      !canEditNightRoles(date)) return;
+  const editor = sheet.querySelector<HTMLDetailsElement>('#nightRoleOverrideStep .nightRoleEditor');
+  const summary = editor?.querySelector<HTMLElement>('summary');
+  if (!editor || !summary || !editor.querySelector('select:not(:disabled)') || !editor.getClientRects().length) return;
+  editor.open = true;
+  summary.focus({ preventScroll: true });
+  summary.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 function reviewCoverStaffing(date?: string) {
   if (!date) return;
   goToChanges('staffing', date);
@@ -928,6 +956,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const visibleStatus = !overCapacity && !provisional && rosterWarning ? rosterWarning : statusLabel;
   const shareReady = !!model.date && !rosterWarning && !provisional && !confirmPending && !hasSpecificDecision && !model.pagerCoverPending && (statusLabel === 'Plan ready' || statusLabel === 'Plan confirmed');
   const savedRoleReason = model.confirmed && !provisional && !confirmPending ? savedManualRoleReason(model.date) : '';
+  const editReady = shareReady && !savedRoleReason && canEditNightRoles(model.date);
   const statusRef = useRef<HTMLSpanElement>(null);
   const reviewRef = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -992,8 +1021,13 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
     </Pressable>}
     {shareReady && <div className="nightTeamPlanActions">
-      {!savedRoleReason && <Pressable ref={reviewRef} type="button" className="nightAssignmentsPlan" aria-label="View assignments from Night" aria-haspopup="dialog" onClick={() => goToChanges('allocation', model.date)}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg> Assignments
+      {!savedRoleReason && <Pressable ref={reviewRef} type="button" className="nightAssignmentsPlan"
+        aria-label={editReady ? 'Edit roles for this night' : 'View assignments from Night'} aria-haspopup="dialog"
+        onClick={() => editReady && model.date ? editNightRoles(model.date) : goToChanges('allocation', model.date)}>
+        {editReady
+          ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1 12-12-4-4L5 15z"/></svg>
+          : <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M8 10h8M8 14h5"/></svg>}
+        {editReady ? 'Edit roles' : 'Assignments'}
       </Pressable>}
       <Pressable type="button" className="nightSharePlan" aria-label="Share plan from Night" aria-haspopup="dialog" onClick={() => {
         if (document.querySelector<HTMLInputElement>('#datePick')?.value !== model.date) return;
