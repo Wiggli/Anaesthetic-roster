@@ -793,6 +793,8 @@
 #today .nightTeamStatusLine .nightSignalGlyph { flex: 0 0 auto; }
 #today .nightSignal:not(.needsReview) .nightTeamStatusLine .nightSignalState { color: var(--status-success); }
 #today .nightSignalState:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+#today .nightTeamStatusLine .nightSignalReview { min-height: 44px; min-width: 44px; cursor: pointer; }
+#today .nightSignalReviewChevron { width: 18px; height: 18px; flex: 0 0 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 #today #nightStatusRow { scroll-margin-block-end: calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }
 #today .nightSituationTimeline .rosterRoleLine { display: flex; align-items: center; position: relative; }
