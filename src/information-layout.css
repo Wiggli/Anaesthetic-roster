@@ -2198,3 +2198,15 @@ body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }
 #assignmentSheet .quickRoleSwapRow:focus-visible { outline:2px solid var(--accent-primary); outline-offset:-2px; }
 #assignmentSheet .nightRoleEditor .editGrid[hidden] { display:none!important; }
 #assignmentSheet .roleDraftPreview:focus-visible { outline:2px solid var(--accent-primary); outline-offset:2px; }
+
+/* On a settled theatre break, the two most useful facts share the first row
+   where text size permits. Keep real identities and full names, with reflow. */
+#breaks .personalBreakSummary.hasRegularBreak { padding:12px 16px; }
+#breaks .hasRegularBreak .personalBreakMain { margin-top:0; }
+#breaks .hasRegularBreak .personalBreakMain > div { width:100%; }
+#breaks .hasRegularBreak .personalBreakDecision { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; }
+#breaks .hasRegularBreak .personalBreakDecision .personalBreakPeriod { margin:0; white-space:nowrap; }
+#breaks .hasRegularBreak .personalBreakFreshness { flex-basis:100%; order:3; }
+#breaks .personalBreakPeople { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 10px; margin-top:6px; min-width:0; }
+#breaks .personalBreakSummary .personalBreakPeople p { margin:0; min-width:0; overflow-wrap:anywhere; color:var(--text-secondary); font-size:var(--unified-type-caption); line-height:1.4; }
+#breaks .personalBreakActions .jumpToMeButton { scroll-margin-block-end:calc(var(--app-dock-height,64px) + var(--app-safe-bottom) + 12px); }

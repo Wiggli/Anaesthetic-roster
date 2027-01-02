@@ -728,6 +728,50 @@ function subscribeBreakRosterWarning(onChange: () => void) {
   return () => observer.disconnect();
 }
 
+// A jump is useful only when the actual selected group/coverage row is not
+// already readable above the dock. Recheck after the separate team root lays
+// out, on rotation and scroll; never remove a focused control.
+function useBreakJumpNeeded(date: string, pager: boolean, available: boolean, personal: { current: HTMLElement | null }) {
+  const [needed, setNeeded] = useState(true);
+  useLayoutEffect(() => {
+    if (!available) { setNeeded(true); return; }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      if (document.body.dataset.view !== 'breaks' || document.querySelector<HTMLInputElement>('#breakDatePick')?.value !== date) return;
+      const section = personal.current;
+      if (!section?.getClientRects().length || section.querySelector('.jumpToMeButton') === document.activeElement) return;
+      const row = document.querySelector<HTMLElement>(pager ? '#breakList .coverageMine' : '#breakList .breakPerson.mine');
+      if (!row?.getClientRects().length || row.closest<HTMLElement>('#breakList')?.dataset.breakNight !== date) { setNeeded(true); return; }
+      const r = row.getBoundingClientRect();
+      const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden])')?.getBoundingClientRect();
+      const dock = document.querySelector<HTMLElement>('.bottom')?.getBoundingClientRect();
+      const receipt = document.querySelector<HTMLElement>('#toast.presenting')?.getBoundingClientRect();
+      const bottom = Math.min(dock?.top ?? innerHeight, receipt?.top ?? innerHeight, innerHeight);
+      const top = header?.bottom ?? 0;
+      const summary = section.getBoundingClientRect();
+      if (summary.bottom < top || summary.top > bottom) return;
+      setNeeded(!(r.top >= top + 4 && r.bottom <= bottom - 4));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    const list = document.getElementById('breakList');
+    const observer = new MutationObserver(schedule);
+    if (list) observer.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class','data-break-night'] });
+    const receipt = document.getElementById('toast');
+    if (receipt) observer.observe(receipt, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+    const resize = new ResizeObserver(schedule);
+    if (list) resize.observe(list);
+    if (personal.current) resize.observe(personal.current);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('roster:dock-route-settled', schedule);
+    document.addEventListener('focusout', schedule);
+    schedule();
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); resize.disconnect(); window.removeEventListener('scroll',schedule); window.removeEventListener('resize',schedule); window.removeEventListener('roster:dock-route-settled',schedule); document.removeEventListener('focusout',schedule); };
+  }, [date, pager, available, personal]);
+  return needed;
+}
+
 function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJump?: HTMLElement }) {
   const personal = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -771,6 +815,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const offDuty = !!mine && duty === 'off';
   // The same saved coverage rows feed the team board; never infer a break time from a Pager duty.
   const pagerDuty = !notice ? ownPagerCoverage(model) : undefined;
+  const jumpNeeded = useBreakJumpNeeded(model.date, !hasGroup && Boolean(pagerDuty), Boolean(hasGroup || pagerDuty), personal);
   // The pending plan immediately below already explains why no time is available.
   if (!notice && model.pending && !model.provisionalFour && !hasGroup) {
     return <section ref={personal} className="pendingBreakIdentity" aria-label="Your break" aria-describedby={'personalBreakNight breakDate' + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
@@ -778,7 +823,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       <strong>Your break</strong> · {mine}{warningCopy}
     </section>;
   }
-  return <section ref={personal} className={offDuty ? "personalBreakSummary isOffDuty" : "personalBreakSummary"} aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
+  return <section ref={personal} className={"personalBreakSummary" + (offDuty ? " isOffDuty" : "") + (regularGroup ? " hasRegularBreak" : "")} aria-label="Your break" aria-describedby={'personalBreakNight personalBreakAssignment' + (provisionalGroup ? ' breakDate' : '') + freshnessDescription} data-break-night={model.date} tabIndex={-1}>
     {selectedNight}
     {!offDuty && !regularGroup && <span className="personalBreakEyebrow">Your break</span>}
     <div className="personalBreakMain">
@@ -787,7 +832,8 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
           {regularGroup && bounds && <p className="personalBreakPeriod" title="Usual break time, subject to clinical cover">{breakPeriod(bounds, first ? 0 : 1)}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
           {pagerDuty && <p className="personalBreakPeriod personalPagerDuty"><span>{pagerDuty.label.replace('Pager turn', 'Pager duty · turn')}</span><span>{pagerDuty.detail}</span></p>}
         </div>
-        {!offDuty && (notice?.detail ?? mine) && <p>{notice?.detail ?? mine}</p>}
+        {regularGroup ? <div className="personalBreakPeople"><p className="personalBreakName">{mine}</p><p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p></div>
+          : !offDuty && (notice?.detail ?? mine) && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
     {mine && (duty === 'off' || duty === 'absence') && model.nextListedNight && <Pressable
@@ -802,12 +848,11 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
       }}>
       <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b></span><i aria-hidden="true">›</i>
     </Pressable>}
-    {regularGroup && <p className="breakTogether">With {(first ? model.first : model.second).filter(name => name.toLocaleLowerCase() !== mine.toLocaleLowerCase()).join(', ') || 'your allocated group'}</p>}
     {!mine && <div className="personalBreakActions">
       <Pressable type="button" className="chooseRosterNameButton" aria-haspopup="dialog" onClick={event => openRosterNameSetup(event.currentTarget)}>Choose roster name <span aria-hidden="true">›</span></Pressable>
     </div>}
-    {(hasGroup || pagerDuty) && <div className="personalBreakActions">
-      <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onClick={() => jumpToBreak(!hasGroup && Boolean(pagerDuty))}>{hasGroup ? 'Jump to me' : 'Jump to my Pager duty'} <span aria-hidden="true">↓</span></Pressable>
+    {(hasGroup || pagerDuty) && jumpNeeded && <div className="personalBreakActions">
+      <Pressable type="button" className="jumpToMeButton" aria-controls="breakList" onFocus={event => { if (event.currentTarget.matches(':focus-visible')) revealDatedRosterTarget(event.currentTarget, 'breaks', model.date); }} onClick={() => jumpToBreak(!hasGroup && Boolean(pagerDuty))}>{hasGroup ? 'Jump to me' : 'Jump to my Pager duty'} <span aria-hidden="true">↓</span></Pressable>
     </div>}
     {!notice && !model.pending && !first && !second && <small>{coordinated ? model.breakLabel : 'No fixed break is listed for this assignment.'}</small>}
   </section>;
