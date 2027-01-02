@@ -1,9 +1,9 @@
 {
-  "version": "98.37",
+  "version": "98.38",
   "date": "2 January 2027",
-  "title": "Readable chat replies",
+  "title": "Find cover needs",
   "changes": [
-    "Make reply previews and cancellation easier."
+    "Jump to later recorded shortages."
   ],
   "update_policy": "quiet"
 }

@@ -110,55 +110,70 @@ function dispatchAction(detail: Record<string, unknown>) {
 
 type RecordedStaffingChange = { date: string; absences: number; overtime: number; count?: number };
 
-function nextRecordedStaffingChange(date: string): RecordedStaffingChange | undefined {
-  // Read only the published dates and existing authorised staffing snapshot.
+function recordedStaffingLinks(date: string): { next?: RecordedStaffingChange; laterShortage?: RecordedStaffingChange } {
+  // Read only published dates and the existing authorised staffing snapshot.
   const runtime = window as Window & {
     R?: { date: string }[];
     changesFor?: (date: string) => unknown[];
     overtimeFor?: (date: string) => unknown[];
     staffingPlan?: (night: { date: string }) => { count: number };
   };
-  if (!runtime.R || !runtime.changesFor || !runtime.overtimeFor) return undefined;
+  if (!runtime.R || !runtime.changesFor || !runtime.overtimeFor) return {};
+  let next: RecordedStaffingChange | undefined;
   for (const night of runtime.R) {
     if (night.date <= date) continue;
     const absences = runtime.changesFor(night.date).length;
     const overtime = runtime.overtimeFor(night.date).length;
-    if (absences || overtime) {
-      // Read the same effective count as Changes, including legacy replacement
-      // cover and deduplicated absences; do not infer it from record totals.
-      const count = runtime.staffingPlan?.(night).count;
-      return { date: night.date, absences, overtime, count };
-    }
+    if (!absences && !overtime) continue;
+    // The existing effective count handles legacy replacement and duplicate
+    // absence records; record arithmetic would not reliably identify cover needs.
+    const count = runtime.staffingPlan?.(night).count;
+    const record = { date: night.date, absences, overtime, count };
+    const short = typeof count === 'number' && count < 5;
+    if (!next) {
+      next = record;
+      // The next change already shows its own warning. Do not duplicate its link.
+      if (short || !runtime.staffingPlan) return { next };
+    } else if (short) return { next, laterShortage: record };
   }
-  return undefined;
+  return { next };
 }
 
+const recordedChangeDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 function NextStaffingChange({ date }: { date: string }) {
-  const next = nextRecordedStaffingChange(date);
+  const { next, laterShortage } = recordedStaffingLinks(date);
   if (!next) return null;
   const summary = [
     next.absences ? next.absences + (next.absences === 1 ? ' absence' : ' absences') : '',
     next.overtime ? next.overtime + (next.overtime === 1 ? ' overtime nurse' : ' overtime nurses') : '',
   ].filter(Boolean).join(' · ');
-  function openNext() {
+  function openRecord(record: RecordedStaffingChange, kind: 'next' | 'laterShortage') {
     const picker = document.querySelector<HTMLInputElement>('#changesDatePick');
-    if (!next || picker?.value !== date || document.body.dataset.view !== 'changes' ||
+    if (picker?.value !== date || document.body.dataset.view !== 'changes' ||
         document.body.classList.contains('authPending') || document.querySelector('dialog[open]') ||
-        nextRecordedStaffingChange(date)?.date !== next.date) return;
-    picker.value = next.date;
+        recordedStaffingLinks(date)[kind]?.date !== record.date) return;
+    picker.value = record.date;
     picker.dispatchEvent(new Event('change', { bubbles: true }));
     const target = document.getElementById('changesSelectedDateControl');
-    if (target && picker.value === next.date) {
+    if (target && picker.value === record.date) {
       target.focus({ preventScroll: true });
-      revealDatedRosterTarget(target, 'changes', next.date);
+      revealDatedRosterTarget(target, 'changes', record.date);
     }
   }
-  return <Pressable type="button" className="nextStaffingChange" onClick={openNext}>
-    <span><strong>Next recorded change</strong>
-      <small><time dateTime={next.date}>{new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(next.date + 'T12:00:00Z'))}</time> · {summary}</small>
-      {typeof next.count === 'number' && next.count < 5 && <small className="nextStaffingCover">{next.count} nurses · Cover needed</small>}
-    </span><i aria-hidden="true">›</i>
-  </Pressable>;
+  return <>
+    {laterShortage && <Pressable type="button" className="nextStaffingChange" onClick={() => openRecord(laterShortage, 'laterShortage')}>
+      <span><strong className="nextStaffingCover">Later night needs cover</strong>
+        <small><time dateTime={laterShortage.date}>{recordedChangeDate.format(new Date(laterShortage.date + 'T12:00:00Z'))}</time> · {laterShortage.count} nurses</small>
+      </span><i aria-hidden="true">›</i>
+    </Pressable>}
+    <Pressable type="button" className="nextStaffingChange" onClick={() => openRecord(next, 'next')}>
+      <span><strong>Next recorded change</strong>
+        <small><time dateTime={next.date}>{recordedChangeDate.format(new Date(next.date + 'T12:00:00Z'))}</time> · {summary}</small>
+        {typeof next.count === 'number' && next.count < 5 && <small className="nextStaffingCover">{next.count} nurses · Cover needed</small>}
+      </span><i aria-hidden="true">›</i>
+    </Pressable>
+  </>;
 }
 
 function RecordList({ date, records, empty: _empty, review }: { date: string; records: StaffingRecord[]; empty: string; review?: SevenNurseReview | null }) {
