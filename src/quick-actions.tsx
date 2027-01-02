@@ -20,24 +20,22 @@ export type QuickActionsModel = {
 
 let root: Root | undefined;
 
-function act(action: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'chat' | 'private-chat' | 'share' | 'night-plan' | 'full-roster') {
+function act(action: 'absence' | 'overtime' | 'roles' | 'review' | 'chat' | 'private-chat' | 'share' | 'night-plan') {
   window.dispatchEvent(new CustomEvent('roster:quick-action', { detail: { action } }));
 }
 
-function Icon({ kind }: { kind: 'absence' | 'overtime' | 'roles' | 'breaks' | 'review' | 'chat' | 'compose' | 'share' | 'calendar' }) {
+function Icon({ kind }: { kind: 'absence' | 'overtime' | 'roles' | 'review' | 'chat' | 'compose' | 'share' }) {
   if (kind === 'absence') return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M4.5 18c.6-3 2.2-4.5 4.5-4.5 1.1 0 2 .3 2.8.8M15 14l5 5M20 14l-5 5"/></svg>;
   if (kind === 'overtime') return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M4.5 18c.7-3 2.2-4.5 4.5-4.5S13 15 13.5 18M18 8v6M15 11h6"/></svg>;
   if (kind === 'review') return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v14H5z"/><path d="M8 9h8M8 13h5"/><path d="m14.5 16 1.5 1.5 3-3"/></svg>;
-  if (kind === 'breaks') return <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>;
   if (kind === 'compose') return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M12 8v6M9 11h6"/></svg>;
-  if (kind === 'calendar') return <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 3v6m8-6v6M4 11h16m-12 4h3m2 0h3"/></svg>;
   if (kind === 'chat') return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11H9l-5 3v-14Z"/><path d="M8 9h8M8 13h5"/></svg>;
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M5 12v7h14v-7"/></svg>;
 }
 
 function PrimaryAction({ action, icon, title, disabled }: {
-  action: 'absence' | 'overtime' | 'roles' | 'breaks';
-  icon: 'absence' | 'overtime' | 'review' | 'breaks';
+  action: 'absence' | 'overtime' | 'roles';
+  icon: 'absence' | 'overtime' | 'review';
   title: string;
   disabled?: boolean;
 }) {
@@ -55,8 +53,8 @@ function PrimaryAction({ action, icon, title, disabled }: {
 }
 
 function CompactAction({ action, icon, title }: {
-  action: 'private-chat' | 'share' | 'night-plan' | 'full-roster';
-  icon: 'chat' | 'compose' | 'share' | 'calendar';
+  action: 'private-chat' | 'share' | 'night-plan';
+  icon: 'chat' | 'compose' | 'share';
   title: string;
 }) {
   return <Pressable type="button" className="quickCompactAction" onClick={() => act(action)} aria-label={title}>
@@ -100,12 +98,10 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
     <section className="quickPrimaryGrid" aria-label="This night">
       <PrimaryAction action="absence" icon="absence" title="Add absence" disabled={blocked} />
       <PrimaryAction action="overtime" icon="overtime" title={model.overtimeFull ? "Add overtime · Max 7" : "Add overtime"} disabled={blocked || model.overtimeFull} />
-      <PrimaryAction action="breaks" icon="breaks" title="View breaks" />
       <CompactAction action="night-plan" icon="share" title="Share night plan" />
     </section>
 
-    <div className="quickCommunicationGrid" role="group" aria-label="Roster and communication">
-      <CompactAction action="full-roster" icon="calendar" title="Full roster" />
+    <div className="quickCommunicationGrid" role="group" aria-label="Communication">
       <Pressable type="button" id="actionsChat" className="quickCompactAction" onClick={() => act('chat')} aria-label={badge.label}>
         <span className="quickCompactIcon"><Icon kind="chat" /></span>
         <span className="quickChatCopy"><strong>Chat</strong><em id="chatUnreadBadge" className={`navTaskBadge${badge.hidden ? ' hidden' : ''}`} aria-hidden="true">{badge.text}</em></span>

@@ -477,7 +477,8 @@ assert.match(ui, /confirmationChangedRows\(base,r,order\)[\s\S]*confirmationReas
 assert.match(ui, /selectedNightCopy\(base\.date\)[\s\S]*assignmentLabel:nightCopy\.assignment[\s\S]*period:assignment\.period,breakLabel:assignment\.breakLabel/, 'Your night must pass date-aware assignment wording, time and break separately');
 assert.doesNotMatch(ui, /<small>Tonight’s assignment<\/small>/, 'Your night must not hard-code Tonight for a future selected roster night');
 assert.doesNotMatch(clinicalExperience, /View full night/, 'Your night must not duplicate the Team allocation route with a second full-night CTA');
-assert.match(html, /class="nightTeamDetails" open[\s\S]*Theatre and Pager[\s\S]*id="viewRosterBtn"[\s\S]*View full roster[\s\S]*id="roles"/, 'Team allocation must keep the secondary Full roster shortcut before the growing role list');
+assert.match(html, /class="nightTeamDetails" open[\s\S]*Theatre and Pager[\s\S]*id="roles"/, 'Team allocation retains all roles');
+assert.doesNotMatch(html, /id="viewRosterBtn"|data-quick-action="(?:full-roster|breaks)"/, 'Night and Actions must not duplicate the dock destinations');
 assert.match(clinicalExperience, /model\.action === 'choose'[\s\S]*Choose your name/, 'Your night must keep the account setup action when the user has not chosen a roster identity');
 assert.match(clinicalExperience, /personalHeroFactGrid[\s\S]*<small>\{breakWindow \? model.breakLabel : 'Break'\}<\/small>[\s\S]*<b>\{breakWindow \|\| model.breakLabel[\s\S]*scanContextLabel/, 'Your night must keep the actual usual break window and colleague next to the duty heading');
 assert.match(clinicalExperience, /publishPersonalBreakWindow\(model\)[\s\S]*usePersonalNightBreakWindow\(model\)/, 'Night consumes the authoritative Breaks window without inferring duty periods');
@@ -668,7 +669,7 @@ assert.match(navigation, /data-quick-rudder[\s\S]*Quick actions[\s\S]*window\.sh
 assert.match(navigation, /target\.closest\('\[data-quick-rudder\]'\)\) return/, 'the rudder must not accidentally start a destination drag gesture');
 assert.match(ui, /function showQuickActions\([^)]*\)[\s\S]*roster:quick-actions/, 'Quick Actions must build its context from the live selected night before opening');
 assert.match(ui, /function performQuickAction\(action\)[\s\S]*show\('changes'\)[\s\S]*setChangesStep/, 'staffing Quick Actions must route into the existing Changes workflow instead of creating a mutation shortcut');
-assert.match(quickActionsExperience, /Add absence[\s\S]*Add overtime[\s\S]*View breaks[\s\S]*Share night plan[\s\S]*Full roster[\s\S]*New private message[\s\S]*Share the app/, 'the typed Quick Actions sheet must keep the compact operational action set');
+assert.match(quickActionsExperience, /Add absence[\s\S]*Add overtime[\s\S]*Share night plan[\s\S]*New private message[\s\S]*Share the app/, 'the typed Quick Actions sheet must keep the compact operational action set');
 assert.match(ui, /type:item\.type,title:item\.title/, 'recent activity must expose its semantic type to the typed interface');
 assert.match(ui, /function openActivityDetail[\s\S]*item\.detail\|\|'No additional reason was recorded\.'/ , 'the activity detail sheet must retain the saved reason or allocation detail');
 assert.match(html, /id="activityDetailSheet"[\s\S]*id="activityDetailContent"/, 'recent activity must provide a labelled native-style detail sheet');

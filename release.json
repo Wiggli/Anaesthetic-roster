@@ -1,9 +1,9 @@
 {
-  "version": "98.47",
+  "version": "98.48",
   "date": "2 January 2027",
-  "title": "Overtime search",
+  "title": "Simpler navigation",
   "changes": [
-    "Find names containing Ħ."
+    "Use the dock for Roster and Breaks."
   ],
   "update_policy": "quiet"
 }

@@ -10,10 +10,9 @@ function prepareChangesView(){
 	if(required.some(function(id){return !byId(id)}))return;
 	document.body.setAttribute('data-view','today');
 	['datePick','changesDatePick','breakDatePick'].forEach(enhanceDatePicker);
-	byId('viewRosterBtn').onclick=openFullRosterOverview;
 	byId('closeRosterBtn').onclick=function(){
 		show('today');
-		var entry=byId('viewRosterBtn'),target=entry&&entry.getClientRects().length?entry:byId('nightSectionTitle');
+		var target=byId('nightSectionTitle');
 		if(target){target.focus({preventScroll:true});target.scrollIntoView({block:'center'})}
 	};
 	var returnButton=byId('returnToRosterBtn');

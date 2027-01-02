@@ -11,17 +11,16 @@ for(const [width,height,theme,staff,fallback] of [[320,490,'dark',4,false],[320,
   window.fixtureWrites=0;runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};loadSharedData=async()=>{setSharedSyncState('live','');render();return true};supa.rpc=async(name)=>{if(/(add_night|save_|confirm_|send_)/.test(name))fixtureWrites++;return {data:[],error:null}};
   setSharedSyncState('live','');render();show('today');return {date,count:nightWorkingNames(base).length,model:quickActionsModel()};
  },{periods,theme,staff});await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
- expect(f.count).toBe(staff);await page.getByRole('button',{name:'Quick actions',exact:true}).tap();const sheet=page.getByRole('dialog',{name:'Actions',exact:true});await expect(sheet).toBeVisible();await expect(sheet).toContainText(staff+' nurses');
+ expect(f.count).toBe(staff);await page.getByRole('button',{name:'Quick actions',exact:true}).tap();const sheet=page.getByRole('dialog',{name:'Actions',exact:true});await expect(sheet).toBeVisible();await expect(sheet.locator(fallback?'.quickActionsFallback':'.quickActionsFocused')).toBeVisible();await expect(sheet).toContainText(staff+' nurses');
  const stats=await sheet.evaluate(d=>{const bounds=d.getBoundingClientRect();return {text:d.innerText,rows:[...d.querySelectorAll('button')].map(b=>{const r=b.getBoundingClientRect();return {label:b.getAttribute('aria-label')||b.innerText,top:Math.round(r.top),bottom:Math.round(r.bottom),height:Math.round(r.height),visible:r.top>=bounds.top&&r.bottom<=bounds.bottom,svg:b.querySelector('svg')?.innerHTML}})};});
  console.log('ACTIONS AFTER',info.project.name,staff,width,fallback,JSON.stringify({model:f.model,stats}));await page.screenshot({path:info.outputPath('actions-after.png')});
  const critical=sheet.locator('#nightRecommendedQuickAction'),review=sheet.locator(fallback?'#quickReviewFallback':'.quickReviewAction:not(#nightAiQuickAction)').first();
- const share=sheet.getByRole('button',{name:'Share night plan',exact:true}),chat=sheet.getByRole('button',{name:'Chat',exact:true}),privateMessage=sheet.getByRole('button',{name:'New private message',exact:true}),ask=sheet.getByRole('button',{name:'Ask Night Roster',exact:true}),full=sheet.getByRole('button',{name:'Full roster',exact:true}),shareApp=sheet.getByRole('button',{name:'Share the app',exact:true});
- await expect(ask).toHaveCount(1);const askBox=await ask.boundingBox();
- for(const button of [share,chat,privateMessage,full,shareApp]){const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.y+box.height).toBeLessThanOrEqual(askBox.y+1);}
+ const share=sheet.getByRole('button',{name:'Share night plan',exact:true}),chat=sheet.getByRole('button',{name:'Chat',exact:true}),privateMessage=sheet.getByRole('button',{name:'New private message',exact:true}),ask=sheet.getByRole('button',{name:'Ask Night Roster',exact:true}),shareApp=sheet.getByRole('button',{name:'Share the app',exact:true});
+ await expect(sheet.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);await expect(ask).toHaveCount(1);const askBox=await ask.boundingBox();
+ for(const button of [share,chat,privateMessage,shareApp]){const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.y+box.height).toBeLessThanOrEqual(askBox.y+1);}
  const search=sheet.locator('#nightCommandLauncher');if(await search.count())expect((await search.boundingBox()).y).toBeGreaterThanOrEqual((await shareApp.boundingBox()).y+(await shareApp.boundingBox()).height-1);
  if(!fallback){
-  const breakIcon=await sheet.getByRole('button',{name:'View breaks',exact:true}).locator('svg').innerHTML(),reviewIcon=await review.locator('svg').innerHTML();
-  expect(breakIcon).not.toBe(reviewIcon);expect(await chat.locator('svg').innerHTML()).not.toBe(await privateMessage.locator('svg').innerHTML());
+  expect(await chat.locator('svg').innerHTML()).not.toBe(await privateMessage.locator('svg').innerHTML());
  }
  if(staff===4){
   await expect(critical).toHaveAccessibleName(/Cover required.*Only 4 nurses.*plan must remain provisional/i);await expect(critical).toContainText('Plan must remain provisional.');await expect(critical).not.toContainText('Recommended');

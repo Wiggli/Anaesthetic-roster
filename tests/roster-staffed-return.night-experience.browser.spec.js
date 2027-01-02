@@ -25,7 +25,7 @@ for(const [width,height,theme,mode] of [[320,560,'dark','keyboard'],[812,390,'li
  },{theme,periods});
  const act=el=>mode==='touch'?el.tap():el.press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(fixture.source);
- await act(page.locator('#viewRosterBtn'));
+ await act(page.locator('.bottom [data-v=roster]'));
  const roster=page.locator('#roster'),search=roster.getByRole('textbox',{name:'Search roster by name or date'});
  const month=roster.getByLabel('Roster month',{exact:true}),filter=roster.locator('#filter');
  await expect(month).toHaveValue(fixture.source.slice(0,7));

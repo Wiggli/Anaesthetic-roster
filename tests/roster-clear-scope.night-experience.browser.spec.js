@@ -5,7 +5,7 @@ for(const [width,height,theme,scope] of [[320,620,'dark','all'],[430,760,'light'
  await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
- await page.locator('#viewRosterBtn').press('Enter');
+ await page.locator('.bottom [data-v=roster]').press('Enter');
  const roster=page.locator('#roster'),search=roster.locator('#search'),staffing=roster.locator('#filter');
  const all=roster.getByRole('checkbox',{name:'All published months'});
  const month=roster.getByLabel('Roster month',{exact:true});
