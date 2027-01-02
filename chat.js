@@ -335,21 +335,29 @@ function chatMentionQuery(textarea){
 }
 function chatHideMentionMenu(){var menu=chatEl('chatMentionMenu');if(menu){menu.classList.add('hidden');menu.textContent=''}}
 function chatInsertMention(textarea,match,entry){
-  var right=textarea.value.slice(match.caret),token='@'+entry.person_key+' ',next=textarea.value.slice(0,match.at)+token+right;textarea.value=next;
-  var caret=match.at+token.length;textarea.setSelectionRange(caret,caret);chatAutoGrow(textarea);chatHideMentionMenu();textarea.focus();
+  var right=textarea.value.slice(match.caret),canonical='@'+entry.person_key,token=canonical+(/^\s/.test(right)?'':' '),next=textarea.value.slice(0,match.at)+token+right;
+  if(textarea.maxLength>=0&&next.length>textarea.maxLength){chatSetTeamStatus('Mention would exceed 2,000 characters.',true);chatHideMentionMenu();textarea.focus();return}
+  textarea.value=next;var caret=match.at+token.length;textarea.setSelectionRange(caret,caret);textarea.dispatchEvent(new Event('input',{bubbles:true}));chatHideMentionMenu();textarea.focus();
 }
 function chatRenderMentionMenu(textarea){
   var menu=chatEl('chatMentionMenu'),match=chatMentionQuery(textarea);if(!menu)return;
   if(!match){chatHideMentionMenu();return}
-  var q=match.query.trim().toLocaleLowerCase(),entries=chatRosterDirectory().filter(function(entry){
-    if(!entry.registered)return false;var key=String(entry.person_key||'').toLocaleLowerCase(),display=String(entry.display_name||'').toLocaleLowerCase();return !q||key.indexOf(q)>=0||display.indexOf(q)>=0;
+  var terms=chatInboxSearchKey(match.query).split(' ').filter(Boolean),entries=chatRosterDirectory().filter(function(entry){
+    if(!entry.registered)return false;var searchable=chatInboxSearchKey(entry.person_key+' '+entry.display_name);return terms.every(function(term){return searchable.includes(term)});
   }).slice(0,6);
   if(!entries.length){chatHideMentionMenu();return}
   menu.textContent='';entries.forEach(function(entry){
     var button=chatCreate('button','chatMentionChoice');button.type='button';button.setAttribute('role','option');
-    button.appendChild(chatCreate('b','',entry.display_name));button.appendChild(chatCreate('small','', '@'+entry.person_key));
+    button.appendChild(chatCreate('b','',entry.display_name));if(entry.display_name!==entry.person_key)button.appendChild(chatCreate('small','', '@'+entry.person_key));
     button.onmousedown=function(event){event.preventDefault()};button.onclick=function(){chatInsertMention(textarea,match,entry)};menu.appendChild(button);
   });menu.classList.remove('hidden');
+  menu.onkeydown=function(event){
+    if(event.key==='Escape'){event.preventDefault();chatHideMentionMenu();textarea.focus();return}
+    if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+    var options=Array.from(menu.querySelectorAll('button')),index=options.indexOf(document.activeElement);
+    if(index>=0){event.preventDefault();var next=index+(event.key==='ArrowDown'?1:-1);if(next<0)textarea.focus();else options[Math.min(next,options.length-1)].focus()}
+  };
+  menu.onfocusout=function(){setTimeout(function(){if(!menu.contains(document.activeElement)&&document.activeElement!==textarea)chatHideMentionMenu()},160)};
 }
 function chatEnsureEnhancedUi(){
   var actions=document.querySelector('#chatMessageActionSheet .chatMessageActionButtons'),copy=chatEl('chatMessageCopyBtn');
@@ -972,7 +980,7 @@ function chatBindComposerUi(){
   var teamForm=chatEl('chatTeamComposer');if(teamForm)teamForm.onsubmit=chatSendTeamMessage;
   var privateForm=chatEl('chatComposer');if(privateForm)privateForm.onsubmit=chatSendPrivateMessage;
   function updateComposer(input,button,counter){var length=input.value.length;button.disabled=!input.value.trim();if(counter){counter.textContent=String(2000-length)+' characters remaining';counter.classList.toggle('hidden',length<1600);counter.classList.toggle('chatCharacterWarning',length>=1900)}}
-  var teamInput=chatEl('chatTeamInput'),teamButton=chatEl('chatTeamSendBtn'),teamCounter=chatEl('chatTeamCharacterCount');if(teamInput&&teamButton){teamInput.oninput=function(){chatAutoGrow(teamInput);chatRenderMentionMenu(teamInput);updateComposer(teamInput,teamButton,teamCounter)};teamInput.onkeydown=function(event){if(event.key==='Escape')chatHideMentionMenu();if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();teamForm.requestSubmit()}};teamInput.onblur=function(){setTimeout(chatHideMentionMenu,160)};updateComposer(teamInput,teamButton,teamCounter)}
+  var teamInput=chatEl('chatTeamInput'),teamButton=chatEl('chatTeamSendBtn'),teamCounter=chatEl('chatTeamCharacterCount');if(teamInput&&teamButton){teamInput.oninput=function(){if(chatEl('chatTeamComposerStatus')?.textContent==='Mention would exceed 2,000 characters.')chatSetTeamStatus('',false);chatAutoGrow(teamInput);chatRenderMentionMenu(teamInput);updateComposer(teamInput,teamButton,teamCounter)};teamInput.onkeydown=function(event){var menu=chatEl('chatMentionMenu');if(event.key==='ArrowDown'&&menu&&!menu.classList.contains('hidden')){var first=menu.querySelector('button');if(first){event.preventDefault();first.focus();return}}if(event.key==='Escape')chatHideMentionMenu();if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();teamForm.requestSubmit()}};teamInput.onblur=function(){setTimeout(function(){var menu=chatEl('chatMentionMenu');if(document.activeElement!==teamInput&&!menu?.contains(document.activeElement))chatHideMentionMenu()},160)};updateComposer(teamInput,teamButton,teamCounter)}
   var privateInput=chatEl('chatMessageInput'),privateButton=chatEl('chatSendBtn'),privateCounter=chatEl('chatPrivateCharacterCount');if(privateInput&&privateButton){privateInput.oninput=function(){chatAutoGrow(privateInput);updateComposer(privateInput,privateButton,privateCounter)};privateInput.onkeydown=function(event){if(event.key==='Enter'&&(event.metaKey||event.ctrlKey)){event.preventDefault();privateForm.requestSubmit()}};updateComposer(privateInput,privateButton,privateCounter)}
 }
 function chatBindUi(){

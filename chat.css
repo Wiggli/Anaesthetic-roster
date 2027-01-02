@@ -246,9 +246,10 @@ body.dark .chatRetryBtn{background:color-mix(in srgb,var(--ios-red,#ff3b30) 12%,
 .chatMessageRow.own .chatReplyQuote b,.chatMessageRow.own .chatReplyQuote span{color:rgba(255,255,255,.88)}
 .chatTeamLine.mentioned{margin-inline:-5px;padding:3px 5px;border-radius:7px;background:color-mix(in srgb,var(--ios-amber,#ff9f0a) 9%,transparent)}
 .chatMentionMenu{position:absolute;z-index:8;left:10px;right:10px;bottom:calc(100% - 3px);max-height:220px;overflow:auto;padding:5px;border:1px solid var(--ios-separator,var(--apple-separator,#d1d1d6));border-radius:13px;background:var(--ios-surface,var(--apple-surface,#fff));box-shadow:0 10px 30px rgba(0,0,0,.14)}
-.chatMentionChoice{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--ios-label,var(--apple-label,#111));text-align:left}
-.chatMentionChoice:hover,.chatMentionChoice:focus-visible{background:var(--ios-fill,var(--apple-fill,#e8e8ed));outline:0}
-.chatMentionChoice b{font-size:11px}.chatMentionChoice small{color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:9.5px}
+.chatMentionChoice{display:grid;width:100%;min-height:44px;grid-template-columns:minmax(0,1fr);align-content:center;gap:3px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--text-primary,var(--ios-label,#111));text-align:left;overflow-wrap:anywhere;white-space:normal}
+.chatMentionChoice:hover,.chatMentionChoice:focus-visible{background:var(--ios-fill,var(--apple-fill,#e8e8ed))}
+.chatMentionChoice:focus-visible{outline:2px solid var(--accent-primary,var(--ios-accent,#087d79));outline-offset:-2px}
+.chatMentionChoice b{font-size:max(12px,.85rem);line-height:1.4}.chatMentionChoice small{color:var(--text-secondary,var(--ios-secondary,#6e6e73));font-size:max(12px,.75rem);line-height:1.35}
 .chatRetentionNote{display:block;margin-top:3px;color:var(--ios-tertiary,var(--apple-tertiary,#8e8e93))}
 body.dark .chatComposerReply,body.dark .chatMentionMenu{background:var(--ios-fill,var(--apple-fill,#26262a))}
 body.dark .chatMentionChoice:hover,body.dark .chatMentionChoice:focus-visible{background:color-mix(in srgb,#fff 8%,transparent)}
