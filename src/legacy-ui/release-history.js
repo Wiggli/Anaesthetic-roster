@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["99.13","2 January 2027","Pager",["Clear six-nurse Pager."],"quiet"],
   ["99.12","2 January 2027","Changes",["Easier to scan staffing records."],"quiet"],
   ["99.11","2 January 2027","Night",["Simpler ready team."],"quiet"],
   ["99.10","2 January 2027","Pager",["Reveal next step."],"quiet"],
