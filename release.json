@@ -1,9 +1,9 @@
 {
-  "version": "98.41",
+  "version": "98.42",
   "date": "2 January 2027",
-  "title": "Chat mentions",
+  "title": "Break now on Night",
   "changes": [
-    "Find names without accents."
+    "Show the scheduled personal break."
   ],
   "update_policy": "quiet"
 }
