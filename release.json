@@ -1,9 +1,9 @@
 {
-  "version": "98.69",
+  "version": "98.70",
   "date": "2 January 2027",
-  "title": "Compact duty timeline",
+  "title": "Cover required",
   "changes": [
-    "Reduce empty space around ordinary duty times."
+    "Prioritise overtime when four nurses are present."
   ],
   "update_policy": "quiet"
 }
