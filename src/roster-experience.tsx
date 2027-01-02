@@ -5,7 +5,7 @@ type RosterDetail = { label: string; values: string[]; tone?: 'first' | 'second'
 type RosterCard = { index: number; date: string; isoDate: string; status: string; count: number; short: boolean; needsReview: boolean; hasAbsence: boolean; members: string[]; rosteredMembers?: string[]; details: RosterDetail[] };
 
 type PeriodCounts = { nights: number; short: number; review: number };
-type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; filter?: string; hasFilters?: boolean; periodTotals?: Record<string, PeriodCounts>; publishedMonths?: string[] };
+type RosterOverview = { cards: RosterCard[]; selectedMonth?: string; selectedDate?: string; filter?: string; hasFilters?: boolean; periodTotals?: Record<string, PeriodCounts>; publishedMonths?: string[] };
 
 let root: Root | undefined;
 function currentMonth() {
@@ -31,7 +31,9 @@ function DetailRow({ detail }: { detail: RosterDetail }) {
   </div>;
 }
 
-function RosterNightCard({ card }: { card: RosterCard }) {
+const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
+
+function RosterNightCard({ card, selected }: { card: RosterCard; selected: boolean }) {
   const [expanded, setExpanded] = useState(false);
   useLayoutEffect(() => {
     if (expanded) window.dispatchEvent(new CustomEvent('roster:card-details', { detail: { date: card.isoDate } }));
@@ -40,9 +42,9 @@ function RosterNightCard({ card }: { card: RosterCard }) {
       data-roster-date={card.isoDate}
       className="rosterExperienceCard"
     >
-      <summary className="rosterNightSummary">
-        <strong>{card.date}</strong>
-        <span className={`rosterStaffingBadge ${card.short ? 'isShort' : card.needsReview ? 'needsReview' : ''}`}>{card.count} nurses{card.short ? ' · Short' : card.needsReview ? ' · Pending' : ' · Covered'}</span>
+      <summary className="rosterNightSummary" aria-current={selected ? 'true' : undefined}>
+        <time dateTime={card.isoDate}>{weekdayFormat.format(new Date(card.isoDate + 'T12:00:00Z'))} {card.date}</time>
+        <span className={`rosterStaffingBadge ${card.short ? 'isShort' : card.needsReview ? 'needsReview' : ''}`}>{card.count} nurses{card.short ? ' · Short' : card.needsReview ? ' · Pending' : ' · Covered'}{selected && <span className="rosterSelectedLabel">Selected night</span>}</span>
       </summary>
       {expanded && <div className="rosterNightDetails">
         {card.status !== 'Standard calculated rotation' && <p className="rosterNightStatus">{card.status}</p>}
@@ -53,7 +55,7 @@ function RosterNightCard({ card }: { card: RosterCard }) {
     </details>;
 }
 
-function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, periodTotals, publishedMonths }: RosterOverview) {
+function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters = false, periodTotals, publishedMonths }: RosterOverview) {
   const [month, setMonth] = useState(selectedMonth || currentMonth());
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
@@ -191,7 +193,7 @@ function Cards({ cards, selectedMonth, filter = 'all', hasFilters = false, perio
           {startsMonth && <h3 className="rosterMonthHeading">
             <time dateTime={key}>{new Date(key + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
           </h3>}
-          <RosterNightCard card={card} />
+          <RosterNightCard card={card} selected={card.isoDate === selectedDate} />
         </Fragment>;
       })}
     </div>

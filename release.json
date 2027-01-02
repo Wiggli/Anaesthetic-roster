@@ -1,9 +1,9 @@
 {
-  "version": "98.29",
+  "version": "98.30",
   "date": "2 January 2027",
-  "title": "Make night plan warnings readable",
+  "title": "Roster date context",
   "changes": [
-    "Plan readiness and connection warnings now respect your text size."
+    "Full roster shows weekdays and marks the selected night."
   ],
   "update_policy": "quiet"
 }
