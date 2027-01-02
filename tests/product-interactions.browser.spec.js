@@ -2351,7 +2351,8 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sho
  for(const mode of ['absence','overtime']){
   const trigger=page.locator(`[data-staffing-open="${mode}"]`);
   if(mode==='absence'){await trigger.focus();await page.keyboard.press('Enter');}else await trigger.tap();
-  await expect(dialog.locator('.staffingSheetDate')).toHaveText('08 Oct 2026');
+  await expect(dialog.locator('.staffingSheetDate')).toHaveText('Thu, 08 Oct 2026');
+  await expect(dialog.locator('.staffingSheetDate')).toHaveAttribute('datetime',date);
   await expect(dialog).toHaveAttribute('data-roster-night',date);
   await page.screenshot({path:info.outputPath(mode+'-short-sheet.png')});
   const save=dialog.locator(mode==='absence'?'#saveChangeBtn':'#addOvertimeBtn');

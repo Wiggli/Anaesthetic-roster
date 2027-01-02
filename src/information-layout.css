@@ -514,7 +514,7 @@
 #changes #changesAllocationPane .nightRoleEditor { box-shadow: none; }
 #changes .allocationSection > h3 { margin: 0 0 8px; }
 #changes .confirmationCard { background: var(--surface-secondary); border: 0; box-shadow: none; }
-#changes .staffingSheetDate { margin: 2px 0 0; color: var(--text-secondary); font-size: var(--unified-type-caption); }
+#changes .staffingSheetDate { display: block; margin: 2px 0 0; color: var(--text-secondary); font-size: var(--unified-type-caption); }
 
 #breaks .breakScheduleHeader { min-height: 44px; }
 #breaks .breakScheduleHeadingCopy { grid-column: 1 / -1; }

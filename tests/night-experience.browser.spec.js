@@ -3354,6 +3354,14 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
   render();show('today');return date;
  },{theme,font,staffing});
  await page.locator('.bottom [data-v=changes]').press('Enter');
+ if(staffing){
+  await expect(page.locator('#changesModeStatus')).toHaveText('7 nurses');
+  const capped=page.getByRole('button',{name:'Add overtime unavailable, maximum 7 nurses',exact:true});
+  await expect(capped).toBeDisabled();await expect(capped).toContainText('Max 7 nurses');
+  expect((await capped.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await page.evaluate(date=>{nightOvertime[date].pop();render()},date);
+  await expect(page.locator('#changesModeStatus')).toHaveText('6 nurses');
+ }
  const run=async(mode,label,expected)=>{
   const add=page.getByRole('button',{name:label,exact:true});
   await add.scrollIntoViewIfNeeded();
@@ -3384,7 +3392,7 @@ for(const [width,theme,font,staffing,input] of [[320,'dark',20,true,'keyboard'],
   expect(metrics.pieces[0]).toHaveLength(1);
   if(font===20&&staffing)expect(metrics.height).toBeLessThan(56);
  };
- await run('overtime','Add overtime','3 recorded');
+ await run('overtime','Add overtime','2 recorded');
  await run('absence','Add absence','1 recorded');
 });
 

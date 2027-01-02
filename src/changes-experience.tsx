@@ -800,6 +800,8 @@ function focusChangesAfterRollover(preferred?: HTMLButtonElement | null) {
   dock?.querySelector<HTMLElement>('button[data-v="changes"][aria-current="page"]')?.focus({ preventScroll: true });
 }
 
+const staffingSheetDateFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
 function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absence' | 'overtime' }) {
   const records = mode === 'absence' ? model.absences : model.overtime;
   const [openFor, setOpenFor] = useState<{ date: string; label: string; editing: ChangesForms['editing'] } | null>(null);
@@ -1346,7 +1348,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 40, mass: 0.7 }}
       >
         <div className="staffingSheetHeader">
-          <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><p id={mode + 'StaffingDate'} className="staffingSheetDate">{openFor?.label}</p></div>
+          <div><h3 ref={titleRef} tabIndex={-1}>{title}</h3><time id={mode + 'StaffingDate'} className="staffingSheetDate" dateTime={openFor?.date}>{openFor ? staffingSheetDateFormat.format(new Date(openFor.date + 'T12:00:00Z')) : ''}</time></div>
           <button
             type="button"
             className="staffingSheetClose"

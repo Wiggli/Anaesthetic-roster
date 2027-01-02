@@ -1,9 +1,9 @@
 {
-  "version": "98.54",
+  "version": "98.55",
   "date": "2 January 2027",
-  "title": "Plan",
+  "title": "Date",
   "changes": [
-    "Saved heading."
+    "Weekday shown."
   ],
   "update_policy": "quiet"
 }
