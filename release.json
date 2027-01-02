@@ -1,9 +1,9 @@
 {
-  "version": "99.9",
+  "version": "99.10",
   "date": "2 January 2027",
-  "title": "Chat",
+  "title": "Pager",
   "changes": [
-    "Find new chats faster."
+    "Reveal next step."
   ],
   "update_policy": "quiet"
 }
