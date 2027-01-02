@@ -482,6 +482,22 @@ function chatRefreshInbox(){
   var inbox=chatInboxModel();chatRenderConversationList(inbox);
   if(window.dispatchEvent&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('roster:chat-inbox',{detail:{conversations:chatInboxItems(inbox),unreadOnly:inbox.unreadOnly,searching:inbox.searching}}));
 }
+// Reveal the first name match after typing, without blurring the search or
+// moving the page in response to background inbox updates.
+function chatRevealSearchMatch(search,query){
+  if(!chatInboxSearchKey(query)||!matchMedia('(max-width:759px)').matches)return;
+  requestAnimationFrame(function(){
+    if(!chatVisible()||chatState.activeThreadKind||document.activeElement!==search||search.value!==query||chatState.inboxQuery!==query||document.querySelector('dialog[open]'))return;
+    var row=chatEl('chatConversationList')?.querySelector('[data-chat-conversation]');
+    if(!row||!row.getClientRects().length)return;
+    var field=search.getBoundingClientRect(),match=row.getBoundingClientRect(),viewport=window.visualViewport,
+      dock=document.querySelector('.bottom'),header=document.querySelector('.scrollGlassHeader');
+    var top=Math.max(viewport?.offsetTop||0,header?.getClientRects().length?header.getBoundingClientRect().bottom:0)+8;
+    var bottom=Math.min(innerHeight,viewport?viewport.offsetTop+viewport.height:innerHeight,dock?.getClientRects().length?dock.getBoundingClientRect().top:innerHeight)-8;
+    var delta=Math.min(Math.max(0,field.top-top),Math.max(0,match.bottom-bottom));
+    if(delta>1)window.scrollBy({top:Math.ceil(delta),behavior:'instant'});
+  });
+}
 function chatRenderHome(){var inbox=chatInboxModel();chatRenderTeamHeader();chatRenderConversationList(inbox);chatRenderNewConversationMembers();chatDispatchOverview(inbox)}
 function chatSetThreadHeader(conversation){
   var name=chatConversationTitle(conversation),title=chatEl('chatThreadTitle'),subtitle=chatEl('chatThreadSubtitle'),avatar=chatEl('chatPrivateThreadAvatar');
@@ -991,7 +1007,7 @@ function chatBindUi(){
   window.addEventListener('roster:chat-action',function(event){var detail=event&&event.detail||{};if(detail.action==='conversation')chatOpenPrivateConversation(detail.value);else if(detail.action==='member')chatStartPrivate(detail.value);else if(detail.action==='message'||detail.action==='retry'){var list=detail.kind==='team'?chatState.teamMessages:chatState.messages,message=list.find(function(item){return String(item.id)===String(detail.value)});if(message){if(detail.action==='message')chatOpenMessageActions(message,detail.kind);else chatRetryFailed(message,detail.kind)}}});
   var newButton=chatEl('chatNewPrivateBtn');if(newButton)newButton.onclick=chatOpenNewConversation;
   var filter=chatEl('chatUnreadFilter');if(filter)filter.onclick=function(){chatState.unreadOnly=!chatState.unreadOnly;chatRefreshInbox()};
-  var search=chatEl('chatInboxSearch');if(search)search.oninput=function(){chatState.inboxQuery=search.value;chatRefreshInbox()};
+  var search=chatEl('chatInboxSearch');if(search)search.oninput=function(){chatState.inboxQuery=search.value;chatRefreshInbox();chatRevealSearchMatch(search,search.value)};
   var safety=chatEl('chatSafetyInfo');if(safety)safety.onclick=chatOpenSafetyInfo;
   var teamEntry=chatEl('chatTeamEntry');if(teamEntry)teamEntry.onclick=function(){chatOpenTeamConversation({force:false})};
   var desktopNewButton=chatEl('chatDesktopNewMessage');if(desktopNewButton)desktopNewButton.onclick=chatOpenNewConversation;
