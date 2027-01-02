@@ -938,6 +938,20 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 #admin:not([data-admin-section="home"]) .adminHeader h2 { font-size: 1rem; }
 #admin:not([data-admin-section="home"]) .adminHeader p,
 #adminAccess .adminSectionIntro { display: none; }
+/* The hub already names every area; a second introduction delays real admin work. */
+#admin[data-admin-section="home"] .adminHeader {
+  padding: 4px 2px 6px; margin: 0 0 10px; background: transparent; border: 0;
+  box-shadow: none; border-radius: 0;
+}
+#admin[data-admin-section="home"] .adminHeader .ctop {
+  display:flex; flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:8px;
+  margin:0;
+}
+#admin[data-admin-section="home"] .adminHeader .ctop > div { min-width:0; flex:1; }
+#admin[data-admin-section="home"] .adminHeader h2 { font-size:clamp(1rem,6vw,var(--unified-type-title)); line-height:1.2; margin:0; overflow-wrap:anywhere; }
+#admin[data-admin-section="home"] .adminHeader .mini { min-height:44px; flex:none; }
+#admin[data-admin-section="home"] :is(.adminHeader .time,.adminHomeIntro) { display:none; }
+
 .adminAccountControls button { font-size: .8rem; font-weight: 700; }
 #adminAccountsExperience button[aria-pressed="false"],
 .adminAccountControls > button { background: var(--surface-elevated); color: var(--accent-primary); }
