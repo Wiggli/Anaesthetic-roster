@@ -1,9 +1,9 @@
 {
-  "version": "99.4",
+  "version": "99.5",
   "date": "2 January 2027",
-  "title": "Actions",
+  "title": "Roster filters",
   "changes": [
-    "Pending reviews only."
+    "Hide redundant shortcuts."
   ],
   "update_policy": "quiet"
 }

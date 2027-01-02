@@ -964,6 +964,8 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 .rosterOverviewSummary { display: grid; grid-template-columns: minmax(0,1.3fr) repeat(2,minmax(0,1fr)); gap: 8px; padding: 8px 0; border-block: 1px solid var(--border-subtle); }
 .rosterResultsLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; min-width: 0; }
 .rosterResultsLine [role="status"] { color: var(--text-secondary); font-size: var(--unified-type-caption); }
+.rosterOverviewSummary:not(:has(> button)) .rosterResultsLine { grid-column: 1 / -1; }
+.rosterOverviewSummary:has(> button:only-of-type) { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); }
 .rosterOverviewSummary b { font-weight: 700; color: var(--text-primary); }
 .rosterOverviewSummary button { min-width: 0; min-height: 44px; padding: 6px 8px; background: var(--surface-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); border-radius: 12px; font-size: var(--unified-type-caption); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; }
 .rosterOverviewSummary .rosterClearFilters { background: transparent; color: var(--accent-strong); }
