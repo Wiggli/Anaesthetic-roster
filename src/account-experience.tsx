@@ -496,14 +496,13 @@ function ShareApp({ model }: { model: ShareExperience }) {
     transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 360, damping: 32 }}
   >
     <section className="shareQrHero" aria-labelledby="shareQrHeading">
-      <span className="shareQrEyebrow">For authorised theatre staff</span>
-      <h3 id="shareQrHeading">Scan to get Night Roster</h3>
-      <p>On the other phone, open Camera, scan this code, then tap the link.</p>
+      <h3 id="shareQrHeading">Scan QR code</h3>
+      <p>Scan with Camera, then tap the link.</p>
       <div className="shareQrFrame">{qrMatches ? <ShareQr /> : <span className="shareQrUnavailable">Use Send or Copy link on this device.</span>}</div>
     </section>
     <div className={'shareAppActions' + (model.nativeShare ? '' : ' shareAppLinkOnly')}>
       {model.nativeShare && <Pressable type="button" className="primary sharePrimaryAction" onClick={() => shareAct('native')}>
-        <span aria-hidden="true">↗</span>Send Night Roster
+        Send link
       </Pressable>}
       <Pressable type="button" className={model.nativeShare ? 'soft shareCopyAction' : 'primary sharePrimaryAction'} onClick={() => shareAct('copy')}>
         {model.nativeShare ? 'Copy link' : 'Copy app link'}
@@ -511,7 +510,7 @@ function ShareApp({ model }: { model: ShareExperience }) {
       <p data-app-copy-status role="status" />
       <Pressable type="button" className="shareInstallHelp" onClick={() => shareAct('install')}>Installation help <span aria-hidden="true">›</span></Pressable>
     </div>
-    <p className="sharePrivacyNote"><span aria-hidden="true">⌁</span>This only shares the public app. It never shares your account or roster data.</p>
+    <p className="sharePrivacyNote"><span aria-hidden="true">⌁</span>For authorised theatre staff. This only shares the public app, never your account or roster data.</p>
     {model.installed && <p className="shareInstalledNote">Night Roster is already installed on this phone.</p>}
     <code className="shareUrlText">{model.shareUrl.replace(/^https?:\/\//, '')}</code>
   </motion.div>;

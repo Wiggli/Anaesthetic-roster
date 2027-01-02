@@ -311,13 +311,13 @@ test('Night hero exposes the richer rail and Share Night Roster stays scan-first
     window.showShareApp();
   });
   await expect(page.locator('#shareAppDialog')).toHaveAttribute('open', '');
-  await expect(page.locator('#shareAppDialog')).toContainText('Scan to get Night Roster');
+  await expect(page.locator('#shareAppDialog')).toContainText('Scan QR code');
   await expect(page.locator('#shareAppDialog .shareQrSvg')).toHaveCount(1);
-  await expect(page.locator('#shareAppDialog')).toContainText('open Camera, scan this code, then tap the link');
+  await expect(page.locator('#shareAppDialog')).toContainText('Scan with Camera, then tap the link.');
   await expect(page.locator('#shareAppDialog').getByLabel('QR installation steps')).toHaveCount(0);
   await expect(page.locator('#shareAppDialog')).toContainText('This only shares the public app');
   await expect(page.locator('#shareAppDialog')).toContainText('wiggli.github.io/Anaesthetic-roster/?welcome=1');
-  await page.getByRole('button', { name: 'Send Night Roster' }).click();
+  await page.getByRole('button', { name: 'Send link' }).click();
   await expect.poll(() => page.evaluate(() => window.__sharePayload && window.__sharePayload.url)).toBe('https://wiggli.github.io/Anaesthetic-roster/?welcome=1');
   await captureReview(page, 'share-night-roster');
 });
