@@ -1382,6 +1382,47 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   </div>;
 }
 let pendingRoleReview: { date: string; from: Element } | null = null;
+type FourPagerHandoff = { date: string; roles: Record<string, string>; reason: string; trigger: HTMLElement };
+function revealFourPagerAfterSave(request: FourPagerHandoff) {
+  const found = request.trigger.closest<HTMLDialogElement>('#assignmentSheet') ?? document.querySelector<HTMLDialogElement>('#assignmentSheet[open]');
+  if (!found) return;
+  const sheet = found;
+  const runtime = window as Window & { sharedPagerStatus?: (date: string) => { ready?: boolean; saved?: boolean; loading?: boolean; error?: boolean } };
+  const stillHere = () => sheet.open && sheet.dataset.rosterNight === request.date &&
+    document.body.dataset.view === 'changes' && document.querySelector<HTMLInputElement>('#changesDatePick')?.value === request.date &&
+    !document.querySelector('dialog[open]:not(#assignmentSheet)') &&
+    [request.trigger, document.body, sheet].includes(document.activeElement as HTMLElement);
+  let timer = 0;
+  const observer = new MutationObserver(reveal);
+  function stop() { observer.disconnect(); window.clearTimeout(timer); }
+  function reveal() {
+    if (!stillHere()) { stop(); return; }
+    const status = runtime.sharedPagerStatus?.(request.date);
+    if (status?.saved || status?.error) { stop(); return; }
+    const editor = sheet.querySelector<HTMLElement>('#sharedPagerEditor[data-roster-night="' + request.date + '"]');
+    const next = editor?.querySelector<HTMLSelectElement>('[data-shared-pager-index="0"]:enabled');
+    if (!status?.ready || status.loading || !next?.getClientRects().length) return;
+    stop();
+    next.focus({ preventScroll: true });
+    const body = next.closest<HTMLElement>('.assignmentSheetBody');
+    if (!body) { scrollToProductElement(next, 'center'); return; }
+    const keepVisible = () => {
+      if (!sheet.open || sheet.dataset.rosterNight !== request.date || document.activeElement !== next) return;
+      const frame = body.getBoundingClientRect(), box = next.getBoundingClientRect(), viewport = window.visualViewport;
+      const top = Math.max(frame.top, viewport?.offsetTop ?? 0) + 8;
+      const bottom = Math.min(frame.bottom, (viewport?.offsetTop ?? 0) + (viewport?.height ?? innerHeight),
+        document.querySelector('#toast.presenting')?.getBoundingClientRect().top ?? innerHeight) - 8;
+      if (bottom <= top) return;
+      if (box.top < top || box.bottom > bottom) body.scrollTop += (box.top + box.bottom - top - bottom) / 2;
+    };
+    keepVisible();
+    requestAnimationFrame(keepVisible);
+  }
+  observer.observe(sheet, { childList: true, subtree: true, attributes: true });
+  timer = window.setTimeout(stop, 2000);
+  reveal();
+  return stop;
+}
 function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string }) {
   const review = useRef<HTMLDivElement>(null);
   const discard = useRef<HTMLButtonElement>(null);
@@ -1394,12 +1435,16 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
   const swapKey = swapFrom && swapFrom.basis === swapBasis ? swapFrom.key : '';
   const swapPreview = useRef<HTMLElement>(null);
   const afterSwap = useRef(false);
+  const fourHandoff = useRef<FourPagerHandoff | null>(null);
+  const stopFourHandoff = useRef<(() => void) | undefined>(undefined);
   useEffect(() => {
     const sheet = document.getElementById('assignmentSheet');
     if (!sheet) return;
-    const reset = () => { setSwapFrom(null); setIndividual(false); afterSwap.current = false; };
+    const reset = () => { setSwapFrom(null); setIndividual(false); afterSwap.current = false; fourHandoff.current = null; stopFourHandoff.current?.(); };
     sheet.addEventListener('close', reset);
-    return () => sheet.removeEventListener('close', reset);
+    const failure = (event: Event) => { if ((event as CustomEvent).detail?.date === date) fourHandoff.current = null; };
+    window.addEventListener('roster:role-feedback', failure);
+    return () => { sheet.removeEventListener('close', reset); window.removeEventListener('roster:role-feedback', failure); stopFourHandoff.current?.(); fourHandoff.current = null; };
   }, [date]);
   useLayoutEffect(() => {
     if (!afterSwap.current) return;
@@ -1420,6 +1465,16 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
     discard.current?.focus({ preventScroll: true });
     scrollToProductElement(review.current, 'start');
   }, [date, model.stale, model.saving]);
+  useLayoutEffect(() => {
+    const request = fourHandoff.current;
+    if (!request || model.saving || model.dirty) return;
+    fourHandoff.current = null;
+    const verified = request.date === date && model.mode === '4' && model.stored && !model.stale &&
+      staffingRuntime.sharedSyncState === 'live' && !staffingRuntime.forcedOfflineSession &&
+      savedManualRoleReason(date) === request.reason &&
+      model.keys.every(row => model.assignments[row.key] === request.roles[row.key]);
+    if (verified) stopFourHandoff.current = revealFourPagerAfterSave(request);
+  }, [date, model]);
   if (model.notice) return <div className="time">{model.notice}</div>;
   const savedReason = model.stored && !model.dirty ? savedManualRoleReason(date) : '';
   const draftChanges = model.stale ? [] : model.draftChanges ?? [];
@@ -1501,7 +1556,11 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
       </>}
       <div className="staffingRetryArea">
         <p id="nightRoleFeedback" className="formMessage" role="status" aria-live="polite" tabIndex={-1}></p>
-        {model.dirty && <button type="button" id="saveNightRolesBtn" className="primary wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={() => dispatchAction({ action: 'role-save' })}>
+        {model.dirty && <button type="button" id="saveNightRolesBtn" className="primary wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={event => {
+          stopFourHandoff.current?.();
+          fourHandoff.current = model.mode === '4' ? { date, roles: { ...model.assignments }, reason: model.reason.trim().replace(/\s+/g, ' '), trigger: event.currentTarget } : null;
+          dispatchAction({ action: 'role-save' });
+        }}>
           {model.saving ? 'Saving…' : 'Save assignments'}
         </button>}
         {model.mode !== '4' && !model.stale && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => { setSwapFrom(null); setIndividual(false); dispatchAction({ action: 'role-cancel' }); }}>Cancel editing</button>}
