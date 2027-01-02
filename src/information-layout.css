@@ -2160,3 +2160,16 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 /* The persistent Night tab already returns from the roster. Keep the existing
    escape route when the keyboard hides the dock; never hide a focused button. */
 body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }
+
+/* Give the dated Actions context the full row on narrow screens. The quiet
+   context label and staffing count share the preceding line, not the date. */
+@media (max-width: 380px) {
+  #quickActionsSheet .quickActionsContextBar { display: grid; grid-template-columns: minmax(0,1fr) max-content; align-items: center; gap: 4px 8px; }
+  #quickActionsSheet .quickActionsContextBar > .quickContextNight { display: contents; }
+  #quickActionsSheet .quickContextNight small { grid-column: 1; grid-row: 1; min-width: 0; overflow-wrap: anywhere; }
+  #quickActionsSheet .quickContextNight strong { grid-column: 1 / -1; grid-row: 2; min-width: 0; overflow-wrap: anywhere; }
+  #quickActionsSheet .quickContextPlan { grid-column: 2; grid-row: 1; text-align: end; }
+  #quickActionsSheet .quickContextPlan > b { font-size: var(--unified-type-caption); white-space: nowrap; }
+  #quickActionsSheet .quickActionsContext { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 4px; padding-inline: 8px; }
+  #quickActionsSheet #quickActionsFallbackStaffing { font-size: var(--unified-type-caption); }
+}
