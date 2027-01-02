@@ -249,9 +249,9 @@ function ProfileEditor({ model, shift }: { model: ProfileExperience; shift?: Shi
               <input id="profileJobTitle" value={previewRole} maxLength={80} autoComplete="organization-title" placeholder="For example, Senior Staff Nurse" onChange={event => { setPreviewRole(event.currentTarget.value); markDirty(); }} className="accountProfileInput" />
             </FieldShell>
           </div>
-          <FieldShell label="Your roster name" hint="Private device highlight">
+          <FieldShell label="Your roster name" hint="This device only">
             <select id="profileRosterName" value={rosterName} onChange={event => { setRosterName(event.target.value); markDirty(); }} className="accountProfileInput accountProfileSelect">
-              <option value="">Do not highlight a name</option>
+              <option value="">No highlight</option>
               {model.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </FieldShell>
