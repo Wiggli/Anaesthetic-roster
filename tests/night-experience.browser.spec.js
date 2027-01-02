@@ -3880,7 +3880,8 @@ for(const [width,theme] of [[320,'dark'],[320,'light'],[440,'dark'],[440,'light'
  await expect(page.locator('#datePick')).toHaveValue(date);
  await page.locator('.bottom [data-v=changes]').press('Enter');
  await expect(page.locator('#changesDatePick')).toHaveValue(date);
- await expect(page.locator('#changesStaffingCalculation')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working');
+ await expect(page.locator('#changesStaffingBreakdown')).toHaveText('5 rostered · 1 absent · 1 overtime');
+ await expect(page.locator('#changesStaffingEquation')).toHaveText('5 rostered − 1 absent + 1 overtime = 5 working');
  await expect(page.locator('#changeList')).toContainText('Leave');
  await expect(page.locator('#overtimeList')).toContainText('Fixture Relief Nurse');
  expect(await page.evaluate(()=>staffingChangeWrites)).toBe(0);
