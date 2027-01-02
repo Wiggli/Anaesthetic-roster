@@ -665,7 +665,8 @@ body.dark .personalisationPreviewCard { --identity-accent-readable: color-mix(in
 .pushDeviceCopy { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
 .pushDisableBtn { min-height: 44px; margin-top: 12px; padding: 8px 0; border: 0; background: transparent; color: var(--liquid-critical); font-size: var(--unified-type-body); }
 #nightCalmToggle { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 72px; min-height: 44px; padding: 0 8px; border: 0; background: transparent; color: var(--liquid-secondary); }
-.nightFocusIcon { font-size: var(--unified-type-lead); }
+.nightFocusIcon { display: inline-flex; align-items: center; flex: none; font-size: var(--unified-type-lead); }
+.nightFocusIcon svg { display: block; width: clamp(18px, 1em, 28px); height: clamp(18px, 1em, 28px); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .nightFocusLabel { font-size: var(--unified-type-caption); font-weight: 650; }
 /* Sheets, launch and update use the same radius, text and motion contracts. */
 .quickActionsSheet, .appDialog, .onboardingDialog, .releaseDialog { border-radius: var(--unified-radius-shell); color: var(--liquid-label); background: var(--unified-surface); }
@@ -964,7 +965,12 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
   .rosterResultsLine { grid-column: 1 / -1; }
 }
 .rosterWorkload { padding: 0 12px; border: 1px solid var(--border-subtle); border-radius: 12px; background: var(--card); }
-.rosterWorkload summary { cursor: pointer; min-height: 44px; padding: 9px 0; align-content: center; font-size: var(--unified-type-caption); font-weight: 650; }
+.rosterWorkload summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 9px 0; font-size: var(--unified-type-caption); font-weight: 650; list-style: none; }
+.rosterWorkload summary::-webkit-details-marker { display: none; }
+.rosterWorkload summary::marker { content: ''; }
+.rosterWorkload summary::after { content: ''; box-sizing: border-box; flex: 0 0 9px; width: 9px; height: 9px; margin-inline-end: 3px; border-inline-end: 2px solid currentColor; border-block-end: 2px solid currentColor; transform: rotate(-45deg); }
+.rosterWorkload[open] > summary::after, .rosterWorkloadHelp[open] > summary::after { transform: rotate(45deg); }
+.rosterWorkload summary:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; border-radius: 6px; }
 .rosterWorkload p, .rosterEmpty p { font-size:14px; color:var(--muted); line-height:1.5; }
 .rosterWorkloadTable { width:100%; table-layout:fixed; border-collapse:collapse; font-size:var(--unified-type-caption); line-height:1.45; color:var(--text-primary); }
 .rosterWorkloadTable :is(th,td) { text-align:start; padding:8px 2px; overflow-wrap:anywhere; }
