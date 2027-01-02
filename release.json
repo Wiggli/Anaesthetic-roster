@@ -1,9 +1,9 @@
 {
-  "version": "98.39",
+  "version": "98.40",
   "date": "2 January 2027",
-  "title": "Reachable appearance save",
+  "title": "Pending role first",
   "changes": [
-    "Keep Save changes on screen."
+    "Review your pending assignment first."
   ],
   "update_policy": "quiet"
 }

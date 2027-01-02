@@ -2081,7 +2081,10 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 #authGate .authPasswordToggle:focus-visible { outline:2px solid var(--accent-strong); outline-offset:2px; }
 
 /* The identity action precedes the secondary team timeline. */
-#today .personalHeroPrimaryAction.chooseRosterNameButton{font-size:var(--unified-type-caption);min-height:44px;white-space:normal;text-align:start}
+#today .personalHeroPrimaryAction:is(.chooseRosterNameButton,.reviewAllocationButton){
+  font-size:var(--unified-type-caption);min-height:44px;white-space:normal;text-align:start;
+  color:var(--accent-strong);background:var(--surface-secondary);border:1px solid var(--border-subtle);box-shadow:none;
+}
 
 
 /* Keep the scan-first share sheet usable without a giant nested QR panel. */

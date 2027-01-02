@@ -1096,7 +1096,7 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
   const secondMine = model.dutyPart === 'second';
   const liveLabel = liveClockLabel(model, value);
   const beforeMidnight = Boolean(start && value.getTime() < start);
-  const currentSide = model.action === 'absence' || model.action === 'team' ? 'Team duty times'
+  const currentSide = model.action === 'absence' || model.action === 'team' || model.action === 'review' ? 'Team duty times'
     : beforeMidnight ? 'Theatre parts start at 00:00' : progress === null
       ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
     : progress < handoverPct ? 'First Part now' : 'Second Part now';
@@ -1383,6 +1383,11 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
         <span aria-hidden="true">›</span>
       </Pressable>}
 
+      {model.action === 'review' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction reviewAllocationButton" onClick={() => goToChanges('allocation', model.date)}>
+        Review assignments
+        <span aria-hidden="true">›</span>
+      </Pressable>}
+
       {model.nextListedNight && <Pressable type="button" className="personalNextListedNight" onClick={openNextListedNight}>
         <span><small>Next listed night</small><b>{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(model.nextListedNight + 'T12:00:00Z'))}</b>{model.nextListedRole && <small className="personalNextListedRole">{model.nextListedRole}</small>}</span><i aria-hidden="true">›</i>
       </Pressable>}
@@ -1405,7 +1410,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       </div>}
       {model.pagerTimeline && <PagerTimeline {...model.pagerTimeline} now={now} />}
 
-      {model.action === 'absence' || model.action === 'team'
+      {model.action === 'absence' || model.action === 'team' || model.action === 'review'
         ? <details key={'team-' + model.date} className="pagerTheatreTimeline personalTeamTimeline">
             <summary>Team timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} />
           </details>
@@ -1413,10 +1418,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
           ? <details className="pagerTheatreTimeline"><summary>Theatre timeline<span className="timelineDisclosureChevron" aria-hidden="true" /></summary><NightTimeline model={model} value={value} /></details>
           : <NightTimeline model={model} value={value} />}
 
-      {model.action === 'review' && <Pressable type="button" className="personalContextAction personalHeroPrimaryAction" onClick={() => goToChanges('allocation', model.date)}>
-        Review assignments
-        <span aria-hidden="true">›</span>
-      </Pressable>}
+
     </div>
   </motion.article>;
 }

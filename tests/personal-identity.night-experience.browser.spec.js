@@ -27,7 +27,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','off'],[812,375,'light',
  if(mode==='unselected'){
   await expect(setup).toBeVisible();await expect(hero.getByRole('button',{name:/^Break/})).toHaveCount(0);
  }else if(mode==='working'){
-  await expect(hero).toContainText('Not allocated for this night');
+  await expect(hero).toContainText('Role pending');
   await expect(review).toBeVisible();await expect(setup).toHaveCount(0);
   await review.press('Enter');
   const sheet=page.getByRole('dialog',{name:'Assignments'});
