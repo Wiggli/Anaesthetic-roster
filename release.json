@@ -1,9 +1,9 @@
 {
-  "version": "99.0",
+  "version": "99.1",
   "date": "2 January 2027",
-  "title": "Quick nurse swap",
+  "title": "Night review",
   "changes": [
-    "Tap two nurses to swap roles."
+    "One pending assignment action."
   ],
   "update_policy": "quiet"
 }

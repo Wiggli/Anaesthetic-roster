@@ -21,27 +21,30 @@ async function inspect(el){
   return {height:r.height,width:r.width,inside:r.left>=box.left-1&&r.right<=box.right+1&&r.left>=0&&r.right<=innerWidth,fit:[...range.getClientRects()].every(p=>p.left>=r.left-1&&p.right<=r.right+1&&p.top>=r.top-1&&p.bottom<=r.bottom+1)};
  });
 }
-for(const [width,height,theme,root,method] of [[320,490,'dark',20,'keyboard'],[440,620,'light',20,'touch'],[320,660,'light',26,'touch'],[956,440,'dark',26,'keyboard']])test(`Seven-nurse pending status is the review action without a duplicate row ${width} ${theme} @iphone`,async({page},info)=>{
+for(const [width,height,theme,root,method] of [[320,490,'dark',20,'keyboard'],[440,620,'light',20,'touch'],[320,660,'light',26,'touch'],[956,440,'dark',26,'keyboard'],[430,932,'dark',16,'touch']])test(`Seven-nurse plan has one review action above a passive team status ${width} ${theme} @iphone`,async({page},info)=>{
  const f=await fixture(page,{width,height,theme,root}),status=page.locator('#nightStatusRow .nightSignal'),top=page.locator('#nightPagerAction .pagerDrawLauncher');
- await expect(top).toBeVisible();await expect(top).toHaveAccessibleName(/Assignments.*Check theatre cover and the three Pager nurses/);
+ await expect(top).toBeVisible();
+ if(width===430)await page.evaluate(()=>{const root=document.documentElement;root.setAttribute('data-ios-standalone','');root.style.setProperty('--app-safe-top','62px');root.style.setProperty('--app-safe-bottom','34px');document.body.dataset.textScale='normal'});
  await status.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
  const geometry=await status.evaluate(el=>({statusHeight:el.getBoundingClientRect().height,reviewRow:el.querySelector('.nightSignalTask')?.getBoundingClientRect().height||0,roleOffset:document.querySelector('#roles').getBoundingClientRect().top-el.getBoundingClientRect().top}));
  console.log('PENDING TEAM GEOMETRY',width,theme,JSON.stringify(geometry));
  await page.screenshot({path:info.outputPath('team-pending.png')});
  const button=status.getByRole('button',{name:'Review pending assignments',exact:true});
- await expect(button).toHaveCount(1);await expect(status.locator('.nightSignalTask')).toHaveCount(0);
- await expect(status.getByRole('status').filter({hasText:'Assignments pending'})).toHaveCount(1);
- await expect(button).toHaveAttribute('aria-haspopup','dialog');
- const geo=await inspect(button);expect(geo.height).toBeGreaterThanOrEqual(44);expect(geo.width).toBeGreaterThanOrEqual(44);expect(geo.inside&&geo.fit).toBe(true);
- await button.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
- if(method==='keyboard'){await button.focus();await expect(button).toBeFocused();await page.keyboard.press('Enter')}else await button.tap();
+ await expect(button).toHaveCount(0);await expect(status.locator('.nightSignalTask')).toHaveCount(0);
+ await expect(top).toHaveAccessibleName(/Review assignments.*Check theatre cover and the three Pager nurses/);
+ const state=status.getByRole('status').filter({hasText:'Assignments pending'});
+ await expect(state).toHaveCount(1);await expect(state).toBeVisible();
+ const geo=await inspect(state);expect(geo.inside&&geo.fit).toBe(true);
+ await expect(top).toHaveAttribute('aria-haspopup','dialog');
+ await top.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ const rect=await top.boundingBox();expect(rect.height).toBeGreaterThanOrEqual(44);expect(rect.width).toBeGreaterThanOrEqual(44);
+ await expect.poll(()=>top.evaluate(el=>{const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();return r.bottom<=dock.top+1&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);
+ if(method==='keyboard'){await top.focus();await expect(top).toBeFocused();await page.keyboard.press('Enter')}else await top.tap();
  const assignments=page.getByRole('dialog',{name:'Assignments',exact:true});await expect(assignments).toHaveAttribute('data-roster-night',f.date);
  await expect(assignments).toContainText('Fixture Relief 1');
  await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');await expect(assignments).toBeHidden();
  await page.locator('.bottom [data-v=today]').press('Enter');await expect(page.locator('#datePick')).toHaveValue(f.date);
- await expect(button).toBeVisible();
- await top.press('Enter');await expect(assignments).toHaveAttribute('data-roster-night',f.date);
- await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');await page.locator('.bottom [data-v=today]').press('Enter');
+ await expect(button).toHaveCount(0);await expect(top).toBeVisible();
  await page.locator('#nightCalmToggle').press('Enter');await expect(page.locator('#today .teamOverviewGroup')).toBeHidden();await expect(top).toBeVisible();
  await top.press('Enter');await expect(assignments).toHaveAttribute('data-roster-night',f.date);
  await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');await page.locator('.bottom [data-v=today]').press('Enter');
