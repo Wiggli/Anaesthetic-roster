@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 for(const f of [
@@ -44,7 +44,7 @@ for(const f of [
   await sheet.getByRole('button',{name:'Close assignments',exact:true}).focus();await page.keyboard.press('Tab');await expect(toggle).toBeFocused();
   await toggle.press('Enter');
  }else await toggle.tap();
- await expect(editor.locator('[data-night-role=first1]')).toBeVisible();
+ await openIndividualRoles(page);await expect(editor.locator('[data-night-role=first1]')).toBeVisible();
  const target=editor.locator('[data-night-role='+state.targetKey+']'),firstRole=editor.locator('[data-night-role=first1]');
  await firstRole.selectOption(state.second);await expect(firstRole).toHaveValue(state.second);await expect(target).toHaveValue(state.first);
  const preview=sheet.getByRole('region',{name:'Unsaved assignment changes',exact:true});await expect(preview.getByRole('status')).toHaveText('2 unsaved positions');

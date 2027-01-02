@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 for(const [width,height,theme,mode,retry] of [[320,490,'dark','keyboard',true],[390,665,'dark','touch',false],[430,680,'light','touch',false],[440,620,'light','keyboard',true]])test(`Future night role swap explains pending cover ${width} @iphone`,async({page},info)=>{
@@ -51,7 +51,7 @@ for(const [width,height,theme,mode,retry] of [[320,490,'dark','keyboard',true],[
  await summary.scrollIntoViewIfNeeded();expect((await summary.boundingBox()).height).toBeGreaterThanOrEqual(44);
  await page.screenshot({path:info.outputPath('edit-assignments-available.png')});
  await act(summary);await expect(editor).toHaveAttribute('open','');
- const first=editor.locator('[data-night-role=first1]'),second=editor.locator('[data-night-role=first2]');
+ await openIndividualRoles(page);const first=editor.locator('[data-night-role=first1]'),second=editor.locator('[data-night-role=first2]');
  await expect(first).toHaveValue('Fixture Relief Nurse');await expect(second).toHaveValue(fixture.other);
  await first.selectOption(fixture.other);await expect(second).toHaveValue('Fixture Relief Nurse');
  const roleSave=editor.locator('#saveNightRolesBtn');await expect(roleSave).toBeDisabled();

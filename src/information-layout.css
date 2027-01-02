@@ -2186,3 +2186,17 @@ body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }
   #quickActionsSheet .quickActionsContext { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 4px; padding-inline: 8px; }
   #quickActionsSheet #quickActionsFallbackStaffing { font-size: var(--unified-type-caption); }
 }
+
+/* A normal night swap starts with the people, not a long series of role menus. */
+#assignmentSheet .quickRoleSwap { display:grid; gap:0; border-top:1px solid var(--border-subtle); }
+#assignmentSheet .quickRoleSwapPrompt { margin:8px 0; color:var(--text-secondary); font-size:var(--unified-type-caption); line-height:1.35; }
+#assignmentSheet .quickRoleSwapRow { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:48px; padding:6px 4px; background:transparent; color:var(--text-primary); border:0; border-bottom:1px solid var(--border-subtle); border-radius:0; box-shadow:none; text-align:start; }
+#assignmentSheet .quickRoleSwapRow > span:first-child { display:grid; min-width:0; gap:2px; overflow-wrap:anywhere; }
+#assignmentSheet .quickRoleSwapRow strong { font-size:var(--unified-type-body); font-weight:600; line-height:1.25; }
+#assignmentSheet .quickRoleSwapRow small { color:var(--text-secondary); font-size:var(--unified-type-caption); line-height:1.3; }
+#assignmentSheet .quickRoleSwapChoice { font-size:1.2rem; color:var(--text-secondary); }
+#assignmentSheet .quickRoleSwapRow[aria-pressed=true] { background:var(--surface-secondary); }
+#assignmentSheet .quickRoleSwapRow[aria-pressed=true] .quickRoleSwapChoice { color:var(--accent-primary); }
+#assignmentSheet .quickRoleSwapRow:focus-visible { outline:2px solid var(--accent-primary); outline-offset:-2px; }
+#assignmentSheet .nightRoleEditor .editGrid[hidden] { display:none!important; }
+#assignmentSheet .roleDraftPreview:focus-visible { outline:2px solid var(--accent-primary); outline-offset:2px; }
