@@ -50,7 +50,7 @@ for(const [width,height,theme,root,method] of [[320,490,'dark',20,'keyboard'],[4
 for(const [width,theme,staff] of [[320,'dark',5],[440,'light',6]])test(`Other staffing states retain their distinct Night controls ${staff} nurses @iphone`,async({page})=>{
  const f=await fixture(page,{width,height:700,theme,root:20,staff});
  const status=page.locator('#nightStatusRow .nightSignal');await expect(status.getByRole('button',{name:'Review pending assignments',exact:true})).toHaveCount(0);
- if(staff===5){await expect(status.locator('.nightSignalState b')).toHaveText('Plan ready');await expect(status.getByRole('button',{name:'View assignments from Night'})).toBeVisible();await expect(status.getByRole('button',{name:'Share plan from Night'})).toBeVisible();}
+ if(staff===5){await expect(status.locator('.nightSignalState b')).toHaveText('Plan ready');await expect(status.getByRole('button',{name:'Edit roles for this night'})).toBeVisible();await expect(status.getByRole('button',{name:'Share plan from Night'})).toBeVisible();}
  else await expect(status).toContainText(/role to assign|Decision needed|Plan to confirm/);
  await expect(page.locator('#datePick')).toHaveValue(f.date);expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
 });
