@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.37","2 January 2027","Readable chat replies",["Make reply previews and cancellation easier."],"quiet"],
   ["98.36","2 January 2027","Readable break times",["Align team break times and separate status."],"quiet"],
   ["98.35","2 January 2027","Compact app sharing",["Keep public app QR and share controls visible."],"quiet"],
   ["98.34","2 January 2027","Name setup",["Pick your roster name from Night or Breaks."],"quiet"],

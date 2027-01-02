@@ -233,11 +233,12 @@ body.dark .chatRetryBtn{background:color-mix(in srgb,var(--ios-red,#ff3b30) 12%,
   .chatMessages,.chatTeamMessages{scroll-padding-bottom:54px}
 }
 .chatTeamComposerWrap,.chatComposerWrap{position:relative}
-.chatComposerReply{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 7px;padding:7px 9px;border-left:3px solid var(--ios-accent,var(--apple-accent,#087d79));border-radius:9px;background:var(--ios-bg,var(--apple-bg,#f2f2f7))}
-.chatComposerReply>span{display:grid;min-width:0;gap:1px}
-.chatComposerReply b{font-size:10px;color:var(--ios-label,var(--apple-label,#111))}
-.chatComposerReply small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:9.5px}
-.chatComposerReply button{width:28px;height:28px;min-width:28px;padding:0;border:0;border-radius:50%;background:var(--ios-fill,var(--apple-fill,#e8e8ed));color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:18px}
+.chatComposerReply{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 7px;padding:5px 8px;border-left:3px solid var(--accent-primary,var(--ios-accent,#087d79));border-radius:9px;background:var(--ios-bg,var(--apple-bg,#f2f2f7))}
+.chatComposerReply>span{display:grid;min-width:0;gap:2px;flex:1}
+.chatComposerReply b{font-size:max(12px,.85rem);line-height:1.4;color:var(--text-primary,var(--ios-label,#111));overflow-wrap:anywhere}
+.chatComposerReply small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary,var(--ios-secondary,#6e6e73));font-size:max(12px,.8rem);line-height:1.3}
+.chatComposerReply button{flex:0 0 44px;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:var(--ios-fill,var(--apple-fill,#e8e8ed));color:var(--text-primary,var(--ios-label,#111));font-size:1.25rem}
+.chatComposerReply button:focus-visible{outline:2px solid var(--accent-primary,var(--ios-accent,#087d79));outline-offset:-2px}
 .chatReplyQuote{grid-column:1/-1;display:grid;gap:1px;margin:1px 0 3px;padding:4px 7px;border-left:2px solid color-mix(in srgb,var(--ios-accent,var(--apple-accent,#087d79)) 58%,transparent);border-radius:5px;background:color-mix(in srgb,var(--ios-accent,var(--apple-accent,#087d79)) 6%,transparent)}
 .chatReplyQuote b{font-size:9px;color:var(--ios-accent,var(--apple-accent,#087d79))}
 .chatReplyQuote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ios-secondary,var(--apple-secondary,#6e6e73));font-size:9px}

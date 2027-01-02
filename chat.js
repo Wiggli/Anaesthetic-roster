@@ -308,7 +308,14 @@ function chatMessageMentionsMe(message){
 function chatRenderReplyComposer(kind){
   var message=kind==='team'?chatState.teamReplyMessage:chatState.privateReplyMessage;
   var root=chatEl(kind==='team'?'chatTeamReplyPreview':'chatPrivateReplyPreview'),name=chatEl(kind==='team'?'chatTeamReplyName':'chatPrivateReplyName'),text=chatEl(kind==='team'?'chatTeamReplyText':'chatPrivateReplyText');
-  if(!root)return;root.classList.toggle('hidden',!message);if(!message)return;
+  if(!root)return;root.classList.toggle('hidden',!message);
+  var input=chatEl(kind==='team'?'chatTeamInput':'chatMessageInput');
+  if(input&&name&&text){
+    var describedBy=(input.getAttribute('aria-describedby')||'').split(/\s+/).filter(function(id){return id&&id!==name.id&&id!==text.id});
+    if(message)describedBy.push(name.id,text.id);
+    if(describedBy.length)input.setAttribute('aria-describedby',describedBy.join(' '));else input.removeAttribute('aria-describedby');
+  }
+  if(!message)return;
   if(name)name.textContent='Reply to '+(chatOwnMessage(message)?'your message':chatDisplayName(message.sender_display_name));
   if(text)text.textContent=message.deleted_at?'Message deleted':String(message.body||'').slice(0,120);
 }
@@ -961,7 +968,7 @@ window.nightChatDirectory=function(){
 
 window.refreshChatUnreadFromPush=function(){return chatRefreshUnreadCounts()};
 function chatBindComposerUi(){
-  chatEnsureEnhancedUi();
+  chatEnsureEnhancedUi();chatRenderReplyComposer('team');chatRenderReplyComposer('private');
   var teamForm=chatEl('chatTeamComposer');if(teamForm)teamForm.onsubmit=chatSendTeamMessage;
   var privateForm=chatEl('chatComposer');if(privateForm)privateForm.onsubmit=chatSendPrivateMessage;
   function updateComposer(input,button,counter){var length=input.value.length;button.disabled=!input.value.trim();if(counter){counter.textContent=String(2000-length)+' characters remaining';counter.classList.toggle('hidden',length<1600);counter.classList.toggle('chatCharacterWarning',length>=1900)}}
@@ -991,7 +998,8 @@ function chatBindUi(){
   var teamNew=chatEl('chatTeamNewMessages');if(teamNew)teamNew.onclick=function(){chatJumpToLatest('team',teamHost)};
   var privateNew=chatEl('chatPrivateNewMessages');if(privateNew)privateNew.onclick=function(){chatJumpToLatest('private',privateHost)};
   var replyAction=chatEl('chatMessageReplyBtn');if(replyAction)replyAction.onclick=chatReplyActionMessage;
-  var teamCancel=chatEl('chatTeamReplyCancel');if(teamCancel)teamCancel.onclick=function(){chatClearReply('team')};var privateCancel=chatEl('chatPrivateReplyCancel');if(privateCancel)privateCancel.onclick=function(){chatClearReply('private')};
+  function cancelReply(kind){chatClearReply(kind);var input=chatEl(kind==='team'?'chatTeamInput':'chatMessageInput');if(input&&!input.disabled)input.focus({preventScroll:true})}
+  var teamCancel=chatEl('chatTeamReplyCancel');if(teamCancel)teamCancel.onclick=function(){cancelReply('team')};var privateCancel=chatEl('chatPrivateReplyCancel');if(privateCancel)privateCancel.onclick=function(){cancelReply('private')};
   var copy=chatEl('chatMessageCopyBtn');if(copy)copy.onclick=chatCopyActionMessage;
   var del=chatEl('chatMessageDeleteBtn');if(del)del.onclick=chatDeleteActionMessage;
   var cancel=chatEl('chatMessageCancelBtn');if(cancel)cancel.onclick=function(){var dialog=chatEl('chatMessageActionSheet');if(dialog&&dialog.open)dialog.close()};
