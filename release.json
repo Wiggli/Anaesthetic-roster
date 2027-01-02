@@ -1,9 +1,9 @@
 {
-  "version": "98.43",
+  "version": "98.44",
   "date": "2 January 2027",
-  "title": "Share plan layout",
+  "title": "Roster dates",
   "changes": [
-    "Align Pager times in shared images."
+    "Clear date controls and weekdays."
   ],
   "update_policy": "quiet"
 }

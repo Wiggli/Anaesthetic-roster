@@ -2115,3 +2115,25 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 
 /* The Night shortcut mirrors the current usual Breaks window, not a confirmed handover. */
 #today .personalHeroFact .personalBreakNow {color:var(--status-success);font-weight:650;line-height:1.35;}
+
+/* The wide/landscape date rail uses the same visible picker cue as portrait.
+   Keep the native date input as the only target and retain readable word gaps. */
+@media (min-width: 601px) {
+  :is(#today,#changes,#breaks) .appDateRail[data-coherent-date] > .rosterDateText:has(.datePart-day) {
+    display:flex; flex-wrap:wrap; gap:0 6px; align-items:center; align-content:center;
+  }
+  .appDateRail .datePart-separator {display:none;}
+  .appDateRail .rosterDateText:has(.datePart-day)::after {
+    content:""; flex:0 0 7px; height:7px; margin-inline-start:4px;
+    border:solid var(--accent-strong); border-width:0 2px 2px 0;
+    transform:translateY(-2px) rotate(45deg);
+  }
+}
+
+/* Include the weekday in the pinned date when the user's reading size and
+   actual safe-area width allow it, without shrinking or clipping the date. */
+.scrollGlassHeader[data-roster-date-visible] .scrollGlassContent {container-type:inline-size;}
+.scrollGlassWeekday {display:none;}
+@container (min-width:14.5rem) {
+  .scrollGlassWeekday {display:inline;}
+}

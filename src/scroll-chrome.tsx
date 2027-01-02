@@ -45,6 +45,16 @@ function readAdminRail(): ChromeRail | undefined {
 const rosterDateControls: Record<string, string> = { today: 'datePick', changes: 'changesDatePick', updates: 'changesDatePick', breaks: 'breakDatePick' };
 const dateJumpTargets = { today: 'nightSelectedDateControl', changes: 'changesSelectedDateControl', breaks: 'breaksSelectedNightControl' } as const;
 const compactDateFormat = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const compactWeekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: 'UTC' });
+function compactRosterDate(value: string) {
+  const date = new Date(value + 'T00:00:00Z');
+  return <time className="scrollGlassRosterDate" dateTime={value}><span className="scrollGlassWeekday" aria-hidden="true">{compactWeekdayFormat.format(date)} </span>{compactDateFormat.format(date)}</time>;
+}
+function compactRosterDateLabel(value: string) {
+  const date = new Date(value + 'T00:00:00Z');
+  return compactWeekdayFormat.format(date) + ', ' + compactDateFormat.format(date);
+}
+
 
 function rosterDateControl(view: string) {
   return document.getElementById(rosterDateControls[view] || '') as HTMLInputElement | null;
@@ -270,11 +280,11 @@ function ScrollGlassChrome() {
           <span aria-hidden="true">{model.title}</span>
           {model.rosterDate && (model.view in dateJumpTargets
             ? <button type="button" className="scrollGlassDateJump" disabled={!dateJumpVisible}
-                aria-label={compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z')) + ' · Return to date controls'}
+                aria-label={compactRosterDateLabel(model.rosterDate) + ' · Return to date controls'}
                 onClick={returnToDateControls}>
-                <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>
+                {compactRosterDate(model.rosterDate)}
               </button>
-            : <time className="scrollGlassRosterDate" dateTime={model.rosterDate}>{compactDateFormat.format(new Date(model.rosterDate + 'T00:00:00Z'))}</time>)}
+            : compactRosterDate(model.rosterDate))}
         </motion.span>
       </div>}
       {model.mode === 'rail' && model.rail && <LayoutGroup id="scroll-glass-rail-admin">
