@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.50","2 January 2027","Quieter timeline",["Avoid repeating your duty label."],"quiet"],
   ["98.49","2 January 2027","Dock ready",["Keep tabs visible while scrolling.","Fit long names on short screens."],"quiet"],
   ["98.48","2 January 2027","Simpler navigation",["Use the dock for Roster and Breaks."],"quiet"],
   ["98.47","2 January 2027","Overtime search",["Find names containing Ħ."],"quiet"],

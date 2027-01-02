@@ -1106,19 +1106,24 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
   const secondMine = model.dutyPart === 'second';
   const liveLabel = liveClockLabel(model, value);
   const beforeMidnight = Boolean(start && value.getTime() < start);
-  const currentSide = model.action === 'absence' || model.action === 'team' || model.action === 'review' ? 'Team duty times'
+  const theatre = Boolean(model.pagerTimeline || model.pagerTimesPending);
+  // The personal assignment heading already names the theatre part. On other
+  // nights, mark ownership in the rail itself rather than repeating a subtitle.
+  const staticPart = progress === null && !theatre && model.action === 'role' && (firstMine || secondMine) && / theatre$/i.test(model.title);
+  const ownPart = firstMine ? 'Your First Part' : 'Your Second Part';
+  const currentSide = staticPart ? '' : model.action === 'absence' || model.action === 'team' || model.action === 'review' ? 'Team duty times'
     : beforeMidnight ? 'Theatre parts start at 00:00' : progress === null
       ? firstMine ? 'Your First Part' : secondMine ? 'Your Second Part' : 'Duty orientation'
     : progress < handoverPct ? 'First Part now' : 'Second Part now';
   const openClockHelp = () => { if (model.clockChange) window.dispatchEvent(new CustomEvent('roster:clock-change-guide')); };
-  const theatre = Boolean(model.pagerTimeline || model.pagerTimesPending);
+  const timelineLabel = model.clockChange ? `Clock-change ${theatre ? 'theatre' : 'night'} timeline with equal-duty handover.` : `${theatre ? 'Theatre' : 'Night'} timeline from 00:00 to 07:00.`;
 
   return <section
     className={'nightProgressRail nightTimeline nightTimelineBlue ' + (model.clockChange ? 'hasClockChange' : '')}
-    aria-label={model.clockChange ? `Clock-change ${theatre ? 'theatre' : 'night'} timeline with equal-duty handover.` : `${theatre ? 'Theatre' : 'Night'} timeline from 00:00 to 07:00.`}
+    aria-label={timelineLabel + (staticPart ? ` ${ownPart}.` : '')}
   >
     <div className="nightTimelineHead">
-      <span><small>{theatre ? 'Theatre timeline' : 'Night timeline'}</small><b>{currentSide}</b></span>
+      <span><small>{theatre ? 'Theatre timeline' : 'Night timeline'}</small>{currentSide && <b>{currentSide}</b>}</span>
       {liveLabel && <motion.em
         key={liveLabel}
         initial={reduced ? false : { opacity: 0, y: 3 }}
@@ -1164,8 +1169,8 @@ function NightTimeline({ model, value }: { model: PersonalNight; value: Date }) 
     </button>
 
     <div className="nightTimelinePhaseLabels" aria-hidden="true">
-      <span className={firstMine ? 'mine' : ''} style={{ width: handoverPct + '%' }}>First Part</span>
-      <span className={secondMine ? 'mine' : ''} style={{ width: (100 - handoverPct) + '%' }}>Second Part</span>
+      <span className={firstMine ? 'mine' : ''} style={{ width: handoverPct + '%' }}>{staticPart && firstMine ? 'Your part' : 'First Part'}</span>
+      <span className={secondMine ? 'mine' : ''} style={{ width: (100 - handoverPct) + '%' }}>{staticPart && secondMine ? 'Your part' : 'Second Part'}</span>
     </div>
 
     <div className={'nightTimelineScale ' + (model.clockChange?.direction || 'normal')}>
