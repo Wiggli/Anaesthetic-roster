@@ -1308,7 +1308,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         className="staffingAddButton"
         aria-label={mode === 'absence' ? 'Add absence' : overtimeFull ? 'Add overtime unavailable, maximum 7 nurses' : 'Add overtime'}
         disabled={overtimeFull}
-        aria-describedby={([summary ? mode + 'Recorded' : '', mode === 'overtime' && model.staffingCount === 4 ? 'coverPriorityNote' : ''].filter(Boolean).join(' ') || undefined)}
+        aria-describedby={([summary ? mode + 'Recorded' : '', mode === 'overtime' && (model.staffingCount ?? 5) < 5 ? 'coverPriorityNote' : ''].filter(Boolean).join(' ') || undefined)}
         ref={addTrigger}
         aria-controls={open ? mode + 'StaffingDialog' : undefined}
         data-staffing-open={mode}
@@ -1318,7 +1318,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-expanded={open}
       >
         <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
-        {mode === 'overtime' && model.staffingCount === 4 && <small id="coverPriorityNote" className="staffingCoverNote">Cover required</small>}
+        {mode === 'overtime' && (model.staffingCount ?? 5) < 5 && <small id="coverPriorityNote" className="staffingCoverNote">Cover required</small>}
         {overtimeFull && <small className="staffingCapacityNote" aria-hidden="true">Max 7 nurses</small>}
         {summary && <span id={mode + 'Recorded'} className="tw:sr-only">{summary}</span>}
       </Pressable>
@@ -1529,15 +1529,15 @@ if (confirmedBreaks) {
   };
 }
 
-// Four working nurses need cover first, while the existing provisional
-// theatre/Pager arrangement remains available. Move the original action and
+// Any shortage needs cover first; four nurses retain the provisional
+// theatre/Pager arrangement, while fewer cannot assign theatre positions. Move the original action and
 // retain its mounted form, rather than adding a second opener.
 function positionCoverOvertime(model: ChangesExperience) {
   const priority = document.getElementById('coverPriorityHost');
   const normal = document.querySelector<HTMLElement>('#changesStaffingPane .staffingEntryActions');
   const overtime = document.querySelector<HTMLElement>('#changes .overtimeSection');
   if (!priority || !normal || !overtime) return;
-  const target = model.staffingCount === 4 ? priority : normal;
+  const target = (model.staffingCount ?? 5) < 5 ? priority : normal;
   if (overtime.parentElement === target) { priority.hidden = target !== priority; return; }
   const dialog = overtime.querySelector<HTMLDialogElement>('dialog[open]');
   if (dialog) {

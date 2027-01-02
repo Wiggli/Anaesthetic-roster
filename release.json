@@ -1,9 +1,9 @@
 {
-  "version": "99.7",
+  "version": "99.8",
   "date": "2 January 2027",
-  "title": "Admin",
+  "title": "Staffing",
   "changes": [
-    "Open tools sooner."
+    "Cover comes first."
   ],
   "update_policy": "quiet"
 }
