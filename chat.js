@@ -434,14 +434,14 @@ function chatRenderTeamHeader(){
 function chatInboxSearchKey(value){return String(value||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/ħ/g,'h').replace(/\s+/g,' ').trim()}
 function chatInboxModel(){
   var all=chatDirectConversations().slice().sort(chatConversationSort);
-  var list=chatState.unreadOnly?all.filter(function(item){return Number(chatState.unreadByConversation[item.id]||0)>0}):all;
+  var unread=all.filter(function(item){return Number(chatState.unreadByConversation[item.id]||0)>0}),list=chatState.unreadOnly?unread:all;
   var terms=chatInboxSearchKey(chatState.inboxQuery).split(' ').filter(Boolean);
   if(terms.length)list=list.filter(function(item){var title=chatInboxSearchKey(chatConversationTitle(item));return terms.every(function(term){return title.includes(term)})});
-  return{list:list,unreadOnly:chatState.unreadOnly,total:all.length,searching:!!terms.length};
+  return{list:list,unreadOnly:chatState.unreadOnly,total:all.length,hasUnread:unread.length>0,searching:!!terms.length};
 }
 function chatRenderConversationList(inbox){
   var filter=chatEl('chatUnreadFilter'),status=chatEl('chatUnreadFilterStatus'),list=inbox.list,search=chatEl('chatInboxSearch'),searchWrap=chatEl('chatInboxSearchWrap');
-  if(filter){filter.classList.toggle('hidden',!inbox.total&&!inbox.unreadOnly);filter.setAttribute('aria-pressed',String(inbox.unreadOnly))}
+  if(filter){var hidden=!inbox.hasUnread&&!inbox.unreadOnly;if(hidden&&document.activeElement===filter)(searchWrap&&!searchWrap.hidden?search:chatEl('chatNewPrivateBtn'))?.focus();filter.classList.toggle('hidden',hidden);filter.setAttribute('aria-pressed',String(inbox.unreadOnly))}
   // Small inboxes need no search row; a query remains clearable even if the list shrinks.
   if(searchWrap)searchWrap.hidden=inbox.total<5&&!inbox.searching;
   if(search&&search.value!==chatState.inboxQuery)search.value=chatState.inboxQuery;
