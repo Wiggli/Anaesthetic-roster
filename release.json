@@ -1,9 +1,9 @@
 {
-  "version": "98.66",
+  "version": "98.67",
   "date": "2 January 2027",
-  "title": "Changes",
+  "title": "Share night plan",
   "changes": [
-    "Compact ready plan."
+    "Share formats together; copy and email remain available as fallbacks."
   ],
   "update_policy": "quiet"
 }

@@ -39,7 +39,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[375,590,'da
  await expect(page.locator('#datePick')).toHaveValue(fixture.date);
  await act(dock.getByRole('button',{name:'Quick actions'}));await act(page.getByRole('button',{name:'Share night plan'}));
  const share=page.getByRole('dialog',{name:'Share night plan'}),preview=share.getByRole('region',{name:'Night plan preview'});
- const copy=share.getByRole('button',{name:'Copy for Messenger',includeHidden:true});await expect(copy).toBeEnabled();await expect(preview).toContainText('Staff on duty: 6');
+ const copy=share.getByRole('button',{name:'Copy text',includeHidden:true});await expect(copy).toBeEnabled();await expect(preview).toContainText('Staff on duty: 6');
  for(const time of two)await expect(preview).toContainText(time);
  for(const time of three)await expect(preview).not.toContainText(time);
  await expect(preview).not.toContainText(/Fixture Seventh|Fixture Relief Next/);

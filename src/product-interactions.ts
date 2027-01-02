@@ -524,7 +524,7 @@ document.addEventListener('click', event => {
   const preview = dialog.querySelector('pre');
   dialog.removeAttribute('data-copy-fallback');
   if (status) {
-    const anchor = control.closest('[data-primary]') || (control.matches('[data-breaks],[data-refresh]') ? dialog.querySelector('[data-primary]') : preview);
+    const anchor = control.matches('[data-copy]') ? control : control.closest('[data-primary]') || (control.matches('[data-refresh]') ? control.closest('.nightPlanSummaryActions') : control.matches('[data-breaks]') ? dialog.querySelector('[data-primary]') : preview);
     anchor?.after(status);
   }
   if (control.matches('[data-copy]')) planCopyAttempts.set(dialog, { focus: document.activeElement, scrolled: false });
