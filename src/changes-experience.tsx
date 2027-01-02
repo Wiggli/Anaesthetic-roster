@@ -584,8 +584,8 @@ function AssignmentTiming({ text }: { text: string }) {
 function SevenNurseAssignmentReview({ review, mine }: { review?: SevenNurseReview | null; mine?: string }) {
   if (!review) return null;
   const pagerAction = <Pressable type="button" data-pager-next={review.drawSaved ? undefined : true} className={review.drawSaved ? 'soft wide' : 'primary wide'} onClick={() => dispatchAction({ action: 'pager-draw' })}>{review.drawSaved ? 'View Pager times' : 'Set Pager times'}</Pressable>;
-  return <section className="sevenAssignmentReview" aria-label="Seven-nurse assignments">
-    <p className="sevenAssignmentState">{review.saved ? 'Assignments saved' : 'Proposed assignments · not saved yet'}</p>
+  return <section className="sevenAssignmentReview" aria-label="Seven-nurse assignments" aria-describedby={review.saved ? "coverAssignmentsHeading" : undefined}>
+    {!review.saved && <p className="sevenAssignmentState">Proposed assignments · not saved yet</p>}
     {!review.saved && <p>Four nurses cover theatre and three share Labour Ward / Pager.</p>}
     {review.saved && !review.drawSaved && <div className="sevenAssignmentNext">{pagerAction}</div>}
     <dl className="sevenAssignmentGroups">

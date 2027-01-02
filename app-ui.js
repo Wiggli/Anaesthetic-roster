@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.53","date":"2 January 2027","title":"Night","changes":["Keep off-duty cards concise."],"policy":"quiet"}];
+var RELEASE_HISTORY=[{"version":"98.54","date":"2 January 2027","title":"Plan","changes":["Saved heading."],"policy":"quiet"}];
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -464,7 +464,7 @@ if(standalone){label='Night Roster is already installed on this device.';steps=[
 else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
 else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
 else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-return'<div class="installGuideHero"><img src="icon-192.png?v=98.53" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+return'<div class="installGuideHero"><img src="icon-192.png?v=98.54" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
 if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1599,7 +1599,7 @@ var tab=badge.closest('button'),label='Staffing changes'+(badgeCount?', '+badgeC
 if(tab&&tab.getAttribute('aria-label')!==label)tab.setAttribute('aria-label',label);
 var allocationSection=document.querySelector('#changes .allocationSection');
 if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);
-var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?'Team assignments':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';
+var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?(sevenReview.saved?'Assignments saved':'Team assignments'):coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';
 if(!allocationSaveInFlight)byId('saveCoverAllocationsBtn').textContent='Save assignments';
 byId('allocationSummary').hidden=four;
 var reason=byId('continueToConfirmReason');

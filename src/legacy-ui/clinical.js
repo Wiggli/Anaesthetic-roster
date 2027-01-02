@@ -670,7 +670,7 @@ function updateChangesWorkflow(base,plan){
 	if(tab&&tab.getAttribute('aria-label')!==label)tab.setAttribute('aria-label',label);
 	var allocationSection=document.querySelector('#changes .allocationSection');
 	if(allocationSection)allocationSection.hidden=four||!(plan.requiresCoverageChoice||plan.requiresSeventhDecision||plan.availableKeys.length||pagerForm||sevenReview);
-	var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?'Team assignments':coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';
+	var heading=byId('coverAssignmentsHeading');heading.textContent=sevenReview?(sevenReview.saved?'Assignments saved':'Team assignments'):coverPending||tasks?'Choose cover':pagerEdited?'Pager changes not saved':pagerForm?(pagerForm.needsSave?'Agree Pager parts':'Pager parts saved'):'Assignments';heading.hidden=heading.textContent==='Assignments';
 	if(!allocationSaveInFlight)byId('saveCoverAllocationsBtn').textContent='Save assignments';
 	byId('allocationSummary').hidden=four;
 	var reason=byId('continueToConfirmReason');
