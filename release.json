@@ -1,9 +1,9 @@
 {
-  "version": "98.30",
+  "version": "98.31",
   "date": "2 January 2027",
-  "title": "Roster date context",
+  "title": "Correct overtime role labels",
   "changes": [
-    "Full roster shows weekdays and marks the selected night."
+    "Overtime labels now follow the effective saved assignment."
   ],
   "update_policy": "quiet"
 }

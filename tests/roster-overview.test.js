@@ -55,6 +55,21 @@ assert.notEqual(model.cards[0].status,'Standard calculated rotation','an overrid
 assert.ok(model.cards[0].details.some(detail=>detail.label==='Role change'&&detail.values[0]==='Agreed theatre swap'));
 assert.equal(model.cards[0].status,'Plan to confirm');
 assert.ok(model.cards[0].details.some(detail=>detail.label==='Pager turn 1'),'the confirmation state must not hide already calculated Pager turns');
+// A saved five-nurse role swap must not relabel an overtime nurse from the original allocation record.
+app.rotationVersions=require('./fixtures/establishment-periods.json');app.rebuildCalculatedRoster();
+const customDate='2026-11-25',customBase=app.rawBaseForDate(customDate),otName='Fixture Relief Nurse';
+app.nightChanges={[customDate]:[{id:'leave',absent_name:customBase.first1,reason:'Leave'}]};
+app.nightOvertime={[customDate]:[{id:'ot',nurse_name:otName,allocation_key:'first1'}]};app.nightRoleOverrides={};
+const active=app.applyChanges(customBase),five=Object.fromEntries(app.FIVE_NIGHT_ROLE_KEYS.map(key=>[key,active[key]]));five.mode='5';
+[five.first1,five.fullLW]=[five.fullLW,five.first1];
+app.nightRoleOverrides[customDate]={assignments:five,reason:'Agreed switch'};
+const effective=app.applyChanges(customBase),customPlan=app.staffingPlan(customBase),record=app.nightOvertime[customDate][0];
+assert.equal(effective.fullLW,otName);assert.equal(customPlan.complete,true);
+assert.equal(app.overtimeRoleLabel(record,customPlan,customDate),'Full-night Labour Ward / Pager');
+assert.equal(record.allocation_key,'first1','display labels must never modify the saved overtime record');
+assert.equal(app.overtimeRoleLabel({...record,id:'invalid'},customPlan,customDate),'','only validated overtime assignments may be labelled');
+controls.search.value=customDate;app.renderRoster();
+assert.ok(model.cards[0].details.some(detail=>detail.label==='Overtime'&&detail.values[0]===otName+' · Full-night Labour Ward / Pager'));
 app.R=[];app.renderRoster();assert.equal(model.cards.length,0,'empty rosters must not crash');
 const migration = fs.readFileSync(require('node:path').join(__dirname,'../supabase/migrations/20261020130736_protect_guarded_clinical_writes.sql'),'utf8');
 for(const table of ['night_changes','night_overtime','night_plan_status','night_five_cover','night_labour_order','night_role_overrides','roster_settings','roster_operation_log']) assert.ok(migration.includes('public.'+table));

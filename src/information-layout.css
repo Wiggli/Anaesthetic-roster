@@ -31,6 +31,7 @@
 #changes #overtimeList:not(:empty),#changes #changeList:not(:empty){margin-top:8px}
 #changes .changesRecordGroup>.overtimeItem,#changes .changesRecordGroup>.changeItem{padding:12px}
 #changes .overtimeRecordStatus{margin-top:6px;gap:8px}
+#changes .overtimeRecordStatus .statusBadge{border-radius:10px;letter-spacing:normal;top:0;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 #changes .overtimePendingLabel{font-size:var(--unified-type-caption)}
 #changes .allocationSummary:empty{display:none}
 #changes .allocationSection>.time{margin:0 0 10px}
