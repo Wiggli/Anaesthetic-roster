@@ -2074,3 +2074,30 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 
 /* The identity action precedes the secondary team timeline. */
 #today .personalHeroPrimaryAction.chooseRosterNameButton{font-size:var(--unified-type-caption);min-height:44px;white-space:normal;text-align:start}
+
+
+/* Keep the scan-first share sheet usable without a giant nested QR panel. */
+#shareAppDialog .dialogHead{align-items:center;margin-bottom:8px;gap:8px}
+#shareAppDialog .dialogHead h2{font-size:var(--unified-type-title);line-height:1.2}
+#shareAppDialog .shareAppExperience{gap:8px;padding:0}
+#shareAppDialog .shareQrHero{background:transparent;border:0;box-shadow:none;padding:4px 0;gap:4px}
+#shareAppDialog .shareQrHero h3{font-size:var(--unified-type-body);line-height:1.25;letter-spacing:normal}
+#shareAppDialog .shareQrHero>p{font-size:var(--unified-type-caption);line-height:1.35}
+#shareAppDialog .shareQrFrame{width:min(100%,220px);padding:4px;margin:4px 0;border-radius:12px;box-shadow:none}
+#shareAppDialog .shareAppActions button{font-size:var(--unified-type-caption);min-height:44px}
+#shareAppDialog .shareAppActions [data-app-copy-status]:empty{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%)}
+#shareAppDialog .sharePrivacyNote,#shareAppDialog .shareInstalledNote{font-size:var(--unified-type-caption)}
+#shareAppDialog .shareUrlText{font-size:var(--unified-type-caption);overflow-wrap:anywhere;white-space:normal}
+@media(max-height:700px){
+  #shareAppDialog .shareQrFrame{width:min(100%,188px)}
+  #shareAppDialog .shareAppExperience{gap:6px}
+}
+
+@media(max-width:430px){
+  #shareAppDialog .dialogHead h2{font-size:var(--unified-type-body)}
+  #shareAppDialog #closeShareAppDialog{padding:4px 10px;font-size:var(--unified-type-caption)}
+  #shareAppDialog .shareAppActions button{padding-inline:6px;min-height:44px}
+  #shareAppDialog > .sheetGrabber{display:none}
+  #shareAppDialog .shareAppActions:not(.shareAppLinkOnly){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #shareAppDialog .shareAppActions .shareInstallHelp,#shareAppDialog .shareAppActions [data-app-copy-status]{grid-column:1/-1}
+}

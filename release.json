@@ -1,9 +1,9 @@
 {
-  "version": "98.34",
+  "version": "98.35",
   "date": "2 January 2027",
-  "title": "Name setup",
+  "title": "Compact app sharing",
   "changes": [
-    "Pick your roster name from Night or Breaks."
+    "Keep public app QR and share controls visible."
   ],
   "update_policy": "quiet"
 }

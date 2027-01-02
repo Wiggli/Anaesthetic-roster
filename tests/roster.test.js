@@ -776,7 +776,7 @@ assert.match(accountExperience, /Share the app[\s\S]*QR code, WhatsApp, Messages
 assert.match(accountExperience, /function shareAct\(action:[\s\S]*roster:share-action/, 'share buttons must dispatch through the dedicated share event channel');
 assert.match(accountExperience, /shareAct\('native'\)[\s\S]*shareAct\('copy'\)[\s\S]*shareAct\('install'\)/, 'Send, copy and install-help controls must all use the working share action channel');
 assert.doesNotMatch(accountExperience, /act\('share-(?:native|copy|install)'\)/, 'share controls must not accidentally dispatch account actions');
-assert.match(accountExperience, /SHARE_QR_ROWS[\s\S]*shareQrSvg[\s\S]*Scan to get Night Roster/, 'share sheet must render an offline QR code rather than depending on a remote QR service');
+assert.match(accountExperience, /SHARE_QR_ROWS[\s\S]*shareQrSvg[\s\S]*Scan QR code/, 'share sheet must render an offline QR code rather than depending on a remote QR service');
 assert.match(ui, /function sharedAppUrl\(\)\{return APP_URL\+'\?welcome=1'\}/, 'shared links must use the harmless welcome entry point');
 assert.match(ui, /function showSharedWelcomeIfRequested[\s\S]*showInstallGuide\(true\)/, 'a scanned shared link must open device-aware installation help');
 assert.match(ui, /navigator\.share[\s\S]*navigator\.clipboard/, 'sharing must use the native share sheet with a copy-link fallback');

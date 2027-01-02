@@ -9039,7 +9039,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
   await open('Share the app');await expect(copyLink).toBeVisible();
   await expect.poll(fitsLink).toBe('fits');
   await expect(link.getByRole('button',{name:'Copy link',exact:true})).toHaveCount(0);
-  await expect(link.getByRole('button',{name:'Send Night Roster',exact:true})).toHaveCount(0);
+  await expect(link.getByRole('button',{name:'Send link',exact:true})).toHaveCount(0);
   await copyLink.press('Enter');
   expect(await firstWrite()).toBe(1);
   const inline=link.getByRole('status').filter({hasText:'previous copy'});
@@ -9052,7 +9052,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
  }else{
   await open('Share the app');await expect(copyLink).toBeVisible();
   await expect.poll(fitsLink).toBe('fits');
-  await expect(link.getByRole('button',{name:'Send Night Roster',exact:true})).toBeVisible();
+  await expect(link.getByRole('button',{name:'Send link',exact:true})).toBeVisible();
   await copyLink.press('Enter');await expect.poll(firstWrite).toBe(1);
   await link.locator('#closeShareAppDialog').press('Enter');
   await open('Share night plan');await expect(plan.locator('time')).toHaveAttribute('datetime',infoDate.date);
