@@ -854,7 +854,7 @@ for(const [width,height,dark,enlarged] of [[320,740,true,true],[440,920,false,fa
   const dock=page.locator('.bottom [data-v=roster]');await expect(dock).toBeVisible();
   await page.locator('#nightSummaryHeading').evaluate(el=>el.scrollIntoView({block:'start'}));
   await page.screenshot({path:testInfo.outputPath('team-navigation.png')});
-  await page.evaluate(()=>scrollTo(0,0));await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
   await expect.poll(()=>dock.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})).toBe(true);
   await dock.tap();await expect(page.locator('#roster')).toBeVisible();await expect(page.locator('#fullRosterTitle')).toBeFocused();
   await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();

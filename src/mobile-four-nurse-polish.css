@@ -1,13 +1,11 @@
 /* Mobile stability and polish for the exceptional four-nurse allocation flow. */
 @media (max-width: 1023px) {
   .bottom,
-  .bottom.dockScrollHidden,
   body.appRevealing .bottom {
     left: 0 !important;
     transform: none !important;
     animation: none !important;
   }
-  .bottom.dockScrollHidden { opacity: 0; pointer-events: none; }
   .keyboardVisible .bottom { opacity: 0 !important; pointer-events: none !important; transform: none !important; }
 }
 
