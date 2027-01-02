@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 for(const f of [{staff:5,width:320,height:560,theme:'dark'},{staff:6,width:440,height:680,theme:'light'},{staff:7,width:390,height:650,theme:'dark'}])test(`Preview ordinary role swap ${f.staff} nurses ${f.width} @iphone`,async({page},info)=>{
@@ -19,7 +19,7 @@ for(const f of [{staff:5,width:320,height:560,theme:'dark'},{staff:6,width:440,h
  await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
  await page.locator('.bottom [data-v=changes]').tap();await page.locator('#continueToAllocationBtn').tap();
  const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});await expect(sheet).toBeVisible();
- const editor=sheet.locator('.nightRoleEditor');if(!await editor.locator('select').first().isVisible())await editor.locator('summary').tap();
+ const editor=sheet.locator('.nightRoleEditor');if(!await editor.evaluate(el=>el.open))await editor.locator('summary').tap();await openIndividualRoles(page);
  const first=editor.locator('[data-night-role=first1]'),first2=editor.locator('[data-night-role=first2]'),second=editor.locator('[data-night-role='+state.targetKey+']');
  const preview=sheet.getByRole('region',{name:'Unsaved assignment changes',exact:true});
  await expect(preview).toHaveCount(0);

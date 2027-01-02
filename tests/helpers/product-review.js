@@ -27,4 +27,10 @@ async function openReview(page) {
 }
 
 
-module.exports={openReview};
+async function openIndividualRoles(page) {
+ const editor=page.locator('#assignmentSheet .nightRoleEditor');
+ if (!await editor.count() || !await editor.evaluate(el=>el.open)) return;
+ const toggle=editor.getByRole('button',{name:'Edit individual roles',exact:true});
+ if(await toggle.isVisible() && await toggle.isEnabled()) await toggle.press('Enter');
+}
+module.exports={openReview,openIndividualRoles};

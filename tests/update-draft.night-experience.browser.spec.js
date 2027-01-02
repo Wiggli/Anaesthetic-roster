@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 for(const [width,height,theme,mode] of [[320,490,'dark','required'],[812,390,'light','optional'],[390,560,'light','required']])test(`Update details keep a dated role draft intact ${mode} ${width} @iphone`,async({page},info)=>{
@@ -18,7 +18,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','required'],[812,390,'li
  await dock.locator('[data-v=changes]').press('Enter');
  await page.locator('#continueToAllocationBtn').press('Enter');
  await assignments.locator('.nightRoleEditor summary').press('Enter');
- await assignments.locator('[data-night-role="first1"]').selectOption({index:2});
+ await openIndividualRoles(page);await assignments.locator('[data-night-role="first1"]').selectOption({index:2});
  await assignments.locator('#nightRoleReason').fill('Fixture draft reason');
  await assignments.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');

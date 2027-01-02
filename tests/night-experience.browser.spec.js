@@ -1,6 +1,6 @@
 const {openPublicAppShare}=require('./helpers/public-app-share');
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 async function fourNight(page,absence='James',saved=true){
  await page.clock.setFixedTime(new Date('2026-10-24T19:40:00Z'));
@@ -254,7 +254,7 @@ test('failed theatre save retains choices and enables retry after entering reaso
  await page.evaluate(()=>{
   runRosterMutation=async()=>({error:{code:'NETWORK_ERROR',message:'Review connection failed'}});
  });
- await page.locator('[data-night-role="first1"]').selectOption('Shaun');
+ await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Shaun');
  await page.locator('#nightRoleReason').fill('Agreed cover');
  const save=page.locator('#saveNightRolesBtn');await expect(save).toBeEnabled();await save.click();
  await expect(save).toBeEnabled();await expect(page.locator('#nightRoleFeedback')).toContainText('could not be saved');await expect(page.locator('#nightRoleReason')).toHaveValue('Agreed cover');
@@ -994,7 +994,7 @@ test('theatre and Pager nurses can be swapped after saving and before the draw @
  const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();
  await page.locator('.nightRoleEditor summary').click();
  const editor=page.locator('.nightRoleEditor');await expect(editor).toHaveAttribute('open','');
- await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await page.locator('#nightRoleReason').fill('Agreed theatre cover');await page.locator('#saveNightRolesBtn').click();
  const review=page.getByRole('region',{name:'Seven-nurse assignments'});
  await expect(review.locator('dl>div').first()).toContainText('Daniel Santucci');
@@ -1034,7 +1034,7 @@ test('one optional editor replaces the saved review and Cancel discards only its
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
  await page.locator('.nightRoleEditor summary').click();
  const sheet=page.locator('#assignmentSheet');await expect(sheet.getByRole('button',{name:'Set Pager times',exact:true})).toBeHidden();
- await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await page.locator('#nightRoleReason').fill('Draft only');
  await expect(sheet.getByRole('button',{name:'Save assignments',exact:true})).toHaveCount(1);
  await page.keyboard.press('Escape');await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');await page.locator('#continueToAllocationBtn').click();
@@ -1091,7 +1091,7 @@ test('a retained role draft cannot hide newly required cover @iphone',async({pag
  await sheet.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
  const editor=sheet.locator('.nightRoleEditor'),reason=editor.locator('#nightRoleReason');
  await editor.locator('summary').press('Enter');
- await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await reason.fill('Earlier fixture draft');
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await expect(sheet).toBeHidden();
@@ -1118,7 +1118,7 @@ test('a retained role draft cannot hide newly required cover @iphone',async({pag
 
 test('an assignment save locks edits and Cancel until its verified result @iphone',async({page})=>{
  await sevenAssignmentFixture(page);await page.locator('#continueToAllocationBtn').click();await page.getByRole('button',{name:'Save assignments',exact:true}).click();
- await page.locator('.nightRoleEditor summary').click();await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');await page.locator('#nightRoleReason').fill('Agreed theatre cover');
+ await page.locator('.nightRoleEditor summary').click();await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');await page.locator('#nightRoleReason').fill('Agreed theatre cover');
  await page.evaluate(()=>{const original=supa.rpc;supa.rpc=(name,args)=>name==='apply_night_role_override_v57'?new Promise(resolve=>{window.releaseAssignmentSave=async()=>resolve(await original(name,args))}):original(name,args)});
  await page.locator('#saveNightRolesBtn').click();
  await expect(page.getByRole('button',{name:'Cancel editing',exact:true})).toBeDisabled();await expect(page.locator('[data-night-role="first1"]')).toBeDisabled();await expect(page.locator('#nightRoleReason')).toBeDisabled();
@@ -1325,7 +1325,7 @@ test('night-only role draft reason follows the selected date, not the last rende
  await sevenAssignmentFixture(page);await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
  await page.locator('.nightRoleEditor summary').click();
- await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await page.locator('#nightRoleReason').fill('Agreed plan for this night only');
  await page.evaluate(()=>{idx++;render()});
  const back=page.getByRole('button',{name:'Return to assignment night'});
@@ -1342,7 +1342,7 @@ for(const duringSave of [false,true])test(`a shared night-role update requires r
  await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
  await page.locator('.nightRoleEditor summary').click();
- await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await page.locator('#nightRoleReason').fill('Our earlier draft');
  const save=page.locator('#saveNightRolesBtn');
  await expect(save).toBeEnabled();
@@ -1456,7 +1456,7 @@ for(const [width,height,dark,top,available] of [[320,740,true,60,420],[440,920,f
   const date=sheet.locator('#assignmentSheetDate');
   await expect(date).toContainText('24 Oct 2026');
   const selected=await date.textContent();
-  await sheet.locator('[data-night-role="first1"]').selectOption('Shaun');
+  await openIndividualRoles(page);await sheet.locator('[data-night-role="first1"]').selectOption('Shaun');
   const reason=sheet.locator('#nightRoleReason');
   await reason.fill('Agreed cover');
   await expect(reason).toBeFocused();
@@ -1491,7 +1491,7 @@ test('A failed night-only assignment save keeps its feedback under the reason @i
  await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
  await page.locator('#continueToAllocationBtn').click();
  await page.getByRole('button',{name:'Save assignments',exact:true}).click();
- await page.locator('.nightRoleEditor summary').click();await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await page.locator('.nightRoleEditor summary').click();await openIndividualRoles(page);await page.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  const date=await page.evaluate(()=>cur().date),reason=page.locator('#nightRoleReason');
  await reason.fill('Fixture role change');
  await page.evaluate(()=>{
@@ -2913,7 +2913,7 @@ for(const [width,theme,count] of [[320,'dark',5],[440,'light',7]])test(`A ${coun
  const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
  if(count===7)await sheet.getByRole('button',{name:'Save assignments',exact:true}).press('Enter');
  const editor=sheet.locator('.nightRoleEditor');await editor.locator('summary').press('Enter');
- const choice=sheet.locator('[data-night-role="first1"]'),reason=sheet.locator('#nightRoleReason');
+ await openIndividualRoles(page);const choice=sheet.locator('[data-night-role="first1"]'),reason=sheet.locator('#nightRoleReason');
  const {name,prev}=await page.evaluate(()=>({name:cur().first2,prev:assignmentWrites}));
  await choice.selectOption(name);
  await reason.fill('Earlier fixture draft');
@@ -2961,7 +2961,7 @@ for(const [width,theme,mode] of [[320,'dark','role'],[440,'light','cover']])test
  await page.locator('#continueToAllocationBtn').press('Enter');
  const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});
  if(mode==='role')await sheet.locator('.nightRoleEditor summary').press('Enter');
- const field=sheet.locator(mode==='role'?'[data-night-role=first1]':'[data-final-allocation=first1]');
+ if(mode==='role')await openIndividualRoles(page);const field=sheet.locator(mode==='role'?'[data-night-role=first1]':'[data-final-allocation=first1]');
  const preview=field.locator('xpath=..').locator('.assignmentSelectedName');
  await field.selectOption(choice.keys[0]);
  await expect(field).toHaveValue(choice.keys[0]);
@@ -5339,7 +5339,7 @@ for(const [width,theme,mode] of [[320,'dark','after save'],[440,'light','during 
  await expect.poll(()=>page.evaluate(()=>assignmentWrites)).toBe(1);
  const editor=page.locator('.nightRoleEditor');
  await editor.locator('summary').press('Enter');
- await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
+ await openIndividualRoles(page);await editor.locator('[data-night-role="first1"]').selectOption('Daniel Santucci');
  await editor.locator('#nightRoleReason').fill('Agreed theatre cover');
  await editor.locator('#saveNightRolesBtn').press('Enter');
  const toast=page.locator('#toast'),undo=toast.getByRole('button',{name:'Undo',exact:true});
@@ -9182,7 +9182,7 @@ for(const [width,height,theme,fallback] of [[320,490,'dark',false],[440,620,'lig
  await dock.locator('[data-v=changes]').press('Enter');
  await page.locator('#continueToAllocationBtn').press('Enter');
  await sheet.locator('.nightRoleEditor summary').press('Enter');
- await sheet.locator('[data-night-role="first1"]').selectOption({index:2});
+ await openIndividualRoles(page);await sheet.locator('[data-night-role="first1"]').selectOption({index:2});
  await sheet.locator('#nightRoleReason').fill('Fixture draft reason');
  await sheet.getByRole('button',{name:'Close assignments',exact:true}).press('Enter');
  await expect(page.locator('#changesWorkflowState')).toHaveText('Unsaved assignment changes');

@@ -1385,6 +1385,30 @@ let pendingRoleReview: { date: string; from: Element } | null = null;
 function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string }) {
   const review = useRef<HTMLDivElement>(null);
   const discard = useRef<HTMLButtonElement>(null);
+  const [individual, setIndividual] = useState(false);
+  const [swapFrom, setSwapFrom] = useState<{key: string; basis: string} | null>(null);
+  const swapBasis = JSON.stringify(model.assignments);
+  const quickSwap = model.mode !== '4' && !!model.keys?.length &&
+    model.keys.every(row => !!model.assignments[row.key] && model.names.some(name => name.value === model.assignments[row.key])) &&
+    new Set(model.keys.map(row => model.assignments[row.key])).size === model.keys.length;
+  const swapKey = swapFrom && swapFrom.basis === swapBasis ? swapFrom.key : '';
+  const swapPreview = useRef<HTMLElement>(null);
+  const afterSwap = useRef(false);
+  useEffect(() => {
+    const sheet = document.getElementById('assignmentSheet');
+    if (!sheet) return;
+    const reset = () => { setSwapFrom(null); setIndividual(false); afterSwap.current = false; };
+    sheet.addEventListener('close', reset);
+    return () => sheet.removeEventListener('close', reset);
+  }, [date]);
+  useLayoutEffect(() => {
+    if (!afterSwap.current) return;
+    afterSwap.current = false;
+    if (model.dirty && swapPreview.current) {
+      swapPreview.current.focus({ preventScroll: true });
+      scrollToProductElement(swapPreview.current, 'start');
+    }
+  }, [swapBasis, model.dirty]);
   useLayoutEffect(() => {
     const pending = pendingRoleReview;
     if (!pending || pending.date !== date || !model.stale || model.saving) return;
@@ -1401,13 +1425,13 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
   const draftChanges = model.stale ? [] : model.draftChanges ?? [];
 
   return <details className="nightRoleEditor" open={model.mode === '4' || model.open}>
-    <summary onClick={event => { if (model.saving) event.preventDefault(); }}>
+    <summary onClick={event => { if (model.saving) event.preventDefault(); else setSwapFrom(null); }}>
       <span><b>{model.mode === '4' ? 'Theatre positions · 4 nurses' : 'Edit assignments'}</b><small>{savedReason ? 'Saved reason: ' + savedReason : model.stored || model.dirty || model.mode === '4' ? model.summary : 'Swap roles for this night only'}</small></span>
       <span aria-hidden="true">›</span>
     </summary>
     <div className="nightRoleEditorBody">
       {model.mode === '4' && model.present?.length ? <div className="fourNursePresent"><strong>Present · {model.present.length} nurses</strong><ul className="fourNursePresentList" role="list">{model.present.map(name => <li key={name.value}>{name.label}</li>)}</ul></div> : null}
-      <p className="time">{model.guidance}</p>
+      {(!quickSwap || individual) && <p className="time">{model.guidance}</p>}
       {model.stale && <div className="alert gold compactNotice" ref={review}>
         <p id="nightRoleDraftReviewText" role="status">Assignments changed for this night. Your draft was not saved. Discard it to review the latest assignments.</p>
         <button ref={discard} type="button" className="quietAction wide tw:min-h-11" aria-describedby="nightRoleDraftReviewText" disabled={model.saving} onClick={() => {
@@ -1415,7 +1439,29 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
           dispatchAction({ action: 'allocation' });
         }}>Discard old draft</button>
       </div>}
-      <div className="editGrid">
+      {quickSwap && !individual && <div className="quickRoleSwap" role="group" aria-label="Choose two nurses to swap">
+        <p className="quickRoleSwapPrompt" role="status">{swapKey ? 'Swap ' + (model.names.find(name => name.value === model.assignments[swapKey])?.label || model.assignments[swapKey]) + ' with…' : 'Tap two nurses to swap roles.'}</p>
+        {model.keys.map(row => {
+          const value = model.assignments[row.key];
+          const name = model.names.find(item => item.value === value)?.label || value;
+          return <button type="button" className="quickRoleSwapRow" key={row.key} data-swap-role={row.key}
+            aria-pressed={swapKey === row.key} aria-label={name + ', ' + row.label}
+            disabled={model.saving || model.stale}
+            onClick={() => {
+              if (swapKey === row.key) { setSwapFrom(null); return; }
+              if (!swapKey) { setSwapFrom({ key: row.key, basis: swapBasis }); return; }
+              afterSwap.current = true;
+              setSwapFrom(null);
+              dispatchAction({ action: 'role-select', key: swapKey, value });
+            }}>
+            <span><strong>{name}</strong><small>{row.label.replace(' · nurse ', ' · ')}</small></span>
+            <span className="quickRoleSwapChoice" aria-hidden="true">{swapKey === row.key ? '✓' : '○'}</span>
+          </button>;
+        })}
+      </div>}
+      {quickSwap && <button type="button" className="quietAction wide tw:min-h-11 individualRoleToggle" disabled={model.saving || model.stale}
+        onClick={() => { setSwapFrom(null); setIndividual(!individual); }}>{individual ? 'Swap two nurses' : 'Edit individual roles'}</button>}
+      <div className="editGrid" hidden={quickSwap && !individual} inert={quickSwap && !individual ? true : undefined}>
         {model.keys.map(row => <label key={row.key} className={row.fullWidth ? 'fullWidth' : ''}>
           <span>{row.label}</span>
           {model.periods && /^(first|second)/.test(row.key) && <small className="roleDutyHint">Duty {row.key.startsWith('first') ? model.periods.first + ' · Second break' : model.periods.second + ' · First break'}</small>}
@@ -1432,7 +1478,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
         </label>)}
       </div>
       {model.dirty && <>
-        {draftChanges.length ? <section className="roleDraftPreview" aria-label="Unsaved assignment changes">
+        {draftChanges.length ? <section className="roleDraftPreview" aria-label="Unsaved assignment changes" ref={swapPreview} tabIndex={-1}>
           <div className="roleDraftHeading"><strong role="status">{draftChanges.length} unsaved {draftChanges.length === 1 ? 'position' : 'positions'}</strong><span>This night only</span></div>
           <dl>{draftChanges.map(change => <div key={change.key} data-draft-role={change.key}>
             <dt>{change.label}</dt>
@@ -1458,7 +1504,7 @@ function RoleOverrideEditor({ model, date }: { model: RoleOverride; date: string
         {model.dirty && <button type="button" id="saveNightRolesBtn" className="primary wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={!model.canSave ? 'true' : 'false'} disabled={!model.canSave} onClick={() => dispatchAction({ action: 'role-save' })}>
           {model.saving ? 'Saving…' : 'Save assignments'}
         </button>}
-        {model.mode !== '4' && !model.stale && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => dispatchAction({ action: 'role-cancel' })}>Cancel editing</button>}
+        {model.mode !== '4' && !model.stale && <button type="button" className="quietAction wide tw:min-h-11" disabled={model.saving} onClick={() => { setSwapFrom(null); setIndividual(false); dispatchAction({ action: 'role-cancel' }); }}>Cancel editing</button>}
         {model.stored && !model.stale && <button type="button" id="resetNightRolesBtn" className="soft wide" aria-describedby="nightRoleFeedback" data-workflow-blocked={model.saving ? 'true' : 'false'} disabled={model.saving} onClick={() => dispatchAction({ action: 'role-reset' })}>
           Restore rostered roles
         </button>}

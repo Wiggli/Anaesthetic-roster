@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {openReview}=require('./helpers/product-review');
+const {openReview,openIndividualRoles}=require('./helpers/product-review');
 const periods=require('./fixtures/establishment-periods.json');
 test.use({serviceWorkers:'block',hasTouch:true});
 for(const [width,height,theme,count] of [[320,490,'dark',6],[320,490,'dark',7],[440,690,'light',6],[440,690,'light',7]])test(`Theatre and Pager positions remain readable when choosing nurses ${width} ${count} @iphone`,async({page},info)=>{
@@ -24,7 +24,7 @@ for(const [width,height,theme,count] of [[320,490,'dark',6],[320,490,'dark',7],[
  await expect(page.locator('#changesModeStatus')).toHaveText(count+' nurses');
  await page.locator('#continueToAllocationBtn').press('Enter');
  const sheet=page.getByRole('dialog',{name:'Assignments',exact:true});await expect(sheet).toHaveAttribute('data-roster-night',f.date);
- const editor=sheet.locator('.nightRoleEditor');if(!await editor.locator('select').first().isVisible())await editor.locator('summary').press('Enter');
+ const editor=sheet.locator('.nightRoleEditor');if(!await editor.evaluate(el=>el.open))await editor.locator('summary').press('Enter');await openIndividualRoles(page);
  const labels=editor.locator('.editGrid label > span:first-child');await expect(labels).toHaveCount(count);
  const stats=await labels.evaluateAll(nodes=>{
   const parse=s=>(s.match(/[\d.]+/g)||[]).map(Number);
