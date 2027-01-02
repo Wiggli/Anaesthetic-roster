@@ -839,7 +839,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
   const capacityCopy = staffingRuntime.overtimeCapCopy || 'Maximum seven nurses. Record an absence or remove overtime first.';
   // The chosen value is still the full previously entered name. Folding accents and
   // matching tokens is only for finding a suggestion, not for comparing identities.
-  const searchName = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const searchName = (value: string) => value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ħ/g, 'h');
   const searchTokens = searchName(nameKey).split(' ').filter(Boolean);
   const recentOvertimePicks = mode === 'overtime' && !saving && !dateChanged && !blockedOvertime && !overtimeFull &&
     !model.forms.overtimeSuggestions.some(suggestion => Boolean(nameKey) && canonicalName(suggestion) === overtimeKey)

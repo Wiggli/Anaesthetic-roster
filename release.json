@@ -1,9 +1,9 @@
 {
-  "version": "98.46",
+  "version": "98.47",
   "date": "2 January 2027",
-  "title": "Activity status",
+  "title": "Overtime search",
   "changes": [
-    "Show history availability clearly."
+    "Find names containing Ħ."
   ],
   "update_policy": "quiet"
 }
