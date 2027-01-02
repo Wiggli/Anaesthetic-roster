@@ -17,7 +17,7 @@ for(const [width,height,theme,mode,date] of [[320,490,'dark','keyboard','2026-11
  },{periods,theme,date});
  const act=el=>mode==='touch'?el.tap():el.press('Enter');
  await expect(page.locator('#datePick')).toHaveValue(f.date);
- await act(page.locator('#viewRosterBtn'));
+ await act(page.locator('.bottom [data-v=roster]'));
  const roster=page.locator('#roster'),search=roster.getByRole('textbox',{name:'Search roster by name or date'});
  await search.fill(f.date);
  await expect(roster.locator('.rosterExperienceCard')).toHaveCount(1);

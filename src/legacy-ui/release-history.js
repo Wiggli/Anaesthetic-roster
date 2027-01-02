@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.48","2 January 2027","Simpler navigation",["Use the dock for Roster and Breaks."],"quiet"],
   ["98.47","2 January 2027","Overtime search",["Find names containing Ħ."],"quiet"],
   ["98.46","2 January 2027","Activity status",["Show history availability clearly."],"quiet"],
   ["98.45","2 January 2027","Overtime Pager times",["Keep saved Pager turns readable."],"quiet"],

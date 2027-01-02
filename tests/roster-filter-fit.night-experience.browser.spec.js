@@ -9,7 +9,7 @@ for(const [width,height,theme,large] of [[320,740,'dark',true],[430,800,'light',
   setThemePreference(theme);if(large){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
   nightChanges[cur().date]=[{id:'fit-absence',absent_name:cur().first1,reason:'Fixture Leave'}];render();
  },{theme,large});
- await page.locator('#viewRosterBtn').press('Enter');
+ await page.locator('.bottom [data-v=roster]').press('Enter');
  const roster=page.locator('#roster'),field=roster.getByLabel('Filter roster nights'),mine=roster.getByRole('button',{name:'My nights',exact:true});
  await expect(mine).toBeVisible();await expect(field).toBeVisible();
  await field.selectOption('7');

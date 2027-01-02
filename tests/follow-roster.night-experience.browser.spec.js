@@ -25,7 +25,7 @@ for(const [width,height,theme,view,phase] of [[320,560,'dark','today','current']
  await expect(planDate).toHaveValue(fixture.prior);
  const returnNight=page.locator('#smartNightBtn');
  await expect(returnNight).toHaveAccessibleName((phase==='current'?'Return to current night':phase==='next'?'Return to next roster night':'Return to latest published night')+' · '+fixture.targetLabel);
- await act(page.locator('#viewRosterBtn'));
+ await act(page.locator('.bottom [data-v=roster]'));
  const roster=page.locator('#roster'),card=roster.locator('[data-roster-date="'+fixture.target+'"]');
  await expect(roster.getByLabel('Roster month',{exact:true})).toHaveValue(fixture.month);
  await act(card.locator('summary'));

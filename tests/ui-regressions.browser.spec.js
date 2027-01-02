@@ -484,7 +484,7 @@ test('Full roster renders only when viewed and clears on returning to sign-in @i
  });
  expect(await page.evaluate(()=>window.rosterRenders)).toBe(0);
  await expect(page.locator('#cards')).toBeEmpty();
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const card=page.locator('[data-roster-date="2026-10-08"]');
  await expect(card).toContainText('6 nurses');
  await page.evaluate(()=>{
@@ -494,7 +494,7 @@ test('Full roster renders only when viewed and clears on returning to sign-in @i
   render();
  });
  expect(await page.evaluate(()=>window.rosterRenders)).toBe(0);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  await expect(card).toContainText('5 nurses');
  await page.evaluate(()=>showAuth('Signed out for test'));
  await expect(page.locator('#cards')).toBeEmpty();
@@ -507,7 +507,7 @@ test('Back to Full roster keeps the period and search and restores keyboard focu
  await ready(page);
  const back=page.getByRole('button',{name:'Back to Full roster'});
  await expect(back).toBeHidden();
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const month=page.locator('input[aria-label="Roster month"]');
  await month.fill('2026-11');
  await page.locator('#search').fill('2026-11-01');
@@ -705,7 +705,7 @@ for(const fails of [false,true])test(`a late private send does not affect the op
 test('Full roster keeps closed night details and workload out of a long list @iphone',async({page})=>{
  await page.setViewportSize({width:320,height:820});
  await ready(page);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  await page.getByLabel('All published months').check();
  const cards=page.locator('.rosterExperienceCard');
  await expect.poll(()=>cards.count()).toBeGreaterThan(100);
@@ -752,7 +752,7 @@ for(const failFirst of [false,true])test(`Full roster loads provisional Pager de
   };
   return date;
  },failFirst);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const card=page.locator(`[data-roster-date="${date}"]`);
  await expect(card).toContainText('4 nurses');
  await page.waitForTimeout(200); // The prior full-roster lookup ran in an 80ms timer.
@@ -771,7 +771,7 @@ for(const failFirst of [false,true])test(`Full roster loads provisional Pager de
 test('Full roster search reuses the loaded plan and still refreshes shared staffing @iphone',async({page})=>{
  await page.setViewportSize({width:320,height:820});
  await ready(page);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  await page.getByLabel('All published months').check();
  const cards=page.locator('.rosterExperienceCard');
  await expect.poll(()=>cards.count()).toBeGreaterThan(100);
@@ -807,7 +807,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expand
   if(width===320){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
   nightChanges['2026-11-01']=[{id:'date-scope-fixture',absent_name:baseForDate('2026-11-01').first1,reason:'Fixture absence'}];
  },{width,theme});
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const month=page.getByRole('textbox',{name:'Roster month'}).or(page.locator('input[aria-label="Roster month"]')).first();
  const search=page.locator('#search'),staffing=page.locator('#filter');
  const all=page.getByRole('checkbox',{name:'All published months'});
@@ -846,50 +846,20 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster expand
 });
 
 for(const [width,height,dark,enlarged] of [[320,740,true,true],[440,920,false,false]]){
- test(`Night keeps Full roster before the team names (${width}px) @iphone`,async({page},testInfo)=>{
-  await page.setViewportSize({width,height});
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await ready(page);
-  await page.evaluate(({dark,enlarged})=>{
-   applyTheme(dark);
-   if(enlarged){
-    currentPrivateProfile.text_scale='xlarge';
-    document.body.dataset.textScale='xlarge';
-    document.documentElement.style.fontSize='20px';
-   }
-   render();
-  },{dark,enlarged});
+ test(`Night keeps Roster in the dock without repeating it in Team assignments (${width}px) @iphone`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await ready(page);
+  await page.evaluate(({dark,enlarged})=>{applyTheme(dark);if(enlarged){currentPrivateProfile.text_scale='xlarge';document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}render()},{dark,enlarged});
   await expect(page.locator('#roles .rosterRow').first()).toBeVisible();
-  const shortcut=page.getByRole('button',{name:'View full roster',exact:true});
-  await expect(shortcut).toHaveCount(1);
+  await expect(page.locator('#today').getByRole('button',{name:'View full roster',exact:true})).toHaveCount(0);
+  const dock=page.locator('.bottom [data-v=roster]');await expect(dock).toBeVisible();
   await page.locator('#nightSummaryHeading').evaluate(el=>el.scrollIntoView({block:'start'}));
-  const measure=()=>shortcut.evaluate(el=>{
-   const r=el.getBoundingClientRect();
-   const heading=document.getElementById('nightSummaryHeading').getBoundingClientRect();
-   const roles=document.getElementById('roles').getBoundingClientRect();
-   const dock=document.querySelector('.bottom').getBoundingClientRect();
-   const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
-   return {distance:Math.round(r.top-heading.bottom), beforeRoles:r.bottom<=roles.top+1,
-    reachable:r.top>=0&&r.bottom<=Math.min(dock.top,innerHeight)&&el.contains(hit),
-    height:r.height, noOverflow:el.scrollWidth<=el.clientWidth+1};
-  });
-  const result=await measure();
-  console.log('Night shortcut:',result);
   await page.screenshot({path:testInfo.outputPath('team-navigation.png')});
-  expect(result).toMatchObject({beforeRoles:true,reachable:true,noOverflow:true});
-  expect(result.height).toBeGreaterThanOrEqual(44);
-  await shortcut.focus();
-  await expect(shortcut).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.locator('#roster')).toBeVisible();
+  await page.evaluate(()=>scrollTo(0,0));await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
+  await expect.poll(()=>dock.evaluate(el=>{const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})).toBe(true);
+  await dock.tap();await expect(page.locator('#roster')).toBeVisible();await expect(page.locator('#fullRosterTitle')).toBeFocused();
   await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
-  await page.getByRole('button',{name:'Night',exact:true}).click();
-  await expect(page.locator('#roles .rosterRow').first()).toBeVisible();
-  await page.locator('#nightSummaryHeading').evaluate(el=>el.scrollIntoView({block:'start'}));
-  await expect.poll(async()=>(await measure()).reachable).toBe(true);
-  const box=await shortcut.boundingBox();
-  await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);
-  await expect(page.locator('#roster')).toBeVisible();
+  await page.locator('.bottom [data-v=today]').press('Enter');await expect(page.locator('#roles .rosterRow').first()).toBeVisible();
+  await expect(dock).toBeVisible();
  });
 }
 
@@ -1306,7 +1276,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
    const count=staffingPlan(overtime).count;
    return {absent:absent.date,regular:regular.date,overtime:overtime.date,filter:count>=7?'7':String(count),shown:month.filter(works).map(n=>n.date)};
   },dark);
-  await page.locator('#viewRosterBtn').press('Enter');
+  await page.locator('.bottom [data-v=roster]').press('Enter');
   const mine=page.getByRole('button',{name:'My nights',exact:true});
   const search=page.getByRole('textbox',{name:'Search roster by name or date'});
   const staffing=page.getByLabel('Filter roster nights');
@@ -1425,7 +1395,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
    setThemePreference(dark?'dark':'light');
    if(dark){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';}
   },dark);
-  await page.locator('#viewRosterBtn').press('Enter');
+  await page.locator('.bottom [data-v=roster]').press('Enter');
   const first=page.locator('.rosterExperienceCard > summary').first();
   const clear=page.getByRole('button',{name:'Clear filters',exact:true});
   const group=page.getByRole('group',{name:'Staffing filters and results'});
@@ -1786,7 +1756,8 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   await expect(team).toBeVisible();
   await expect(row).toBeFocused();
   await expect(page.locator('#nightStatusRow')).toBeHidden();
-  await expect(page.locator('#viewRosterBtn')).toBeHidden();
+  await expect(page.locator('#today').getByRole('button',{name:'View full roster',exact:true})).toHaveCount(0);
+  await expect(page.locator('.bottom [data-v=roster]')).toBeVisible();
   await expect(page.locator('#nightTeamInfoBtn')).toBeHidden();
   await expect(mode).toHaveAccessibleName('Full view');
   await expect(date).toHaveValue(original);

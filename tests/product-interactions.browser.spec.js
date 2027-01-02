@@ -516,14 +516,14 @@ test('A pending private directory is discarded on sign-out @iphone',async({page}
 for(const fallback of [false,true])test(`Quick Actions asks to check a changed date in the sheet${fallback?' in fallback':''} @iphone`,async({page},info)=>{
  if(fallback)await page.route('**/quick-actions-*.js',route=>route.abort());
  await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
- await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
+ await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';currentUser={id:'fixture-quick-action-date',email:'review@example.test'};realtimeSubscribed=true;loadSharedData=async()=>true;});
  const open=page.getByRole('button',{name:'Quick actions'}),actions=page.getByRole('dialog',{name:'Actions',exact:true});
  await open.click();
  const oldDate=await page.evaluate(()=>cur().date);
  const changed=await page.evaluate(()=>{idx++;render();return {iso:cur().date,label:fmt(cur().date)}});
  expect(changed.iso).not.toBe(oldDate);
- const breaks=actions.getByRole('button',{name:/^View breaks/}),notice=actions.locator('#quickNightNotice');
- await breaks.click();
+ const sharePlan=actions.getByRole('button',{name:/^Share night plan/}),notice=actions.locator('#quickNightNotice');
+ await sharePlan.click();
  await expect(actions).toBeVisible();
  await expect(page.locator('#breaks')).toBeHidden();
  await expect(notice).toHaveText('Night changed to '+changed.label+'. Check the date, then choose the action again.');
@@ -533,9 +533,9 @@ for(const fallback of [false,true])test(`Quick Actions asks to check a changed d
   return r.top>=d.top&&r.bottom<=Math.min(d.bottom,innerHeight);
  })).toBe(true);
  await page.screenshot({path:info.outputPath('quick-actions-night-changed.png')});
- await breaks.click();await expect(actions).toBeHidden();await expect(page.locator('#breaks')).toBeVisible();
+ await sharePlan.click();await expect(actions).toBeHidden();await expect(page.getByRole('dialog',{name:'Share night plan',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>cur().date)).toBe(changed.iso);
- await open.click();
+ await page.getByRole('button',{name:'Close night plan'}).click();await open.click();
  await expect(notice).toBeHidden();
  await page.evaluate(()=>{idx++;render()});
  await actions.getByRole('button',{name:/^Share the app/}).click();
@@ -580,7 +580,7 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
 test('Full roster keeps keyboard focus when opening and returning to Night @iphone',async({page},info)=>{
  await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
- const opener=page.locator('#viewRosterBtn'),back=page.locator('#closeRosterBtn'),title=page.getByRole('heading',{name:'Full roster',exact:true});
+ const opener=page.locator('.bottom [data-v=roster]'),back=page.locator('#closeRosterBtn'),title=page.getByRole('heading',{name:'Full roster',exact:true});
  const visibleAboveDock=target=>target.evaluate(el=>{
   const r=el.getBoundingClientRect();
   return r.top>=0&&r.bottom<=document.querySelector('.bottom').getBoundingClientRect().top;
@@ -589,8 +589,8 @@ test('Full roster keeps keyboard focus when opening and returning to Night @ipho
  await expect.poll(()=>visibleAboveDock(title)).toBe(true);
  await page.keyboard.press('Tab');await expect(back).toBeFocused();
  await page.locator('#search').fill('2026-10-08');
- await back.press('Enter');await expect(opener).toBeFocused();
- await expect.poll(()=>visibleAboveDock(opener)).toBe(true);
+ await back.press('Enter');await expect(page.locator('#nightSectionTitle')).toBeFocused();
+ await expect.poll(()=>visibleAboveDock(page.locator('#nightSectionTitle'))).toBe(true);
  await page.screenshot({path:info.outputPath('full-roster-back-focus.png')});
  await opener.press('Enter');
  await expect(title).toBeFocused();
@@ -601,7 +601,7 @@ test('Full roster keeps keyboard focus when opening and returning to Night @ipho
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster workload shows counts immediately ${width} ${theme} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px';nightChanges['2026-10-24']=[{id:'workload-fixture',absent_name:'James',reason:'Fixture absence'}]},theme);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const workload=page.locator('.rosterWorkload'),summary=workload.locator(':scope > summary');
  await summary.press('Enter');
  await expect(summary).toBeFocused();
@@ -767,32 +767,23 @@ for(const [width,height,theme,top,available] of [[320,740,'dark',60,360],[440,92
  expect(await page.evaluate(()=>window.keyboardDirectoryReads)).toEqual(['chat_overview_v2']);
 });
 
-for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test(`Actions opens Full roster without turning off Focus ${width} @iphone`,async({page},info)=>{
+for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test(`Dock opens Full roster and Breaks without turning off Focus ${width} @iphone`,async({page},info)=>{
  if(fallback)await page.route('**/quick-actions-*.js',route=>route.abort());
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
- const mode=page.locator('#nightCalmToggle'),entry=page.locator('#viewRosterBtn'),hint=page.locator('#quickNightNotice');
- await expect(entry).toBeVisible();await mode.press('Enter');
- await expect(mode).toHaveAccessibleName('Full view');await expect(entry).toBeHidden();
+ const mode=page.locator('#nightCalmToggle'),entry=page.locator('.bottom [data-v=roster]');await expect(entry).toBeVisible();await mode.press('Enter');
+ await expect(mode).toHaveAccessibleName('Full view');await expect(entry).toBeVisible();
  const preference=await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'));
- const actions=page.getByRole('dialog',{name:'Actions',exact:true});await page.getByRole('button',{name:'Quick actions'}).click();
- const roster=actions.getByRole('button',{name:/^Full roster/});
- await expect(roster).toBeVisible();expect((await roster.boundingBox()).height).toBeGreaterThanOrEqual(44);
- await roster.scrollIntoViewIfNeeded();
- await page.screenshot({path:info.outputPath('focus-full-roster-action.png')});
+ const actions=page.getByRole('dialog',{name:'Actions',exact:true});await page.getByRole('button',{name:'Quick actions'}).press('Enter');
+ await expect(actions.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(actions.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);
+ await page.screenshot({path:info.outputPath('focus-actions-no-duplicate.png')});await actions.getByRole('button',{name:'Done'}).click();
  const changed=await page.evaluate(()=>{idx++;render();return cur().date});
- await roster.press('Enter');
- await expect(actions).toBeHidden();await expect(hint).toBeHidden();
- await expect(page.getByRole('heading',{name:'Full roster',exact:true})).toBeFocused();
- expect(await page.evaluate(()=>cur().date)).toBe(changed);
- await page.locator('#search').fill(changed);
- await expect(page.locator('[data-roster-date="'+changed+'"]')).toBeVisible();
- await page.getByRole('button',{name:'Back to Night'}).press('Enter');
- await expect(page.locator('#nightSectionTitle')).toBeFocused();
- await expect(mode).toHaveAccessibleName('Full view');await expect(entry).toBeHidden();
+ await entry.press('Enter');await expect(page.getByRole('heading',{name:'Full roster',exact:true})).toBeFocused();
+ expect(await page.evaluate(()=>cur().date)).toBe(changed);await page.locator('#search').fill(changed);await expect(page.locator('[data-roster-date="'+changed+'"]')).toBeVisible();
+ await page.getByRole('button',{name:'Back to Night'}).press('Enter');await expect(page.locator('#nightSectionTitle')).toBeFocused();await expect(mode).toHaveAccessibleName('Full view');
  expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(preference);
- await page.getByRole('button',{name:'Quick actions'}).click();await roster.press('Enter');
- await expect(page.locator('#search')).toHaveValue(changed);
+ await page.locator('.bottom [data-v=breaks]').press('Enter');await expect(page.locator('#breaks')).toBeVisible();await expect(page.locator('#breakDatePick')).toHaveValue(changed);
+ await entry.press('Enter');await expect(page.locator('#search')).toHaveValue(changed);
 });
 
 test('An absence save failure keeps the draft and retry reachable @iphone',async({page},info)=>{
@@ -927,7 +918,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Chat connection in
 for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Full roster explains an unpublished month without clearing filters ${width} @iphone`,async({page},info)=>{
  await page.setViewportSize({width,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(theme=>{setThemePreference(theme);document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'},theme);
- await page.locator('#viewRosterBtn').click();
+ await page.locator('.bottom [data-v=roster]').click();
  const month=page.getByRole('textbox',{name:'Roster month'}),search=page.locator('#search'),staffing=page.locator('#filter');
  const empty=page.locator('.rosterEmpty'),results=page.locator('.rosterResultsLine [role=status]');
  await month.fill('2030-01');
