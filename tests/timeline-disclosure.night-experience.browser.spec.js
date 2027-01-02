@@ -44,7 +44,8 @@ for(const [width,height,theme,kind,large,method] of [[320,490,'dark','absence',t
   await expect(summary).toBeFocused();
   if(kind!=='pager'){
    const clearance=await summary.evaluate(s=>{
-    const copy=s.closest('.personalAssignmentStage').querySelector('.personalRoleCopy > span');
+    const role=s.closest('.personalAssignmentStage').querySelector('.personalRoleCopy');
+    const copy=role.querySelector('span')||role.querySelector('b');
     const range=document.createRange();range.selectNodeContents(copy);
     const style=getComputedStyle(s);
     return s.getBoundingClientRect().top-range.getBoundingClientRect().bottom-Math.max(0,parseFloat(style.outlineOffset)+parseFloat(style.outlineWidth));

@@ -1,9 +1,9 @@
 {
-  "version": "98.68",
+  "version": "98.69",
   "date": "2 January 2027",
-  "title": "iPhone header spacing",
+  "title": "Compact duty timeline",
   "changes": [
-    "Reduce the gap below the iPhone status bar."
+    "Reduce empty space around ordinary duty times."
   ],
   "update_policy": "quiet"
 }
