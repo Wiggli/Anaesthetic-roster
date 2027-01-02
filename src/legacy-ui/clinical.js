@@ -1074,7 +1074,7 @@ function personalAllocation(base,r,name){
 		return{key:pagerRole?'pager':'reliever',title:role,detail:'Labour Ward second part',period:timing.secondPeriod,breakLabel:'First break',context:'With '+professionalName(other),pending:false,dutyPart:'second'};
 	}
 	if(r.mode==='7'&&!r.sharedPagerThree&&sameNurse(r.seventh,name))return{key:'seventh',title:'Seventh nurse',detail:'Additional allocation',period:'As allocated',breakLabel:'As required',context:'Supports this night’s team',pending:false};
-	if(!nightWorkingNames(base).some(n=>sameNurse(n,name)))return{key:'off',title:'Not listed for this night',detail:'No personal assignment.',period:nightCopy.label,breakLabel:'Not applicable',context:''};
+	if(!nightWorkingNames(base).some(n=>sameNurse(n,name)))return{key:'off',title:'Not listed for this night',detail:'',period:nightCopy.label,breakLabel:'Not applicable',context:''};
 	return{key:'unallocated',title:'Role pending',detail:'Listed for this night.',period:'Pending',breakLabel:'Pending',context:'Open Changes to review',pending:false};
 }
 

@@ -1,5 +1,5 @@
 /* GENERATED FILE. Edit the source modules under src/, then run npm run generate:runtime. */
-var RELEASE_HISTORY=[{"version":"98.52","date":"2 January 2027","title":"Roster","changes":["Keep one return route."],"policy":"quiet"}];
+var RELEASE_HISTORY=[{"version":"98.53","date":"2 January 2027","title":"Night","changes":["Keep off-duty cards concise."],"policy":"quiet"}];
 var historyExpandedDates={};
 var historyLoadedDates={};
 var historyLoadingDates={};
@@ -464,7 +464,7 @@ if(standalone){label='Night Roster is already installed on this device.';steps=[
 else if(ios){label='Four simple taps in Safari. No App Store account is needed.';steps=['Open Night Roster in Safari.','Tap the Share button.','Choose Add to Home Screen and keep Open as Web App enabled.','Tap Add, then open Night Roster from your Home Screen.'];}
 else if(android){label=deferredInstallPrompt?'This phone can install Night Roster now.':'Install Night Roster once and keep it on your Home Screen.';steps=deferredInstallPrompt?['Tap Install Night Roster below.','Confirm Install app.','Open Night Roster from your Home Screen or app launcher.']:['Open the browser menu.','Choose Install app or Add to Home screen.','Confirm Install, then open Night Roster from your Home Screen or app launcher.'];}
 else{label='Install Night Roster for a standalone app window.';steps=['Open your browser menu.','Choose Install app or Add to Home screen if available.','Launch Night Roster from the installed app icon.'];}
-return'<div class="installGuideHero"><img src="icon-192.png?v=98.52" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
+return'<div class="installGuideHero"><img src="icon-192.png?v=98.53" alt=""><div><b>'+esc(standalone?'Installed':'Night Roster')+'</b><span>'+esc(label)+'</span></div></div><div class="installSteps">'+steps.map(function(step,index){return'<div class="installStep"><b>'+(index+1)+'</b><span>'+esc(step)+'</span></div>'}).join('')+'</div>'+(deferredInstallPrompt&&!standalone?'<button type="button" class="primary wide installGuidePrimary" id="installGuidePrimaryBtn">Install Night Roster</button>':'')+'<p class="installGuideFootnote">No App Store or Play Store account is required. Installing only adds the app to this device, and roster access still requires an approved Night Roster account.</p>';
 }
 async function runInstallPrompt(){
 if(!deferredInstallPrompt){showInstallGuide();return}
@@ -1966,7 +1966,7 @@ if(sameNurse(order.first_part_name,name))return{key:pagerRole?'pager':'reliever'
 return{key:pagerRole?'pager':'reliever',title:role,detail:'Labour Ward second part',period:timing.secondPeriod,breakLabel:'First break',context:'With '+professionalName(other),pending:false,dutyPart:'second'};
 }
 if(r.mode==='7'&&!r.sharedPagerThree&&sameNurse(r.seventh,name))return{key:'seventh',title:'Seventh nurse',detail:'Additional allocation',period:'As allocated',breakLabel:'As required',context:'Supports this night’s team',pending:false};
-if(!nightWorkingNames(base).some(n=>sameNurse(n,name)))return{key:'off',title:'Not listed for this night',detail:'No personal assignment.',period:nightCopy.label,breakLabel:'Not applicable',context:''};
+if(!nightWorkingNames(base).some(n=>sameNurse(n,name)))return{key:'off',title:'Not listed for this night',detail:'',period:nightCopy.label,breakLabel:'Not applicable',context:''};
 return{key:'unallocated',title:'Role pending',detail:'Listed for this night.',period:'Pending',breakLabel:'Pending',context:'Open Changes to review',pending:false};
 }
 function personalLiveStatus(base,assignment){

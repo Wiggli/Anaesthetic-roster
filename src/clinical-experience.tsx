@@ -1391,7 +1391,7 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       <div className={'personalAssignmentHero personalAssignmentHeroCompact personalRole-' + tone}>
         <span className="personalRoleCopy" ref={roleCopy}>
           <b>{model.action === 'choose' ? 'Your night' : model.title}</b>
-          <span>{model.dutyPart ? [model.period, model.detail, model.clockChange && !model.pending ? clockDutyDuration(model) : ''].filter(Boolean).join(' · ') : model.detail}</span>
+          {(model.dutyPart || model.detail) && <span>{model.dutyPart ? [model.period, model.detail, model.clockChange && !model.pending ? clockDutyDuration(model) : ''].filter(Boolean).join(' · ') : model.detail}</span>}
         </span>
       </div>
 

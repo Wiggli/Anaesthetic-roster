@@ -1,9 +1,9 @@
 {
-  "version": "98.52",
+  "version": "98.53",
   "date": "2 January 2027",
-  "title": "Roster",
+  "title": "Night",
   "changes": [
-    "Keep one return route."
+    "Keep off-duty cards concise."
   ],
   "update_policy": "quiet"
 }
