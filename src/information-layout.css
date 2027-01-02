@@ -1542,7 +1542,7 @@ body.keyboardVisible #changes .staffingSheetHeader h3 { font-size: var(--unified
 #changes #changesActivity { background: transparent; margin-block-start: 12px; }
 #changes #changesActivity > summary { padding-inline: 0; }
 #changes #changesActivity .historySummaryIcon { display: none; }
-#changes #changesActivity .historySummaryCopy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+#changes #changesActivity .historySummaryCopy { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 #changes #changesActivity .activitySummaryLatest {
   flex: 1 0 100%;
   min-width: 0;

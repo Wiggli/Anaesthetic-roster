@@ -13,7 +13,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','loaded'],[440,620,'ligh
  },{theme,mode});await page.addStyleTag({content:'html {font-size:20px!important;--app-safe-top:47px;--app-safe-bottom:34px}'});
  const section=page.locator('#changesActivity'),summary=section.locator('summary');await expect(section).not.toHaveAttribute('open','');await expect(summary.locator('time')).toHaveAttribute('datetime',f.date);
  const count=summary.locator('.activitySummaryCount'),date=summary.locator('time');
- const label=mode==='empty'?'No changes':mode==='paged'?'15+ changes':mode==='single'?'1 change':mode==='removed'?'2 changes':'3 changes';
+ const label=mode==='empty'?'Nothing logged':mode==='paged'?'15+ changes':mode==='single'?'1 change':mode==='removed'?'2 changes':'3 changes';
  await expect(count).toHaveText(label);await expect(date).toHaveClass('srOnly');await expect(summary).toHaveAccessibleName(new RegExp(label.replace('+','\\+')));
  const latest=summary.locator('.activitySummaryLatest');
  if(f.latest){
@@ -23,7 +23,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','loaded'],[440,620,'ligh
  }else await expect(latest).toHaveCount(0);
  await summary.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await page.screenshot({path:info.outputPath('activity-summary-after.png')});
  // The count uses already loaded history, not a second request or a stale total.
- await page.evaluate(()=>setSharedSyncState('stale',''));await expect(count).toHaveCount(0);await expect(latest).toHaveCount(0);await expect(date).not.toHaveClass('srOnly');
+ await page.evaluate(()=>setSharedSyncState('stale',''));await expect(count).toHaveCount(0);await expect(latest).toHaveCount(0);await expect(date).toHaveClass('srOnly');await expect(summary.locator('.activitySummaryState')).toHaveText('May be outdated');
  await page.evaluate(()=>setSharedSyncState('live',''));await expect(count).toHaveText(label);if(f.latest)await expect(latest).toBeVisible();
  await summary.tap();await expect(section).toHaveAttribute('open','');await expect(latest).toBeHidden();if(f.count){await expect(page.locator('#changeHistory .historyItem')).toHaveCount(f.count);await expect(section.locator('.historyItem').first()).toContainText(f.latest);}else await expect(section).toContainText('No staffing change history for this night');
  await summary.press('Enter');await expect(section).not.toHaveAttribute('open','');if(f.latest)await expect(latest).toBeVisible();

@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.46","2 January 2027","Activity status",["Show history availability clearly."],"quiet"],
   ["98.45","2 January 2027","Overtime Pager times",["Keep saved Pager turns readable."],"quiet"],
   ["98.44","2 January 2027","Roster dates",["Clear date controls and weekdays."],"quiet"],
   ["98.43","2 January 2027","Share plan layout",["Align Pager times in shared images."],"quiet"],

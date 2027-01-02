@@ -329,12 +329,25 @@ function ActivitySummary({ model }: { model: ChangesExperience }) {
   const known = connection === 'online' && model.historyStatus === 'loaded' &&
     (!model.historyHasMore || model.historyTotal > 0);
   const count = model.historyTotal;
-  const label = count === 0 ? 'No changes' :
+  const label = count === 0 ? 'Nothing logged' :
     model.historyHasMore ? `${count}+ changes` : `${count} ${count === 1 ? 'change' : 'changes'}`;
+  // The selected date is already shown in the date rail and remains in the
+  // accessible summary. Show availability instead of repeating it when the
+  // history count is not known; never imply that the current roster is empty.
+  const availability = connection === 'offline' ? 'Offline'
+    : connection === 'saved' ? 'Refresh needed'
+    : model.historyStatus === 'error' ? 'Unable to load'
+    : connection === 'reconnecting' ? 'Reconnecting…'
+    : connection === 'stale' ? 'May be outdated'
+    : model.historyStatus === 'earlier-error' ? 'Earlier unavailable'
+    : model.historyStatus === 'earlier-loading' ? 'Loading earlier…'
+    : model.historyStatus === 'loaded' ? 'More history available'
+    : model.historyStatus === 'loading' || model.historyStatus === 'offline' ? 'Loading…'
+    : 'Not checked';
   return <>
     <strong>Activity</strong>
-    <time id="changesActivityDate" dateTime={model.date} className={known ? 'srOnly' : undefined}>{model.dateLabel}</time>
-    {known && <span className="activitySummaryCount">{label}</span>}
+    <time id="changesActivityDate" dateTime={model.date} className="srOnly">{model.dateLabel}</time>
+    <span className={known ? 'activitySummaryCount' : 'activitySummaryState'}>{known ? label : availability}</span>
     {known && count > 0 && model.history[0]?.title && <span className="activitySummaryLatest">Latest: {model.history[0].title}</span>}
   </>;
 }
