@@ -941,6 +941,7 @@ body.personalMotionReduced .quickActionsSheet[open], body.personalMotionReduced 
 .rosterExperienceShell { container: roster-plan / inline-size; }
 .rosterStepLabel { display:none; }
 .rosterPeriodControls { display:grid; grid-template-columns:44px minmax(0,1fr) 44px; gap:8px; align-items:center; }
+.rosterPeriodControls > [hidden] { display:none; }
 .rosterPeriodControls button, .rosterPeriodControls input, .rosterEmpty button { min-height:44px; min-width:0; color:var(--liquid-text,var(--text)); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 12px; font:inherit; }
 /* Native month fields can clip the year inside a narrow grid cell. */
 @container roster-plan (max-width: 20em) {

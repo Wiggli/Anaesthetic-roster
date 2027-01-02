@@ -1,9 +1,9 @@
 {
-  "version": "98.63",
+  "version": "98.64",
   "date": "2 January 2027",
-  "title": "Night",
+  "title": "Roster",
   "changes": [
-    "Edit roles directly."
+    "Clearer search."
   ],
   "update_policy": "quiet"
 }
