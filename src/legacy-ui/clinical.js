@@ -664,7 +664,7 @@ function updateChangesWorkflow(base,plan){
 	// A ready night needs only one optional review action; keep the description for AT.
 	var idle=workflowLabel===changesIdleCopy(),entry=byId('continueToAllocationBtn'),title=byId('assignmentEntryTitle');
 	entry?.classList.toggle('assignmentEntryIdle',idle);workflowState.classList.toggle('srOnly',idle);
-	if(title)title.textContent=idle?'Review assignments':'Assignments';
+	if(title)title.textContent=four?'Review plan':idle?'Review assignments':'Assignments';
 
 	var roleLocked=byId('nightRoleOverrideStep').hidden=!four&&!plan.complete&&!draft;
 	byId('roleSwapHelp').hidden=!(roleLocked&&coverPending&&plan.count>=5&&nightRoleOverrideAvailable);

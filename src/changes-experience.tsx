@@ -1308,7 +1308,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         className="staffingAddButton"
         aria-label={mode === 'absence' ? 'Add absence' : overtimeFull ? 'Add overtime unavailable, maximum 7 nurses' : 'Add overtime'}
         disabled={overtimeFull}
-        aria-describedby={summary ? mode + 'Recorded' : undefined}
+        aria-describedby={([summary ? mode + 'Recorded' : '', mode === 'overtime' && model.staffingCount === 4 ? 'coverPriorityNote' : ''].filter(Boolean).join(' ') || undefined)}
         ref={addTrigger}
         aria-controls={open ? mode + 'StaffingDialog' : undefined}
         data-staffing-open={mode}
@@ -1318,6 +1318,7 @@ function StaffingForms({ model, mode }: { model: ChangesExperience; mode: 'absen
         aria-expanded={open}
       >
         <span className="staffingActionLabel">{mode === 'absence' ? 'Add absence' : 'Add overtime'}</span>
+        {mode === 'overtime' && model.staffingCount === 4 && <small id="coverPriorityNote" className="staffingCoverNote">Cover required</small>}
         {overtimeFull && <small className="staffingCapacityNote" aria-hidden="true">Max 7 nurses</small>}
         {summary && <span id={mode + 'Recorded'} className="tw:sr-only">{summary}</span>}
       </Pressable>
@@ -1482,6 +1483,34 @@ if (confirmedBreaks) {
   };
 }
 
+// Four working nurses need cover first, while the existing provisional
+// theatre/Pager arrangement remains available. Move the original action and
+// retain its mounted form, rather than adding a second opener.
+function positionCoverOvertime(model: ChangesExperience) {
+  const priority = document.getElementById('coverPriorityHost');
+  const normal = document.querySelector<HTMLElement>('#changesStaffingPane .staffingEntryActions');
+  const overtime = document.querySelector<HTMLElement>('#changes .overtimeSection');
+  if (!priority || !normal || !overtime) return;
+  const target = model.staffingCount === 4 ? priority : normal;
+  if (overtime.parentElement === target) { priority.hidden = target !== priority; return; }
+  const dialog = overtime.querySelector<HTMLDialogElement>('dialog[open]');
+  if (dialog) {
+    if (!dialog.dataset.coverPriorityBound) {
+      dialog.dataset.coverPriorityBound = 'true';
+      dialog.addEventListener('close', () => requestAnimationFrame(() => {
+        delete dialog.dataset.coverPriorityBound;
+        if (currentChangesModel) positionCoverOvertime(currentChangesModel);
+      }), { once: true });
+    }
+    return;
+  }
+  const focused = document.activeElement;
+  target.append(overtime);
+  priority.hidden = target !== priority;
+  if (focused instanceof HTMLElement && overtime.contains(focused) && document.activeElement !== focused)
+    focused.focus({ preventScroll: true });
+}
+
 export function renderChangesExperience(model: ChangesExperience) {
   if (!model.roleOverride?.stale || pendingRoleReview?.date !== model.date) pendingRoleReview = null;
   if (model.roleOverride?.stale && currentChangesModel?.date === model.date && !currentChangesModel.roleOverride?.stale) {
@@ -1492,6 +1521,7 @@ export function renderChangesExperience(model: ChangesExperience) {
     }
   }
   currentChangesModel = model;
+  positionCoverOvertime(model);
   const entry = document.getElementById('continueToAllocationBtn');
   const shortage = document.getElementById('changesShortageNotice');
   if (entry && shortage) {

@@ -27,7 +27,8 @@ for(const [width,height,theme,staff,root,manual] of [[320,490,'dark',4,20,true],
  }else{await expect(button).not.toHaveClass(/assignmentEntryIdle/);await expect(screenWorkflow()).not.toHaveClass(/srOnly/);await expect(screenWorkflow()).toBeVisible();}
  function screenWorkflow(){return page.locator('#changesWorkflowState')}
  if(root===20)expect(stats.assignment.height).toBeLessThanOrEqual(92);
- if(root===20&&width>=390)expect(stats.absence.top).toBe(stats.overtime.top);
+ if(staff===4){expect(stats.overtime.bottom).toBeLessThanOrEqual(stats.assignment.top+1);expect(stats.overtime.top).toBeLessThan(stats.absence.top);}
+ else if(root===20&&width>=390)expect(stats.absence.top).toBe(stats.overtime.top);
  else expect(stats.overtime.top).toBeGreaterThan(stats.absence.top);
  for(const btn of [button,absenceButton,overtimeButton]){
   const box=await btn.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.width).toBeGreaterThanOrEqual(44);expect(box.x+box.width).toBeLessThanOrEqual(width+1);
