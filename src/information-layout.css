@@ -2154,3 +2154,7 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 #changes .overtimeReadableRecord .staffingRecordCue {grid-area:1 / 2; width:44px;}
 #changes .overtimeRecordStatus .overtimePagerBadge {flex-wrap:wrap; gap:0 6px;}
 #changes .overtimePagerPeriod {flex:0 1 auto; max-width:100%; min-width:0; font-variant-numeric:tabular-nums; white-space:normal; overflow-wrap:anywhere;}
+
+/* The persistent Night tab already returns from the roster. Keep the existing
+   escape route when the keyboard hides the dock; never hide a focused button. */
+body:not(.keyboardVisible) #roster #closeRosterBtn:not(:focus) { display:none; }

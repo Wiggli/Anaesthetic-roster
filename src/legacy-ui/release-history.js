@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.52","2 January 2027","Roster",["Keep one return route."],"quiet"],
   ["98.51","2 January 2027","Staffing",["Avoid repeating totals."],"quiet"],
   ["98.50","2 January 2027","Quieter timeline",["Avoid repeating your duty label."],"quiet"],
   ["98.49","2 January 2027","Dock ready",["Keep tabs visible while scrolling.","Fit long names on short screens."],"quiet"],
