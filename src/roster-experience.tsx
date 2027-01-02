@@ -60,6 +60,7 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
   const [allMonths, setAllMonths] = useState(false);
   const [sort, setSort] = useState('name');
   const [workloadOpen, setWorkloadOpen] = useState(false);
+  const [workloadAfter, setWorkloadAfter] = useState(false);
   const workload = useRef<HTMLDetailsElement>(null);
   useLayoutEffect(() => {
     if (!workloadOpen) return;
@@ -111,6 +112,36 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
     filterBy('all');
   }
   const shown = allMonths ? cards : cards.filter(card => card.isoDate?.slice(0, 7) === month);
+  const singleFilteredMatch = hasFilters && shown.length === 1;
+  const lastTypedQuery = useRef('');
+  useLayoutEffect(() => {
+    const field = document.getElementById('search') as HTMLInputElement | null;
+    const query = field?.value.trim() || '';
+    const changed = query !== lastTypedQuery.current;
+    lastTypedQuery.current = query;
+    if (!changed || !query || !singleFilteredMatch || !field || document.activeElement !== field) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.body.dataset.view !== 'roster' || document.activeElement !== field ||
+          field.value.trim() !== query || document.querySelector('dialog[open]')) return;
+      const match = document.querySelector<HTMLElement>('#roster .rosterExperienceCard > summary');
+      if (!match?.getClientRects().length) return;
+      const viewport = window.visualViewport, dock = document.querySelector('.bottom');
+      const header = document.querySelector<HTMLElement>('.scrollGlassHeader:not([hidden]):not(.scrollGlassMode-off)');
+      const top = Math.max(viewport?.offsetTop || 0,
+        header && Number(getComputedStyle(header).opacity) > .5 ? header.getBoundingClientRect().bottom : 0) + 8;
+      const bottom = Math.min(innerHeight, viewport ? viewport.offsetTop + viewport.height : innerHeight,
+        dock?.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight) - 8;
+      const maxScroll = field.getBoundingClientRect().top - top;
+      const minScroll = match.getBoundingClientRect().bottom - bottom;
+      // If the keyboard leaves too little room, preserve the search field first.
+      const offset = Math.min(maxScroll, Math.max(0, minScroll));
+      if (Math.abs(offset) > 1) window.scrollBy({ top: offset, behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [cards, singleFilteredMatch]);
+
+  // An open workload stays where it is while an update changes the result count.
+  const resultFirst = workloadOpen ? workloadAfter : singleFilteredMatch;
   const noPublishedRoster = publishedMonths?.length === 0;
   const monthNotPublished = !allMonths && Boolean(publishedMonths && !publishedMonths.includes(month));
   const allMonthsNoMatches = allMonths && !noPublishedRoster && !shown.length;
@@ -130,11 +161,40 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
     date.setUTCMonth(date.getUTCMonth() + step);
     setMonth(date.toISOString().slice(0, 7)); setAllMonths(false);
   }
+  const workloadPanel = !!shown.length && <details key="workload" className="rosterWorkload" ref={workload} open={workloadOpen} onToggle={event => { if (event.currentTarget.open) setWorkloadAfter(resultFirst); setWorkloadOpen(event.currentTarget.open); }}>
+      <summary>Staff workload</summary>
+      {workloadOpen && <>
+        <label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label>
+        <table className="rosterWorkloadTable" aria-label="Night counts by nurse">
+          <thead><tr>
+            <th scope="col" aria-sort={sort === 'name' ? 'ascending' : undefined}>Nurse</th>
+            <th scope="col" aria-sort={sort === 'nights' ? 'descending' : undefined}>Nights</th>
+            <th scope="col" aria-sort={sort === 'weekends' ? 'descending' : undefined}>Weekend</th>
+          </tr></thead>
+          <tbody>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <tr key={name}>
+            <th scope="row">{name}</th><td>{total.nights}</td><td>{total.weekends}</td>
+          </tr>)}</tbody>
+        </table>
+        <details className="rosterWorkloadHelp"><summary>How workload is counted</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p></details>
+      </>}
+    </details>;
+  const nightResults = <div key="night-results" className="rosterNightResults tw:grid tw:gap-3 tw:lg:grid-cols-2">
+      {shown.map((card, index) => {
+        const key = card.isoDate.slice(0, 7);
+        const startsMonth = allMonths && !singleFilteredMatch && key !== shown[index - 1]?.isoDate.slice(0, 7);
+        return <Fragment key={card.isoDate}>
+          {startsMonth && <h3 className="rosterMonthHeading">
+            <time dateTime={key}>{new Date(key + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
+          </h3>}
+          <RosterNightCard card={card} selected={card.isoDate === selectedDate} />
+        </Fragment>;
+      })}
+    </div>;
   return <div className="rosterExperienceShell tw:grid tw:gap-3" aria-label={`${shown.length} roster nights`}>
     <div className="rosterPeriodControls" role="group" aria-label="Roster period">
-      <button type="button" aria-label="Previous roster month" onClick={() => moveMonth(-1)}>‹<span className="rosterStepLabel"> Previous</span></button>
-      <input type="month" aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
-      <button type="button" aria-label="Next roster month" onClick={() => moveMonth(1)}><span className="rosterStepLabel">Next </span>›</button>
+      <button type="button" hidden={allMonths} aria-label="Previous roster month" onClick={() => moveMonth(-1)}>‹<span className="rosterStepLabel"> Previous</span></button>
+      <input type="month" hidden={allMonths} aria-label="Roster month" value={month} onChange={event => { if (event.target.value) { setMonth(event.target.value); setAllMonths(false); } }} />
+      <button type="button" hidden={allMonths} aria-label="Next roster month" onClick={() => moveMonth(1)}><span className="rosterStepLabel">Next </span>›</button>
       <div className="rosterPeriodScope">
         <label className="rosterAllMonths"><input type="checkbox" aria-label="All published months" checked={allMonths} onChange={event => setAllMonths(event.target.checked)} /> All months</label>
         <button type="button" className="rosterThisMonth" onClick={() => { setMonth(currentMonth()); setAllMonths(false); }}>This month</button>
@@ -167,36 +227,7 @@ function Cards({ cards, selectedMonth, selectedDate, filter = 'all', hasFilters 
         <button type="button" aria-pressed={filter === 'review'} onClick={() => filterBy(filter === 'review' ? 'all' : 'review')}><b>{period.review}</b> need review</button>
       </>}
     </div>
-    {!!shown.length && <details className="rosterWorkload" ref={workload} open={workloadOpen} onToggle={event => setWorkloadOpen(event.currentTarget.open)}>
-      <summary>Staff workload</summary>
-      {workloadOpen && <>
-        <label className="workloadSort">Sort workload<select aria-label="Sort staff workload" value={sort} onChange={event => setSort(event.target.value)}><option value="name">Name</option><option value="nights">Most nights</option><option value="weekends">Most weekends</option></select></label>
-        <table className="rosterWorkloadTable" aria-label="Night counts by nurse">
-          <thead><tr>
-            <th scope="col" aria-sort={sort === 'name' ? 'ascending' : undefined}>Nurse</th>
-            <th scope="col" aria-sort={sort === 'nights' ? 'descending' : undefined}>Nights</th>
-            <th scope="col" aria-sort={sort === 'weekends' ? 'descending' : undefined}>Weekend</th>
-          </tr></thead>
-          <tbody>{[...totals].sort(([a,x], [b,y]) => (sort === 'nights' ? y.nights-x.nights : sort === 'weekends' ? y.weekends-x.weekends : 0) || a.localeCompare(b)).map(([name, total]) => <tr key={name}>
-            <th scope="row">{name}</th><td>{total.nights}</td><td>{total.weekends}</td>
-          </tr>)}</tbody>
-        </table>
-        <details className="rosterWorkloadHelp"><summary>How workload is counted</summary><p>Counts reflect the effective team after absences and overtime. Weekend means Saturday or Sunday; these totals inform review and do not rebalance the rotation.</p></details>
-      </>}
-    </details>}
-
-    <div className="tw:grid tw:gap-3 tw:lg:grid-cols-2">
-      {shown.map((card, index) => {
-        const key = card.isoDate.slice(0, 7);
-        const startsMonth = allMonths && key !== shown[index - 1]?.isoDate.slice(0, 7);
-        return <Fragment key={card.isoDate}>
-          {startsMonth && <h3 className="rosterMonthHeading">
-            <time dateTime={key}>{new Date(key + '-01T12:00:00Z').toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</time>
-          </h3>}
-          <RosterNightCard card={card} selected={card.isoDate === selectedDate} />
-        </Fragment>;
-      })}
-    </div>
+    {resultFirst ? [nightResults, workloadPanel] : [workloadPanel, nightResults]}
   </div>;
 }
 
