@@ -1,9 +1,9 @@
 {
-  "version": "98.53",
+  "version": "98.54",
   "date": "2 January 2027",
-  "title": "Night",
+  "title": "Plan",
   "changes": [
-    "Keep off-duty cards concise."
+    "Saved heading."
   ],
   "update_policy": "quiet"
 }

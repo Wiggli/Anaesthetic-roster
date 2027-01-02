@@ -944,7 +944,7 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  await expect(page.getByRole('button',{name:'Save assignments',exact:true})).toBeEnabled();
  expect(await page.evaluate(()=>[window.assignmentWrites,window.pagerWrites])).toEqual([0,0]);
  await page.getByRole('button',{name:'Save assignments'}).click();
- const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
+ const sheet=page.getByRole('dialog',{name:'Pager times'});await expect(sheet).toBeHidden();await expect(page.locator('#assignmentSheet')).toBeVisible();await expect(page.locator('#coverAssignmentsHeading')).toHaveText('Assignments saved');await expect(review.locator('.sevenAssignmentState')).toHaveCount(0);await page.locator('#assignmentSheet').getByRole('button',{name:'Set Pager times',exact:true}).click();await expect(sheet).toBeVisible();
  expect(await page.evaluate(()=>window.assignmentWrites)).toBe(1);expect(await page.evaluate(()=>window.pagerWrites)).toBe(0);
  await expect(sheet.getByRole('button',{name:'Assign manually'})).toBeEnabled();
  await expect(sheet.locator('.pagerDrawTurnName')).toHaveText(['Unassigned','Unassigned','Unassigned']);
@@ -954,7 +954,7 @@ for(const theme of ['light','dark'])for(const width of [320,440,1280])test(`seve
  const savedNames=await sheet.locator('.pagerDrawTurnName').allTextContents();
  const savedPeriods=await page.evaluate(()=>threeWayPagerPeriods(cur().date));
  await sheet.getByRole('button',{name:'Done',exact:true}).click();await page.evaluate(()=>show('changes'));await page.locator('#continueToAllocationBtn').click();
- await expect(review).toContainText('Pager times are saved');
+ await expect(review).toContainText('Pager times are saved');await expect(page.locator('#coverAssignmentsHeading')).toHaveText('Assignments saved');await expect(review.locator('.sevenAssignmentState')).toHaveCount(0);
  await review.screenshot({path:info.outputPath('seven-assignment-saved.png')});
  const pager=review.locator('.sevenAssignmentGroups > div').last();
  const turns=pager.locator('.sevenPagerTurn');
@@ -3788,16 +3788,18 @@ for(const [width,theme,stacked] of [[320,'dark',true],[375,'light',true],[440,'l
  for(const row of [rows.nth(0),rows.nth(1)]){
   const layout=await row.evaluate(row=>{
    const label=row.querySelector('dt'),names=row.querySelector('dd'),time=label.querySelector('small');
-   const range=new Range();range.selectNodeContents(time);
+   const range=new Range();range.selectNodeContents(time);const bounds=time.getBoundingClientRect();
+   const fit=[...range.getClientRects()].filter(r=>r.width).every(r=>r.left>=bounds.left-1&&r.right<=bounds.right+1);
+   const duty=time.querySelector('.assignmentTimeRange');range.selectNodeContents(duty);
    return {stacked:names.getBoundingClientRect().top>=label.getBoundingClientRect().bottom+4,
-    timeLines:range.getClientRects().length,overflow:row.scrollWidth-row.clientWidth};
+    timeLines:range.getClientRects().length,fit,overflow:row.scrollWidth-row.clientWidth};
   });
   expect(layout.stacked).toBe(stacked);
-  expect(layout.timeLines).toBe(1);
+  expect(layout.timeLines).toBe(1);expect(layout.fit).toBe(true);
   expect(layout.overflow).toBeLessThanOrEqual(1);
  }
- await expect(rows.nth(0).locator('dt small')).toHaveText('00:00–03:30');
- await expect(rows.nth(1).locator('dt small')).toHaveText('03:30–07:00');
+ await expect(rows.nth(0).locator('dt small')).toHaveText('Duty 00:00–03:30 Second break · Coordinate with cover');
+ await expect(rows.nth(1).locator('dt small')).toHaveText('Duty 03:30–07:00 First break · Coordinate with cover');
  await expect(sheet).toHaveAttribute('data-roster-night',date);
  expect(await page.evaluate(()=>[assignmentWrites,pagerWrites])).toEqual([0,0]);
 });
