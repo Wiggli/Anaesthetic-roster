@@ -32,7 +32,7 @@ for(const [width,height,theme,method] of [[320,420,'dark','keyboard'],[440,620,'
  const open=async()=>{await act(plus);await act(page.getByRole('button',{name:'Share night plan'}))};
  await open();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status'),close=sheet.getByRole('button',{name:'Close night plan'});
- const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.first);
  const firstLabel=await sheet.locator('time').textContent();
  await expect(status).toHaveText('Refreshing live roster…');

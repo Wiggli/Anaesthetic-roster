@@ -13,7 +13,7 @@ for(const [width,theme,mode] of [[320,'dark','4'],[390,'dark','5-pending'],[430,
   if(mode==='7-pending')nightOvertime[date]=[{id:'one',nurse_name:'Fixture Extra One',allocation_key:null},{id:'two',nurse_name:'Fixture Extra Two',allocation_key:null}];
   currentUser={id:'fixture-image-status',email:'review@example.test'};realtimeSubscribed=true;lastSuccessfulSyncAt=appNow().toISOString();loadSharedData=async()=>{setSharedSyncState('live','');return true};window.refreshSharedPagerForSummary=async()=>true;
   window.shareWrites=0;runRosterMutation=()=>{shareWrites++;throw Error('Unexpected mocked write')};window.imageRows=[];const fill=CanvasRenderingContext2D.prototype.fillText;CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...rest){if(this.canvas.width===1080)imageRows.push({text:String(text),x,y,colour:this.fillStyle,font:this.font});return fill.call(this,text,x,y,...rest)};
-  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{if(request.text)window.sharedText=request.text;if(request.files){const reader=new FileReader();window.sharedImage=await new Promise(resolve=>{reader.onload=()=>resolve(reader.result);reader.readAsDataURL(request.files[0])})}}});
+  Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});Object.defineProperty(navigator,'share',{configurable:true,value:async request=>{if(request.text){if(window.sharedText)throw new DOMException('Unavailable','NotSupportedError');window.sharedText=request.text;}if(request.files){const reader=new FileReader();window.sharedImage=await new Promise(resolve=>{reader.onload=()=>resolve(reader.result);reader.readAsDataURL(request.files[0])})}}});
   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.sharedCopy=text}}});
   setSharedSyncState('live','');render();show('today');return date;
  },{periods,theme,mode});
@@ -27,6 +27,8 @@ for(const [width,theme,mode] of [[320,'dark','4'],[390,'dark','5-pending'],[430,
   expect(lines[statusIndex+1]).toBe('Breaks and handovers require clinical coordination.');
  }
  await dialog.locator('[data-text]').tap();await expect.poll(()=>page.evaluate(()=>window.sharedText)).toBe(reviewed);
+ await expect(dialog.locator('[data-copy]')).toBeHidden();await expect(dialog.locator('[data-email]')).toBeHidden();
+ await dialog.locator('[data-text]').tap();await expect(dialog.locator('[data-copy]')).toBeVisible();
  await dialog.locator('[data-copy]').tap();await expect.poll(()=>page.evaluate(()=>window.sharedCopy)).toBe(reviewed);
  await image.tap();await expect.poll(()=>page.evaluate(()=>Boolean(window.sharedImage))).toBe(true);const {rows,data}=await page.evaluate(()=>({rows:imageRows,data:sharedImage}));
  fs.writeFileSync(info.outputPath('synthetic-plan-status.png'),Buffer.from(data.split(',')[1],'base64'));

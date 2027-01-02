@@ -388,7 +388,7 @@ function showNightPlanSummary(){
 	function canSend(b){
 		if(!active()||!ready||!authorised()||!nightExists()){clearPreview();status.textContent='Refresh the live roster before sharing.';return false}
 		if(selectedNightSummary(date,breaks.checked)!==preview){renderPreview();status.textContent='Roster changed. Review before sharing.';pre.before(status);pre.focus({preventScroll:true});status.scrollIntoView({behavior:'instant'});return false}
-		(b.closest('[data-primary]')||pre).after(status);return true;
+		(b===copy?b:b.closest('[data-primary]')||pre).after(status);return true;
 	}
 	async function reload(){
 		if(refresh.ariaDisabled==='true')return;
@@ -422,7 +422,7 @@ function showNightPlanSummary(){
 		try{await writeShareClipboard(copy,preview)}
 		catch(error){failed=true}
 		if(!active()||!ready||revision!==previewRevision||currentUser!==session||startupAttempt!==attempt)return;
-		status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste in Messenger.';
+		status.textContent=failed?'Copy unavailable. Select and copy the plan.':'Copied. Paste into a message.';
 		if(failed)status.dispatchEvent(new Event('plan-copy-fail',{bubbles:true}));
 	};
 	email.onclick=function(){if(!canSend(email))return;previewRevision++;sharing.prepareImage();location.href='mailto:?subject='+encodeURIComponent('Night Roster · '+fmt(date))+'&body='+encodeURIComponent(preview);status.textContent='Review email recipients before sending.'};

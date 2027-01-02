@@ -102,21 +102,20 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 	var image=find('image'),text=find('text'),link=find('link'),file:File|null=null;
 	let ready=false,sending=false;
 	const updateControls=()=>{image.disabled=text.disabled=link.disabled=!ready||sending};
-	text.hidden=typeof navigator.share!=='function';
+	const native=typeof navigator.share==='function';
+	text.hidden=!native;
 	const primary=dialog.querySelector<HTMLElement>('[data-primary]')!;
 	const secondary=dialog.querySelector<HTMLElement>('.nightPlanSummaryActions')!;
 	const previewRegion=dialog.querySelector<HTMLElement>('pre')!;
-	const copy=find('copy'),wait=dialog.querySelector<HTMLElement>('[data-copy-wait]')!;
-	if(text.hidden)primary.append(copy);
-	copy.after(wait);
-	let previewFirst=false;
+	const copy=find('copy'),email=find('email');
+	copy.hidden=email.hidden=native;
+	let copyLiveLink=!native;
 	function positionPrimary(){
 		// Provisional and unreviewed plans keep their prominent review information first.
 		const next=preview().split('\n')[3]!=='All required allocations complete';
-		if(next===previewFirst)return;
-		previewFirst=next;
-		if(next){secondary.before(primary);previewRegion.after(status)}
-		else{previewRegion.before(primary);primary.after(status)}
+		if(next)previewRegion.after(primary);
+		else secondary.before(primary);
+		primary.after(status);
 	}
 	function prepareImage(){
 		positionPrimary();
@@ -133,7 +132,7 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 		const trigger=kind==='image'?image:kind==='text'?text:link;
 		if(sending||!canSend(trigger)||kind==='image'&&!file)return;
 		const revision=revisionOf(),restoreFocus=document.activeElement===trigger;
-		const copyLink=kind==='link'&&typeof navigator.share!=='function';
+		const copyLink=kind==='link'&&copyLiveLink;
 		const pending=copyLink?'Copying live link…':'Opening share options…',previous=status.textContent;
 		sending=true;updateControls();status.textContent=pending;
 		try{
@@ -145,7 +144,17 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 			await navigator.share(kind==='image'?{files:[file!]}:kind==='text'?{text:preview()}:{url:url});
 		}catch(error){
 			const cancelled=typeof error==='object'&&error!==null&&'name' in error&&error.name==='AbortError';
-			if(active()&&revision===revisionOf()&&!cancelled)status.textContent='Sharing unavailable. Try Copy for Messenger or Email plan.';
+			if(active()&&revision===revisionOf()&&!cancelled){
+				if(kind==='link'&&!copyLink){
+					copyLiveLink=true;link.textContent='Copy live link';
+					status.textContent='Sharing unavailable. Try copying the live link.';
+				}else if(copyLink){
+					status.textContent='Live link could not be copied.';
+				}else{
+					copy.hidden=email.hidden=false;
+					status.textContent='Sharing unavailable. Copy text or email the plan.';
+				}
+			}
 		}finally{
 			sending=false;updateControls();
 			if(active()&&revision===revisionOf()){
@@ -157,10 +166,10 @@ function bindPlanSharing(dialog:HTMLDialogElement,url:string,date:string,canSend
 	image.onclick=function(){sendPlan('image')};
 	text.onclick=function(){sendPlan('text')};
 	link.onclick=function(){sendPlan('link')};
-	if(typeof navigator.share!=='function')link.textContent='Copy live link';
+	if(copyLiveLink)link.textContent='Copy live link';
 	return {prepareImage,enable(value:boolean){
 		ready=value;updateControls();
-		if(!value)file=null;
+		if(!value){file=null;secondary.before(status)}
 	}};
 }
 

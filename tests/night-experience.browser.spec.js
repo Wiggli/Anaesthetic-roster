@@ -1145,7 +1145,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light'],[1280,'light']])test(`liv
   performQuickAction('night-plan');
  },theme);
  const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre');
- const copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(dialog.getByRole('status')).toContainText('Could not refresh');
  await expect(copy).toBeDisabled();await expect(preview).toBeHidden();
  await page.evaluate(()=>window.allowPreviewRefresh());
@@ -1189,7 +1189,7 @@ for(const [width,height,theme,tab] of [[320,500,'dark','changes'],[440,540,'ligh
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'}),preview=dialog.locator('pre'),body=dialog.locator('.nightPlanSummaryBody');
- const date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(copy).toBeEnabled();
  await expect(preview).toContainText('Fixture Original Cover');
  await dialog.getByRole('checkbox').check();
@@ -1234,7 +1234,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback sta
  await page.locator('[data-quick-rudder]').click();
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'});
- const copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  const status=dialog.getByRole('status'),preview=dialog.locator('pre');
  await expect(copy).toBeEnabled();
  await dialog.getByRole('checkbox').check();
@@ -1257,7 +1257,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`share feedback sta
  await page.screenshot({path:info.outputPath('share-copy-feedback.png')});
  await copy.focus();await page.keyboard.press('Enter');
  await expect(copy).toBeFocused();
- await expect(status).toContainText('Copied. Paste in Messenger.');
+ await expect(status).toContainText('Copied. Paste into a message.');
  await expect.poll(inView).toBe(true);
  await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
  expect(await page.evaluate(()=>window.copiedPreview)).toBe(await preview.textContent());
@@ -1277,7 +1277,7 @@ test('slow clipboard completion must not replace a newer refresh status @iphone'
  await page.locator('[data-quick-rudder]').click();
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'});
- const copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  const selected=await page.evaluate(()=>cur().date);
  const date=dialog.locator('time');await expect(date).toHaveAttribute('datetime',selected);
  await copy.focus();await page.keyboard.press('Enter');await expect(copy).toBeDisabled();await expect(copy).toBeFocused();
@@ -2201,7 +2201,7 @@ for(const [width,theme,source] of [[320,'dark','changes'],[440,'light','today']]
  await page.getByRole('button',{name:'Quick actions'}).click();
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'}),status=dialog.getByRole('status'),preview=dialog.locator('pre');
- const copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
  await expect(copy).toBeEnabled();await copy.press('Enter');
  await expect(status).toContainText('Copying the preview');
@@ -2221,7 +2221,7 @@ for(const [width,theme,source] of [[320,'dark','changes'],[440,'light','today']]
  expect(attempts).toHaveLength(2);expect(attempts[0]).not.toContain('First break:');
  expect(attempts[1]).toBe(await preview.textContent());
  await page.evaluate(()=>window.clipboardAttempts[1].resolve());
- await expect(status).toContainText('Copied. Paste in Messenger.');
+ await expect(status).toContainText('Copied. Paste into a message.');
  await dialog.getByRole('button',{name:'Close night plan'}).click();
  await expect(dialog).toHaveCount(0);
  await expect(page.locator(source==='changes'?'#changesDatePick':'#datePick')).toHaveValue(selected);
@@ -2239,7 +2239,7 @@ for(const [width,height,theme,source] of [[320,600,'dark','changes'],[440,820,'l
  const selected=await page.evaluate(()=>cur().date);
  const actions=page.getByRole('button',{name:'Quick actions'});await actions.press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
- const dialog=page.getByRole('dialog',{name:'Share night plan'}),date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const dialog=page.getByRole('dialog',{name:'Share night plan'}),date=dialog.locator('time'),copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  const close=dialog.getByRole('button',{name:'Close night plan'});
  await expect(copy).toBeEnabled();await dialog.getByRole('checkbox').check();
  await copy.scrollIntoViewIfNeeded();
@@ -3048,7 +3048,7 @@ for(const [width,theme,tab,offline] of [[320,'dark','changes',true],[440,'light'
  await page.getByRole('button',{name:'Quick actions'}).click();
  await page.getByRole('button',{name:'Share night plan'}).click();
  const dialog=page.getByRole('dialog',{name:'Share night plan'});
- const copy=dialog.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=dialog.getByRole('button',{name:'Copy text',includeHidden:true});
  const email=dialog.locator('[data-email]'),refresh=dialog.getByRole('button',{name:'Refresh roster'});
  const status=dialog.getByRole('status'),preview=dialog.locator('pre');
  await expect(copy).toBeEnabled();await expect(preview).toBeVisible();
@@ -3060,12 +3060,13 @@ for(const [width,theme,tab,offline] of [[320,'dark','changes',true],[440,'light'
  },offline);
  await expect(status).toHaveText(offline?'Offline. Reconnect before sharing.':'Showing saved roster. Refresh before sharing.',{timeout:4000});
  await expect(copy).toBeDisabled();await expect(email).toBeDisabled();await expect(preview).toBeHidden();
+ await expect(dialog.locator('[data-primary]')).toBeHidden();await expect(refresh).toBeVisible();
  await expect(refresh).toBeFocused();
  expect(await dialog.evaluate(el=>{
   const color=selector=>getComputedStyle(el.querySelector(selector)).backgroundColor;
   const checkbox=el.querySelector('[data-breaks]');
   return color('[data-refresh]')!==color('[data-copy]')&&color('[data-copy]')===color('[data-email]')&&
-    checkbox.getBoundingClientRect().height<24&&checkbox.closest('label').getBoundingClientRect().height>=44;
+    checkbox.getBoundingClientRect().height>=24&&checkbox.closest('label').getBoundingClientRect().height>=44;
  })).toBe(true);
  await expect(dialog.locator('time')).toHaveAttribute('datetime',selected);
  await page.screenshot({path:info.outputPath('share-needs-refresh.png')});
@@ -3829,7 +3830,7 @@ for(const [width,height,theme,tab,moves] of [[320,460,'dark','changes',false],[4
  },{theme,tab});
  await page.getByRole('button',{name:'Quick actions'}).click();await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(status).toContainText('Could not refresh');await expect(copy).toBeDisabled();
  await refresh.press('Enter');
  await expect.poll(()=>page.evaluate(()=>shareReads)).toBe(2);
@@ -3914,7 +3915,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[360,470,'light']])test(`Sha
  },theme);
  await page.getByRole('button',{name:'Quick actions'}).click();await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'}),copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  const fits=()=>sheet.evaluate(el=>{
    const scroller=el.querySelector('.nightPlanSummaryBody'),body=scroller.getBoundingClientRect();
    const required=[...el.querySelectorAll('.nightPlanSummaryBody > p:not([hidden]),[data-refresh]')];
@@ -5054,7 +5055,7 @@ for(const [width,height,theme,fallback] of [[320,420,'dark',false],[440,600,'lig
  await share.press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'});
  await expect(sheet.getByRole('status')).toContainText('Could not refresh');
- await expect(sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true})).toBeDisabled();
+ await expect(sheet.getByRole('button',{name:'Copy text',includeHidden:true})).toBeDisabled();
  await sheet.getByRole('button',{name:'Refresh roster'}).press('Enter');
  await expect(sheet.locator('pre')).toContainText('Fixture Replacement Cover');
  await expect(sheet.locator('pre')).not.toContainText('Fixture First Cover');
@@ -5086,7 +5087,7 @@ for(const [width,height,theme,losesConnection] of [[320,420,'dark',false],[440,6
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  if(losesConnection){
   await expect(status).toHaveText('Refreshing live roster…');
   await page.evaluate(()=>{
@@ -5139,7 +5140,7 @@ for(const [width,height,theme] of [[320,420,'dark'],[440,600,'light']])test(`Sha
  await page.getByRole('button',{name:'Share night plan'}).press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),preview=sheet.getByRole('region',{name:'Night plan preview'});
  const breaks=sheet.locator('[data-breaks]'),notice=sheet.getByText('Finish allocations to include breaks.');
- const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const refresh=sheet.getByRole('button',{name:'Refresh roster'}),copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(preview).toContainText('Parts to agree');
  await expect(preview).not.toContainText('First break:');
  await page.screenshot({path:info.outputPath('share-provisional-before-inclusion.png')});
@@ -6745,7 +6746,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','automatic'],[440,620,'l
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan',exact:true});
+ const copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan',exact:true});
  await expect(copy).toBeEnabled();
  const preview=sheet.locator('pre'),oldText=await preview.textContent();
  const originalFocus=mode==='manual'?close:copy;
@@ -6791,7 +6792,7 @@ for(const [width,height,theme,mode] of [[320,490,'dark','updated'],[440,620,'lig
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
+ const copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'}),close=sheet.getByRole('button',{name:'Close night plan'});
  const preview=sheet.locator('pre');
  await expect(copy).toBeEnabled();
  await expect(preview).toContainText('Fixture Early Cover');
@@ -6846,7 +6847,7 @@ for(const [width,height,theme,offline] of [[320,490,'dark',true],[440,620,'light
  await page.getByRole('button',{name:'Quick actions'}).press('Enter');
  await page.getByRole('button',{name:'Share night plan'}).click();
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
- const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'});
+ const copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true}),refresh=sheet.getByRole('button',{name:'Refresh roster'});
  const include=sheet.getByRole('checkbox',{name:'Include breaks'});
  await expect(copy).toBeEnabled();
  await include.check();await include.focus();
@@ -8242,7 +8243,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await page.getByRole('button',{name:'Share night plan'}).press('Enter');
  const sheet=page.getByRole('dialog',{name:'Share night plan'}),status=sheet.getByRole('status');
  const preview=sheet.getByRole('region',{name:'Night plan preview'}),close=sheet.getByRole('button',{name:'Close night plan'});
- const copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  await expect(copy).toBeEnabled();
  const original=await preview.textContent();
  const firstLine=()=>preview.evaluate(el=>{
@@ -8285,7 +8286,7 @@ for(const [width,height,theme,mode] of [[320,420,'dark','keyboard'],[375,510,'li
  await expect(status).toContainText('Copied.');
  expect(await status.evaluate(el=>{
   const copy=el.closest('dialog').querySelector('[data-copy]'),primary=copy.closest('[data-primary]');
-  return el.previousElementSibling===(primary||el.closest('dialog').querySelector('pre'))&&!el.closest('[data-copy-fallback]');
+  return el.previousElementSibling===copy&&!el.closest('[data-copy-fallback]');
  })).toBe(true);
  await expect.poll(()=>status.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.closest('.nightPlanSummaryBody').getBoundingClientRect(),c=el.closest('dialog').querySelector('[data-copy]').getBoundingClientRect();return r.top>=b.top-1&&r.bottom<=b.bottom+1&&c.top>=b.top-1&&c.bottom<=b.bottom+1})).toBe(true);
  expect(await page.evaluate(()=>[fixtureShareAttempts,fixtureShareWrites])).toEqual([[original,original],0]);
@@ -8974,7 +8975,7 @@ for(const [width,height,theme,source] of [[320,490,'dark','changes'],[440,620,'l
   await page.getByRole('button',{name:'Share night plan'}).tap();
  };
  await open();
- const sheet=page.getByRole('dialog',{name:'Share night plan'}),copy=sheet.getByRole('button',{name:'Copy for Messenger',includeHidden:true});
+ const sheet=page.getByRole('dialog',{name:'Share night plan'}),copy=sheet.getByRole('button',{name:'Copy text',includeHidden:true});
  const close=sheet.getByRole('button',{name:'Close night plan'});
  const copyStatus=sheet.locator('[data-status]');
  await expect(sheet.locator('time')).toHaveAttribute('datetime',dates.first);
@@ -9028,7 +9029,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
  const action=page.getByRole('button',{name:'Quick actions',exact:true});
  const open=async target=>{await action.press('Enter');await page.getByRole('button',{name:target,exact:true}).tap();};
  const plan=page.getByRole('dialog',{name:'Share night plan',exact:true}),link=page.locator('#shareAppDialog');
- const copyPlan=plan.getByRole('button',{name:'Copy for Messenger',exact:true,includeHidden:true});
+ const copyPlan=plan.getByRole('button',{name:'Copy text',exact:true,includeHidden:true});
  const copyLink=link.getByRole('button',{name:first==='link'?'Copy link':'Copy app link',exact:true});
  const firstWrite=()=>page.evaluate(()=>clipboardQueue.length);
  const fitsLink=()=>link.evaluate(el=>{
@@ -9067,6 +9068,7 @@ for(const [width,height,theme,first] of [[320,490,'dark','plan'],[440,620,'light
   await expect(link.getByRole('button',{name:'Send link',exact:true})).toBeVisible();
   await copyLink.press('Enter');await expect.poll(firstWrite).toBe(1);
   await link.locator('#closeShareAppDialog').press('Enter');
+  await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:undefined}));
   await open('Share night plan');await expect(plan.locator('time')).toHaveAttribute('datetime',infoDate.date);
   await expect(plan.locator('pre')).toBeVisible();rosterText=await plan.locator('pre').textContent();
   await copyPlan.focus();await page.keyboard.press('Enter');

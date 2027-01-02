@@ -1123,25 +1123,23 @@ body.dark .rosterStaffingBadge.isShort, body.dark .rosterStaffingBadge.needsRevi
 #shareAppDialog .shareAppActions button{min-width:0;white-space:normal;overflow-wrap:anywhere}
 .shareAppActions [data-app-copy-status]{grid-column:1/-1;margin:0;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
 .shareAppActions [data-app-copy-status]:empty{position:absolute;width:1px;height:1px;overflow:hidden}
-/* The direct plan actions come first; the complete selectable preview and
-   secondary sharing choices remain in normal document and focus order. */
+/* One group for sharing formats; refresh is a separate roster utility. */
 .nightPlanSummaryBody > p{margin-block:8px;font-size:var(--unified-type-caption);line-height:1.45}
 .nightPlanSummaryBody > label{margin-block:4px}
-.nightPlanSummaryPrimary{display:flex;flex-wrap:wrap;gap:8px;margin-block:8px}
-.nightPlanSummaryPrimary button{flex:1 1 124px;min-width:0;min-height:44px;padding:9px 10px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.nightPlanSummaryPrimary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-block:8px}
+.nightPlanSummaryPrimary button{width:100%;min-width:0;min-height:44px;padding:9px 10px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.nightPlanSummaryPrimary [data-image],
+.nightPlanSummaryPrimary [data-copy],.nightPlanSummaryPrimary [data-status]{grid-column:1/-1}
+.nightPlanSummaryPrimary [data-status]{margin:0;font-size:var(--unified-type-caption);line-height:1.45}
 .nightPlanSummaryPrimary:has([data-image][hidden]) [data-text]:not([hidden]):not(:disabled),
-.nightPlanSummaryPrimary [data-copy]:not(:disabled,[aria-disabled="true"]){background:var(--control-primary);color:var(--on-accent);-webkit-text-fill-color:var(--on-accent)}
+.nightPlanSummaryPrimary:has([data-text][hidden]) [data-copy]:not(:disabled,[aria-disabled="true"]){background:var(--control-primary);color:var(--on-accent);-webkit-text-fill-color:var(--on-accent)}
 .nightPlanSummaryPrimary button[hidden]{display:none}
 .nightPlanSummaryBody:has(pre[hidden]) .nightPlanSummaryPrimary{display:none}
-@media(max-width:360px){.nightPlanSummaryBody{padding-inline:14px}.nightPlanSummaryPrimary button{flex-basis:100%}}
-.nightPlanSummaryActions{display:flex;gap:12px;flex-wrap:wrap}
-/* Keep the reviewed share choices aligned without changing their order. */
-.nightPlanSummaryBody:has(pre:not([hidden])) .nightPlanSummaryActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.nightPlanSummaryBody:has(pre:not([hidden])) .nightPlanSummaryActions button{width:100%;min-width:0;padding:9px 10px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
-.nightPlanSummaryBody:has(pre:not([hidden])) .nightPlanSummaryActions [data-refresh]{grid-column:1/-1}
-
-@media (max-width:360px){.nightPlanSummaryBody:has(pre:not([hidden])) .nightPlanSummaryActions{grid-template-columns:minmax(0,1fr)}}
-body[data-text-scale="xlarge"] .nightPlanSummaryBody:has(pre:not([hidden])) .nightPlanSummaryActions{grid-template-columns:minmax(0,1fr)}
+@media(max-width:360px){.nightPlanSummaryBody{padding-inline:14px}.nightPlanSummaryPrimary{grid-template-columns:minmax(0,1fr)}}
+body[data-text-scale="xlarge"] .nightPlanSummaryPrimary{grid-template-columns:minmax(0,1fr)}
+.nightPlanSummaryActions{display:grid;grid-template-columns:minmax(0,1fr);margin-block:2px 8px}
+.nightPlanSummaryActions button{width:100%;min-width:0;padding:9px 10px;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+.nightPlanSummaryBody:has(pre:not([hidden])) [data-refresh]:not([aria-disabled="true"]){background:transparent;color:var(--text-secondary);-webkit-text-fill-color:var(--text-secondary);justify-self:start;width:auto;text-decoration:underline;text-underline-offset:3px}
 .nightPlanSummaryActions button,.nightPlanSummaryDialog [data-close]{min-height:44px}
 .nightPlanSummaryBody label:not([hidden]){display:flex;align-items:center;gap:10px;min-height:44px}
 .nightPlanSummaryBody [data-breaks-unavailable]{margin-block:8px;color:var(--text-secondary);font-size:var(--unified-type-caption);line-height:1.4}
