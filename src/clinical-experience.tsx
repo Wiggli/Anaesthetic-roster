@@ -938,8 +938,8 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const hasSpecificDecision = Boolean(model.firstTask || model.labourPending);
   const confirmPending = nightConfirmationPending(model);
   // The pending seven-person card already has a dated review launcher above the personal plan.
-  // Merge its repeated team-card warning and action without losing the contextual review route.
-  const reviewInStatus = Boolean(model.pagerDrawFlow && model.pagerCoverPending && !model.pagerTombola && !hasSpecificDecision && !confirmPending && model.taskCount);
+  // Keep one actionable entry above the personal plan; Team reports status only.
+  const reviewAtTop = Boolean(model.pagerDrawFlow && model.pagerCoverPending && !model.pagerTombola && !hasSpecificDecision && !confirmPending && model.taskCount);
   const openParts = model.pagerDrawFlow ? model.decisionTasks : model.availableParts?.parts.length || 0;
   const decisionLabel = openParts && !model.availableParts?.conditional
     ? `${openParts} ${openParts === 1 ? 'role' : 'roles'} to assign`
@@ -947,6 +947,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
   const overCapacity = model.nurseCount > 7;
   const statusLabel = overCapacity ? 'Above 7 · review staffing' : model.nurseCount < 5 ? 'Provisional cover'
     : model.decisionTasks || model.labourPending ? decisionLabel
+    : reviewAtTop ? 'Assignments pending'
     : model.pagerCoverPending ? 'Save assignments'
     : pagerPending ? 'Set Pager times'
     : confirmPending ? 'Plan to confirm'
@@ -991,18 +992,10 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
         <b className="nightTeamCount" aria-hidden={hasBreakdown || undefined}>{headcount}</b>
         {hasBreakdown && <span className="srOnly">{staffing}</span>}
       </span>
-      {reviewInStatus ? <>
-        <span className="srOnly" role="status">Assignments pending</span>
-        <Pressable ref={reviewRef} type="button" className="nightSignalState nightSignalReview"
-          aria-label="Review pending assignments" aria-haspopup="dialog" onClick={() => goToChanges('allocation', model.date)}>
-          <span className="nightSignalGlyph" aria-hidden="true">!</span>
-          <b>Review assignments</b>
-          <svg className="nightSignalReviewChevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
-        </Pressable>
-      </> : <span ref={statusRef} className="nightSignalState" role="status">
+      <span ref={statusRef} className="nightSignalState" role="status">
         <span className="nightSignalGlyph" aria-hidden="true">{needsReview ? '!' : <svg className={'productStatusCheck' + (completed ? ' justCompleted' : '')} viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></svg>}</span>
         <b>{visibleStatus}</b>
-      </span>}
+      </span>
     </div>
     {hasBreakdown && (model.absenceCount || model.overtimeCount
       ? <Pressable type="button" className="nightTeamStaffingBreakdown nightStaffingRecordsLink"
@@ -1017,7 +1010,7 @@ function NightStatus({ model, previousAction }: { model: NightSummary; previousA
     </Pressable>}
     <div role="status">{currentFeedback && <p className="productUpdateText nightTeamUpdate">{currentFeedback}</p>}</div>
     {provisional && rosterWarning && <p className="nightTeamConnection" role="status">{rosterWarning}</p>}
-    {!reviewInStatus && !hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
+    {!reviewAtTop && !hasSpecificDecision && (confirmPending || model.taskCount > 0 && !pagerPending) && <Pressable ref={reviewRef} type="button" className="nightSignalTask" data-night-confirm-date={confirmPending ? model.date : undefined} onClick={() => goToChanges(confirmPending ? 'confirm' : 'allocation', model.date)}>
       {confirmPending ? (rosterWarning ? 'Review plan' : 'Review and confirm') : 'Assignments'} <span aria-hidden="true">→</span>
     </Pressable>}
     {shareReady && <div className="nightTeamPlanActions">
@@ -1780,14 +1773,14 @@ export function renderNightExperience(model: NightSummary) {
   placeNightPagerAction(model);
   rootFor('nightPagerAction')?.render(<PagerTombola key={model.date} model={model.pagerTombola ?? null}
     fallback={model.pagerDrawFlow && model.pagerCoverPending
-      ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} aria-label={coverTask ? `${coverTask} in Assignments` : undefined} onClick={() => goToChanges('allocation', model.date)}>
-          <span><strong>{coverTask || 'Assignments'}</strong>{!coverTask && <small>Check theatre cover and the three Pager nurses</small>}</span>
+      ? <Pressable type="button" className="pagerDrawLauncher" data-night-cover-date={model.date} data-night-cover-task={model.firstTask || undefined} aria-label={coverTask ? `${coverTask} in Assignments` : undefined} aria-haspopup="dialog" onClick={() => goToChanges('allocation', model.date)}>
+          <span><strong>{coverTask || 'Review assignments'}</strong>{!coverTask && <small>Check theatre cover and the three Pager nurses</small>}</span>
           <span aria-hidden="true">›</span>
         </Pressable>
       : null} />);
   const status = document.getElementById('nightStatusRow');
   const previousAction = status && status.dataset.nightActionDate === model.date
-    ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .nightSignalReview, .nightAssignmentsPlan, .availablePartsAction):focus') ?? undefined : undefined;
+    ? status.querySelector<HTMLElement>(':is(.nightSignalTask, .nightAssignmentsPlan, .availablePartsAction):focus') ?? undefined : undefined;
   if (status) status.dataset.nightActionDate = model.date;
   rootFor('nightStatusRow')?.render(<><NightStatus model={model} previousAction={previousAction} />{!model.pagerDrawFlow && <AvailableParts model={model.availableParts} hideWhenComplete onAllocate={() => goToChanges('allocation', model.date)} onReviewStaffing={model.nurseCount < 4 ? () => reviewCoverStaffing(model.date) : undefined} />}</>);
   rootFor('alerts')?.render(<NightAlerts model={model} />);
