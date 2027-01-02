@@ -1,9 +1,9 @@
 {
-  "version": "98.51",
+  "version": "98.52",
   "date": "2 January 2027",
-  "title": "Staffing",
+  "title": "Roster",
   "changes": [
-    "Avoid repeating totals."
+    "Keep one return route."
   ],
   "update_policy": "quiet"
 }

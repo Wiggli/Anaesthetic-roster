@@ -577,19 +577,19 @@ for(const [width,theme,hour,copy] of [[320,'dark',5,'Return to current night'],[
  await expect(page.locator('#datePick')).toHaveValue(expected.date);
 });
 
-test('Full roster keeps keyboard focus when opening and returning to Night @iphone',async({page},info)=>{
+test('Full roster keeps keyboard navigation and filters when returning through the Night tab @iphone',async({page},info)=>{
  await page.setViewportSize({width:320,height:740});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  await page.evaluate(()=>{setThemePreference('dark');document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'});
- const opener=page.locator('.bottom [data-v=roster]'),back=page.locator('#closeRosterBtn'),title=page.getByRole('heading',{name:'Full roster',exact:true});
+ const opener=page.locator('.bottom [data-v=roster]'),back=page.locator('#closeRosterBtn'),night=page.locator('.bottom [data-v=today]'),title=page.getByRole('heading',{name:'Full roster',exact:true});
  const visibleAboveDock=target=>target.evaluate(el=>{
   const r=el.getBoundingClientRect();
   return r.top>=0&&r.bottom<=document.querySelector('.bottom').getBoundingClientRect().top;
  });
  await opener.press('Enter');await expect(title).toBeFocused();
  await expect.poll(()=>visibleAboveDock(title)).toBe(true);
- await page.keyboard.press('Tab');await expect(back).toBeFocused();
+ await expect(back).toBeHidden();await page.keyboard.press('Tab');await expect(page.locator('#search')).toBeFocused();
  await page.locator('#search').fill('2026-10-08');
- await back.press('Enter');await expect(page.locator('#nightSectionTitle')).toBeFocused();
+ await night.press('Enter');await expect(night).toHaveAttribute('aria-current','page');await expect(night).toBeFocused();
  await expect.poll(()=>visibleAboveDock(page.locator('#nightSectionTitle'))).toBe(true);
  await page.screenshot({path:info.outputPath('full-roster-back-focus.png')});
  await opener.press('Enter');
@@ -780,7 +780,7 @@ for(const [width,theme,fallback] of [[320,'dark',false],[440,'light',true]])test
  const changed=await page.evaluate(()=>{idx++;render();return cur().date});
  await entry.press('Enter');await expect(page.getByRole('heading',{name:'Full roster',exact:true})).toBeFocused();
  expect(await page.evaluate(()=>cur().date)).toBe(changed);await page.locator('#search').fill(changed);await expect(page.locator('[data-roster-date="'+changed+'"]')).toBeVisible();
- await page.getByRole('button',{name:'Back to Night'}).press('Enter');await expect(page.locator('#nightSectionTitle')).toBeFocused();await expect(mode).toHaveAccessibleName('Full view');
+ await expect(page.locator('#closeRosterBtn')).toBeHidden();await page.locator('.bottom [data-v=today]').press('Enter');await expect(page.locator('#today')).toBeVisible();await expect(mode).toHaveAccessibleName('Full view');
  expect(await page.evaluate(()=>localStorage.getItem('anaes_night_intelligence_v1'))).toBe(preference);
  await page.locator('.bottom [data-v=breaks]').press('Enter');await expect(page.locator('#breaks')).toBeVisible();await expect(page.locator('#breakDatePick')).toHaveValue(changed);
  await entry.press('Enter');await expect(page.locator('#search')).toHaveValue(changed);
@@ -1255,10 +1255,10 @@ for(const [width,height,font,theme,installed] of [
   await expect(date).toBeVisible();
   await expect(bar.locator('.scrollGlassCompactTitle > span')).toHaveText(label);
   await expect(date).toHaveAttribute('datetime',expected);
-  await expect(date).toHaveText('04 Oct 2026');
+  await expect(date).toHaveText('Sun 04 Oct 2026');
   await expect(bar).toHaveAttribute('aria-hidden','false');
-  await expect(bar.getByRole('button',{name:'04 Oct 2026 · Return to date controls'})).toBeEnabled();
-  await checkLines(label,'04 Oct 2026');
+  await expect(bar.getByRole('button',{name:'Sun, 04 Oct 2026 · Return to date controls'})).toBeEnabled();
+  await checkLines(label,'Sun 04 Oct 2026');
   if(view==='today'){
    const staffing=page.locator('#nightStatusRow .nightTeamStaffing');
    await expect(staffing).toHaveText('6 present');
@@ -1270,7 +1270,7 @@ for(const [width,height,font,theme,installed] of [
  await expect(page.locator('#breakDatePick')).toHaveValue('2026-10-08');
  await page.evaluate(()=>window.scrollBy(0,document.getElementById('breakDatePick').getBoundingClientRect().bottom+60));
  await expect(date).toHaveAttribute('datetime','2026-10-08');
- await expect(date).toHaveText('08 Oct 2026');
+ await expect(date).toHaveText('Thu 08 Oct 2026');
  if(width===320&&font===32){
   // en-GB formats September with a wider month abbreviation.
   await page.evaluate(()=>window.scrollTo(0,0));
@@ -1282,7 +1282,7 @@ for(const [width,height,font,theme,installed] of [
   await page.evaluate(()=>window.scrollBy(0,document.getElementById('changesDatePick').getBoundingClientRect().bottom+60));
   await expect(date).toHaveAttribute('datetime','2026-09-26');
   const label=await page.evaluate(()=>new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date('2026-09-26T00:00:00Z')));
-  await checkLines('Changes',label);
+  await checkLines('Changes','Sat '+label);
   await page.screenshot({path:info.outputPath('changes-september-compact-date.png')});
  }
 });
