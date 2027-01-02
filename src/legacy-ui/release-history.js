@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.39","2 January 2027","Reachable appearance save",["Keep Save changes on screen."],"quiet"],
   ["98.38","2 January 2027","Find cover needs",["Jump to later recorded shortages."],"quiet"],
   ["98.37","2 January 2027","Readable chat replies",["Make reply previews and cancellation easier."],"quiet"],
   ["98.36","2 January 2027","Readable break times",["Align team break times and separate status."],"quiet"],
