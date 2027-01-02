@@ -1,9 +1,9 @@
 {
-  "version": "98.40",
+  "version": "98.41",
   "date": "2 January 2027",
-  "title": "Pending role first",
+  "title": "Chat mentions",
   "changes": [
-    "Review your pending assignment first."
+    "Find names without accents."
   ],
   "update_policy": "quiet"
 }
