@@ -17,8 +17,9 @@ for(const [width,height,theme,staff,fallback] of [[320,490,'dark',4,false],[320,
  const critical=sheet.locator('#nightRecommendedQuickAction'),review=sheet.locator(fallback?'#quickReviewFallback':'.quickReviewAction:not(#nightAiQuickAction)').first();
  const share=sheet.getByRole('button',{name:'Share night plan',exact:true}),chat=sheet.getByRole('button',{name:'Chat',exact:true}),privateMessage=sheet.getByRole('button',{name:'New private message',exact:true}),ask=sheet.getByRole('button',{name:'Ask Night Roster',exact:true}),shareApp=sheet.getByRole('button',{name:'Share the app',exact:true});
  await expect(sheet.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);await expect(ask).toHaveCount(1);const askBox=await ask.boundingBox();
- for(const button of [share,chat,privateMessage,shareApp]){const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.y+box.height).toBeLessThanOrEqual(askBox.y+1);}
- const search=sheet.locator('#nightCommandLauncher');if(await search.count())expect((await search.boundingBox()).y).toBeGreaterThanOrEqual((await shareApp.boundingBox()).y+(await shareApp.boundingBox()).height-1);
+ await expect(shareApp).toHaveCount(0);
+ for(const button of [share,chat,privateMessage]){const box=await button.boundingBox();expect(box.height).toBeGreaterThanOrEqual(44);expect(box.y+box.height).toBeLessThanOrEqual(askBox.y+1);}
+ const search=sheet.locator('#nightCommandLauncher');if(await search.count())expect((await search.boundingBox()).y).toBeGreaterThanOrEqual((await privateMessage.boundingBox()).y+(await privateMessage.boundingBox()).height-1);
  if(!fallback){
   expect(await chat.locator('svg').innerHTML()).not.toBe(await privateMessage.locator('svg').innerHTML());
  }

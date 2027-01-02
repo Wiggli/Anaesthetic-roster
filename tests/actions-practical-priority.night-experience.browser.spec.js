@@ -18,7 +18,7 @@ for(const [width,height,theme,mode,fallback] of [[320,510,'dark','keyboard',fals
  const act=el=>mode==='touch'?el.tap():el.press('Enter'),dock=page.getByRole('button',{name:'Quick actions',exact:true});await act(dock);
  const sheet=page.getByRole('dialog',{name:'Actions',exact:true}),assistant=sheet.getByRole('button',{name:'Ask Night Roster',exact:true}),share=sheet.getByRole('button',{name:'Share night plan',exact:true}),overtime=sheet.getByRole('button',{name:'Add overtime',exact:true});
  const group=sheet.locator(fallback?'.quickActionsFallback':'.quickActionsFocused');
- await expect(group).toBeVisible();await expect(sheet.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);await expect(assistant).toBeVisible();
+ await expect(group).toBeVisible();await expect(sheet.getByRole('button',{name:'Full roster',exact:true})).toHaveCount(0);await expect(sheet.getByRole('button',{name:'View breaks',exact:true})).toHaveCount(0);await expect(assistant).toBeVisible();await expect(sheet.getByRole('button',{name:'Share the app',exact:true})).toHaveCount(0);
  await expect(sheet.locator(fallback?'#quickActionsFallbackStaffing':'.quickContextPlan')).toContainText('5 nurses');
  await page.screenshot({path:info.outputPath('actions-priority.png')});
  const metrics=()=>sheet.evaluate(d=>{
@@ -41,7 +41,7 @@ for(const [width,height,theme,mode,fallback] of [[320,510,'dark','keyboard',fals
  const updated=await metrics();expect(updated.rows[3].top).toBeGreaterThanOrEqual(updated.rows[4].bottom);
  if(mode==='keyboard'){
   await page.keyboard.press('Tab');await expect(share).toBeFocused();
-  for(const name of ['Chat','New private message','Share the app']){
+  for(const name of ['Chat','New private message']){
    await page.keyboard.press('Tab');await expect(sheet.getByRole('button',{name,exact:true})).toBeFocused();
   }
   await page.keyboard.press('Tab');

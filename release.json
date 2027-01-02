@@ -1,9 +1,9 @@
 {
-  "version": "98.56",
+  "version": "98.57",
   "date": "2 January 2027",
-  "title": "Icons",
+  "title": "Actions",
   "changes": [
-    "Line icons."
+    "Less clutter."
   ],
   "update_policy": "quiet"
 }

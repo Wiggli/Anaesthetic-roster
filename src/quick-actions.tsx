@@ -107,7 +107,6 @@ function QuickActions({ model, badge }: { model: QuickActionsModel; badge: { tex
         <span className="quickChatCopy"><strong>Chat</strong><em id="chatUnreadBadge" className={`navTaskBadge${badge.hidden ? ' hidden' : ''}`} aria-hidden="true">{badge.text}</em></span>
       </Pressable>
       <CompactAction action="private-chat" icon="compose" title="New private message" />
-      <CompactAction action="share" icon="share" title="Share the app" />
     </div>
 
   </motion.div>;
