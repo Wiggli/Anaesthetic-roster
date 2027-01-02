@@ -4,7 +4,7 @@ var ORIGINAL_SEVENTH = ["James", "Michael G", "Andre", "Michael D", "Yentl", "Sh
 var SUPABASE_URL = 'https://voaygfleqceqacvqixxp.supabase.co';
 var SUPABASE_KEY = 'sb_publishable_48wg5ZJVSDakxO-95B0DLQ_0b2nNVB8';
 var APP_URL = 'https://wiggli.github.io/Anaesthetic-roster/';
-var APP_VERSION = '99.5';
+var APP_VERSION = '99.6';
 var EXPECTED_SCHEMA_VERSION = 58;
 var supa = window.supabase ? window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}}) : null;
 var appStorage=window.AnaestheticRuntime&&window.AnaestheticRuntime.storage?window.AnaestheticRuntime.storage:localStorage;
@@ -411,9 +411,10 @@ function updateAdminAttentionBadge(){
 }
 function renderAdminHealth(){
   var host=byId('adminHealthGrid');if(!host)return;
-  if(adminHealthLoading&&!adminHealthState){host.innerHTML='<div class="adminHealthLoading">Checking roster, chat and notification health…</div>';return}
-  if(!adminHealthState){host.innerHTML='<div class="adminHealthLoading">Health information is not available yet.</div>';return}
-  var h=adminHealthState,failed=Number(h.failed_push_24h||0),partial=Number(h.partial_push_24h||0),invariants=h.invariants||{},invariantOk=invariants.ok!==false;
+  var h=adminHealthState,failed=Number(h?.failed_push_24h||0),partial=Number(h?.partial_push_24h||0),invariant=h?.invariants?.ok;
+  var status=!navigator.onLine?'Offline on this device':schemaVersion<EXPECTED_SCHEMA_VERSION?'Database update required':typeof installedReleaseState==='function'&&installedReleaseState().stale?'App update required':adminHealthLoading?'Checking health…':!adminHealthLoadedAt||!h?'Health not verified':invariant===false||h.canary?.ok===false?'Database check needs review':failed||partial?(failed+partial)+' notification issues · 24h':invariant===true&&h.canary?.ok===true?'Latest health checks passed':'Health check incomplete';
+  var home=byId('adminHomeSystemStatus'),summary=byId('adminSystemSummary');var tone=status==='Latest health checks passed'?'good':status==='Checking health…'||status==='Health not verified'||status==='Health check incomplete'?'neutral':'warning';if(home){home.textContent=status;home.dataset.health=tone}if(summary){summary.dataset.health=tone;summary.innerHTML='<b>Health check</b><span>'+esc(status)+'</span>'}
+  if(!h){host.innerHTML='<div class="adminHealthLoading">'+esc(status)+'</div>';return}
   var metrics=[
     [String(Number(h.active_authorised_users||0)),'Authorised accounts',''],
     [String(Number(h.registered_chat_users||0)),'Registered for chat',''],
@@ -424,7 +425,7 @@ function renderAdminHealth(){
     [adminHealthTime(h.last_audit_event_at),'Last audit event',''],
     [String(Number(h.audit_event_rows||0)),'Immutable audit events',''],
     [String(Number(h.operation_log_rows||0)),'Protected operations · 90d',''],
-    [invariantOk?'Passed':'Review','Database invariants',invariantOk?'':'error'],
+    [invariant===true?'Passed':invariant===false?'Review':'Unknown','Database invariants',invariant===false?'error':''],
     [adminHealthTime(h.last_chat_message_at),'Last chat activity',''],
     [adminHealthTime(h.last_push_at),'Last push delivery','']
   ];
@@ -439,7 +440,7 @@ async function loadAdminHealth(force){
     adminHealthState=result.data||null;adminHealthLoadedAt=Date.now();
     if(Number(schemaVersion||0)>=50){var canary=await supa.rpc('app_health_canary_v50');if(!canary.error&&adminHealthState)adminHealthState.canary=canary.data||null}
   }catch(error){
-    if(!adminHealthState){var host=byId('adminHealthGrid');if(host)host.innerHTML='<div class="adminHealthLoading">Health check could not be completed. Roster controls are unaffected.</div>'}
+    adminHealthLoadedAt=0;
   }finally{
     adminHealthLoading=false;renderAdminHealth();
   }
@@ -523,7 +524,7 @@ function renderAdmin(){
   var r=cur(),plan=staffingPlan(r),tasks=workflowTaskDetails(r,plan),activity=staffingHistoryFor(r.date).slice(0,3),check=verifyReference(),lastVersion=rotationVersions[rotationVersions.length-1],start=addDays(rosterSettings.published_until,4),extend=byId('extendDate'),activeAccounts=authorisedAccounts.filter(function(a){return a.active}).length,pendingAccounts=authorisedAccounts.filter(function(a){return !a.active}).length,schemaHealthy=schemaVersion>=EXPECTED_SCHEMA_VERSION,release=typeof installedReleaseState==='function'?installedReleaseState():{stale:false};
   byId('rosterStatus').innerHTML='<div class="statusCard"><span class="time">Application</span><b class="'+(release.stale?'':'verified')+'">'+(release.stale?'Update required':'Healthy · '+esc(APP_VERSION))+'</b></div><div class="statusCard"><span class="time">Database</span><b class="'+(schemaHealthy?'verified':'')+'">'+(schemaHealthy?'Schema '+esc(schemaVersion)+' current':'Upgrade to schema '+esc(EXPECTED_SCHEMA_VERSION))+'</b></div><div class="statusCard"><span class="time">Published until</span><b>'+esc(fmt(rosterSettings.published_until))+'</b></div><div class="statusCard"><span class="time">Next unpublished</span><b>'+esc(fmt(start))+'</b></div><div class="statusCard"><span class="time">Active accounts</span><b>'+activeAccounts+'</b></div><div class="statusCard"><span class="time">Pending account actions</span><b>'+pendingAccounts+'</b></div>';
   byId('adminOverviewSummary').innerHTML='<div class="adminOperationalRow"><b>Selected night · '+esc(fmt(r.date))+'</b><span class="'+(tasks.length?'adminNeedsAction':'verified')+'">'+(tasks.length?esc(tasks[0])+(tasks.length>1?' · '+(tasks.length-1)+' more':''):'No unresolved operational tasks')+'</span></div><div class="adminOperationalRow"><b>Recent staffing and allocation activity</b>'+(activity.length?activity.map(function(item){return'<span>'+esc(item.title)+' · '+esc(shortTime(item.changed_at))+'</span>'}).join(''):'<span>No recorded activity for the selected night.</span>')+'</div><div class="adminOperationalRow"><b>Shared data</b><span>'+(navigator.onLine?'Online':'Offline')+' · Last refreshed '+esc(lastSuccessfulSyncAt?shortTime(lastSuccessfulSyncAt):'not yet')+'</span></div><div class="time">Original rotation '+(check.mismatches?'requires review':'verified')+' · '+R.length+' published nights.</div>';
-  var homeTonight=byId('adminHomeTonightStatus'),homeAccess=byId('adminHomeAccessStatus'),homeRoster=byId('adminHomeRosterStatus'),homeSystem=byId('adminHomeSystemStatus'),rosterPublish=byId('adminRosterPublishStatus'),systemSummary=byId('adminSystemSummary');if(homeTonight)homeTonight.textContent=tasks.length?tasks.length+' selected-night item'+(tasks.length===1?'':'s')+' need attention':'No unresolved selected-night tasks';if(homeAccess)homeAccess.textContent=accessRequests.length?accessRequests.length+' access request'+(accessRequests.length===1?'':'s')+' waiting':activeAccounts+' authorised account'+(activeAccounts===1?'':'s');if(homeRoster)homeRoster.textContent='Published until '+fmt(rosterSettings.published_until);if(rosterPublish)rosterPublish.textContent='Currently visible until '+fmt(rosterSettings.published_until);var healthy=!release.stale&&schemaHealthy&&navigator.onLine;if(homeSystem)homeSystem.textContent=healthy?'Everything working normally':release.stale?'App update required':!schemaHealthy?'Database update required':'Offline on this device';if(systemSummary)systemSummary.innerHTML='<b>'+(healthy?'Everything is working normally':'System needs attention')+'</b><span>'+(healthy?'Health details are available below if you need them.':homeSystem.textContent)+'</span>';
+  var homeTonight=byId('adminHomeTonightStatus'),homeRoster=byId('adminHomeRosterStatus'),rosterPublish=byId('adminRosterPublishStatus');if(homeTonight)homeTonight.textContent=tasks.length?tasks.length+' selected-night item'+(tasks.length===1?'':'s')+' need attention':'No unresolved selected-night tasks';if(homeRoster)homeRoster.textContent='Published until '+fmt(rosterSettings.published_until);if(rosterPublish)rosterPublish.textContent='Currently visible until '+fmt(rosterSettings.published_until);
   byId('publishCurrentSummary').innerHTML='<b>Currently visible until '+esc(fmt(rosterSettings.published_until))+'</b><div class="time">The next extension will begin on '+esc(fmt(start))+'. Nothing already published will be removed or recalculated.</div>';
   extend.min=start;if(!extend.value||extend.value<start)extend.value=snapRosterDate(addMonths(rosterSettings.published_until,6));updateExtensionSummary();renderEstablishmentEditor();byId('extendPrevNightBtn').disabled=extend.value<=start;switchAdminTab(activeAdminTab,false);renderAccounts();renderDiagnostics();renderAdminHealth();renderAdminAudit();updateAdminAttentionBadge();loadAdminHealth(false);loadAdminAudit(false,false)
 }
@@ -542,6 +543,7 @@ function renderAccounts(){
   var el=byId('adminAccountsExperience');if(!el)return;
   var active=authorisedAccounts.filter(function(a){return a.active}).length,inactive=authorisedAccounts.length-active,pending=accessRequests.length;
   var detail={activeCount:active,inactiveCount:inactive,pending:accessRequests.map(function(r){return{userId:r.user_id,name:r.display_name,email:r.email,requested:shortTime(r.requested_at)}}),accounts:authorisedAccounts.map(function(a){return{email:a.email,name:a.display_name,role:a.user_role,active:!!a.active,current:a.email.toLowerCase()===String(currentUser&&currentUser.email||'').toLowerCase()}}),online:navigator.onLine&&(typeof forcedOfflineSession==='undefined'||!forcedOfflineSession),busy:accountAccessBusy,message:accountAccessMessage,error:accountAccessError};
+  var home=byId('adminHomeAccessStatus');if(home)home.textContent=pending?pending+' access request'+(pending===1?'':'s')+' waiting':active+' authorised account'+(active===1?'':'s');
   updateAdminAttentionBadge();
   if(el.dataset.reactReady!=='true'){
     var requests=pending?'<div class="accessRequestGroup"><div class="sectionHeadingRow"><h3>Pending access requests</h3><span class="pill">'+pending+'</span></div>'+accessRequests.map(function(r){return '<div class="accountRow accessRequestRow"><div><b>'+esc(r.display_name)+'</b><div class="accountRole">'+esc(r.email)+' • Requested '+esc(shortTime(r.requested_at))+'</div></div><div class="accessRequestActions"><button class="mini primary" data-request-approve="'+esc(r.user_id)+'">Approve</button><button class="mini soft" data-request-reject="'+esc(r.user_id)+'">Reject</button></div></div>'}).join('')+'</div>':'';

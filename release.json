@@ -1,9 +1,9 @@
 {
-  "version": "99.5",
+  "version": "99.6",
   "date": "2 January 2027",
-  "title": "Roster filters",
+  "title": "Health",
   "changes": [
-    "Hide redundant shortcuts."
+    "See actual status."
   ],
   "update_policy": "quiet"
 }

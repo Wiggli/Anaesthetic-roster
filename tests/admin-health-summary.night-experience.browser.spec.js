@@ -1,0 +1,40 @@
+const {test,expect}=require('@playwright/test');
+const {openReview}=require('./helpers/product-review');
+test.use({serviceWorkers:'block',hasTouch:true});
+for(const [width,height,theme] of [[320,620,'dark'],[430,932,'light'],[1280,800,'light']])test('Administrator hub shows verified health and current access requests '+width+' @iphone',async({page},info)=>{
+ test.skip((width===1280)!==info.project.name.startsWith('desktop'),'Desktop case only in desktop project');
+ const act=el=>width===1280?el.click():el.tap();
+ await page.route('**/*',r=>new URL(r.request().url()).hostname==='127.0.0.1'?r.continue():r.abort());
+ await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
+ await page.evaluate(theme=>{
+  setThemePreference(theme);if(theme==='dark'){document.body.dataset.textScale='xlarge';document.documentElement.style.fontSize='20px'}
+  schemaVersion=EXPECTED_SCHEMA_VERSION;currentUserProfile.user_role='admin';currentUser={id:'fixture-admin',email:'review@example.test'};
+  adminHealthState=null;adminHealthLoadedAt=0;adminHealthLoading=false;accessRequests=[];authorisedAccounts=[{email:'review@example.test',display_name:'Fixture Admin',active:true,user_role:'admin'}];
+  window.fixtureHealth={invariants:{ok:true},failed_push_24h:2,partial_push_24h:1};window.fixtureCanary={ok:true};window.fixtureHealthFailure=false;window.fixtureHealthGate=true;window.fixtureWrites=0;
+  supa.rpc=async(name)=>{if(name==='admin_app_health'){if(fixtureHealthGate)await new Promise(resolve=>window.releaseHealth=resolve);return fixtureHealthFailure?{error:{message:'fixture error'}}:{data:structuredClone(fixtureHealth),error:null};}if(name==='app_health_canary_v50')return{data:fixtureCanary,error:null};return{data:[],error:null}};
+  runRosterMutation=()=>{fixtureWrites++;throw Error('Unexpected mocked write')};setSharedSyncState('live','');render();show('admin');switchAdminTab('home',false);
+ },theme);
+ const home=page.locator('#adminHome'),status=home.locator('#adminHomeSystemStatus'),access=home.locator('#adminHomeAccessStatus');
+ await expect(home).toBeVisible();await page.screenshot({path:info.outputPath('health-before-response.png')});
+ await expect(status).toHaveText('Checking health…');
+ await page.evaluate(()=>{fixtureHealthGate=false;releaseHealth()});
+ await expect(status).toHaveText('3 notification issues · 24h');await expect(status).toHaveAttribute('data-health','warning');
+ await expect(access).toHaveText('1 authorised account');
+ await page.evaluate(()=>{accessRequests=[{user_id:'fixture-request',display_name:'Fixture Nurse',email:'nurse@example.test',requested_at:'2026-10-08T19:00:00Z'}];renderAccounts()});
+ await expect(access).toHaveText('1 access request waiting');
+ await page.screenshot({path:info.outputPath('admin-attention.png')});
+ await act(home.locator('[data-admin-tab=access]'));await expect(page.locator('#adminAccountsExperience')).toContainText('Fixture Nurse');
+ await page.evaluate(()=>{accessRequests=[];renderAccounts()});await act(page.locator('#adminAccess [data-admin-tab=home]').first());await expect(access).toHaveText('1 authorised account');
+ await act(home.locator('[data-admin-tab=data]'));const summary=page.locator('#adminSystemSummary');
+ await expect(summary).toContainText('3 notification issues · 24h');await expect(summary).toHaveAttribute('data-health','warning');
+ await page.evaluate(async()=>{fixtureHealth={invariants:{ok:false},failed_push_24h:0,partial_push_24h:0};await loadAdminHealth(true)});
+ await expect(summary).toContainText('Database check needs review');
+ await page.evaluate(async()=>{fixtureHealth={invariants:{ok:true},failed_push_24h:0,partial_push_24h:0};fixtureCanary={ok:true};await loadAdminHealth(true)});
+ await expect(summary).toContainText('Latest health checks passed');await expect(summary).toHaveAttribute('data-health','good');
+ await page.evaluate(async()=>{fixtureHealthFailure=true;await loadAdminHealth(true)});
+ await expect(summary).toContainText('Health not verified');await expect(summary).toHaveAttribute('data-health','neutral');
+ await page.evaluate(async()=>{fixtureHealthFailure=false;fixtureHealth={};fixtureCanary=null;await loadAdminHealth(true)});
+ await expect(summary).toContainText('Health check incomplete');await expect(summary).toHaveAttribute('data-health','neutral');
+ expect(await page.evaluate(()=>fixtureWrites)).toBe(0);
+ await page.screenshot({path:info.outputPath('health-incomplete.png')});
+});
