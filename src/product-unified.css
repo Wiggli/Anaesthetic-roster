@@ -353,6 +353,12 @@ main { width: 100%; max-width: none; margin: 0; padding: 0; padding-bottom: calc
 .nightTimelineHandover, .nightTimelineNow { position: absolute; top: 13px; transform: translateX(-50%); }
 .nightTimelineHandover i { display: block; height: 18px; width: 1px; background: var(--hero-secondary); }
 .nightTimelineNow i { display: block; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; border: 2px solid var(--hero-surface); background: var(--rail-active); box-shadow: 0 0 0 3px color-mix(in srgb,var(--rail-active) 18%,transparent); }
+/* An ordinary-duty rail is disabled, so it does not need the empty 44px
+   interactive target reserved for clock-change help. Keep all marks centred. */
+#personalNightCard .nightTimelineTrackShell:disabled { height:24px; min-height:24px; }
+#personalNightCard .nightTimelineTrackShell:disabled :is(.nightTimelineBase,.nightTimelineOwnBand,.nightTimelineFill) { top:10px; }
+#personalNightCard .nightTimelineTrackShell:disabled :is(.nightTimelineHandover,.nightTimelineNow) { top:3px; }
+
 /* Keep each time range intact at the nurse's selected text size.
    The horizontal timeline remains when all turns have enough space. */
 .pagerTimeline { container: pager-turns / inline-size; font-size: var(--unified-type-micro); }
