@@ -160,10 +160,22 @@ function ProfileEditor({ model, shift }: { model: ProfileExperience; shift?: Shi
   const accountHost = (id: string) => (window as Window & { accountPresentationElement?: (id: string) => HTMLElement | null }).accountPresentationElement?.(id) || document.getElementById(id);
   const comfortHost = accountHost('accountComfortHost');
   const preferenceSaveHost = accountHost('accountPreferencesSave');
+  useLayoutEffect(() => {
+    // When the footer first appears, the viewport becomes shorter. Keep the
+    // currently focused preference visible without moving keyboard focus.
+    if (!dirty || section !== 'preferences') return;
+    const active = document.activeElement;
+    const scroll = document.querySelector<HTMLElement>('#accountSheet .accountSheetScroll');
+    if (!(active instanceof HTMLElement) || !scroll?.contains(active)) return;
+    const target = active.getBoundingClientRect();
+    const viewport = scroll.getBoundingClientRect();
+    if (target.top < viewport.top || target.bottom > viewport.bottom)
+      active.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [dirty, section]);
   const personalSave = (
       <div className="accountSaveRow accountSaveRowPro">
         <div id="profileMessage" className={'formMessage ' + (model.messageType || '')} role="status" aria-live="polite">{model.message || ''}</div>
-        <button type="button" id="saveProfileBtn" onClick={() => act('profile-save')} className={'primary accountProfileSave ' + (dirty ? '' : 'hidden')} disabled={!model.featureAvailable}>Save my personalisation</button>
+        <button type="button" id="saveProfileBtn" onClick={() => act('profile-save')} className={'primary accountProfileSave ' + (dirty ? '' : 'hidden')} disabled={!model.featureAvailable}>Save changes</button>
       </div>
   );
   const comfort = (

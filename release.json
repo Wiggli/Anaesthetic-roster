@@ -1,9 +1,9 @@
 {
-  "version": "98.38",
+  "version": "98.39",
   "date": "2 January 2027",
-  "title": "Find cover needs",
+  "title": "Reachable appearance save",
   "changes": [
-    "Jump to later recorded shortages."
+    "Keep Save changes on screen."
   ],
   "update_policy": "quiet"
 }

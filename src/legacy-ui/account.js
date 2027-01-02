@@ -314,7 +314,7 @@ async function saveProfile(){
   finally{
     if(profileSaveOperation===operation){
       var sameSession=current();profileSaveOperation=null;
-      if(sameSession){var latestButton=byId('saveProfileBtn')||button;latestButton.disabled=!profileFeatureAvailable;latestButton.textContent='Save my personalisation';updateProfileSaveState()}
+      if(sameSession){var latestButton=byId('saveProfileBtn')||button;latestButton.disabled=!profileFeatureAvailable;latestButton.textContent='Save changes';updateProfileSaveState()}
     }
   }
 }

@@ -110,6 +110,19 @@
   background: var(--surface-primary); margin: 0;
 }
 #accountSheet .accountSaveRowPro:has(.accountProfileSave.hidden) { padding: 0; }
+/* The appearance footer is a sibling of the scroll area, so it reserves
+   real space rather than floating over controls or double-counting safe areas. */
+#accountSheet #accountPreferencesSave { display: none; }
+#accountSheet[data-account-page="preferences"] #accountPreferencesSave:has(#saveProfileBtn:not(.hidden), #profileMessage:not(:empty)) {
+  display: block; flex: 0 0 auto; background: var(--surface-primary);
+  border-top: 1px solid var(--border-subtle);
+  padding: 0 max(18px,var(--app-safe-right)) max(8px,var(--app-safe-bottom)) max(18px,var(--app-safe-left));
+}
+#accountSheet #accountPreferencesSave .accountSaveRowPro { position: static; }
+#accountSheet #accountPreferencesSave #profileMessage:empty { min-height: 0; margin: 0; padding: 0; }
+#accountSheet[data-account-page="preferences"]:has(#accountPreferencesSave #saveProfileBtn:not(.hidden), #accountPreferencesSave #profileMessage:not(:empty)) .accountSheetScroll {
+  padding-bottom: 12px;
+}
 #accountSheet .accountSaveRowPro:has(> #profileMessage) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 #accountSheet #profileMessage:not(:empty) { padding-inline: 8px; overflow-wrap: anywhere; }
 #accountSheet .accountSaveRowPro:has(#saveProfileBtn:not(.hidden)) #profileMessage:not(:empty) { margin-bottom: 6px; }
