@@ -1,9 +1,9 @@
 {
-  "version": "99.11",
+  "version": "99.12",
   "date": "2 January 2027",
-  "title": "Night",
+  "title": "Changes",
   "changes": [
-    "Simpler ready team."
+    "Easier to scan staffing records."
   ],
   "update_policy": "quiet"
 }
