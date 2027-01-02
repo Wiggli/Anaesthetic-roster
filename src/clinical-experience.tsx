@@ -553,7 +553,9 @@ function BreakScheduleSection({
     <div className="breakScheduleHeader">
       <div className="breakScheduleHeadingCopy">
         <h3>{title}</h3>
-        <small>{period}{!names.length ? (period ? ' · Awaiting allocation' : 'Awaiting allocation') : current && <span className="breakGroupNow" aria-current="time" title="Usual break window, subject to clinical cover"><span aria-hidden="true"> · </span><span className="srOnly">Scheduled </span>Now</span>}</small>
+        <small className="breakSchedulePeriod">{period || (!names.length ? 'Awaiting allocation' : '')}</small>
+        {!names.length && period && <span className="breakAllocationPending breakScheduleState">Awaiting allocation</span>}
+        {names.length > 0 && current && <span className="breakGroupNow breakScheduleState" aria-current="time" title="Usual break window, subject to clinical cover"><span className="srOnly">Scheduled </span>Now</span>}
       </div>
     </div>
     {names.length > 0 && <div className="breakScheduleRows">
