@@ -941,7 +941,7 @@ for(const [width,height,dark] of [[320,740,true],[440,920,false]]){
   appStorage.setItem('anaes_my_name','Andre');
   nightChanges[cur().date]=[{id:'test-absence',absent_name:'Andre',reason:'Leave'}];render();
  });
- await expect(card).toContainText('Absence recorded');
+ await expect(card).toContainText('Absent · no break');
  await expect(card).not.toContainText(/clinical cover|coordinate your break/i);
  await page.evaluate(()=>{
   nightChanges[cur().date]=[];
