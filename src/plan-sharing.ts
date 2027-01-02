@@ -1,5 +1,8 @@
 function nightPlanImage(text:string,date:string){
-	var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!,rows:{text:string,font:string,y:number,heading:boolean,warning:boolean}[]=[],y=82;
+	const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!;
+	const rows:{text:string,font:string,x:number,y:number,heading:boolean,warning:boolean}[]=[];
+	const left=64,right=1016,lineWidth=right-left,body='38px sans-serif',strong='bold '+body;
+	let y=82;
 	canvas.width=1080;
 	const lines=text.split('\n'),coordination='Breaks and handovers require clinical coordination.';
 	const recognised=(status:string)=>/^PROVISIONAL · \d+ present · Staffing or allocation decisions outstanding$/.test(status)||status==='Changes awaiting review'||status==='All required allocations complete';
@@ -15,32 +18,74 @@ function nightPlanImage(text:string,date:string){
 		}
 		statusStart=3;statusEnd=statusStart+count;
 	}
-	lines.forEach(function(line,i){
-		if(!line){y+=25;return}
-		const warning=i>=statusStart&&i<statusEnd&&status!=='All required allocations complete';
-		var heading=i<2||i===statusStart||/^(First Part|Second Part|Labour Ward|Breaks)/.test(line);
-		var font=i===0?'bold 52px sans-serif':(heading?'bold ':'')+'38px sans-serif';
+	function wrap(line:string,font:string,width:number){
 		ctx.font=font;
-		var row='';
-		function flush(){rows.push({text:row,font:font,y:y,heading:heading,warning:warning});y+=55;row=''}
-		for(var word of line.split(/\s+/)){
-			if(row&&ctx.measureText(row+' '+word).width>952)flush();
+		const output:string[]=[];
+		let row='';
+		function flush(){output.push(row);row=''}
+		for(const word of line.split(/\s+/)){
+			if(row&&ctx.measureText(row+' '+word).width>width)flush();
 			if(row)row+=' ';
-			for(var letter of word){
-				if(ctx.measureText(row+letter).width>952)flush();
+			for(const letter of word){
+				if(row&&ctx.measureText(row+letter).width>width)flush();
 				row+=letter;
 			}
 		}
-		flush();
+		flush();return output;
+	}
+	function add(line:string,font:string,heading=false,warning=false,x=left,width=lineWidth){
+		for(const text of wrap(line,font,width)){
+			rows.push({text,font,x,y,heading,warning});y+=55;
+		}
+	}
+	// Render the three saved Pager turns in one time column where the real clock
+	// labels fit. On clock-change nights keep every label and stack all three
+	// consistently instead of shrinking the type or crowding the names.
+	const pagerStart=lines.indexOf('Labour Ward / Pager');
+	const pagerEnd=pagerStart<0?-1:lines.indexOf('',pagerStart+1);
+	const pagerRows=pagerStart<0?[]:lines.slice(pagerStart+1,pagerEnd<0?lines.length:pagerEnd);
+	const turnPattern=/^(.+) · (\d{2}:\d{2}(?: \((?:before|after) clock change\))?–\d{2}:\d{2}(?: \((?:before|after) clock change\))?)$/;
+	const turns=pagerRows.map(line=>line.match(turnPattern));
+	const threeTurns=turns.length===3&&turns.every(Boolean);
+	ctx.font=strong;
+	const timeWidth=threeTurns?Math.ceil(Math.max(...turns.map(turn=>ctx.measureText('· '+turn![2]).width))):0;
+	const alignTurns=threeTurns&&timeWidth<=360;
+	const timeX=right-timeWidth;
+	lines.forEach((line,i)=>{
+		if(!line){y+=25;return}
+		const warning=i>=statusStart&&i<statusEnd&&status!=='All required allocations complete';
+		const turn=threeTurns?turns[i-pagerStart-1]:null;
+		if(turn){
+			const top=y;
+			if(alignTurns){
+				add(turn[1],body,false,false,left,timeX-left-34);
+				rows.push({text:'· '+turn[2],font:strong,x:timeX,y:top,heading:false,warning:false});
+			}else{
+				add(turn[1],body);
+				add('· '+turn[2],strong,false,false,left+20,lineWidth-20);
+			}
+			y+=9;
+			return;
+		}
+		const breakRow=line.match(/^((?:First|Second) break: \d{2}:\d{2}–\d{2}:\d{2}) · (.+)$/);
+		if(breakRow){
+			add(breakRow[1],strong);
+			add('· '+breakRow[2],body,false,false,left+20,lineWidth-20);
+			y+=9;
+			return;
+		}
+		const heading=i<2||i===statusStart||/^(First Part|Second Part|Labour Ward|Breaks)/.test(line);
+		const font=i===0?'bold 52px sans-serif':heading?strong:body;
+		add(line,font,heading,warning);
 	});
 	canvas.height=y+34;
 	ctx.fillStyle='#f5f9ff';ctx.fillRect(0,0,1080,canvas.height);
 	ctx.fillStyle='#1164aa';ctx.fillRect(0,0,1080,14);
 	const warnings=rows.filter(row=>row.warning);
 	if(warnings.length){ctx.fillStyle='#fef3c7';ctx.fillRect(40,warnings[0].y-44,1000,warnings[warnings.length-1].y-warnings[0].y+64);}
-	rows.forEach(function(row){
+	rows.forEach(row=>{
 		ctx.fillStyle=row.warning?'#713f12':row.heading?'#075794':'#162e46';ctx.font=row.font;
-		ctx.fillText(row.text,64,row.y);
+		ctx.fillText(row.text,row.x,row.y);
 	});
 	return new Promise<File>(function(resolve,reject){
 		canvas.toBlob(function(blob){

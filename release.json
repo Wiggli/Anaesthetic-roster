@@ -1,9 +1,9 @@
 {
-  "version": "98.42",
+  "version": "98.43",
   "date": "2 January 2027",
-  "title": "Break now on Night",
+  "title": "Share plan layout",
   "changes": [
-    "Show the scheduled personal break."
+    "Align Pager times in shared images."
   ],
   "update_policy": "quiet"
 }
