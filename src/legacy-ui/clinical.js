@@ -654,7 +654,10 @@ function updateChangesWorkflow(base,plan){
 	var shared=plan.count>=5&&!sevenNext&&!needsShare&&!!(published&&published.published_at&&workflowHasManualPlan(base));
 	byId('changes').classList.toggle('fourNurseWorkflow',four);
 	var calculation=byId('changesStaffingCalculation'),calculationText=staffingCalculation(base,plan);
-	calculation.textContent=calculationText;calculation.hidden=!calculationText;
+	// The selected-night count already shows the working total. Keep the inputs
+	// visible and the exact equation available to assistive technology.
+	byId('changesStaffingBreakdown').textContent=calculationText.replace(/ = .*/, '').replace(/ (?:−|\+) /g,' · ').replace(/(\d+) /g,'$1\u00a0');
+	byId('changesStaffingEquation').textContent=calculationText;calculation.hidden=!calculationText;
 	byId('changesWorkflowExperience').hidden=false;
 	var stale=coverDraftStale(base),workflowState=byId('changesWorkflowState'),workflowLabel=stale?'Review changed staffing':draft?'Unsaved assignment changes':sevenNext?(sevenReview.saved?'Saved · Set Pager times':sevenReview.ready?'Ready to review':'Choose theatre cover') :four?'Provisional cover':plan.count<5?'Extra cover needed':tasks?tasks+' '+(tasks===1?'role':'roles')+' to assign':pagerEdited?'Unsaved Pager changes':pagerRequired?'Agree Pager parts':coverPending?'Cover ready to save':canShare?reviewPlanCopy():shared?'Plan confirmed':changesIdleCopy();
 	if(workflowState.textContent!==workflowLabel)workflowState.textContent=workflowLabel;

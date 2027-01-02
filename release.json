@@ -1,9 +1,9 @@
 {
-  "version": "98.50",
+  "version": "98.51",
   "date": "2 January 2027",
-  "title": "Quieter timeline",
+  "title": "Staffing",
   "changes": [
-    "Avoid repeating your duty label."
+    "Avoid repeating totals."
   ],
   "update_policy": "quiet"
 }
