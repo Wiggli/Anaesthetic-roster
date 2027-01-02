@@ -1,5 +1,6 @@
 /* Retained release notes. Data only; presentation stays in foundation.js. */
 var RELEASE_HISTORY=[
+  ["98.68","2 January 2027","iPhone header spacing",["Reduce the gap below the iPhone status bar."],"quiet"],
   ["98.67","2 January 2027","Share night plan",["Share image, text and live link together. Copy and email stay available when system sharing is unavailable."],"quiet"],
   ["98.66","2 January 2027","Changes",["Compact ready plan."],"quiet"],
   ["98.65","2 January 2027","Night",["Clear change status."],"quiet"],
