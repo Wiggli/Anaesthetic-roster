@@ -1752,6 +1752,8 @@ function NightRoles({ model, previousPagerAction }: { model: NightSummary; previ
             {role.pagerOrder && pendingPagerRole(model)
               ? <Pressable type="button" className="pagerBriefLink" data-night-pager-order={model.date} onClick={() => goToPagerOrder(model.date)}>Set Pager order</Pressable>
               : pagerPending ? <span className="rosterRowMeta">Pager times not set</span>
+              : role.pagerOrder && model.pagerCoverPending && !people.some(person => person.period)
+                ? <span className="rosterRowMeta">{people.some(person => person.name === 'Unassigned') ? 'Assign Pager cover before setting order' : 'Agree Pager order after cover'}</span>
               : !people.some(person => person.period) && <RoleDetail role={role} bounds={teamBreakBounds} />}
           </span>
           {(role.mine || liveState) && <span className="rosterRowBadges" data-inline-you={mine ? true : undefined}>

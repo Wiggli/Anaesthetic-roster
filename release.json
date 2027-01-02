@@ -1,9 +1,9 @@
 {
-  "version": "99.12",
+  "version": "99.13",
   "date": "2 January 2027",
-  "title": "Changes",
+  "title": "Pager",
   "changes": [
-    "Easier to scan staffing records."
+    "Clear six-nurse Pager."
   ],
   "update_policy": "quiet"
 }
