@@ -708,7 +708,7 @@ for(const [width,height,theme,moves] of [[320,490,'dark',false],[440,620,'light'
  const infoButton=page.locator('#breaksInfoBtn');
  if(moves)await infoButton.focus();
  await page.evaluate(()=>finishBreakFocusRead());
- await expect(planned.getByRole('heading')).toHaveText('Absence recorded');
+ await expect(planned.getByRole('heading')).toHaveText('Absent · no break');
  await expect(jump).toBeHidden();
  await page.screenshot({path:info.outputPath('personal-break-after-reconnect.png')});
  await expect(moves?infoButton:planned).toBeFocused({timeout:1500});

@@ -48,6 +48,6 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[390,620,'da
  await act(dock.locator('[data-v=breaks]'));
  const card=page.getByRole('region',{name:'Your break',exact:true});
  await expect(card).toHaveAttribute('data-break-night',date);
- await expect(card.getByRole('heading',{name:'Absence recorded',exact:true})).toBeVisible();
+ await expect(card.getByRole('heading',{name:'Absent · no break',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>fixtureBreakWrites)).toBe(0);
 });

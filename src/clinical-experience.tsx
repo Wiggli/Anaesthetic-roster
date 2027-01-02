@@ -729,7 +729,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const notice = !mine
     ? { title: 'Choose your name', detail: 'Highlight your own break here.' }
     : duty === 'absence'
-      ? { title: 'Absence recorded', detail: 'No personal break applies for this night.' }
+      ? { title: 'Absent · no break', detail: '' }
       : duty === 'off'
         ? { title: 'Not listed for this night', detail: '' }
         : null;
@@ -759,7 +759,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
           {regularGroup && bounds && <p className="personalBreakPeriod" title="Usual break time, subject to clinical cover">{breakPeriod(bounds, first ? 0 : 1)}{current === (first ? 'first' : 'second') ? ' · Now' : ''}</p>}
           {pagerDuty && <p className="personalBreakPeriod personalPagerDuty"><span>{pagerDuty.label.replace('Pager turn', 'Pager duty · turn')}</span><span>{pagerDuty.detail}</span></p>}
         </div>
-        {!offDuty && <p>{notice?.detail ?? mine}</p>}
+        {!offDuty && (notice?.detail ?? mine) && <p>{notice?.detail ?? mine}</p>}
       </div>
     </div>
     {mine && (duty === 'off' || duty === 'absence') && model.nextListedNight && <Pressable

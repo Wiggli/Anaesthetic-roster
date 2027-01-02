@@ -35,9 +35,9 @@ for(const [width,height,theme,mode] of [[320,490,'dark','keyboard'],[390,620,'da
  await page.evaluate(next=>fixtureBreakAbsence(next,true),next);
  await expect(row).toBeFocused();await expect(placed).toBeVisible();
  await page.evaluate(date=>fixtureBreakAbsence(date,true),date);
- const absence=card.getByRole('heading',{name:'Absence recorded',exact:true});
+ const absence=card.getByRole('heading',{name:'Absent · no break',exact:true});
  await expect(absence).toBeVisible();
- await expect(card).toHaveAccessibleDescription(/Selected night: 25 Nov 2026 Absence recorded/);
+ await expect(card).toHaveAccessibleDescription(/Selected night: 25 Nov 2026 Absent · no break/);
  await expect(card).toHaveAttribute('data-break-night',date);
  await expect(jump).toHaveCount(0);await expect(card.locator('.personalBreakPeriod')).toHaveCount(0);
  await expect(row).toHaveCount(0);await expect(card).toBeFocused();
