@@ -488,6 +488,11 @@ function useEveningBreakBounds(model: BreakSummary) {
   return useMemo(() => eveningBreakBounds(model.nurseCount, start, handover, end), [model.nurseCount, start, handover, end]);
 }
 
+function canMarkScheduledBreak(model: BreakSummary) {
+  return model.nurseCount >= 5 && !model.pending && !model.provisionalFour &&
+    !model.confirm && model.pager !== 'pending' && Boolean(model.first.length && model.second.length);
+}
+
 function scheduledBreakGroup(bounds: readonly number[] | undefined, now: number, live: boolean): 'first' | 'second' | '' {
   if (!live || !bounds || now < bounds[0] || now >= bounds[2]) return '';
   return now < bounds[1] ? 'first' : 'second';
@@ -509,7 +514,7 @@ function personalBreakGroup(model: BreakSummary) {
   return { first, second, group, regular };
 }
 
-// A primitive snapshot contains only the date, group and usual window. Updating the
+// A primitive snapshot contains the date, group, usual window and eligible boundaries. Updating the
 // Breaks model updates Night without adding a network request or another clinical rule.
 let personalBreakWindow = '';
 const personalBreakWindowListeners = new Set<() => void>();
@@ -521,17 +526,23 @@ function readPersonalBreakWindow() { return personalBreakWindow; }
 function publishPersonalBreakWindow(model: BreakSummary) {
   const { group, first, regular } = personalBreakGroup(model);
   const [start, handover, end] = model.breakBounds ?? [];
-  const period = regular ? breakPeriod(eveningBreakBounds(model.nurseCount, start, handover, end), first ? 0 : 1) : '';
-  const snapshot = period ? [model.date, group, period].join('|') : '';
+  const bounds = eveningBreakBounds(model.nurseCount, start, handover, end);
+  const period = regular ? breakPeriod(bounds, first ? 0 : 1) : '';
+  const snapshot = period ? [model.date, group, period, ...(canMarkScheduledBreak(model) ? bounds ?? [] : [])].join('|') : '';
   if (snapshot === personalBreakWindow) return;
   personalBreakWindow = snapshot;
   personalBreakWindowListeners.forEach(listener => listener());
 }
 function usePersonalNightBreakWindow(model: PersonalNight) {
-  const [date, group, period] = useSyncExternalStore(subscribePersonalBreakWindow, readPersonalBreakWindow).split('|');
+  const snapshot = useSyncExternalStore(subscribePersonalBreakWindow, readPersonalBreakWindow);
+  const { date, group, period, bounds } = useMemo(() => {
+    const [date, group, period, ...times] = snapshot.split('|');
+    return { date, group, period, bounds: times.length === 3 ? times.map(Number) : undefined };
+  }, [snapshot]);
   // Match the current personal assignment as well as the selected night. A prior
   // date or different group cannot supply a time while the models are updating.
-  return model.action === 'role' && !model.pending && !model.allocationExplained && date === model.date && group === model.breakLabel ? period || '' : '';
+  const matches = model.action === 'role' && !model.pending && !model.allocationExplained && date === model.date && group === model.breakLabel;
+  return { period: matches ? period || '' : '', bounds: matches ? bounds : undefined };
 }
 
 function BreakScheduleSection({
@@ -616,8 +627,7 @@ function jumpToBreak(pager = false) {
 
 function BreakPlan({ model, previousRow }: { model: BreakSummary; previousRow?: HTMLElement }) {
   // A team marker describes the scheduled interval, never an observed handover.
-  const eligible = model.nurseCount >= 5 && !model.pending && !model.provisionalFour &&
-    !model.confirm && model.pager !== 'pending' && Boolean(model.first.length && model.second.length);
+  const eligible = canMarkScheduledBreak(model);
   const bounds = useEveningBreakBounds(model);
   const now = useVisibleRosterClock('breaks', bounds, Boolean(eligible && bounds));
   const warning = useSyncExternalStore(subscribeBreakRosterWarning, readBreakRosterWarning);
@@ -712,7 +722,7 @@ function PersonalBreak({ model, previousJump }: { model: BreakSummary; previousJ
   const warningCopy = warning ? <span className="personalBreakFreshness" aria-hidden="true">{warning}</span> : null;
   const freshnessDescription = warning ? ' breakConnectionText' : '';
   const selectedNight = <span id="personalBreakNight" hidden>Selected night: {model.formattedDate}</span>;
-  const current = scheduledBreakGroup(bounds, now, live);
+  const current = canMarkScheduledBreak(model) ? scheduledBreakGroup(bounds, now, live) : '';
   const mine = model.highlightedName;
   const { first, second, group, regular: regularGroup } = personalBreakGroup(model);
   const duty = model.duty;
@@ -1218,7 +1228,8 @@ function returnToNightFocus() {
 }
 
 function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; removedShortcut?: HTMLElement }) {
-  const breakWindow = usePersonalNightBreakWindow(model);
+  const { period: breakWindow, bounds: breakBounds } = usePersonalNightBreakWindow(model);
+  const breakLive = useSyncExternalStore(subscribeRosterTransport, readPagerLive);
   const roleCopy = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const target = roleCopy.current;
@@ -1234,10 +1245,11 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
   const reducedMotion = useProductReducedMotion();
   const pagerBounds = model.pagerTimeline?.bounds;
   const handover = model.handoverUtc;
-  const boundaries = useMemo(() => handover
-    ? [...(pagerBounds ?? []), handover].sort((a, b) => a - b)
-    : pagerBounds, [handover, pagerBounds]);
+  const boundaries = useMemo(() => [...(pagerBounds ?? []), ...(handover ? [handover] : []), ...(breakBounds ?? [])].sort((a, b) => a - b),
+    [handover, pagerBounds, breakBounds]);
   const now = useVisibleRosterClock('today', boundaries);
+  const scheduled = scheduledBreakGroup(breakBounds, now, breakLive);
+  const breakNow = Boolean(breakWindow && scheduled && model.breakLabel === (scheduled === 'first' ? 'First break' : 'Second break'));
   const previousNow = useRef(now);
   const [, setPagerRevision] = useState(0);
   useEffect(() => { const update = () => setPagerRevision(value => value + 1); window.addEventListener('roster:pager-updated', update); return () => window.removeEventListener('roster:pager-updated', update); }, []);
@@ -1397,10 +1409,11 @@ function PersonalNightCard({ model, removedShortcut }: { model: PersonalNight; r
       </Pressable>}
       {model.action === 'role' && <div className={'personalHeroFactGrid' + (breakWindow ? ' hasTimedBreak' : '')} aria-label="Your break and colleague">
         <Pressable type="button" className="personalHeroFact personalFactButton" onClick={openBreak}
-          aria-label={breakWindow ? `Break ${model.breakLabel}, usual ${breakWindow}, subject to clinical cover` : undefined}
+          aria-label={breakWindow ? `Break ${model.breakLabel}, usual ${breakWindow}, subject to clinical cover${breakNow ? ', scheduled now' : ''}` : undefined}
           title={breakWindow ? 'Usual break time, subject to clinical cover' : undefined}>
           <small>{breakWindow ? model.breakLabel : 'Break'}</small>
           <b>{breakWindow || model.breakLabel || 'Pending'}</b>
+          {breakNow && <span className="personalBreakNow" aria-current="time">Scheduled now</span>}
         </Pressable>
         <Pressable type="button" className={'personalHeroFact personalFactButton ' + (reviewColleagueCover ? 'personalCoverReview' : 'personalColleagueJump')}
           onClick={openColleague}>
