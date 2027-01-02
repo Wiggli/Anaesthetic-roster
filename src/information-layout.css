@@ -2137,3 +2137,15 @@ html.nightCalmMode #today:has(.focusStaffingNotice) #nightRecommendedAction[data
 @container (min-width:14.5rem) {
   .scrollGlassWeekday {display:inline;}
 }
+
+/* Keep the overtime menu cue beside the name and the assignment status at
+   full record width, so it cannot force a clock interval to split. */
+#changes .changesRecordGroup > .recordMoreButton.overtimeReadableRecord {
+  display:grid; grid-template-columns:minmax(0,1fr) 44px; column-gap:8px; row-gap:0; align-items:center;
+}
+#changes .overtimeReadableRecord > span:first-child {display:contents;}
+#changes .overtimeReadableRecord > span:first-child > strong {grid-area:1 / 1; padding-inline-start:8px; min-width:0;}
+#changes .overtimeReadableRecord > span:first-child > small {grid-area:2 / 1 / 3 / -1; padding-inline-start:8px; min-width:0;}
+#changes .overtimeReadableRecord .staffingRecordCue {grid-area:1 / 2; width:44px;}
+#changes .overtimeRecordStatus .overtimePagerBadge {flex-wrap:wrap; gap:0 6px;}
+#changes .overtimePagerPeriod {flex:0 1 auto; max-width:100%; min-width:0; font-variant-numeric:tabular-nums; white-space:normal; overflow-wrap:anywhere;}

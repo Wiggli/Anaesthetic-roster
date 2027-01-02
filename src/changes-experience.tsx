@@ -232,10 +232,12 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
       const detailId = `${descriptionId}-${index}`;
       const pagerIndex = review?.pager.indexOf(record.name) ?? -1;
       const theatre = review?.theatre.find(row => row.name === record.name);
+      const savedPagerPeriod = !absence && !record.needsAllocation && !theatre && review?.drawSaved && pagerIndex >= 0
+        ? review.periods[pagerIndex] : undefined;
       return <Pressable
         key={`${record.kind}-${record.id}`}
         type="button"
-        className={`${absence ? 'changeItem' : 'overtimeItem'} recordMoreButton tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-3.5 tw:text-left`}
+        className={`${absence ? 'changeItem' : 'overtimeItem'} recordMoreButton tw:flex tw:w-full tw:min-w-0 tw:items-center tw:gap-3.5 tw:text-left${absence ? '' : ' overtimeReadableRecord'}`}
         aria-label={`More actions for ${record.name}`}
         aria-describedby={detailId}
         aria-haspopup="dialog"
@@ -275,7 +277,9 @@ function RecordList({ date, records, empty: _empty, review }: { date: string; re
             <span className="overtimeRecordStatus">
               {record.needsAllocation
                 ? <Badge tone="warning">{pagerIndex >= 0 ? 'Proposed Pager team · not saved' : theatre ? 'Proposed theatre cover · not saved' : 'Awaiting assignment'}</Badge>
-                : <Badge tone={review && pagerIndex >= 0 && !review.drawSaved ? "warning" : "success"}>{theatre?.label || (review && pagerIndex >= 0 ? review.drawSaved ? `Pager · ${review.periods[pagerIndex]}` : 'Pager team · times to set' : record.status)}</Badge>}
+                : <Badge tone={review && pagerIndex >= 0 && !review.drawSaved ? "warning" : "success"} className={savedPagerPeriod ? 'overtimePagerBadge' : ''}>{savedPagerPeriod
+                    ? <><span>Pager</span>{' '}<span className="overtimePagerPeriod">· {savedPagerPeriod}</span></>
+                    : theatre?.label || (review && pagerIndex >= 0 ? review.drawSaved ? `Pager · ${review.periods[pagerIndex]}` : 'Pager team · times to set' : record.status)}</Badge>}
             </span>}
           </small>
         </span>
