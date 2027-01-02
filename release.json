@@ -1,9 +1,9 @@
 {
-  "version": "98.44",
+  "version": "98.45",
   "date": "2 January 2027",
-  "title": "Roster dates",
+  "title": "Overtime Pager times",
   "changes": [
-    "Clear date controls and weekdays."
+    "Keep saved Pager turns readable."
   ],
   "update_policy": "quiet"
 }
