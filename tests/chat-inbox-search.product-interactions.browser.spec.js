@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');const {openReview}=require('./helpers/product-review');
 test.use({serviceWorkers:'block',hasTouch:true});
-for(const [width,height,theme,fallback,total] of [[320,490,'dark',false,8],[440,620,'light',false,8],[320,490,'dark',true,8],[440,620,'light',true,8],[390,620,'dark',false,3],[320,490,'light',true,4],[390,590,'light',false,5]])test('Find existing direct conversation '+width+' '+fallback+' '+total+' @iphone',async({page},info)=>{
+for(const [width,height,theme,fallback,total] of [[320,490,'dark',false,8],[440,620,'light',false,8],[375,420,'light',false,8],[430,420,'dark',true,8],[320,490,'dark',true,8],[440,620,'light',true,8],[390,620,'dark',false,3],[320,490,'light',true,4],[390,590,'light',false,5]])test('Find existing direct conversation '+width+' '+fallback+' '+total+' @iphone',async({page},info)=>{
  await page.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());if(fallback)await page.route('**/chat-experience-*.js',r=>r.abort());await page.setViewportSize({width,height});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const f=await page.evaluate(({theme,total})=>{
   setThemePreference(theme);document.body.dataset.textScale='xlarge';const self='fixture-inbox-self';currentUser={id:self,email:'review@example.test'};currentUserProfile.roster_name='Shaun';
@@ -26,12 +26,18 @@ for(const [width,height,theme,fallback,total] of [[320,490,'dark',false,8],[440,
  await page.screenshot({path:info.outputPath('inbox-search-after.png')});
  const reads=await page.evaluate(()=>fixtureReads.filter(n=>n==='chat_overview_v2').length);
  if(total===5){await search.fill('clara');await expect(rows).toHaveCount(1);await expect(rows.first()).toContainText('Fixture Clara Camilleri');await search.clear();await expect(rows).toHaveCount(total);expect(await page.evaluate(()=>fixtureReads.filter(n=>n==='chat_overview_v2').length)).toBe(reads);return;}
+ const matchGeometry=()=>target.evaluate(el=>{
+  const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect(),v=window.visualViewport;
+  const bottom=Math.min(dock.top,v.offsetTop+v.height,innerHeight);
+  const x=r.left+r.width/2,y=r.top+r.height/2,search=document.getElementById('chatInboxSearch'),s=search.getBoundingClientRect();
+  return {resultVisible:r.top>=v.offsetTop&&r.bottom<=bottom+1,hit:el.contains(document.elementFromPoint(x,y)),searchVisible:s.top>=v.offsetTop&&s.bottom<=bottom+1&&search.contains(document.elementFromPoint(s.left+s.width/2,s.top+s.height/2))};
+ });
  for(const q of ['zammit marija','marija zammit','  Żammit   Marija  ']){
-  await search.fill(q);await expect(rows).toHaveCount(1);await expect(target).toBeVisible();await expect(rows.first()).toHaveAttribute('data-chat-conversation',f.id);await expect(status).toHaveText('1 matching private chat');await expect(search).toBeFocused();
+  await search.fill(q);await expect(rows).toHaveCount(1);await expect(target).toBeVisible();await expect(rows.first()).toHaveAttribute('data-chat-conversation',f.id);await expect(status).toHaveText('1 matching private chat');
+  // No manual scroll: keep the field focused and expose the matching row as the query changes.
+  await expect.poll(matchGeometry).toEqual({resultVisible:true,hit:true,searchVisible:true});await expect(search).toBeFocused();
  }
- const stats=await host.evaluate((el,targetId)=>{const dock=document.querySelector('.bottom').getBoundingClientRect();const rows=[...el.querySelectorAll('[data-chat-conversation]')].map((n,i)=>{const r=n.getBoundingClientRect();return {id:n.dataset.chatConversation,i,top:Math.round(r.top),bottom:Math.round(r.bottom),visible:r.bottom<=dock.top}});return{rows,dockTop:Math.round(dock.top)};},f.id);
- console.log('INBOX SEARCH AFTER',info.project.name,width,fallback,total,JSON.stringify(stats));
- await target.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('target-search-after.png')});
+ await page.screenshot({path:info.outputPath('target-search-after.png')});
  await search.fill('zammit');await expect(rows).toHaveCount(2);await expect(status).toHaveText('2 matching private chats');await filter.tap();await expect(filter).toHaveAttribute('aria-pressed','true');await expect(rows).toHaveCount(1);await expect(target).toBeVisible();await expect(status).toHaveText('1 matching unread private chat');
  await search.fill('maria');await expect(rows).toHaveCount(0);await expect(host).toContainText('No matching private chats');await expect(status).toHaveText('0 matching unread private chats');await filter.tap();await expect(rows).toHaveCount(1);await expect(rows.first()).toContainText('Fixture Maria Żammit');
  await search.fill('Fixture message for');await expect(rows).toHaveCount(0);await expect(host).toContainText('No matching private chats');await expect(status).toHaveText('0 matching private chats');
