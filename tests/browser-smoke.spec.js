@@ -639,10 +639,8 @@ test('main roster tabs reopen at the start of each page', async ({ page, isMobil
     window.scrollTo(0, 520);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(250);
-  // Real users reveal the auto-hiding dock by scrolling slightly upward.
+  // The persistent dock is reachable without an upward-scroll gesture.
   // Keep the old page meaningfully scrolled before switching and reopening it.
-  await expect(page.locator('.bottom')).toHaveClass(/dockScrollHidden/);
-  await page.evaluate(() => window.scrollBy({top:-48,behavior:'instant'}));
   await expect(page.locator('.bottom')).not.toHaveClass(/dockScrollHidden/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(250);
   await page.locator('.bottom button[data-v="changes"]').click();

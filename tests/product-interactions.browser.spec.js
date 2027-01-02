@@ -1627,7 +1627,7 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night flags a save
  await expect(page.locator('#datePick')).toHaveValue(date);
 });
 
-for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity accepts a tap while the dock is hidden ${width} @iphone`,async({page,browserName},info)=>{
+for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity remains reachable above the persistent dock ${width} @iphone`,async({page,browserName},info)=>{
  await page.setViewportSize({width,height:browserName==='webkit'?844:620});await page.emulateMedia({reducedMotion:'reduce'});await openReview(page);
  const date=await page.locator('#datePick').inputValue();
  await page.evaluate(({date,theme})=>{
@@ -1650,16 +1650,16 @@ for(const [width,theme] of [[320,'dark'],[440,'light']])test(`Night Activity acc
   }
   await activity.evaluate(el=>{
    const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom').getBoundingClientRect();
-   scrollTo({top:r.top+scrollY+r.height/2-dock.top-27,behavior:'instant'});
+   scrollTo({top:r.top+scrollY+r.height/2-Math.min(innerHeight/2,dock.top-32),behavior:'instant'});
   });
   await frame();
   point=await activity.evaluate(el=>{
    const r=el.getBoundingClientRect(),dock=document.querySelector('.bottom'),d=dock.getBoundingClientRect();
    const x=r.left+r.width/2,y=r.top+r.height/2;
-   return {x,y,hidden:dock.classList.contains('dockScrollHidden'),inDock:y>d.top+15&&y<d.bottom,clickable:el.contains(document.elementFromPoint(x,y))};
+   return {x,y,hidden:dock.classList.contains('dockScrollHidden'),aboveDock:y<d.top-8&&y>0,clickable:el.contains(document.elementFromPoint(x,y))};
   });
   return point;
- }).toMatchObject({hidden:true,inDock:true,clickable:true});
+ }).toMatchObject({hidden:false,aboveDock:true,clickable:true});
  await page.screenshot({path:info.outputPath('night-activity-before-tap.png')});
  await page.touchscreen.tap(point.x,point.y);
  await expect(page.locator('#changes')).toBeVisible();

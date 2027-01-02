@@ -74,7 +74,7 @@ for(const width of [320,440])for(const large of [false,true])test(`bottom naviga
  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));await page.screenshot({path:testInfo.outputPath('compact-dock-page-end.png')});
 });
 
-for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware navigation reading ${width} ${dark?'dark large':'light'} @iphone`,async({page},testInfo)=>{
+for(const width of [320,440])for(const dark of [false,true])test(`persistent navigation while reading ${width} ${dark?'dark large':'light'} @iphone`,async({page},testInfo)=>{
  test.setTimeout(60000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width,height:956});await openReview(page);
  await page.evaluate(dark=>{
   finishLaunch(false);prepareAuthorisedShell({...currentUserProfile,active:true});document.getElementById('launchScreen').style.display='none';document.querySelector('main').style.display='block';document.querySelector('.bottom').style.display='grid';
@@ -85,15 +85,14 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  expect(await dock.evaluate(el=>getComputedStyle(el).backgroundColor)).toMatch(/^rgb\(/);
  // Use the actual long published roster so the test has substantial scrollable content.
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
- await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,260)});await expect(dock).toHaveClass(/dockScrollHidden/);
- expect(await dock.evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('none');
- await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-hidden.png')});
+ await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,260)});await expect(dock).not.toHaveClass(/dockScrollHidden/);
+ expect(await dock.evaluate(el=>getComputedStyle(el).pointerEvents)).toBe('auto');
+ await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-visible.png')});
  await page.evaluate(()=>scrollTo(0,240));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-reading-returned.png')});
- // The short wide fixture can end at 323px. Stay clear of the 24px
- // page-end zone, where the dock is intentionally revealed.
+ // Verify a separate mid-scroll position; the short wide fixture ends near 323px.
  await page.evaluate(()=>scrollTo(0,Math.min(320,document.documentElement.scrollHeight-innerHeight-32)));
- await expect(dock).toHaveClass(/dockScrollHidden/);
+ await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').focus();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.locator('.bottom [data-v="today"]').click();await expect(page.locator('#today')).toBeVisible();await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>{show('roster');renderRoster()});await expect(page.locator('.rosterExperienceCard').first()).toBeVisible();
@@ -102,7 +101,7 @@ for(const width of [320,440])for(const dark of [false,true])test(`scroll-aware n
  await page.evaluate(()=>{document.activeElement?.blur();scrollTo(0,0)});
  await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);
  await expect(dock).not.toHaveClass(/dockScrollHidden/);
- await page.evaluate(()=>scrollTo(0,260));await expect(dock).toHaveClass(/dockScrollHidden/);
+ await page.evaluate(()=>scrollTo(0,260));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));await expect(dock).not.toHaveClass(/dockScrollHidden/);
  await expect(page.locator('#toast')).toBeHidden({timeout:4000});await page.screenshot({path:testInfo.outputPath('navigation-page-end.png')});
  await page.evaluate(()=>{show('chat');document.activeElement?.blur()});await expect(dock).not.toHaveClass(/dockScrollHidden/);

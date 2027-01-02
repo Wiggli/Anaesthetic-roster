@@ -104,7 +104,7 @@ export function setupDockFeedback(bar: HTMLElement) {
   function paint(button?: HTMLElement, animate = false) {
     if (disposed) return;
     const visible = document.visibilityState === 'visible' && !document.body.classList.contains('authPending') &&
-      !bar.classList.contains('dockScrollHidden') && !document.body.classList.contains('keyboardVisible');
+      !document.body.classList.contains('keyboardVisible');
     const active = button || bar.querySelector<HTMLElement>(bar.classList.contains('actionsOpen') ? '[data-quick-rudder]' : 'button.active[data-v]');
     const shouldPause = !visible || !active;
     // Secondary pages have no active dock button. Do not remove and re-add

@@ -1,9 +1,10 @@
 {
-  "version": "98.48",
+  "version": "98.49",
   "date": "2 January 2027",
-  "title": "Simpler navigation",
+  "title": "Dock ready",
   "changes": [
-    "Use the dock for Roster and Breaks."
+    "Keep tabs visible while scrolling.",
+    "Fit long names on short screens."
   ],
   "update_policy": "quiet"
 }
